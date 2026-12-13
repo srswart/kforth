@@ -1,0 +1,55 @@
+{
+  "description": "ARRIVE governance hooks for Codex: the same scripts Cursor and Claude Code run (.cursor/hooks/), bound to Codex lifecycle events. Reads tool/turn metadata; the prompt only in memory, to find governance references (ADV-HOOKS-013); never the transcript or assistant text.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".cursor/hooks/arrive_before_shell.sh",
+            "timeout": 30,
+            "statusMessage": "ARRIVE: checking the command"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".cursor/hooks/arrive_after_edit.sh",
+            "timeout": 30,
+            "statusMessage": "ARRIVE: scoring the change"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".cursor/hooks/arrive_on_stop.sh",
+            "timeout": 60,
+            "statusMessage": "ARRIVE: recording the turn"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".cursor/hooks/arrive_on_prompt.sh",
+            "timeout": 10,
+            "statusMessage": "ARRIVE: checking governance"
+          }
+        ]
+      }
+    ]
+  }
+}

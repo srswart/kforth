@@ -1,0 +1,27 @@
+component:
+  id: core
+  name: "081 Freecast Core Component"
+  type: library
+  owners:
+    - team: 081-freecast
+  stage: incubating
+
+selectors:
+  paths:
+    - "src/**"
+  build_modules: []
+  tags: []
+  contracts: []
+
+interfaces: []
+
+invariants: []
+
+# Optional component-level promotion overrides (takes precedence over system).
+# Example:
+# promotion:
+#   candidate:
+#     required_check_ids:
+#       - lint
+#       - security_scan
+#     require_ci_artifact: true

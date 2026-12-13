@@ -1,0 +1,8 @@
+# Managed by arrive (ADV-CLI-116): machine-local state under .arrive/
+# stays out of git; the files re-included below are shared. Delete the
+# first line to take this file over.
+*
+!.gitignore
+!governance.yaml
+!arrive.lock
+!emirates-dual-dc

@@ -1,0 +1,32 @@
+system:
+  id: 081-freecast-core
+  name: "081 Freecast Core"
+  description: "Core system for 081 Freecast"
+  roots:
+    - "src/**"
+  default_branch: master
+
+policies:
+  advance_required_on_pr: true
+  resident_gates:
+    require_owner_approval: true
+    require_invariant_impact_statement: true
+    require_rollback_plan: true
+    require_evidence_links: true
+
+reviewability:
+  thresholds:
+    green: 30
+    yellow: 60
+  scoring_rules_version: 1
+
+# Optional promotion defaults for incubating -> candidate.
+# Component-level `promotion.candidate.*` overrides these values.
+promotion:
+  candidate:
+    required_check_ids:
+      - unit_tests
+      - unit_test_coverage
+      - lint
+      - security_scan
+    require_ci_artifact: false

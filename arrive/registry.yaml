@@ -1,0 +1,100 @@
+# ARRIVE Registry - Repo-wide defaults and shared configuration
+registry:
+  repo_id: 081-freecast
+  name: "081 Freecast"
+  description: "Change Intelligence layer for capturing, interpreting, and governing outcomes"
+
+# Optional org placement for fleet/portfolio rollups (ARRIVE Adoption Intelligence,
+# TD-INSIGHT-009). Aggregate / team-level only — never per-developer. All fields
+# optional; repos that omit this group under "Unassigned". `arrive init` captures
+# these interactively or via --portfolio / --pillar / --team (blanks omitted).
+# They can also be set via the insight active-repo registry override.
+# org:
+#   portfolio: "<portfolio name>"
+#   pillar: "<pillar name>"
+#   team: "<team name>"
+
+defaults:
+  # Must match the repository's actual default branch: `arrive score` resolves
+  # the merge base against `origin/<default_branch>`.
+  default_branch: master
+  # How new advance IDs are minted (the CLI mints them; never invent one):
+  #   sequential  ADV-<PRIMARY_COMPONENT>-<SEQ:3>          e.g. ADV-AUTH-002
+  #   suffixed    ADV-<PRIMARY_COMPONENT>-<SEQ:3>-<XXXX>   e.g. ADV-AUTH-002-K7M2
+  # `suffixed` adds a random 4-character suffix so parallel branches rarely
+  # collide. Both forms are always readable; switching never renames existing
+  # advances. Every contributor needs arrive >= 0.2.5 before choosing suffixed.
+  advance_id_scheme: sequential
+  # Kept for arrive < 0.2.5, which requires it; newer versions ignore it.
+  advance_id_format: "ADV-{COMPONENT}-{SEQ:3}"
+  
+vocabulary:
+  stages:
+    - incubating   # Early stage, flexible, learning/rapid iteration
+    - candidate    # Stabilized enough for normal governance
+    - resident     # High trust + high scrutiny; stricter gates
+
+  component_types:
+    - service
+    - library
+    - ui-area
+    - infra
+    - data-contract
+    - crosscutting
+
+  risk_flags:
+    - resident_touched
+    - migration
+    - auth
+    - concurrency
+    - caching
+    - public_api
+    - new_dependency
+
+  evidence_types:
+    - ci:passed
+    - tests:unit
+    - tests:integration
+    - tests:e2e
+    - review:owner
+    - docs:updated
+    - tdd:red-green        # Tests written first, then implementation
+    - tidy:preparatory     # Tidying commits preceded feature work
+
+  commit_prefixes:
+    - tidy     # Preparatory refactoring (no behavior change)
+    - test     # New or modified tests
+    - feat     # New feature implementation
+    - fix      # Bug fix implementation
+    - docs     # Documentation only
+    - chore    # Build, CI, tooling changes
+
+  # File annotation format for tagging scattered files
+  annotation:
+    pattern: "@arrive component:"  # Pattern to search for
+    scan_lines: 50                 # Scan first N lines of each file
+    extensions:                    # File extensions to scan for annotations
+      - .rs
+      - .ts
+      - .tsx
+      - .js
+      - .jsx
+      - .py
+      - .go
+      - .java
+      - .kt
+      - .swift
+      - .yaml
+      - .yml
+      - .toml
+
+systems:
+  - 081-freecast-core
+
+# context_repositories:
+#   - id: sibling-lib
+#     path: ../sibling-lib
+#     role: library          # library | framework | app | reference
+#     description: "Short description of what this repo provides"
+#     relevance:
+#       - "When to use this repo and what to look for"

@@ -1,0 +1,5 @@
+cursor:
+  description: "Declared integrations: where their guidance lives, how to read live state, and what a declaration never grants"
+  always_apply: true
+claude:
+  description: "Declared integrations: where their guidance lives, how to read live state, and what a declaration never grants"

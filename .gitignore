@@ -1,0 +1,55 @@
+# --- Rust / Cargo ---
+# Build output (Cargo.lock is committed: this is an application)
+/target/
+**/target/
+# rustfmt backups
+**/*.rs.bk
+# Debug symbols (Windows/MSVC)
+*.pdb
+
+# --- Testing & coverage ---
+# insta pending snapshots (committed .snap files are kept)
+*.snap.new
+*.pending-snap
+# cargo-llvm-cov / tarpaulin / grcov
+*.profraw
+*.profdata
+lcov.info
+cobertura.xml
+tarpaulin-report.*
+/coverage/
+
+# --- Runtime config & secrets (axum service) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Local data ---
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+*.log
+/logs/
+
+# --- ARRIVE ---
+# .arrive/ manages its own .gitignore for machine-local state.
+# Shared governance (arrive/, .arrive-version, CLAUDE.md, .claude/,
+# .cursor/, .codex/, hooks/) is committed.
+
+# --- AI agent local settings ---
+.claude/settings.local.json
+
+# --- Editors & OS ---
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
