@@ -78,7 +78,7 @@ fn reports_semantic_errors_before_target_selection_reaches_codegen() {
             &[command, "tests/fixtures/underflow.kf"],
             "tests/fixtures/underflow.kf:2:9: error at `*`: stack underflow",
         );
-        fails(&[command, "tests/fixtures/text.kf"], "String");
+        fails(&[command, "tests/fixtures/duplicate-owner.kf"], "clone");
     }
 }
 

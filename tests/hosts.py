@@ -1,4 +1,4 @@
-"""Build fresh copies of math.kf and require every host to execute them."""
+"""Build fresh copies of each fixture and require every host to execute them."""
 
 import asyncio
 import json
@@ -9,8 +9,11 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-EXAMPLE = ROOT / "examples" / "math.kf"
-EXPECTED = 49
+# Each case gives a source, command result and browser calls with independent answers.
+CASES = [
+    ("examples/math.kf", 49, [("square", [12], 144), ("calculate", [3, 4], 49)]),
+    ("tests/fixtures/owned.kf", 7, [("ownership", [], 7)]),
+]
 
 
 def run(args, cwd, stage, timeout=30):
@@ -38,20 +41,20 @@ def build_compiler():
     raise RuntimeError("compiler build: Cargo returned no kforth binary")
 
 
-def command(path, host, work):
+def command(path, host, work, answer):
     args = [path]
     if host == "wasi":
         runner = os.environ.get("WASMTIME", "wasmtime")
         print(run([runner, "--version"], work, "startup").decode().strip())
         args = [runner, "run", path]
     output = run(args, work, "execution")
-    expected = f"{EXPECTED}\n".encode()
+    expected = f"{answer}\n".encode()
     if output != expected:
         raise RuntimeError(f"wrong answer: expected {expected!r}, got {output!r}")
     return f"stdout = {output!r}"
 
 
-async def browser(path):
+async def browser(path, calls):
     from playwright.async_api import async_playwright
 
     async with async_playwright() as playwright:
@@ -62,31 +65,32 @@ async def browser(path):
             print("Chromium", chromium.version)
             page = await chromium.new_page()
             result = await page.evaluate(
-                """async bytes => {
+                """async ([bytes, calls]) => {
                     const module = await WebAssembly.compile(new Uint8Array(bytes));
                     if (WebAssembly.Module.imports(module).length)
                         throw new Error("unexpected browser imports");
                     const {exports} = await WebAssembly.instantiate(module, {});
-                    return [exports.square(12), exports.calculate(3, 4)];
+                    return calls.map(([name, args]) => exports[name](...args));
                 }""",
-                list(path.read_bytes()),
+                [list(path.read_bytes()), [[name, args] for name, args, _ in calls]],
             )
-            if result != [144, EXPECTED]:
-                raise RuntimeError(f"wrong answer: expected [144, {EXPECTED}], got {result}")
-            return f"square(12) = {result[0]}, calculate(3, 4) = {result[1]}, no imports"
+            expected = [value for _, _, value in calls]
+            if result != expected:
+                raise RuntimeError(f"wrong answer: expected {expected}, got {result}")
+            return f"exports = {result}, no imports"
         finally:
             await chromium.close()
 
 
-def check_host(compiler, host, work):
-    raw = run([compiler, "build", EXAMPLE, "--target", host], work, "build", timeout=120)
+def check_host(compiler, host, work, source, answer, calls):
+    raw = run([compiler, "build", ROOT / source, "--target", host], work, "build", timeout=120)
     path = Path(raw.decode().rstrip("\r\n"))
     if not path.is_file() or not path.resolve().is_relative_to(work / "target" / "kforth"):
         raise RuntimeError(f"build: unexpected artifact path {path}")
     if host != "wasm":
-        return command(path, host, work)
+        return command(path, host, work, answer)
     try:
-        return asyncio.run(asyncio.wait_for(browser(path), timeout=45))
+        return asyncio.run(asyncio.wait_for(browser(path, calls), timeout=45))
     except RuntimeError:
         raise
     except Exception as error:
@@ -99,13 +103,15 @@ def main():
     compiler = build_compiler()
     failed = False
     with tempfile.TemporaryDirectory(prefix="kforth-hosts-") as tmp:
-        for host in ["native", "wasm", "wasi"]:
-            try:
-                result = check_host(compiler, host, Path(tmp).resolve())
-                print(f"PASS {host}: {result}")
-            except RuntimeError as error:
-                failed = True
-                print(f"FAIL {host}: {error}", file=sys.stderr)
+        work = Path(tmp).resolve()
+        for source, answer, calls in CASES:
+            for host in ["native", "wasm", "wasi"]:
+                try:
+                    result = check_host(compiler, host, work, source, answer, calls)
+                    print(f"PASS {host} {source}: {result}")
+                except RuntimeError as error:
+                    failed = True
+                    print(f"FAIL {host} {source}: {error}", file=sys.stderr)
     return int(failed)
 
 

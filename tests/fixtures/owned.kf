@@ -1,0 +1,11 @@
+: greet ( String -- String )
+    "!" append ;
+
+: keep_original ( String -- String )
+    clone "?" append drop ;
+
+export : ownership ( -- i32 )
+    "Hi" string keep_original greet drop 7 ;
+
+: main ( -- i32 )
+    ownership ;

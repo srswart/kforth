@@ -103,10 +103,50 @@ fn rejects_name_and_host_contract_violations() {
 }
 
 #[test]
-fn explicitly_defers_string_operations_and_borrows() {
-    rejects(": w ( String -- ) drop ;", "String", "Phase 3");
-    rejects(": w ( -- ) \"hi\" drop ;", "\"hi\"", "Phase 3");
-    for name in ["string", "append", "push", "&", "&mut", "clone", "len"] {
-        rejects(&format!(": w ( -- ) {name} ;"), name, "Phase 3");
-    }
+fn checks_builtin_operands_calls_and_results_by_type() {
+    rejects(": bad ( -- String ) 7 ;", ";", "expected String");
+    rejects(": bad ( -- i32 ) \"a\" string ;", ";", "found String");
+    rejects(": bad ( -- String ) \"a\" ;", ";", "found str");
+    rejects(": bad ( -- i32 ) 1 \"x\" + ;", "+", "expected i32");
+    rejects(": bad ( -- ) 1 string drop ;", "string", "expected str");
+    rejects(
+        ": bad ( -- ) \"x\" clone drop drop ;",
+        "clone",
+        "expected String",
+    );
+    rejects(
+        ": bad ( String -- String ) 1 append ;",
+        "append",
+        "expected str",
+    );
+    rejects(
+        ": f ( String i32 -- ) drop drop ; : w ( -- ) 2 \"a\" string f ;",
+        "f",
+        "expected String",
+    );
+    check(": f ( String i32 -- ) drop drop ; : w ( -- ) \"a\" string 2 f ;").unwrap();
+}
+
+#[test]
+fn copy_and_clone_have_distinct_effects() {
+    check(": ok ( -- ) \"abc\" dup drop drop ;").unwrap();
+    check(": ok ( -- ) \"a\" string clone drop drop ;").unwrap();
+    rejects(
+        include_str!("../../tests/fixtures/duplicate-owner.kf"),
+        "dup",
+        "clone",
+    );
+    rejects(": bad ( -- ) \"a\" string drop drop ;", "drop", "underflow");
+    rejects(
+        ": consume ( String -- ) drop ; : bad ( String -- ) consume consume ;",
+        "consume",
+        "underflow",
+    );
+    let module = check(include_str!("../../tests/fixtures/owned.kf")).unwrap();
+    let clone = &module.words()[1].instructions[0];
+    assert_eq!(clone.outputs[0], clone.inputs[0]);
+    assert_ne!(clone.outputs[1].id, clone.inputs[0].id);
+    let call = &module.words()[2].instructions[2];
+    assert_ne!(call.inputs[0].id, call.outputs[0].id);
+    assert_eq!(call.outputs[0].ty, Type::String);
 }
