@@ -37,3 +37,39 @@ pub fn check(source: &str) -> Result<checker::CheckedModule<'_>, Diagnostic> {
 }
 
 mod runtime;
+
+impl Diagnostic {
+    pub fn render(self, path: &str, source: &str) -> String {
+        let (line, column) = coordinates(source, self.span.start);
+        let token = &source[self.span];
+        let location = if token.is_empty() {
+            "end of file".into()
+        } else {
+            format!("`{token}`")
+        };
+        let mut message = format!(
+            "{}:{line}:{column}: error at {location}: {}",
+            path, self.message
+        );
+        if let Some(site) = self.borrow_span {
+            let (line, column) = coordinates(source, site.start);
+            let kind = if &source[site] == "&mut" {
+                "exclusive"
+            } else {
+                "shared"
+            };
+            message.push_str(&format!(
+                "\n{}:{line}:{column}: note: {kind} borrow starts here",
+                path
+            ));
+        }
+        message
+    }
+}
+
+fn coordinates(source: &str, offset: usize) -> (usize, usize) {
+    let prefix = &source[..offset];
+    let line = prefix.bytes().filter(|&b| b == b'\n').count() + 1;
+    let column = prefix.rsplit('\n').next().unwrap().chars().count() + 1;
+    (line, column)
+}
