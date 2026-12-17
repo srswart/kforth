@@ -1,0 +1,69 @@
+use std::process::{Command, Output};
+
+const MATH: &str = "examples/math.kf";
+
+fn run(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_kforth"))
+        .args(args)
+        .env_remove("CARGO")
+        .env_remove("RUSTC")
+        .env("PATH", "")
+        .output()
+        .unwrap()
+}
+
+fn fails(args: &[&str], expected: &str) {
+    let result = run(args);
+    assert!(!result.status.success(), "{args:?} unexpectedly succeeded");
+    assert!(result.stdout.is_empty(), "{result:?}");
+    let error = String::from_utf8(result.stderr).unwrap();
+    assert!(
+        error.contains(expected),
+        "{args:?}: {error:?} lacks {expected:?}"
+    );
+}
+
+#[test]
+fn help_lists_commands_and_targets() {
+    let result = run(&["--help"]);
+    assert!(result.status.success());
+    assert!(result.stderr.is_empty());
+    let help = String::from_utf8(result.stdout).unwrap();
+    for word in ["check", "build", "native", "wasm", "wasi"] {
+        assert!(help.contains(word), "missing {word}");
+    }
+}
+
+#[test]
+fn invalid_commands_fail_before_reading_inputs() {
+    for args in [
+        &[][..],
+        &["check"],
+        &["run", MATH],
+        &["check", MATH, "more.kf"],
+        &["check", MATH, "--target", "native"],
+        &["build", MATH, "--target"],
+        &["build", MATH, "--target", "other"],
+        &["build", MATH, "--target", "wasm", "--target", "wasi"],
+        &["check", "--unknown"],
+    ] {
+        fails(args, "Usage");
+    }
+    fails(&["check", "missing.kf"], "missing.kf");
+}
+
+#[test]
+fn build_never_claims_a_missing_artifact() {
+    fails(&["build", MATH], "native build is not available");
+    for target in ["native", "wasm", "wasi"] {
+        fails(
+            &["build", MATH, "--target", target],
+            &format!("{target} build is not available"),
+        );
+    }
+}
+
+#[test]
+fn check_reports_an_unavailable_stage() {
+    fails(&["check", MATH], "checking is not available");
+}

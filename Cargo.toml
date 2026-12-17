@@ -1,0 +1,6 @@
+[package]
+name = "kforth"
+version = "0.1.0"
+edition = "2024"
+description = "A statically checked, Forth-inspired language prototype"
+publish = false

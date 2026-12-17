@@ -1,0 +1,8 @@
+export : square ( i32 -- i32 )
+    dup * ;
+
+export : calculate ( i32 i32 -- i32 )
+    + square ;
+
+: main ( -- i32 )
+    3 4 calculate ;
