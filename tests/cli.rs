@@ -64,8 +64,22 @@ fn build_never_claims_a_missing_artifact() {
 }
 
 #[test]
-fn check_reports_an_unavailable_stage() {
-    fails(&["check", MATH], "checking is not available");
+fn checks_math_without_a_toolchain() {
+    let result = run(&["check", MATH]);
+    assert!(result.status.success(), "{result:?}");
+    assert!(result.stderr.is_empty());
+    assert!(String::from_utf8_lossy(&result.stdout).contains("3 words"));
+}
+
+#[test]
+fn reports_semantic_errors_before_target_selection_reaches_codegen() {
+    for command in ["check", "build"] {
+        fails(
+            &[command, "tests/fixtures/underflow.kf"],
+            "tests/fixtures/underflow.kf:2:9: error at `*`: stack underflow",
+        );
+        fails(&[command, "tests/fixtures/text.kf"], "String");
+    }
 }
 
 #[test]
