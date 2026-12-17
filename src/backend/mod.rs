@@ -100,6 +100,10 @@ fn rust_type(ty: Type) -> &'static str {
     }
 }
 
+fn binding(value: &Value) -> String {
+    format!("v{}: {}", value.id, rust_type(value.ty))
+}
+
 fn signature(word: &Word<'_>) -> String {
     let result = word
         .output
@@ -108,7 +112,7 @@ fn signature(word: &Word<'_>) -> String {
     let params = word
         .inputs
         .iter()
-        .map(|v| format!("v{}: {}", v.id, rust_type(v.ty)))
+        .map(binding)
         .collect::<Vec<_>>()
         .join(", ");
     format!("({params}){result}")
@@ -136,13 +140,7 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>) {
         };
         // For dup and clone the first output is the existing local.
         if let Some(value) = inst.outputs.last() {
-            writeln!(
-                out,
-                "    let v{}: {} = {expr};",
-                value.id,
-                rust_type(value.ty)
-            )
-            .unwrap();
+            writeln!(out, "    let {} = {expr};", binding(value)).unwrap();
         } else {
             writeln!(out, "    {expr};").unwrap();
         }

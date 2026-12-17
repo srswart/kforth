@@ -61,9 +61,7 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
 }
 
 fn render(path: &Path, source: &str, error: kforth::Diagnostic) -> String {
-    let prefix = &source[..error.span.start];
-    let line = prefix.bytes().filter(|&b| b == b'\n').count() + 1;
-    let column = prefix.rsplit('\n').next().unwrap().chars().count() + 1;
+    let (line, column) = coordinates(source, error.span.start);
     let token = &source[error.span];
     let location = if token.is_empty() {
         "end of file".into()
@@ -75,4 +73,11 @@ fn render(path: &Path, source: &str, error: kforth::Diagnostic) -> String {
         path.display(),
         error.message
     )
+}
+
+fn coordinates(source: &str, offset: usize) -> (usize, usize) {
+    let prefix = &source[..offset];
+    let line = prefix.bytes().filter(|&b| b == b'\n').count() + 1;
+    let column = prefix.rsplit('\n').next().unwrap().chars().count() + 1;
+    (line, column)
 }
