@@ -1,0 +1,18 @@
+component:
+  id: runtime
+  name: "Checked instruction interpreter"
+  type: library
+  owners:
+    - team: 081-freecast
+  stage: incubating
+
+selectors:
+  paths:
+    - "src/runtime/**"
+  build_modules: []
+  tags: []
+  contracts: []
+
+interfaces: []
+
+invariants: []

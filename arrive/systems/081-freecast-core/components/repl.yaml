@@ -1,0 +1,18 @@
+component:
+  id: repl
+  name: "Interactive sessions"
+  type: library
+  owners:
+    - team: 081-freecast
+  stage: incubating
+
+selectors:
+  paths:
+    - "src/repl/**"
+  build_modules: []
+  tags: []
+  contracts: []
+
+interfaces: []
+
+invariants: []

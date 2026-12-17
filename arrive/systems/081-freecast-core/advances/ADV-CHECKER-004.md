@@ -1,0 +1,63 @@
+---
+advance:
+  id: "ADV-CHECKER-004"
+  title: "Check interactive submissions against a typed stack"
+  system: "081-freecast-core"
+  primary_component: "checker"
+  components: ["checker", "syntax"]
+  started_at: "2026-12-17T12:08:32.451152676+00:00"
+  implementation_completed_at: ~
+  review_time_estimate_minutes: 0
+  review_time_actual_minutes: ~
+  pr_links: []
+  external_refs: []
+  reviewability_score: 0
+  risk_flags: []
+  evidence: []
+  # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
+  model_usage: []
+  schema_version: 2
+  mode: implementation
+  facets: [software]
+  work_products: [production_code]
+  status: planned
+---
+
+## Objective
+
+Check interactive submissions against a typed stack.
+
+## Behavioral Change
+
+Parse leading definitions and a free expression with original spans.
+
+## Planned Implementation Tasks
+
+- [ ] Confirm the work branch and inspect affected components.
+- [ ] Parse leading definitions and a free expression with original spans.
+- [ ] Share the checker with file mode and reject live loans at submission end.
+
+## Bug Fixes
+
+No previous release supported this flow.
+
+## Risk + Rollback
+
+A prompt could accidentally weaken file validation. Remove the interactive entry point and retain file checks.
+
+## Evidence
+
+- [ ] Demonstrate a failing test and its passing rerun.
+
+## CI Evidence Notes
+
+Local evidence only. Remote CI is pending.
+
+## Changes Made
+
+Implementation pending.
+
+## Check for Understanding
+
+- Which return restrictions apply only to a named word?
+- How does a prompt reuse the existing stack types?

@@ -1,12 +1,13 @@
 system:
   id: 081-freecast-core
   name: "kforth compiler"
-  description: "Compile checked kforth words through Rust and exercise their behavior on native, browser WebAssembly and WASI hosts."
+  description: "Compile and interpret checked kforth words across native, browser WebAssembly and WASI hosts."
   roots:
     - "Cargo.toml"
     - "Cargo.lock"
     - "rust-toolchain.toml"
     - "src/**"
+    - "web/**"
     - "tests/**"
     - "examples/**"
     - "docs/**"
