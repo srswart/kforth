@@ -1,0 +1,63 @@
+use super::*;
+use crate::check;
+
+fn generate(source: &str, target: Target) -> Package {
+    emit(&check(source).unwrap(), target).unwrap()
+}
+
+#[test]
+fn commands_share_word_bodies_and_print_the_entry_result() {
+    let math = include_str!("../../examples/math.kf");
+    let native = generate(math, Target::Native);
+    let wasi = generate(math, Target::Wasi);
+    assert_eq!(native.source, wasi.source);
+    assert!(native.manifest.contains("[[bin]]"));
+    assert!(native.source.contains("println!(\"{}\", word_2());"));
+    assert!(!native.source.contains("export_name"));
+    let wasm = generate(math, Target::Wasm);
+    assert!(wasm.manifest.contains("cdylib"));
+    assert!(wasm.source.contains("export_name = \"square\""));
+    assert!(wasm.source.contains("export_name = \"calculate\""));
+    assert!(!wasm.source.contains("fn main("));
+    assert_eq!(wasm.source.matches("export_name").count(), 2);
+}
+
+#[test]
+fn arithmetic_wraps_and_stack_shuffles_only_change_operands() {
+    let p = generate(
+        ": main ( -- i32 ) 2147483647 1 + -1 swap * ;",
+        Target::Native,
+    );
+    assert!(p.source.contains("v0.wrapping_add(v1)"));
+    assert!(p.source.contains("v3.wrapping_mul(v2)"));
+    assert!(p.source.contains("let v4: i32"));
+}
+
+#[test]
+fn rust_keywords_and_private_names_cannot_change_the_export_table() {
+    let p = generate(
+        ": fn ( i32 -- ) drop ; export : match ( i32 -- ) fn ;",
+        Target::Wasm,
+    );
+    assert!(p.source.contains("export_name = \"match\""));
+    assert!(!p.source.contains("export_name = \"fn\""));
+    assert!(p.source.contains("word_0(v0);"));
+}
+
+#[test]
+fn requires_an_entry_for_each_host() {
+    let module = check(": private ( -- ) ;").unwrap();
+    for target in [Target::Native, Target::Wasi] {
+        assert!(emit(&module, target).unwrap_err().contains("main"));
+    }
+    assert!(emit(&module, Target::Wasm).unwrap_err().contains("export"));
+}
+
+#[test]
+fn rejects_reserved_wasm_exports_before_linking() {
+    for name in ["memory", "__heap_base", "__data_end", "_start", "memcpy"] {
+        let source = format!("export : {name} ( -- ) ;");
+        let err = emit(&check(&source).unwrap(), Target::Wasm).unwrap_err();
+        assert!(err.contains(name), "{err}");
+    }
+}
