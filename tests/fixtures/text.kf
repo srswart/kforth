@@ -1,0 +1,10 @@
+: greet ( String -- String )
+    "!" append ;
+
+export : message_size ( -- i32 )
+    "Hi" string greet
+    &mut "?" push
+    & len swap drop ;
+
+: main ( -- i32 )
+    message_size ;

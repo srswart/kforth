@@ -67,3 +67,9 @@ fn build_never_claims_a_missing_artifact() {
 fn check_reports_an_unavailable_stage() {
     fails(&["check", MATH], "checking is not available");
 }
+
+#[test]
+fn syntax_errors_include_unicode_column_and_token() {
+    fails(&["check", "tests/fixtures/syntax-error.kf"], "tests/fixtures/syntax-error.kf:2:12: error at `)`");
+    fails(&["build", "tests/fixtures/syntax-error.kf", "--target", "wasm"], "unexpected delimiter");
+}
