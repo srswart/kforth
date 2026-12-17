@@ -98,6 +98,17 @@ def main():
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             check_engine(page)
             check_playground(page)
+            page.context.set_offline(True)
+            page.goto((ROOT / "target" / "kforth.html").as_uri())
+            page.wait_for_selector('#status[data-state="ready"]')
+            page.locator("#upload").set_input_files(ROOT / "examples" / "text.kf")
+            page.get_by_text("text.kf", exact=True).wait_for()
+            page.locator("#run").click()
+            assert page.locator("#stack .value").inner_text() == "4"
+            with page.expect_download() as download:
+                page.locator("#save").click()
+            assert download.value.path().read_text() == (ROOT / "examples" / "text.kf").read_text()
+            print("PASS standalone HTML with network disabled and local .kf round trip")
         finally:
             browser.close()
             server.shutdown()
