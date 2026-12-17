@@ -1,6 +1,6 @@
 # kforth solution intent
 
-**v0.1 prototype design** · [Project brief](project-brief.md) · [Language and host contract](tech-direction/prototype-contract.md)
+**v0.2 prototype design** · [Project brief](project-brief.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
 
 Treat the data stack as a compiler model of who owns each value. A word consumes its inputs and leaves only its declared outputs. Most operations on a resource take the owner and return it. A word that needs temporary access can consume a reference instead.
 
@@ -12,8 +12,8 @@ For example, `"Hi" string "!" append` leaves one owned string. The caller can im
 .kf source
     → syntax     words, signatures and source locations
     → checker    virtual stack and loans → checked instructions
-    → backend    Rust functions and target-specific wrappers
-    → driver     Cargo build → native executable or .wasm module
+    ├─ backend   Rust functions and target wrappers → Cargo → executable or .wasm
+    └─ runtime   interpreted call frames → session → terminal or browser
 ```
 
 The [ARRIVE system](../arrive/systems/081-freecast-core/system.yaml) represents one compiler. Start with modules in a single Rust package. The following interfaces describe responsibilities, leaving the Rust API open to refinement.
@@ -25,8 +25,11 @@ The [ARRIVE system](../arrive/systems/081-freecast-core/system.yaml) represents 
 | [checker](../arrive/systems/081-freecast-core/components/checker.yaml) | Resolve names, simulate each word, enforce types and loan rules, and produce target-independent intermediate representation (IR). |
 | [backend](../arrive/systems/081-freecast-core/components/backend.yaml) | Lower checked instructions to Rust locals, calls and drops. Generate executable entry points or browser exports. |
 | [hosts](../arrive/systems/081-freecast-core/components/hosts.yaml) | Own examples, acceptance tests and host runners. Compare fresh artifacts against known answers. |
+| [runtime](../arrive/systems/081-freecast-core/components/runtime.yaml) | Interpret checked instructions with per-call slots and execution limits. |
+| [repl](../arrive/systems/081-freecast-core/components/repl.yaml) | Maintain session state and commit successful submissions. |
+| [web](../arrive/systems/081-freecast-core/components/web.yaml) | Connect the browser editor, console and inspectors to the Wasm interpreter. |
 
-The syntax and checker modules take data in memory. They do not run Cargo or consult the filesystem. A future interpreter or Wasm backend could consume the same checked instructions.
+The syntax and checker modules take data in memory. They do not run Cargo or consult the filesystem. The compiler and interpreter consume the same instructions.
 
 ## How the stack enforces ownership
 
@@ -47,13 +50,14 @@ For a future crate binding, declare the dependency and features in the generated
 
 ## Delivery and review
 
-The [implementation plan](../arrive/implementation-plan.yaml) includes eight advances for the compiler and host tests, plus a [CFUNote enablement advance](../arrive/systems/081-freecast-core/advances/ADV-CORE-003.md). Each phase ends with a result a reviewer can reproduce.
+The [implementation plan](../arrive/implementation-plan.yaml) includes eight v0.1 compiler and host advances, seven v0.2 interactive advances and a [CFUNote enablement advance](../arrive/systems/081-freecast-core/advances/ADV-CORE-003.md). Each phase ends with a result a reviewer can reproduce.
 
 | Phase | Advances in order | Exit condition |
 | --- | --- | --- |
 | Check source | [CLI](../arrive/systems/081-freecast-core/advances/ADV-CORE-001.md) → [Parser](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-001.md) → [Stack checker](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-001.md) | Check the math example and reject a broken definition without launching Cargo. |
 | Run arithmetic | [Rust generation](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-001.md) → [Cargo builds](../arrive/systems/081-freecast-core/advances/ADV-CORE-002.md) → [Host tests](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-001.md) | Get 49 on every host and demonstrate that the test fails for an incorrect result. |
 | Exercise ownership | [Moves and clones](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-002.md) → [Borrow checking](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-003.md) | Get 4 on every host and reject the invalid [ownership examples](tech-direction/prototype-contract.md#acceptance-cases) before code generation. |
+| Interact with a session | [Prompt checks](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-004.md) → [Interpreter](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-001.md) → [Session](../arrive/systems/081-freecast-core/advances/ADV-REPL-001.md) → [Terminal](../arrive/systems/081-freecast-core/advances/ADV-REPL-002.md) and [Wasm bridge](../arrive/systems/081-freecast-core/advances/ADV-WEB-001.md) → [Playground](../arrive/systems/081-freecast-core/advances/ADV-WEB-002.md) → [Parity](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-002.md) | Both REPLs reproduce the compiled examples and preserve state after a rejected submission. |
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
 

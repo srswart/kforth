@@ -75,3 +75,33 @@ fn offsets_follow_the_current_input_across_crlf_and_utf8() {
     assert_eq!(s.feed("reset").unwrap().unwrap(), "Session reset");
     assert!(!s.continuing());
 }
+
+#[test]
+fn limits_reject_candidates_and_allow_the_next_command() {
+    let mut s = Session::default();
+    s.submit("6").unwrap();
+    let mut chain = String::from(": word0 ( -- ) ; ");
+    for i in 1..66 {
+        chain.push_str(&format!(": word{i} ( -- ) word{} ; ", i - 1));
+    }
+    let large = format!("\"{}\"", "x".repeat(60000));
+    for (input, reason) in [
+        (" ".repeat(65537), "input"),
+        (
+            format!(": foo ( -- ){};", " ".repeat(65536 - ": foo ( -- );".len())),
+            "dictionary",
+        ),
+        ("1 ".repeat(1024), "stack"),
+        (format!("{large} {}", "dup ".repeat(20)), "stack text"),
+        (
+            format!("{large} string {}", "clone drop ".repeat(75)),
+            "text budget",
+        ),
+        (chain + "word65", "call depth"),
+    ] {
+        let err = s.submit(&input).unwrap_err();
+        assert!(err.contains(reason), "{err}");
+        assert_eq!(s.submit(".s").unwrap(), "[ 6 ]");
+    }
+    assert_eq!(s.submit("7 *").unwrap(), "[ 42 ]");
+}

@@ -1,0 +1,54 @@
+# kforth v0.2 interactive sessions
+
+[Run the playground or terminal](../development.md#start-a-repl) · [Language rules](prototype-contract.md#source-and-stack-rules)
+
+The compiler and interpreter share the parser, type checker, borrow checker and checked instructions. Each interactive session owns a stack, a dictionary and any unfinished definition. The browser hosts the interpreter as a WebAssembly module. It never needs Cargo or a compilation service at evaluation time.
+
+## What a submission can do
+
+A submission contains zero or more typed definitions followed by an optional expression. Definitions can call earlier words. A name can be defined once per session. The expression starts with the current stack and may leave any number of values. A definition still has its own declared inputs and at most one output. A plain expression is specific to interactive mode.
+
+```text
+> : square ( i32 -- i32 )
+... dup * ;
+ok
+> 3 4 + square
+[ 49 ]
+> "Hi" string
+[ 49, String("Hi") ]
+> &mut "!" push
+[ 49, String("Hi!") ]
+> & swap drop
+input:1:8: error at `drop`: cannot drop a borrowed String
+input:1:1: note: shared borrow starts here
+> & len
+[ 49, String("Hi!"), 3 ]
+```
+
+The printed stack grows to the right. The inspector shows its top first. Integers, static text and owned strings can survive a submission. Each reference must be consumed by a suitable built-in or dropped before the submission ends. The REPL rejects a bare `&` even with an owner on the stack.
+
+| Input | Effect |
+| --- | --- |
+| `.s` | Print the stack |
+| `words` | List user words and built-ins |
+| `see NAME` | Show a definition or a built-in effect and description |
+| `clear` | Empty the stack and keep definitions |
+| `reset` | Discard the stack, definitions and unfinished input |
+| `help` | Show the command list |
+
+Commands are recognized as whole console submissions. Avoid command names for words intended for direct use at the prompt. The editor treats its input as source code. **Run** evaluates in an empty candidate session. With definitions alone it calls `main` once if present. With an explicit expression it evaluates that expression. Success replaces the session and the console can call the new words. A diagnostic preserves the last successful stack and dictionary. Editor text and console history are separate from language state.
+
+## Execution and rollback
+
+1. The [session](../../src/repl/mod.rs) retains definition source and appends the new input for checking. Existing definitions are rechecked. Earlier expressions never run again. Diagnostic spans are shifted back to the submitted text before rendering.
+2. The [checker](../../src/checker/mod.rs) supplies the expression with the current stack types and requires all loans to end. Word bodies follow the same rules as compiled programs.
+3. The [interpreter](../../src/runtime/mod.rs) uses value IDs as slots in a call frame. A reference names its owner's slot. A shuffle only changes which IDs subsequent instructions use. An explicit clone copies the string. A tentative write uses copy-on-write storage to preserve the prior snapshot.
+4. Only a successful evaluation within the limits commits the new stack and definitions. The terminal, editor and console share these rules.
+
+Prototype limits per session include 64 KiB of stored definition source with separators, 1,024 retained stack values and 1 MiB of retained text. Each submission accepts up to 64 KiB of UTF-8 input and has a budget of 100,000 instructions, 64 nested calls and 4 MiB of text work. Even straight-line calls can expand exponentially. These limits bound normal interactive work and are independent of compiled program behavior.
+
+## Browser boundary
+
+[The adapter](../../src/web/mod.rs) builds as a separate Rust cdylib. [The JavaScript interface](../../web/engine.js) exposes `connect()`, then `submit(line)`, `run(source)` and `inspect()`. Each connection instantiates its own module. UTF-8 input is copied into Wasm memory and the JSON reply is copied out before another request. The reply includes the message, error and continuation flags, typed stack, word metadata and version. The compiled program's integer export ABI is unchanged.
+
+[Browser tests](../../tests/browser.py) compare the native and browser REPLs with [the compiled host cases](../../tests/hosts.py), compare diagnostics, and test the editor, dictionary, stack, history and standalone HTML. A browser reload starts a new session. Files move through the local open and download controls.

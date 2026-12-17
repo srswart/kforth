@@ -11,7 +11,41 @@ cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 ```
 
-The executable reads one UTF-8 file. It writes diagnostics to stderr and exits with status 1 on errors. Help, successful checks and successful builds exit with status 0.
+The check and build commands read one UTF-8 file. It writes diagnostics to stderr and exits with status 1 on errors. Help, successful checks and successful builds exit with status 0.
+
+## Start a REPL
+
+Run the terminal with `cargo run --locked -- repl`. Try the following lines in order.
+
+```forth
+: square ( i32 -- i32 ) dup * ;
+3 4 + square
+"Hello" string
+&mut "!" push
+& len
+.s
+```
+
+Expect `[ 49, String("Hello!"), 6 ]`. Type `help` for commands, or `exit` to leave. The terminal accepts piped lines without prompts. A failed command writes a diagnostic to stderr and the session continues. EOF during an unfinished definition exits with an error. Use `check` for unattended validation of a file.
+
+### Browser playground
+
+From the repository root, use stable Rust and Python 3.10 or later.
+
+```sh
+rustup target add wasm32-unknown-unknown
+python3 web/build.py
+```
+
+Open `target/kforth.html` in a modern browser that permits local HTML. This single file embeds the interpreter, JavaScript, styles and icons. To serve the static site over HTTP instead, run the following and visit [localhost on port 3000](http://localhost:3000).
+
+```sh
+python3 -m http.server 3000 --bind 127.0.0.1 --directory target/playground
+```
+
+Select **Run** or press Ctrl/⌘ + Enter in the editor. The starter leaves `[ 49, String("Hello, kforth!"), 14 ]`. In the console, enter `square` to turn 14 into 196. Use ↑ and ↓ for command history. Click a word for details or press `/` outside a text field to search. The folder and download controls open and save local files. Download edited source before leaving or switching examples.
+
+Each successful editor run starts a fresh session. The console continues that session. The [REPL contract](tech-direction/repl-contract.md) explains commands, continuation, limits and recovery.
 
 ## Check a program
 
@@ -94,13 +128,16 @@ python3 -m pip install playwright==1.62.0
 python3 -m playwright install chromium
 ```
 
-Run the entire suite with one command after setup.
+Run both the compiled host suite and the interactive suite after setup.
 
 ```sh
 python3 tests/hosts.py
+python3 tests/browser.py
 ```
 
 Set `CHROMIUM` or `WASMTIME` to an executable path to use an existing installation. The [suite](../tests/hosts.py) builds fresh artifacts in a temporary directory for math, owned strings, text and borrowing. It checks exact native and WASI output and calls each fixture's exports in a fresh browser page. Browser imports, missing runners, timeouts, failed builds, traps and incorrect answers fail the run. Host prerequisites are separate from the ordinary Rust tests.
+
+The [interactive suite](../tests/browser.py) builds the actual site, opens a temporary loopback server, compares both REPLs with the compiled examples, and exercises the standalone document offline.
 
 ## CFUNote
 
@@ -120,3 +157,5 @@ Use `cfunote list src/checker/loans.rs` for one file or `cfunote list --where "a
 Git stores annotations in `refs/notes/cfunote`, which a normal branch checkout does not bring along. The [Phase 1 and 2 import data](../arrive/evidence/ADV-CORE-003.json) records claims against revision `57f31b3`. Treat it as historical evidence. Phase 3 retired its assumption that stack height alone suffices for return checks.
 
 The Phase 3 import data covers [owned strings](../arrive/evidence/ADV-CHECKER-002.json) and [borrowing](../arrive/evidence/ADV-CHECKER-003.json). In a fresh clone without the notes ref, verify each claim and its quoted passage before reconstructing local notes with `cfunote import <file.json> --agent`. Check `cfunote status` afterward. Reconstruction creates new IDs and timestamps and cannot recover later edits, withdrawals or human reviews.
+
+Phase 4 records [execution limits](../arrive/evidence/ADV-RUNTIME-001.json), [source offsets](../arrive/evidence/ADV-REPL-001.json), [Wasm size](../arrive/evidence/ADV-WEB-001.json) and [offline testing](../arrive/evidence/ADV-WEB-002.json). The offset note supersedes the historical link to the old CLI renderer.
