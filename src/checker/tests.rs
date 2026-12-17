@@ -205,3 +205,25 @@ fn loans_end_by_identity_and_allow_independent_owners() {
     check(include_str!("../../examples/text.kf")).unwrap();
     check(include_str!("../../tests/fixtures/borrowed.kf")).unwrap();
 }
+
+#[test]
+fn prompt_checks_definitions_then_allows_multiple_results() {
+    let prompt = submission(": sq ( i32 -- i32 )\n dup * ; sq \"x\"", &[Type::I32]).unwrap();
+    assert_eq!(prompt.module.words().len(), 1);
+    assert_eq!(prompt.instructions[0].op, Op::Call(0));
+    assert_eq!(
+        prompt.outputs.iter().map(|v| v.ty).collect::<Vec<_>>(),
+        [Type::I32, Type::Str]
+    );
+    assert!(submission(": bad ( -- ) 1 ;", &[]).is_err());
+    assert!(check("1 2 +").is_err());
+}
+
+#[test]
+fn prompt_rejects_loan_escape_and_reports_input_spans() {
+    let err = submission("& swap drop", &[Type::String]).unwrap_err();
+    assert_eq!(err.span, 7..11);
+    assert_eq!(err.borrow_span, Some(0..1));
+    assert!(submission("&", &[Type::String]).is_err());
+    assert!(submission("& len", &[Type::String]).is_ok());
+}
