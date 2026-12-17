@@ -54,15 +54,32 @@ pub struct Definition<'a> {
 }
 
 pub fn parse(source: &str) -> Result<Vec<Definition<'_>>, Diagnostic> {
+    Ok(parse_input(source, false)?.definitions)
+}
+
+pub(crate) struct Input<'a> {
+    pub definitions: Vec<Definition<'a>>,
+    pub expression: Vec<Spanned<Token<'a>>>,
+}
+
+pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, Diagnostic> {
     let mut parser = Parser { source, offset: 0 };
-    let mut words = Vec::new();
+    let mut definitions = Vec::new();
+    let mut expression = Vec::new();
     loop {
         let first = parser.next()?;
         if first.value.is_empty() {
-            if words.is_empty() {
+            if definitions.is_empty() && !interactive {
                 return Err(Diagnostic::new(first.span, "expected a word definition"));
             }
-            return Ok(words);
+            return Ok(Input {
+                definitions,
+                expression,
+            });
+        }
+        if interactive && (!expression.is_empty() || !matches!(first.value, "export" | ":")) {
+            expression.push(first.instruction()?);
+            continue;
         }
         let exported = first.value == "export";
         if exported {
@@ -70,7 +87,7 @@ pub fn parse(source: &str) -> Result<Vec<Definition<'_>>, Diagnostic> {
         } else {
             first.expect(":")?;
         }
-        words.push(parser.definition(exported)?);
+        definitions.push(parser.definition(exported)?);
     }
 }
 

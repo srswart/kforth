@@ -82,6 +82,50 @@ fn builtin(name: &str) -> Option<Op<'static>> {
     }
 }
 
+/// A checked prompt can leave any number of results. Its references must all end.
+#[derive(Debug)]
+pub(crate) struct Submission<'a> {
+    pub module: CheckedModule<'a>,
+    pub definition_ends: Vec<usize>,
+    pub instructions: Vec<Instruction<'a>>,
+    pub outputs: Vec<Value>,
+}
+
+pub(crate) fn submission<'a>(
+    source: &'a str,
+    types: &[Type],
+) -> Result<Submission<'a>, Diagnostic> {
+    let input = crate::syntax::parse_input(source, true)?;
+    let definition_ends = input.definitions.iter().map(|d| d.end.end).collect();
+    let module = lower(input.definitions)?;
+    let names = module
+        .words
+        .iter()
+        .enumerate()
+        .map(|(i, w)| (w.name, i))
+        .collect();
+    let inputs: Vec<_> = types
+        .iter()
+        .enumerate()
+        .map(|(id, &ty)| Value { id, ty })
+        .collect();
+    let end = source.len()..source.len();
+    let (instructions, outputs) = check_body(
+        "prompt",
+        &inputs,
+        &input.expression,
+        &end,
+        &names,
+        module.words(),
+    )?;
+    Ok(Submission {
+        module,
+        definition_ends,
+        instructions,
+        outputs,
+    })
+}
+
 pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_>, Diagnostic> {
     // Index names up front to distinguish unknown words from forbidden forward calls.
     let mut names = HashMap::new();
