@@ -22,7 +22,7 @@ pub struct Word<'a> {
     pub name: &'a str,
     pub exported: bool,
     pub inputs: Vec<Value>,
-    pub instructions: Vec<Instruction>,
+    pub instructions: Vec<Instruction<'a>>,
     pub output: Option<Value>,
 }
 
@@ -35,16 +35,20 @@ pub struct Value {
 
 /// Only the stack suffix touched by an operation appears in its inputs and outputs.
 #[derive(Debug)]
-pub struct Instruction {
-    pub op: Op,
+pub struct Instruction<'a> {
+    pub op: Op<'a>,
     pub inputs: Vec<Value>,
     pub outputs: Vec<Value>,
     pub span: Span,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Op {
+pub enum Op<'a> {
     Integer(i32),
+    Text(&'a str),
+    MakeString,
+    Append,
+    Clone,
     Dup,
     Swap,
     Drop,
@@ -54,8 +58,11 @@ pub enum Op {
     Call(usize),
 }
 
-fn builtin(name: &str) -> Option<Op> {
+fn builtin(name: &str) -> Option<Op<'static>> {
     match name {
+        "string" => Some(Op::MakeString),
+        "append" => Some(Op::Append),
+        "clone" => Some(Op::Clone),
         "dup" => Some(Op::Dup),
         "swap" => Some(Op::Swap),
         "drop" => Some(Op::Drop),
@@ -65,8 +72,7 @@ fn builtin(name: &str) -> Option<Op> {
     }
 }
 
-const STRING_WORDS: &[&str] = &["string", "clone", "append", "&", "&mut", "push", "len"];
-const STRINGS_UNAVAILABLE: &str = "String operations and borrowing require Phase 3";
+const BORROW_WORDS: &[&str] = &["&", "&mut", "push", "len"];
 
 pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_>, Diagnostic> {
     // Index names up front to distinguish unknown words from forbidden forward calls.
@@ -74,7 +80,7 @@ pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_
     for (index, def) in definitions.iter().enumerate() {
         let name = def.name.value;
         if builtin(name).is_some()
-            || STRING_WORDS.contains(&name)
+            || BORROW_WORDS.contains(&name)
             || matches!(name, "export" | "String" | "str" | "i32")
         {
             return Err(Diagnostic::new(def.name.span.clone(), "reserved word name"));
@@ -106,42 +112,67 @@ fn check_signature(def: &Definition<'_>) -> Result<(), Diagnostic> {
         ));
     }
     for ty in def.inputs.iter().chain(&def.output) {
-        if ty.value != Type::I32 {
-            let reason = if def.exported {
-                "only i32 values can cross an export boundary"
-            } else {
-                STRINGS_UNAVAILABLE
-            };
-            return Err(Diagnostic::new(ty.span.clone(), reason));
+        if def.exported && ty.value != Type::I32 {
+            return Err(Diagnostic::new(
+                ty.span.clone(),
+                "only i32 values can cross an export boundary",
+            ));
         }
+    }
+    Ok(())
+}
+
+fn require_type(value: Value, expected: Type, span: &Span) -> Result<(), Diagnostic> {
+    if value.ty != expected {
+        return Err(Diagnostic::new(
+            span.clone(),
+            format!("expected {expected}, found {}", value.ty),
+        ));
     }
     Ok(())
 }
 
 fn take_inputs(
     stack: &mut Vec<Value>,
-    op: Op,
+    op: Op<'_>,
     earlier: &[Word<'_>],
     word: &str,
     span: &Span,
 ) -> Result<Vec<Value>, Diagnostic> {
-    let arity = match op {
-        Op::Integer(_) => 0,
-        Op::Dup | Op::Drop => 1,
-        Op::Swap | Op::Add | Op::Multiply => 2,
-        Op::Call(index) => earlier[index].inputs.len(),
+    let mut take = |arity| {
+        let Some(start) = stack.len().checked_sub(arity) else {
+            return Err(Diagnostic::new(
+                span.clone(),
+                format!(
+                    "stack underflow in `{word}`: need {arity}, found {}",
+                    stack.len()
+                ),
+            ));
+        };
+        Ok(stack.split_off(start))
     };
-    let Some(start) = stack.len().checked_sub(arity) else {
-        return Err(Diagnostic::new(
-            span.clone(),
-            format!(
-                "stack underflow in `{}`: need {arity}, found {}",
-                word,
-                stack.len()
-            ),
-        ));
+    let expected: &[Type] = match op {
+        Op::Integer(_) | Op::Text(_) => return Ok(Vec::new()),
+        Op::Dup | Op::Drop => return take(1),
+        Op::Swap => return take(2),
+        Op::Add | Op::Multiply => &[Type::I32, Type::I32],
+        Op::MakeString => &[Type::Str],
+        Op::Clone => &[Type::String],
+        Op::Append => &[Type::String, Type::Str],
+        Op::Call(index) => {
+            let parameters = &earlier[index].inputs;
+            let args = take(parameters.len())?;
+            for (&arg, param) in args.iter().zip(parameters) {
+                require_type(arg, param.ty, span)?;
+            }
+            return Ok(args);
+        }
     };
-    Ok(stack.split_off(start))
+    let args = take(expected.len())?;
+    for (&arg, &ty) in args.iter().zip(expected) {
+        require_type(arg, ty, span)?;
+    }
+    Ok(args)
 }
 
 fn check_word<'a>(
@@ -168,11 +199,17 @@ fn check_word<'a>(
     for token in def.body {
         let op = resolve(&token, names, earlier.len())?;
         let args = take_inputs(&mut stack, op, earlier, def.name.value, &token.span)?;
-        // All accepted signatures and literals are i32 in Phase 1. A shuffle reuses
-        // IDs, while copying or returning from a call creates a new one.
+        if op == Op::Dup && !args[0].ty.is_copy() {
+            return Err(Diagnostic::new(
+                token.span,
+                "cannot dup an owned String, use clone for an independent copy",
+            ));
+        }
         let outputs = match op {
             Op::Integer(_) | Op::Add | Op::Multiply => vec![fresh(Type::I32)],
-            Op::Dup => vec![args[0], fresh(args[0].ty)],
+            Op::Text(_) => vec![fresh(Type::Str)],
+            Op::MakeString | Op::Append => vec![fresh(Type::String)],
+            Op::Dup | Op::Clone => vec![args[0], fresh(args[0].ty)],
             Op::Swap => vec![args[1], args[0]],
             Op::Drop => vec![],
             Op::Call(index) => earlier[index]
@@ -202,6 +239,9 @@ fn check_word<'a>(
             ),
         ));
     }
+    if let Some(result) = def.output {
+        require_type(stack[0], result.value, &def.end)?;
+    }
     Ok(Word {
         name: def.name.value,
         exported: def.exported,
@@ -211,22 +251,22 @@ fn check_word<'a>(
     })
 }
 
-fn resolve(
-    token: &Spanned<Token<'_>>,
+fn resolve<'a>(
+    token: &Spanned<Token<'a>>,
     names: &HashMap<&str, usize>,
     current: usize,
-) -> Result<Op, Diagnostic> {
+) -> Result<Op<'a>, Diagnostic> {
     let error = |reason: &str| Diagnostic::new(token.span.clone(), reason);
     let name = match token.value {
         Token::Integer(n) => return Ok(Op::Integer(n)),
-        Token::Text(_) => return Err(error(STRINGS_UNAVAILABLE)),
+        Token::Text(text) => return Ok(Op::Text(text)),
         Token::Word(name) => name,
     };
     if let Some(op) = builtin(name) {
         return Ok(op);
     }
-    if STRING_WORDS.contains(&name) {
-        return Err(error(STRINGS_UNAVAILABLE));
+    if BORROW_WORDS.contains(&name) {
+        return Err(error("borrowing is not yet available"));
     }
     match names.get(name).copied() {
         None => Err(error("unknown word")),

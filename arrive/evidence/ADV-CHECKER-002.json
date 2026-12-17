@@ -1,0 +1,12 @@
+[
+  {
+    "file": "tests/fixtures/owned.kf",
+    "quote": "export : ownership ( -- i32 )",
+    "kind": "reason",
+    "basis": "measured",
+    "topic": "performance",
+    "body": "A release wasm32-unknown-unknown build of this fixture occupied 21,140 bytes. A control with the same entry points that just returned 7 occupied 330 bytes. Both returned the same integer, so the result alone gives no indication of the additional linked code.",
+    "advance": "ADV-CHECKER-002",
+    "evidence": "Local rustc 1.100.1 release builds, byte counts from wc -c. This compares whole modules and does not isolate allocation cost."
+  }
+]

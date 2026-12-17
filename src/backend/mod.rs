@@ -1,6 +1,7 @@
 //! Lower checked words to a self-contained Rust package. No files or processes here.
 
 use crate::checker::{CheckedModule, Op, Value, Word};
+use crate::syntax::Type;
 use std::fmt::Write;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -91,12 +92,23 @@ fn arguments(values: &[Value]) -> String {
         .join(", ")
 }
 
+fn rust_type(ty: Type) -> &'static str {
+    match ty {
+        Type::I32 => "i32",
+        Type::String => "String",
+        Type::Str => "&'static str",
+    }
+}
+
 fn signature(word: &Word<'_>) -> String {
-    let result = if word.output.is_some() { " -> i32" } else { "" };
+    let result = word
+        .output
+        .map(|v| format!(" -> {}", rust_type(v.ty)))
+        .unwrap_or_default();
     let params = word
         .inputs
         .iter()
-        .map(|v| format!("v{}: i32", v.id))
+        .map(|v| format!("v{}: {}", v.id, rust_type(v.ty)))
         .collect::<Vec<_>>()
         .join(", ");
     format!("({params}){result}")
@@ -108,16 +120,29 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>) {
         let args = &inst.inputs;
         let expr = match inst.op {
             Op::Integer(n) => n.to_string(),
+            Op::Text(text) => format!("\"{}\"", text.escape_default()),
+            Op::MakeString => format!("String::from(v{})", args[0].id),
+            Op::Clone => format!("v{}.clone()", args[0].id),
+            Op::Append => format!(
+                "{{ let mut s = v{}; s.push_str(v{}); s }}",
+                args[0].id, args[1].id
+            ),
+            Op::Drop if args[0].ty == Type::String => format!("drop(v{})", args[0].id),
             Op::Add => format!("v{}.wrapping_add(v{})", args[0].id, args[1].id),
             Op::Multiply => format!("v{}.wrapping_mul(v{})", args[0].id, args[1].id),
             Op::Call(id) => format!("word_{id}({})", arguments(args)),
             Op::Dup => format!("v{}", args[0].id),
-            // The checker already reordered the IDs. Discarding an i32 needs no code.
             Op::Swap | Op::Drop => continue,
         };
-        // Dup preserves the original and places the new copy last.
+        // For dup and clone the first output is the existing local.
         if let Some(value) = inst.outputs.last() {
-            writeln!(out, "    let v{}: i32 = {expr};", value.id).unwrap();
+            writeln!(
+                out,
+                "    let v{}: {} = {expr};",
+                value.id,
+                rust_type(value.ty)
+            )
+            .unwrap();
         } else {
             writeln!(out, "    {expr};").unwrap();
         }

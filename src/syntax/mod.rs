@@ -12,6 +12,24 @@ pub struct Spanned<T> {
 pub enum Type {
     I32,
     String,
+    /// The type of a literal. User-defined signatures cannot name it.
+    Str,
+}
+
+impl Type {
+    pub fn is_copy(self) -> bool {
+        matches!(self, Self::I32 | Self::Str)
+    }
+}
+
+impl std::fmt::Display for Type {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::I32 => "i32",
+            Self::String => "String",
+            Self::Str => "str",
+        })
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
