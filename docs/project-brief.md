@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **First version** v0.1 prototype · **Status** Phase 1 implemented
+**Working name** kforth · **First version** v0.1 prototype · **Status** Phases 1 and 2 implemented
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth will test that idea with a small language implemented in Rust. The same source must work in a native process, a browser and a WASI runtime.
 
@@ -12,7 +12,7 @@ The first users are the people building and evaluating the language. The prototy
 
 ## Two demonstrations
 
-1. **Portability.** Compile one file containing `square` and `calculate`. Call `calculate(3, 4)` in a browser and execute the equivalent entry word natively and under WASI. All three must produce 49. This is the first working milestone.
+1. **Portability.** Compile one file containing `square` and `calculate`. Call `calculate(3, 4)` in a browser and execute the equivalent entry word natively and under WASI. All three must produce 49. The [host test](../tests/hosts.py) verifies this milestone.
 2. **Ownership.** Build a string, pass it through a word that returns the owner, mutate it through an exclusive borrow and measure its length through a shared borrow. Only an integer crosses the host boundary. Reject a second program that tries to destroy the owner while borrowed. Show both the borrow and the offending operation in the diagnostic.
 
 ## What counts as success?
@@ -32,4 +32,4 @@ After the demonstrations, review how many stack shuffles and explicit borrows th
 
 ## Where to start
 
-Try the [source checker](development.md) or read the [solution intent](solution-intent.md) for the design. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks progress toward the two demonstrations. Freecast is the existing repository. Its identifiers remain stable until a separate rename.
+Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks progress toward the two demonstrations. Freecast is the existing repository. Its identifiers remain stable until a separate rename.
