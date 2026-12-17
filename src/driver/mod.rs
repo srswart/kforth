@@ -1,9 +1,11 @@
 mod build;
+mod terminal;
 
 use kforth::backend::Target;
 use std::{ffi::OsString, fs, path::Path};
 
 const HELP: &str = "Usage:
+  kforth repl
   kforth check <file.kf>
   kforth build <file.kf> [--target native|wasm|wasi]
 
@@ -19,6 +21,9 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
     if matches!(args, [arg] if arg == "--help" || arg == "-h") {
         println!("{HELP}");
         return Ok(());
+    }
+    if matches!(args, [arg] if arg == "repl") {
+        return terminal::run().map_err(|e| e.to_string());
     }
     let [verb, file, options @ ..] = args else {
         return Err(HELP.into());
