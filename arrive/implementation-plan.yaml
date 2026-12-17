@@ -1,7 +1,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-17T12:26:39Z'
+  updated_at: '2026-12-17T16:57:58Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -148,3 +148,67 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-WEB-002, ADV-REPL-002]
             notes: Compare native and browser sessions with compiled examples.
+  - id: pass-003
+    title: kforth v0.3 image resources
+    order: 3
+    phases:
+      - id: phase-005
+        title: Bind a Rust image library and edit owned pixels interactively
+        order: 5
+        items:
+          - id: ADV-BINDINGS-001
+            advance_id: ADV-BINDINGS-001
+            title: Bind a portable Rust image library to a fixed vocabulary
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-HOSTS-002]
+            notes: Start with a local crate and one reviewed set of word signatures.
+          - id: ADV-CHECKER-005
+            advance_id: ADV-CHECKER-005
+            title: Check Image owners and typed borrows
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BINDINGS-001]
+            notes: Track which resource a reference can access in file and prompt mode.
+          - id: ADV-RUNTIME-002
+            advance_id: ADV-RUNTIME-002
+            title: Execute image operations with bounded rollback
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CHECKER-005]
+            notes: Keep a previous image intact when a later operation fails.
+          - id: ADV-REPL-003
+            advance_id: ADV-REPL-003
+            title: Keep owned images across successful prompts
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-RUNTIME-002]
+            notes: Expose committed pixels and accept an explicit host image without exposing handles.
+          - id: ADV-BACKEND-002
+            advance_id: ADV-BACKEND-002
+            title: Compile portable image words through Rust
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CHECKER-005]
+            notes: Keep the scalar export ABI and the self-contained offline build.
+          - id: ADV-WEB-003
+            advance_id: ADV-WEB-003
+            title: Transfer image pixels across the Wasm session boundary
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-REPL-003]
+            notes: Separate binary pixels from the existing JSON command protocol.
+          - id: ADV-WEB-004
+            advance_id: ADV-WEB-004
+            title: Show committed images in the mobile playground
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-WEB-003]
+            notes: Load a sample or local file and see each successful edit on a canvas.
+          - id: ADV-HOSTS-003
+            advance_id: ADV-HOSTS-003
+            title: Verify portable image results and failed-edit recovery
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BACKEND-002, ADV-WEB-004]
+            notes: Require agreement on exact pixels, rollback and resource cleanup in CI.

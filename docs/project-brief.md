@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.2 prototype · **Status** Phases 1–4 implemented and tested locally
+**Working name** kforth · **Version** v0.2 prototype · **Status** Phases 1–4 implemented and tested locally · Phase 5 planned
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -32,8 +32,12 @@ The v0.1 compiler handles one file of explicitly typed straight-line words, inte
 
 The [math program](../examples/math.kf) returned 49 and the [text program](../examples/text.kf) returned 4 on Linux, Chromium and Wasmtime. The text program needed two explicit borrows and one `swap`. The move through `greet` required no extra stack operations. The [invalid program](../tests/fixtures/loan-error.kf) also shows why releasing one of two references is insufficient.
 
-The next design question is whether the final `swap drop` is natural for Forth programmers. Try the vocabulary on more examples before expanding the type system. A portable Rust crate behind a handwritten binding remains a separate experiment.
+## Next trial · Phase 5
+
+The [v0.3 plan](tech-direction/image-resources.md) tests a handwritten binding to a small, portable Rust image library. The user starts with a sample or selects a local image, applies filters at the prompt and sees the result on a canvas. A rejected edit must preserve the image and the words already defined in the session.
+
+The trial succeeds when the same filter produces the expected pixel value on all five execution paths, a phone-sized browser can run the interactive demonstration, and repeated edits release their resources. Review how many explicit borrows and stack shuffles the pipeline needs before extending the vocabulary.
 
 ## Where to start
 
-Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks all four phases. Freecast is the existing repository. Its identifiers remain stable until a separate rename.
+Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks completed and planned phases. Freecast is the existing repository. Its identifiers remain stable until a separate rename.
