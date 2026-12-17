@@ -61,3 +61,10 @@ fn rejects_reserved_wasm_exports_before_linking() {
         assert!(err.contains(name), "{err}");
     }
 }
+
+#[test]
+fn selects_the_correct_rust_target() {
+    assert_eq!(Target::Native.rust_target(), None);
+    assert_eq!(Target::Wasm.rust_target(), Some("wasm32-unknown-unknown"));
+    assert_eq!(Target::Wasi.rust_target(), Some("wasm32-wasip1"));
+}

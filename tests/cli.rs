@@ -54,11 +54,11 @@ fn invalid_commands_fail_before_reading_inputs() {
 
 #[test]
 fn build_never_claims_a_missing_artifact() {
-    fails(&["build", MATH], "native build is not available");
+    fails(&["build", MATH], "could not start Cargo for native");
     for target in ["native", "wasm", "wasi"] {
         fails(
             &["build", MATH, "--target", target],
-            &format!("{target} build is not available"),
+            &format!("could not start Cargo for {target}"),
         );
     }
 }
