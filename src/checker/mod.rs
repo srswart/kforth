@@ -64,22 +64,79 @@ pub enum Op<'a> {
     Call(usize),
 }
 
+// Name, stack effect and help text shared by resolution and both dictionaries.
+pub(crate) const BUILTINS: &[(&str, &str, &str, Op<'static>)] = &[
+    (
+        "dup",
+        "T -- T T",
+        "Copy an integer or static text.",
+        Op::Dup,
+    ),
+    (
+        "swap",
+        "A B -- B A",
+        "Exchange the top two values.",
+        Op::Swap,
+    ),
+    ("drop", "T --", "Discard a value or end a borrow.", Op::Drop),
+    (
+        "+",
+        "i32 i32 -- i32",
+        "Add two integers with wrapping.",
+        Op::Add,
+    ),
+    (
+        "*",
+        "i32 i32 -- i32",
+        "Multiply two integers with wrapping.",
+        Op::Multiply,
+    ),
+    (
+        "string",
+        "str -- String",
+        "Create an owned string from static text.",
+        Op::MakeString,
+    ),
+    (
+        "clone",
+        "String -- String String",
+        "Make an independent copy of an owner.",
+        Op::Clone,
+    ),
+    (
+        "append",
+        "String str -- String",
+        "Append text and return the owner.",
+        Op::Append,
+    ),
+    (
+        "&",
+        "String -- String &String",
+        "Borrow a string for reading.",
+        Op::Borrow,
+    ),
+    (
+        "&mut",
+        "String -- String &mut String",
+        "Borrow a string exclusively.",
+        Op::BorrowMut,
+    ),
+    (
+        "push",
+        "&mut String str --",
+        "Append text through an exclusive borrow.",
+        Op::Push,
+    ),
+    (
+        "len",
+        "&String -- i32",
+        "Read the UTF-8 byte length and end this borrow.",
+        Op::Len,
+    ),
+];
+
 fn builtin(name: &str) -> Option<Op<'static>> {
-    match name {
-        "string" => Some(Op::MakeString),
-        "append" => Some(Op::Append),
-        "clone" => Some(Op::Clone),
-        "&" => Some(Op::Borrow),
-        "&mut" => Some(Op::BorrowMut),
-        "push" => Some(Op::Push),
-        "len" => Some(Op::Len),
-        "dup" => Some(Op::Dup),
-        "swap" => Some(Op::Swap),
-        "drop" => Some(Op::Drop),
-        "+" => Some(Op::Add),
-        "*" => Some(Op::Multiply),
-        _ => None,
-    }
+    BUILTINS.iter().find(|b| b.0 == name).map(|b| b.3)
 }
 
 /// A checked prompt can leave any number of results. Its references must all end.

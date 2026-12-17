@@ -2,6 +2,7 @@
 
 pub mod backend;
 pub mod checker;
+pub mod repl;
 pub mod syntax;
 
 /// Byte offsets in the original UTF-8 source, with an exclusive end.

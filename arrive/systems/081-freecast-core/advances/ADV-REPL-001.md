@@ -6,21 +6,24 @@ advance:
   primary_component: "repl"
   components: ["repl", "runtime", "checker", "core"]
   started_at: "2026-12-17T12:08:32.451152676+00:00"
-  implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  implementation_completed_at: 2026-12-17T12:13:53Z
+  review_time_estimate_minutes: 59
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 31
   risk_flags: ["public_api"]
-  evidence: []
+  evidence: [tdd:red-green, tests:integration]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  practices:
+    tdd:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -33,9 +36,9 @@ Commit successful changes together and preserve state on errors.
 
 ## Planned Implementation Tasks
 
-- [ ] Confirm the work branch and inspect affected components.
-- [ ] Commit successful changes together and preserve state on errors.
-- [ ] Support inspection, clear, reset and multiline input.
+- [x] Confirm the work branch and inspect affected components.
+- [x] Commit successful changes together and preserve state on errors.
+- [x] Support inspection, clear, reset and multiline input.
 
 ## Bug Fixes
 
@@ -47,7 +50,7 @@ Invalid input could corrupt stored definitions. Discard the candidate and preser
 
 ## Evidence
 
-- [ ] Demonstrate a failing test and its passing rerun.
+- [x] Demonstrate a failing test and its passing rerun.
 
 ## CI Evidence Notes
 
@@ -55,7 +58,7 @@ Local evidence only. Remote CI is pending.
 
 ## Changes Made
 
-Implementation pending.
+Moved diagnostic rendering into the library before adding the session. The failing import in the integration test was resolved with Session. All 43 tests passed, including rollback after a write followed by budget exhaustion, quoted semicolons, fresh editor runs, and Unicode spans. The [updated CFUNote](../../../evidence/ADV-REPL-001.json) replaces the old driver link.
 
 ## Check for Understanding
 

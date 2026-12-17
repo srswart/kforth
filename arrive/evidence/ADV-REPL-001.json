@@ -1,0 +1,13 @@
+[
+  {
+    "file": "src/syntax/mod.rs",
+    "quote": "    let mut parser = Parser { source, offset: 0 };",
+    "kind": "coupled",
+    "topic": "change-safety",
+    "basis": "reasoned",
+    "body": "The same offsets now serve two coordinate spaces. A prompt removes the byte length of the saved dictionary before rendering, while a file uses the full source. Normalizing CRLF in the parser alone can turn a valid offset into a slice inside a UTF-8 character in either caller.",
+    "also": ["src/repl/mod.rs#evaluate", "src/lib.rs#render"],
+    "evidence": "Replaces the original driver link after the renderer moved in 65f1f12. The prompt regression uses a saved definition containing a four-byte character.",
+    "advance": "ADV-REPL-001"
+  }
+]

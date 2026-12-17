@@ -64,3 +64,14 @@ fn continuation_is_syntax_aware_and_editor_runs_are_atomic() {
     assert_eq!(s.submit("2 square").unwrap(), "[ 49, 4 ]");
     assert!(s.submit("see greet").is_err());
 }
+
+#[test]
+fn offsets_follow_the_current_input_across_crlf_and_utf8() {
+    let mut s = Session::default();
+    s.submit(": x ( -- ) \"🌃\" drop ;").unwrap();
+    let e = s.submit("\"é\" string &\r\nswap drop").unwrap_err();
+    assert!(e.contains("2:6: error") && e.contains("1:12: note"), "{e}");
+    assert_eq!(s.feed(": x ( --").unwrap(), None);
+    assert_eq!(s.feed("reset").unwrap().unwrap(), "Session reset");
+    assert!(!s.continuing());
+}
