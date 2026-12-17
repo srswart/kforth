@@ -94,18 +94,14 @@ pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_
     Ok(CheckedModule { words })
 }
 
-fn check_word<'a>(
-    def: Definition<'a>,
-    names: &HashMap<&str, usize>,
-    earlier: &[Word<'_>],
-) -> Result<Word<'a>, Diagnostic> {
+fn check_signature(def: &Definition<'_>) -> Result<(), Diagnostic> {
     if def.name.value == "main"
         && (def.exported
             || !def.inputs.is_empty()
             || def.output.as_ref().map(|t| t.value) != Some(Type::I32))
     {
         return Err(Diagnostic::new(
-            def.name.span,
+            def.name.span.clone(),
             "main must be private with effect ( -- i32 )",
         ));
     }
@@ -119,6 +115,41 @@ fn check_word<'a>(
             return Err(Diagnostic::new(ty.span.clone(), reason));
         }
     }
+    Ok(())
+}
+
+fn take_inputs(
+    stack: &mut Vec<Value>,
+    op: Op,
+    earlier: &[Word<'_>],
+    word: &str,
+    span: &Span,
+) -> Result<Vec<Value>, Diagnostic> {
+    let arity = match op {
+        Op::Integer(_) => 0,
+        Op::Dup | Op::Drop => 1,
+        Op::Swap | Op::Add | Op::Multiply => 2,
+        Op::Call(index) => earlier[index].inputs.len(),
+    };
+    let Some(start) = stack.len().checked_sub(arity) else {
+        return Err(Diagnostic::new(
+            span.clone(),
+            format!(
+                "stack underflow in `{}`: need {arity}, found {}",
+                word,
+                stack.len()
+            ),
+        ));
+    };
+    Ok(stack.split_off(start))
+}
+
+fn check_word<'a>(
+    def: Definition<'a>,
+    names: &HashMap<&str, usize>,
+    earlier: &[Word<'_>],
+) -> Result<Word<'a>, Diagnostic> {
+    check_signature(&def)?;
     let inputs: Vec<_> = def
         .inputs
         .iter()
@@ -136,23 +167,7 @@ fn check_word<'a>(
     let mut instructions = Vec::with_capacity(def.body.len());
     for token in def.body {
         let op = resolve(&token, names, earlier.len())?;
-        let arity = match op {
-            Op::Integer(_) => 0,
-            Op::Dup | Op::Drop => 1,
-            Op::Swap | Op::Add | Op::Multiply => 2,
-            Op::Call(index) => earlier[index].inputs.len(),
-        };
-        let Some(start) = stack.len().checked_sub(arity) else {
-            return Err(Diagnostic::new(
-                token.span,
-                format!(
-                    "stack underflow in `{}`: need {arity}, found {}",
-                    def.name.value,
-                    stack.len()
-                ),
-            ));
-        };
-        let args = stack.split_off(start);
+        let args = take_inputs(&mut stack, op, earlier, def.name.value, &token.span)?;
         // All accepted signatures and literals are i32 in Phase 1. A shuffle reuses
         // IDs, while copying or returning from a call creates a new one.
         let outputs = match op {

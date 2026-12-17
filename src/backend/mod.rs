@@ -83,18 +83,23 @@ path = "program.rs"
     Ok(Package { manifest, source })
 }
 
-fn arguments(values: &[Value], declaration: bool) -> String {
-    let suffix = if declaration { ": i32" } else { "" };
+fn arguments(values: &[Value]) -> String {
     values
         .iter()
-        .map(|v| format!("v{}{suffix}", v.id))
+        .map(|v| format!("v{}", v.id))
         .collect::<Vec<_>>()
         .join(", ")
 }
 
 fn signature(word: &Word<'_>) -> String {
     let result = if word.output.is_some() { " -> i32" } else { "" };
-    format!("({}){result}", arguments(&word.inputs, true))
+    let params = word
+        .inputs
+        .iter()
+        .map(|v| format!("v{}: i32", v.id))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!("({params}){result}")
 }
 
 fn emit_word(out: &mut String, index: usize, word: &Word<'_>) {
@@ -105,7 +110,7 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>) {
             Op::Integer(n) => n.to_string(),
             Op::Add => format!("v{}.wrapping_add(v{})", args[0].id, args[1].id),
             Op::Multiply => format!("v{}.wrapping_mul(v{})", args[0].id, args[1].id),
-            Op::Call(id) => format!("word_{id}({})", arguments(args, false)),
+            Op::Call(id) => format!("word_{id}({})", arguments(args)),
             Op::Dup => format!("v{}", args[0].id),
             // The checker already reordered the IDs. Discarding an i32 needs no code.
             Op::Swap | Op::Drop => continue,
@@ -154,12 +159,7 @@ fn emit_export(out: &mut String, index: usize, word: &Word<'_>) -> Result<(), St
         signature(word)
     )
     .unwrap();
-    writeln!(
-        out,
-        "    word_{index}({})\n}}",
-        arguments(&word.inputs, false)
-    )
-    .unwrap();
+    writeln!(out, "    word_{index}({})\n}}", arguments(&word.inputs)).unwrap();
     Ok(())
 }
 
