@@ -75,3 +75,20 @@ python3 tests/hosts.py
 ```
 
 Set `CHROMIUM` or `WASMTIME` to an executable path to use an existing installation. The [suite](../tests/hosts.py) builds fresh artifacts in a temporary directory, checks the exact stdout of both commands and calls both exports in a fresh browser page. Browser imports, missing runners, timeouts, failed builds, traps and incorrect answers fail the run. Host prerequisites are separate from the ordinary Rust tests.
+
+## CFUNote
+
+CFUNote attaches context to individual source lines. The [agent instructions](../AGENTS.md) describe when to add notes. If `cfunote` is missing on Linux x86-64 or Arm64, run these commands from the repository root in the current shell. They use the bundled release and verify its checksums.
+
+```sh
+mkdir -p target
+cfu_dir=$(mktemp -d "$PWD/target/cfunote.XXXXXXXX")
+tar -xzf "dist/cfunote-0.1.0-linux-$(uname -m).tar.gz" -C "$cfu_dir" --strip-components=1 &&
+  (cd "$cfu_dir" && sha256sum --check SHA256SUMS) &&
+  export PATH="$cfu_dir:$PATH"
+cfunote status
+```
+
+Use `cfunote list src/checker/mod.rs` for one file or `cfunote list --where "advance:ADV-CHECKER-001"` for one advance. A current note still matches its passage. Human affirmation is separate.
+
+Git stores annotations in `refs/notes/cfunote`, which a normal branch checkout does not bring along. The [Phase 1 and 2 import data](../arrive/evidence/ADV-CORE-003.json) records the original claims against revision `57f31b3`. In a fresh clone without that ref, read this file as historical evidence. For local reconstruction, first verify that the five quoted files and linked files match that revision. Only then run `cfunote import arrive/evidence/ADV-CORE-003.json --agent` and check `cfunote status`. A reconstruction creates new local notes with their own IDs and timestamps. It cannot recover later edits, withdrawals or human reviews.

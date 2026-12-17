@@ -1,0 +1,56 @@
+[
+  {
+    "file": "src/syntax/mod.rs",
+    "quote": "    let mut parser = Parser { source, offset: 0 };",
+    "kind": "coupled",
+    "basis": "reasoned",
+    "topic": "change-safety",
+    "body": "The CLI slices the untouched input at these byte offsets before counting characters for display. Normalizing CRLF in the parser alone would shift later spans and could put a slice boundary inside a UTF-8 character.",
+    "also": ["src/driver/mod.rs#render"],
+    "advance": "ADV-SYNTAX-001",
+    "serves": {"advance": "ADV-SYNTAX-001", "question": 2},
+    "evidence": "1d3aac7, Parser::next and driver::render. Retrospective analysis in ADV-CORE-003."
+  },
+  {
+    "file": "src/checker/mod.rs",
+    "quote": "    let expected = usize::from(def.output.is_some());",
+    "kind": "assumption",
+    "basis": "reasoned",
+    "topic": "change-safety",
+    "body": "Counting outputs proves the declared result type only while every reachable value is i32. Relaxing the String signature restriction alone would allow a word to promise a String and return the integer 7 with the correct stack height.",
+    "advance": "ADV-CHECKER-001",
+    "evidence": "8e127f4, check_word and resolve. Retrospective analysis in ADV-CORE-003."
+  },
+  {
+    "file": "src/backend/mod.rs",
+    "quote": "        r#\"[workspace]",
+    "kind": "keep",
+    "basis": "observed",
+    "topic": "change-safety",
+    "body": "The empty workspace table isolates a generated package from a surrounding Cargo workspace. Removing it in a nested build made cargo metadata exit 101 because the parent had never listed the generated package as a member.",
+    "advance": "ADV-BACKEND-001",
+    "evidence": "ADV-CORE-003, nested workspace experiment with Cargo 1.100.1."
+  },
+  {
+    "file": "src/driver/build/mod.rs",
+    "quote": "        .arg(dir.join(\"target\"))",
+    "kind": "keep",
+    "basis": "observed",
+    "topic": "change-safety",
+    "body": "Separate manifests still share an executable path when CARGO_TARGET_DIR points to a common directory. Without this override, building a second package changed the first executable’s result from 49 to 64. With the override the first still printed 49.",
+    "also": ["src/backend/mod.rs#emit"],
+    "advance": "ADV-CORE-002",
+    "evidence": "ADV-CORE-003, shared output experiment with Cargo 1.100.1."
+  },
+  {
+    "file": "tests/hosts.py",
+    "quote": "        args = [runner, \"run\", path]",
+    "kind": "tried",
+    "basis": "observed",
+    "topic": "resilience",
+    "body": "Wasmtime passed the version probe but failed before running the guest when its default cache directory was read-only. Setting XDG_CACHE_HOME to a writable directory let the same module print 49.",
+    "advance": "ADV-HOSTS-001",
+    "serves": {"advance": "ADV-HOSTS-001", "question": 2},
+    "evidence": "Phase 2 local run with Wasmtime 36.0.6 and cache-path check in ADV-CORE-003."
+  }
+]

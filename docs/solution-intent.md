@@ -47,7 +47,7 @@ For a future crate binding, declare the dependency and features in the generated
 
 ## Delivery and review
 
-The [implementation plan](../arrive/implementation-plan.yaml) orders eight advances. Each phase ends with a result a reviewer can reproduce.
+The [implementation plan](../arrive/implementation-plan.yaml) includes eight advances for the compiler and host tests, plus a [CFUNote enablement advance](../arrive/systems/081-freecast-core/advances/ADV-CORE-003.md). Each phase ends with a result a reviewer can reproduce.
 
 | Phase | Advances in order | Exit condition |
 | --- | --- | --- |
