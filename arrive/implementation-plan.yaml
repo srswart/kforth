@@ -1,7 +1,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-17T12:14:30Z'
+  updated_at: '2026-12-17T12:16:24Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -130,7 +130,7 @@ passes:
           - id: ADV-WEB-001
             advance_id: ADV-WEB-001
             title: Expose a browser session through WebAssembly
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-REPL-001]
             notes: Build a Wasm library and exchange UTF-8 input and typed replies.

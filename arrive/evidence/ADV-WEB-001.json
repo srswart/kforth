@@ -1,0 +1,12 @@
+[
+  {
+    "file": "web/build.py",
+    "quote": "    shutil.copyfile(module, OUT / \"kforth.wasm\")",
+    "kind": "reason",
+    "basis": "measured",
+    "topic": "performance",
+    "body": "The first browser REPL engine with the checked interpreter and JSON bridge measured 185,785 bytes as shipped by Cargo and 72,462 bytes under gzip. The smaller figure requires compression at the static host.",
+    "advance": "ADV-WEB-001",
+    "evidence": "rustc 1.100.1 release for wasm32-unknown-unknown, wc -c and gzip -9 -n -c on the built module."
+  }
+]
