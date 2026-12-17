@@ -98,3 +98,14 @@ fn syntax_errors_include_unicode_column_and_token() {
         "unexpected delimiter",
     );
 }
+
+#[test]
+fn borrowing_errors_name_both_sites_without_cargo() {
+    let file = "tests/fixtures/loan-error.kf";
+    for command in ["check", "build"] {
+        fails(&[command, file], "loan-error.kf:4:5: error");
+        fails(&[command, file], "loan-error.kf:2:16: note: shared borrow");
+    }
+    let valid = run(&["check", "examples/text.kf"]);
+    assert!(valid.status.success(), "{valid:?}");
+}

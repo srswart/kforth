@@ -14,7 +14,7 @@ fn parses_both_contract_examples_with_exact_spans() {
     assert_eq!(words[2].body[0].value, Token::Integer(3));
     assert_eq!(&math[words[2].end.clone()], ";");
 
-    let text = include_str!("../../tests/fixtures/text.kf");
+    let text = include_str!("../../examples/text.kf");
     let words = parse(text).unwrap();
     assert_eq!(words[0].inputs[0].value, Type::String);
     let body = &words[1].body;

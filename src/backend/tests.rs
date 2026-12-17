@@ -68,3 +68,15 @@ fn selects_the_correct_rust_target() {
     assert_eq!(Target::Wasm.rust_target(), Some("wasm32-unknown-unknown"));
     assert_eq!(Target::Wasi.rust_target(), Some("wasm32-wasip1"));
 }
+
+#[test]
+fn text_uses_safe_references_and_checked_byte_lengths() {
+    let p = generate(include_str!("../../examples/text.kf"), Target::Native);
+    assert!(p.source.contains("&mut String = &mut v"));
+    assert!(p.source.contains("&String = &v"));
+    assert!(p.source.contains("i32::try_from("));
+    assert!(p.source.contains(".len()"));
+    assert_eq!(p.source.matches("drop(").count(), 1);
+    assert!(!p.source.contains(".clone()"));
+    assert!(!p.source.contains("unsafe"));
+}

@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CASES = [
     ("examples/math.kf", 49, [("square", [12], 144), ("calculate", [3, 4], 49)]),
     ("tests/fixtures/owned.kf", 7, [("ownership", [], 7)]),
+    ("examples/text.kf", 4, [("message_size", [], 4)]),
+    ("tests/fixtures/borrowed.kf", 10, [("utf8", [], 2), ("reuse", [], 2), ("twice", [], 6)]),
 ]
 
 

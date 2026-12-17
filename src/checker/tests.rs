@@ -150,3 +150,58 @@ fn copy_and_clone_have_distinct_effects() {
     assert_ne!(call.inputs[0].id, call.outputs[0].id);
     assert_eq!(call.outputs[0].ty, Type::String);
 }
+
+#[test]
+fn loan_conflicts_identify_the_operation_and_live_borrow() {
+    for (body, bad, loan) in [
+        ("& swap drop", "drop", "&"),
+        ("& swap &mut", "&mut", "&"),
+        ("&mut swap &", "&", "&mut"),
+        ("&mut swap &mut", "&mut", "&mut"),
+        ("& swap & drop drop", "drop", "&"),
+        ("& swap & len drop drop", "drop", "&"),
+        ("& swap consume", "consume", "&"),
+        ("&mut swap \"x\" append", "append", "&mut"),
+        ("& swap clone", "clone", "&"),
+        ("&mut swap drop", "drop", "&mut"),
+        ("&", ";", "&"),
+    ] {
+        let source = format!(": consume ( String -- ) drop ; : w ( -- ) \"a\" string {body} ;");
+        let error = check(&source).unwrap_err();
+        assert_eq!(&source[error.span.clone()], bad, "{body} gave {error:?}");
+        assert_eq!(error.span.start, source.rfind(bad).unwrap());
+        assert!(error.message.contains("borrow"), "{error:?}");
+        let start = source.find('&').unwrap();
+        assert_eq!(error.borrow_span, Some(start..start + loan.len()), "{body}");
+    }
+}
+
+#[test]
+fn references_are_local_and_linear() {
+    rejects(": w ( String -- ) & dup ;", "dup", "reference");
+    rejects(": w ( String -- ) &mut dup ;", "dup", "reference");
+    rejects(
+        ": w ( String -- ) & \"x\" push ;",
+        "push",
+        "expected &mut String",
+    );
+    rejects(": w ( String -- ) &mut len ;", "len", "expected &String");
+    rejects(": w ( -- ) 1 & ;", "&", "expected String");
+    rejects(": w ( -- ) \"x\" &mut ;", "&mut", "expected String");
+    rejects(
+        ": f ( String -- ) drop ; : w ( String -- ) & f ;",
+        "f",
+        "found &String",
+    );
+    rejects(": escape ( String -- &String ) & ;", "&String", "type");
+    rejects(": w ( String -- String ) & ;", ";", "borrow");
+}
+
+#[test]
+fn loans_end_by_identity_and_allow_independent_owners() {
+    check(": w ( -- ) \"a\" string & swap & drop swap drop &mut drop drop ;").unwrap();
+    check(": w ( String -- ) & \"b\" string &mut \"x\" push drop drop drop ;").unwrap();
+    check(": w ( String -- String ) &mut \"x\" push & len drop &mut \"y\" push ;").unwrap();
+    check(include_str!("../../examples/text.kf")).unwrap();
+    check(include_str!("../../tests/fixtures/borrowed.kf")).unwrap();
+}

@@ -1,0 +1,16 @@
+: release_then_mutate ( String -- String )
+    & swap & drop swap drop
+    &mut drop
+    &mut "!" push ;
+
+export : utf8 ( -- i32 )
+    "é" string & len swap drop ;
+
+export : reuse ( -- i32 )
+    "a" string release_then_mutate & len swap drop ;
+
+export : twice ( -- i32 )
+    "xyz" string & swap & len swap drop swap len + ;
+
+: main ( -- i32 )
+    utf8 reuse + twice + ;
