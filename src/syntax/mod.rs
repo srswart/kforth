@@ -14,6 +14,8 @@ pub enum Type {
     String,
     /// The type of a literal. User-defined signatures cannot name it.
     Str,
+    Shared,
+    Exclusive,
 }
 
 impl Type {
@@ -28,6 +30,8 @@ impl std::fmt::Display for Type {
             Self::I32 => "i32",
             Self::String => "String",
             Self::Str => "str",
+            Self::Shared => "&String",
+            Self::Exclusive => "&mut String",
         })
     }
 }

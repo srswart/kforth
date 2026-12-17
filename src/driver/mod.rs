@@ -68,11 +68,24 @@ fn render(path: &Path, source: &str, error: kforth::Diagnostic) -> String {
     } else {
         format!("`{token}`")
     };
-    format!(
+    let mut message = format!(
         "{}:{line}:{column}: error at {location}: {}",
         path.display(),
         error.message
-    )
+    );
+    if let Some(site) = error.borrow_span {
+        let (line, column) = coordinates(source, site.start);
+        let kind = if &source[site] == "&mut" {
+            "exclusive"
+        } else {
+            "shared"
+        };
+        message.push_str(&format!(
+            "\n{}:{line}:{column}: note: {kind} borrow starts here",
+            path.display()
+        ));
+    }
+    message
 }
 
 fn coordinates(source: &str, offset: usize) -> (usize, usize) {

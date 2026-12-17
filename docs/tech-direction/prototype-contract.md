@@ -1,6 +1,6 @@
 # kforth v0.1 prototype contract
 
-These proposed examples are acceptance fixtures for the [solution intent](../solution-intent.md). The commands describe the compiler to build.
+The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
 
 ## First milestone · math.kf
 
@@ -70,6 +70,10 @@ kforth check examples/math.kf
 kforth build examples/math.kf
 kforth build examples/math.kf --target wasm
 kforth build examples/math.kf --target wasi
+kforth check examples/text.kf
+kforth build examples/text.kf
+kforth build examples/text.kf --target wasm
+kforth build examples/text.kf --target wasi
 ```
 
 `check` runs through semantic checking without Cargo. `build` defaults to native and accepts explicit `native`, `wasm` or `wasi`. Use separate output directories by input and target under `target/kforth/`. Print the final artifact path on success. Report failures on stderr with a nonzero exit code and never return a stale artifact.

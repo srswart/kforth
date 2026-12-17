@@ -10,7 +10,12 @@ export : reuse ( -- i32 )
     "a" string release_then_mutate & len swap drop ;
 
 export : twice ( -- i32 )
-    "xyz" string & swap & len swap drop swap len + ;
+    "xyz" string & swap & len drop swap len dup + swap drop ;
+
+export : wrapped ( -- i32 )
+    2147483647 1 + ;
 
 : main ( -- i32 )
+    "a" string clone drop drop
+    "a" string & swap & drop swap drop &mut drop drop
     utf8 reuse + twice + ;

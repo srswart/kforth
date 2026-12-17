@@ -1,12 +1,12 @@
 # kforth project brief
 
-**Working name** kforth · **First version** v0.1 prototype · **Status** Phases 1 and 2 implemented
+**Working name** kforth · **First version** v0.1 prototype · **Status** All three phases implemented and tested locally
 
-Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth will test that idea with a small language implemented in Rust. The same source must work in a native process, a browser and a WASI runtime.
+Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
 ## Who would use it?
 
-A developer writing a calculation or text transformation for several hosts wants to define it once and call it from each host. Forth makes small operations easy to combine, but a stack-effect comment alone cannot prevent a word from duplicating a resource or dropping it during a borrow. kforth will check the stack effect at each call and report mistakes at the source word.
+A developer writing a calculation or text transformation for several hosts wants to define it once and call it from each host. Forth makes small operations easy to combine, but a stack-effect comment alone cannot prevent a word from duplicating a resource or dropping it during a borrow. kforth checks the stack effect at each call and reports mistakes at the source word.
 
 The first users are the people building and evaluating the language. The prototype should help them decide whether the ownership rules are easy enough to explain from a stack trace.
 
@@ -28,7 +28,9 @@ The first users are the people building and evaluating the language. The prototy
 
 Limit v0.1 to one file, explicitly typed straight-line words, integer arithmetic, owned strings and short-lived borrows. Keep the compiler on the development machine. Defer control flow, type inference, general crate imports, a REPL, direct Wasm generation and compiling the compiler for the browser. ANS Forth compatibility and production safety certification are outside this experiment.
 
-After the demonstrations, review how many stack shuffles and explicit borrows the text example needed. If routine operations are awkward, revise the vocabulary before adding more types. If ownership is understandable and the three hosts agree, try one portable Rust crate behind a handwritten binding.
+The [math program](../examples/math.kf) returned 49 and the [text program](../examples/text.kf) returned 4 on Linux, Chromium and Wasmtime. The text program needed two explicit borrows and one `swap`. The move through `greet` required no extra stack operations. The [invalid program](../tests/fixtures/loan-error.kf) also shows why releasing one of two references is insufficient.
+
+The next design question is whether the final `swap drop` is natural for Forth programmers. Try the vocabulary on more examples before expanding the type system. A portable Rust crate behind a handwritten binding remains a separate experiment.
 
 ## Where to start
 

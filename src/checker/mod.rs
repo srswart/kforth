@@ -1,5 +1,7 @@
 //! Check each definition with a fresh virtual stack and resolve calls to earlier words.
 
+mod loans;
+
 use std::collections::HashMap;
 
 use crate::syntax::{Definition, Spanned, Token, Type};
@@ -49,6 +51,10 @@ pub enum Op<'a> {
     MakeString,
     Append,
     Clone,
+    Borrow,
+    BorrowMut,
+    Push,
+    Len,
     Dup,
     Swap,
     Drop,
@@ -63,6 +69,10 @@ fn builtin(name: &str) -> Option<Op<'static>> {
         "string" => Some(Op::MakeString),
         "append" => Some(Op::Append),
         "clone" => Some(Op::Clone),
+        "&" => Some(Op::Borrow),
+        "&mut" => Some(Op::BorrowMut),
+        "push" => Some(Op::Push),
+        "len" => Some(Op::Len),
         "dup" => Some(Op::Dup),
         "swap" => Some(Op::Swap),
         "drop" => Some(Op::Drop),
@@ -72,17 +82,12 @@ fn builtin(name: &str) -> Option<Op<'static>> {
     }
 }
 
-const BORROW_WORDS: &[&str] = &["&", "&mut", "push", "len"];
-
 pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_>, Diagnostic> {
     // Index names up front to distinguish unknown words from forbidden forward calls.
     let mut names = HashMap::new();
     for (index, def) in definitions.iter().enumerate() {
         let name = def.name.value;
-        if builtin(name).is_some()
-            || BORROW_WORDS.contains(&name)
-            || matches!(name, "export" | "String" | "str" | "i32")
-        {
+        if builtin(name).is_some() || matches!(name, "export" | "String" | "str" | "i32") {
             return Err(Diagnostic::new(def.name.span.clone(), "reserved word name"));
         }
         if names.insert(name, index).is_some() {
@@ -157,7 +162,9 @@ fn take_inputs(
         Op::Swap => return take(2),
         Op::Add | Op::Multiply => &[Type::I32, Type::I32],
         Op::MakeString => &[Type::Str],
-        Op::Clone => &[Type::String],
+        Op::Clone | Op::Borrow | Op::BorrowMut => &[Type::String],
+        Op::Push => &[Type::Exclusive, Type::Str],
+        Op::Len => &[Type::Shared],
         Op::Append => &[Type::String, Type::Str],
         Op::Call(index) => {
             let parameters = &earlier[index].inputs;
@@ -195,15 +202,19 @@ fn check_word<'a>(
         Value { id, ty }
     };
 
+    let mut loans = loans::Loans::default();
     let mut instructions = Vec::with_capacity(def.body.len());
     for token in def.body {
         let op = resolve(&token, names, earlier.len())?;
         let args = take_inputs(&mut stack, op, earlier, def.name.value, &token.span)?;
+        loans.check_use(op, &args, &token.span)?;
         if op == Op::Dup && !args[0].ty.is_copy() {
-            return Err(Diagnostic::new(
-                token.span,
-                "cannot dup an owned String, use clone for an independent copy",
-            ));
+            let reason = if args[0].ty == Type::String {
+                "cannot dup an owned String, use clone for an independent copy"
+            } else {
+                "cannot dup a reference"
+            };
+            return Err(Diagnostic::new(token.span, reason));
         }
         let outputs = match op {
             Op::Integer(_) | Op::Add | Op::Multiply => vec![fresh(Type::I32)],
@@ -211,13 +222,17 @@ fn check_word<'a>(
             Op::MakeString | Op::Append => vec![fresh(Type::String)],
             Op::Dup | Op::Clone => vec![args[0], fresh(args[0].ty)],
             Op::Swap => vec![args[1], args[0]],
-            Op::Drop => vec![],
+            Op::Borrow => vec![args[0], fresh(Type::Shared)],
+            Op::BorrowMut => vec![args[0], fresh(Type::Exclusive)],
+            Op::Len => vec![fresh(Type::I32)],
+            Op::Drop | Op::Push => vec![],
             Op::Call(index) => earlier[index]
                 .output
                 .map(|v| fresh(v.ty))
                 .into_iter()
                 .collect(),
         };
+        loans.update(op, &args, &outputs, &token.span);
         stack.extend_from_slice(&outputs);
         instructions.push(Instruction {
             op,
@@ -227,6 +242,7 @@ fn check_word<'a>(
         });
     }
 
+    loans.finish(&def.end)?;
     let expected = usize::from(def.output.is_some());
     if stack.len() != expected {
         return Err(Diagnostic::new(
@@ -264,9 +280,6 @@ fn resolve<'a>(
     };
     if let Some(op) = builtin(name) {
         return Ok(op);
-    }
-    if BORROW_WORDS.contains(&name) {
-        return Err(error("borrowing is not yet available"));
     }
     match names.get(name).copied() {
         None => Err(error("unknown word")),

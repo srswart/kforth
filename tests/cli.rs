@@ -109,3 +109,38 @@ fn borrowing_errors_name_both_sites_without_cargo() {
     let valid = run(&["check", "examples/text.kf"]);
     assert!(valid.status.success(), "{valid:?}");
 }
+
+#[test]
+fn rejects_invalid_contract_examples_before_invoking_cargo() {
+    let path = format!("target/bad-effect-{}.kf", std::process::id());
+    std::fs::create_dir_all("target").unwrap();
+    for (definition, error) in [
+        (r#": w ( -- i32 ) 1 + ;"#, "underflow"),
+        (r#": w ( -- i32 ) 1 "x" + ;"#, "expected i32, found str"),
+        (
+            r#": bad ( i32 -- i32 ) dup ;"#,
+            "expected 1 value at return, found 2",
+        ),
+        (r#": w ( -- ) "a" string dup ;"#, "cannot dup"),
+        (
+            r#": w ( -- ) "a" string & swap drop ;"#,
+            "shared borrow starts here",
+        ),
+        (
+            r#": w ( -- ) "a" string & swap &mut ;"#,
+            "shared borrow starts here",
+        ),
+        (
+            r#": w ( -- ) "a" string &mut swap & ;"#,
+            "exclusive borrow starts here",
+        ),
+        (
+            r#": w ( -- ) "a" string & swap & drop drop ;"#,
+            "shared borrow starts here",
+        ),
+    ] {
+        std::fs::write(&path, definition).unwrap();
+        fails(&["build", &path], error);
+    }
+    std::fs::remove_file(path).unwrap();
+}

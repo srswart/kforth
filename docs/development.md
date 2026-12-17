@@ -13,7 +13,7 @@ cargo clippy --all-targets -- -D warnings
 
 The executable reads one UTF-8 file. It writes diagnostics to stderr and exits with status 1 on errors. Help, successful checks and successful builds exit with status 0.
 
-## Try the Phase 1 checker
+## Check a program
 
 Run `check` directly to verify source without invoking Cargo or rustc.
 
@@ -25,9 +25,35 @@ Run `check` directly to verify source without invoking Cargo or rustc.
 # tests/fixtures/underflow.kf:2:9: error at `*`: stack underflow in `broken`: need 2, found 1
 ```
 
-The [math example](../examples/math.kf) declares `square`, `calculate` and `main` in dependency order. The checker verifies the number of values each word consumes and returns. It accepts `i32` signatures, signed integer literals, `+`, `*`, `dup`, `swap`, `drop` and calls to earlier words. You can check a library without defining `main`.
+The [math example](../examples/math.kf) declares `square`, `calculate` and `main` in dependency order. The checker verifies the number and types of values each word consumes and returns. You can check a library without defining `main`.
 
-The Rust API `kforth::check(source)` returns a checked module or a diagnostic with a byte span. The CLI displays one-based line and character positions. Use `kforth::syntax::parse(source)` to inspect syntax alone, including the [text example](../tests/fixtures/text.kf). The checker currently rejects strings and borrows pending Phase 3.
+The Rust API `kforth::check(source)` returns a checked module or a diagnostic with a byte span and an optional `borrow_span`. The CLI displays one-based line and character positions. Use `kforth::syntax::parse(source)` to inspect syntax alone.
+
+## Try ownership and borrowing
+
+In the [text example](../examples/text.kf), `"Hi"` is static text. The word `string` creates an owned `String`. The call to `greet` moves it into a word that appends `"!"` and returns ownership. Use `clone` for an independent string. Only integers and static text can be copied with `dup`.
+
+```forth
+export : message_size ( -- i32 )
+    "Hi" string greet
+    &mut "?" push
+    & len swap drop ;
+```
+
+`&mut` leaves the owner on the stack and adds an exclusive reference. `push` appends through that reference and consumes it. The shared borrow `&` can now succeed. `len` consumes the reference and leaves the UTF-8 byte count. Finally `swap drop` destroys the owner, leaving just `4`. See the [stack trace and word table](tech-direction/prototype-contract.md#second-milestone--textkf).
+
+```sh
+./target/debug/kforth check examples/text.kf
+text=$(./target/debug/kforth build examples/text.kf)
+"$text"
+# 4
+
+./target/debug/kforth check tests/fixtures/loan-error.kf
+# tests/fixtures/loan-error.kf:4:5: error at `drop`: cannot drop a borrowed String
+# tests/fixtures/loan-error.kf:2:16: note: shared borrow starts here
+```
+
+The [invalid example](../tests/fixtures/loan-error.kf) borrows the same string twice. Dropping one reference leaves the other live. Consume each reference with `len`, `push` or `drop` before moving or destroying its owner. References stay inside the word that created them.
 
 ## Build and run the math example
 
@@ -74,7 +100,7 @@ Run the entire suite with one command after setup.
 python3 tests/hosts.py
 ```
 
-Set `CHROMIUM` or `WASMTIME` to an executable path to use an existing installation. The [suite](../tests/hosts.py) builds fresh artifacts in a temporary directory, checks the exact stdout of both commands and calls both exports in a fresh browser page. Browser imports, missing runners, timeouts, failed builds, traps and incorrect answers fail the run. Host prerequisites are separate from the ordinary Rust tests.
+Set `CHROMIUM` or `WASMTIME` to an executable path to use an existing installation. The [suite](../tests/hosts.py) builds fresh artifacts in a temporary directory for math, owned strings, text and borrowing. It checks exact native and WASI output and calls each fixture's exports in a fresh browser page. Browser imports, missing runners, timeouts, failed builds, traps and incorrect answers fail the run. Host prerequisites are separate from the ordinary Rust tests.
 
 ## CFUNote
 
@@ -89,6 +115,8 @@ tar -xzf "dist/cfunote-0.1.0-linux-$(uname -m).tar.gz" -C "$cfu_dir" --strip-com
 cfunote status
 ```
 
-Use `cfunote list src/checker/mod.rs` for one file or `cfunote list --where "advance:ADV-CHECKER-001"` for one advance. A current note still matches its passage. Human affirmation is separate.
+Use `cfunote list src/checker/loans.rs` for one file or `cfunote list --where "advance:ADV-CHECKER-003"` for one advance. A current note still matches its passage. Human affirmation is separate.
 
-Git stores annotations in `refs/notes/cfunote`, which a normal branch checkout does not bring along. The [Phase 1 and 2 import data](../arrive/evidence/ADV-CORE-003.json) records the original claims against revision `57f31b3`. In a fresh clone without that ref, read this file as historical evidence. For local reconstruction, first verify that the five quoted files and linked files match that revision. Only then run `cfunote import arrive/evidence/ADV-CORE-003.json --agent` and check `cfunote status`. A reconstruction creates new local notes with their own IDs and timestamps. It cannot recover later edits, withdrawals or human reviews.
+Git stores annotations in `refs/notes/cfunote`, which a normal branch checkout does not bring along. The [Phase 1 and 2 import data](../arrive/evidence/ADV-CORE-003.json) records claims against revision `57f31b3`. Treat it as historical evidence. Phase 3 retired its assumption that stack height alone suffices for return checks.
+
+The Phase 3 import data covers [owned strings](../arrive/evidence/ADV-CHECKER-002.json) and [borrowing](../arrive/evidence/ADV-CHECKER-003.json). In a fresh clone without the notes ref, verify each claim and its quoted passage before reconstructing local notes with `cfunote import <file.json> --agent`. Check `cfunote status` afterward. Reconstruction creates new IDs and timestamps and cannot recover later edits, withdrawals or human reviews.

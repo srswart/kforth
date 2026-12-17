@@ -30,5 +30,5 @@ jobs:
           echo "$RUNNER_TEMP/$archive" >> "$GITHUB_PATH"
           python3 -m pip install playwright==1.62.0
           python3 -m playwright install --with-deps chromium
-      - name: Verify math on all hosts
+      - name: Verify arithmetic, ownership and borrowing on all hosts
         run: python3 tests/hosts.py

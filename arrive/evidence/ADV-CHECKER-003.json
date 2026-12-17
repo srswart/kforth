@@ -1,0 +1,22 @@
+[
+  {
+    "file": "src/checker/loans.rs",
+    "quote": "    active: BTreeMap<(usize, usize), Loan>,",
+    "kind": "reason",
+    "basis": "measured",
+    "topic": "performance",
+    "body": "The first version scanned all live references to find an owner's loans. Indexing by owner and reference reduced median check time from 118.58 ms to 14.30 ms on a synthetic word with 8,000 distinct borrowed owners.",
+    "advance": "ADV-CHECKER-003",
+    "evidence": "Five timed CLI runs per release build including startup on x86-64 Linux with rustc 1.100.1. The word repeats \"a\" string & 8,000 times, then drop drop 8,000 times."
+  },
+  {
+    "file": "src/backend/mod.rs",
+    "quote": "            Op::Len => format!(",
+    "kind": "unverified",
+    "basis": "not-verified",
+    "topic": "resilience",
+    "body": "I inspected the generated checked conversion and ran small UTF-8 strings on each host. The overflow trap remains untested with a real string larger than 2,147,483,647 bytes.",
+    "advance": "ADV-CHECKER-003",
+    "evidence": "The host tests exercise the ordinary conversion in examples/text.kf and tests/fixtures/borrowed.kf."
+  }
+]

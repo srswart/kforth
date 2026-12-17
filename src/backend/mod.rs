@@ -2,6 +2,7 @@
 
 use crate::checker::{CheckedModule, Op, Value, Word};
 use crate::syntax::Type;
+use std::collections::HashSet;
 use std::fmt::Write;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -96,15 +97,22 @@ fn rust_type(ty: Type) -> &'static str {
     match ty {
         Type::I32 => "i32",
         Type::String => "String",
+        Type::Shared => "&String",
+        Type::Exclusive => "&mut String",
         Type::Str => "&'static str",
     }
 }
 
-fn binding(value: &Value) -> String {
-    format!("v{}: {}", value.id, rust_type(value.ty))
+fn binding(value: &Value, mutable: &HashSet<usize>) -> String {
+    let prefix = if mutable.contains(&value.id) {
+        "mut "
+    } else {
+        ""
+    };
+    format!("{prefix}v{}: {}", value.id, rust_type(value.ty))
 }
 
-fn signature(word: &Word<'_>) -> String {
+fn signature(word: &Word<'_>, mutable: &HashSet<usize>) -> String {
     let result = word
         .output
         .map(|v| format!(" -> {}", rust_type(v.ty)))
@@ -112,14 +120,20 @@ fn signature(word: &Word<'_>) -> String {
     let params = word
         .inputs
         .iter()
-        .map(binding)
+        .map(|v| binding(v, mutable))
         .collect::<Vec<_>>()
         .join(", ");
     format!("({params}){result}")
 }
 
 fn emit_word(out: &mut String, index: usize, word: &Word<'_>) {
-    writeln!(out, "\nfn word_{index}{} {{", signature(word)).unwrap();
+    let mutable = word
+        .instructions
+        .iter()
+        .filter(|inst| inst.op == Op::BorrowMut)
+        .map(|inst| inst.inputs[0].id)
+        .collect();
+    writeln!(out, "\nfn word_{index}{} {{", signature(word, &mutable)).unwrap();
     for inst in &word.instructions {
         let args = &inst.inputs;
         let expr = match inst.op {
@@ -131,6 +145,13 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>) {
                 "{{ let mut s = v{}; s.push_str(v{}); s }}",
                 args[0].id, args[1].id
             ),
+            Op::Borrow => format!("&v{}", args[0].id),
+            Op::BorrowMut => format!("&mut v{}", args[0].id),
+            Op::Push => format!("v{}.push_str(v{})", args[0].id, args[1].id),
+            Op::Len => format!(
+                "i32::try_from(v{}.len()).expect(\"string length exceeds i32\")",
+                args[0].id
+            ),
             Op::Drop if args[0].ty == Type::String => format!("drop(v{})", args[0].id),
             Op::Add => format!("v{}.wrapping_add(v{})", args[0].id, args[1].id),
             Op::Multiply => format!("v{}.wrapping_mul(v{})", args[0].id, args[1].id),
@@ -138,9 +159,9 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>) {
             Op::Dup => format!("v{}", args[0].id),
             Op::Swap | Op::Drop => continue,
         };
-        // For dup and clone the first output is the existing local.
+        // When two values remain, only the last one needs a new binding.
         if let Some(value) = inst.outputs.last() {
-            writeln!(out, "    let {} = {expr};", binding(value)).unwrap();
+            writeln!(out, "    let {} = {expr};", binding(value, &mutable)).unwrap();
         } else {
             writeln!(out, "    {expr};").unwrap();
         }
@@ -179,7 +200,7 @@ fn emit_export(out: &mut String, index: usize, word: &Word<'_>) -> Result<(), St
     writeln!(
         out,
         "pub extern \"C\" fn export_{index}{} {{",
-        signature(word)
+        signature(word, &HashSet::new())
     )
     .unwrap();
     writeln!(out, "    word_{index}({})\n}}", arguments(&word.inputs)).unwrap();

@@ -11,6 +11,8 @@ pub type Span = std::ops::Range<usize>;
 pub struct Diagnostic {
     pub span: Span,
     pub message: String,
+    /// Where a conflicting loan began, if this is a borrow error.
+    pub borrow_span: Option<Span>,
 }
 
 impl Diagnostic {
@@ -18,6 +20,7 @@ impl Diagnostic {
         Self {
             span,
             message: message.into(),
+            borrow_span: None,
         }
     }
 }
