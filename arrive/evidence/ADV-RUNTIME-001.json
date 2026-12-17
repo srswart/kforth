@@ -1,0 +1,11 @@
+[
+  {
+    "file": "src/runtime/mod.rs",
+    "quote": "        steps: 100_000,",
+    "kind": "unsure",
+    "basis": "guessed",
+    "body": "I picked the instruction ceiling as a first estimate for short playground examples. It has no calibration against browser frame times or low-end phones.",
+    "topic": "performance",
+    "advance": "ADV-RUNTIME-001"
+  }
+]
