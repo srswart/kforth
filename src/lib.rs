@@ -1,5 +1,6 @@
 //! The kforth compiler frontend.
 
+pub mod checker;
 pub mod syntax;
 
 /// Byte offsets in the original UTF-8 source, with an exclusive end.
@@ -18,4 +19,15 @@ impl Diagnostic {
             message: message.into(),
         }
     }
+}
+
+/// Parse and verify a complete source file without invoking Cargo or performing I/O.
+///
+/// ```
+/// let module = kforth::check(": square ( i32 -- i32 ) dup * ;").unwrap();
+/// assert_eq!(module.words()[0].name, "square");
+/// assert!(kforth::check(": broken ( -- i32 ) 1 + ;").is_err());
+/// ```
+pub fn check(source: &str) -> Result<checker::CheckedModule<'_>, Diagnostic> {
+    checker::lower(syntax::parse(source)?)
 }

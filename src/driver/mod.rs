@@ -39,9 +39,14 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
     }
     let path = Path::new(file);
     let source = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    kforth::syntax::parse(&source).map_err(|error| render(path, &source, error))?;
+    let module = kforth::check(&source).map_err(|error| render(path, &source, error))?;
     match command {
-        Command::Check => Err("checking is not available yet".into()),
+        Command::Check => {
+            let count = module.words().len();
+            let noun = if count == 1 { "word" } else { "words" };
+            println!("Checked {} ({count} {noun})", path.display());
+            Ok(())
+        }
         Command::Build(target) => Err(format!("{target} build is not available yet")),
     }
 }

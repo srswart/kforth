@@ -4,23 +4,29 @@ advance:
   title: "Check arithmetic stack effects and lower calls to typed IR"
   system: "081-freecast-core"
   primary_component: "checker"
-  components: ["checker", "core"]
+  components: ["checker", "core", "hosts"]
   started_at: "2026-12-17T10:21:23Z"
-  implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  implementation_completed_at: 2026-12-17T10:38:38.916483056Z
+  review_time_estimate_minutes: 20
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: ["public_api"]
-  evidence: []
+  evidence: [tdd:red-green, tests:e2e, tests:unit]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  practices:
+    tidy_first:
+      status: not_applicable
+      rationale: New module with no existing logic to refactor.
+    tdd:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -31,7 +37,7 @@ See the [v0.1 contract](../../../../docs/tech-direction/prototype-contract.md#so
 
 ## Behavioral Change
 
-After this advance:
+The implementation has the following behavior.
 
 - The check command accepts math.kf without running Cargo and rejects unknown calls, stack errors and incompatible signatures.
 - Checked instructions carry operand IDs, result IDs and spans. A call preserves the caller’s stack below its inputs.
@@ -39,11 +45,11 @@ After this advance:
 
 ## Planned Implementation Tasks
 
-- [ ] Create or confirm the feature branch for ADV-CHECKER-001.
-- [ ] Keep diagnostic rendering separate from the checker.
-- [ ] Write tests for square, calculate, a preserved stack prefix, bad exports, duplicate names, underflow, extra outputs and calls to later words.
-- [ ] In src/checker/ resolve signatures in definition order and simulate literals, dup, swap, drop, +, * and user calls.
-- [ ] Expose only checked modules to later stages and connect check in src/driver/ and src/lib.rs.
+- [x] Create or confirm the feature branch for ADV-CHECKER-001.
+- [x] Keep diagnostic rendering separate from the checker.
+- [x] Write tests for square, calculate, a preserved stack prefix, bad exports, duplicate names, underflow, extra outputs and calls to later words.
+- [x] In src/checker/ resolve signatures in definition order and simulate literals, dup, swap, drop, +, * and user calls.
+- [x] Expose only checked modules to later stages and connect check in src/driver/ and src/lib.rs.
 
 ## Bug Fixes
 
@@ -57,19 +63,23 @@ Disable semantic success in the driver and retain parser diagnostics until the c
 
 ## Evidence
 
-- [ ] Record preparatory tidying separately or explain why none was needed.
-- [ ] Capture the failing test and its passing rerun with the implementation.
-- [ ] Run checker tests and assert that check returns nonzero for each invalid fixture with no Cargo invocation.
+- [x] Record preparatory tidying separately or explain why none was needed.
+- [x] Capture the failing test and its passing rerun with the implementation.
+- [x] Run checker tests and assert that check returns nonzero for each invalid fixture with no Cargo invocation.
 
 ## CI Evidence Notes
 
-Attach the CI run or record external results with `arrive evidence record` after `arrive pr check --strict`.
+Local tests only. The checkout has no ARRIVE ruleset bundle or lock for PR rule evaluation and attestation.
 
 ## Changes Made
 
-Implementation pending.
+### 2026-12-17
+
+- Added the new checker on `work` with no prior stack logic to refactor. In e0f5971 the math and underflow CLI tests both failed because semantic checking was unavailable.
+- Implemented `kforth::check` in `src/lib.rs`, definition-local stacks and checked instructions in `src/checker/mod.rs`, and the success path in `src/driver/mod.rs`. Updated the usage examples in `docs/development.md`.
+- All 17 tests passed in both profiles. With an empty search path, the release executable accepted the three words in `examples/math.kf` and rejected all three files in `tests/fixtures/` with status 1. Formatting and Clippy also passed.
 
 ## Check for Understanding
 
-- How does src/checker/ keep a callee from using the caller’s extra stack entries?
-- Which IDs are read and written for dup followed by multiplication?
+- How does `src/checker/mod.rs` distinguish an unknown word from a call to a later definition?
+- In `src/checker/tests.rs`, which value IDs survive the swap and the subsequent calls to identity and discard?

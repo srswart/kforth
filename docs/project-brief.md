@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **First version** v0.1 prototype · **Status** Planned
+**Working name** kforth · **First version** v0.1 prototype · **Status** Phase 1 implemented
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth will test that idea with a small language implemented in Rust. The same source must work in a native process, a browser and a WASI runtime.
 
@@ -32,4 +32,4 @@ After the demonstrations, review how many stack shuffles and explicit borrows th
 
 ## Where to start
 
-Read the [solution intent](solution-intent.md) for the design, then follow the [ARRIVE implementation plan](../arrive/implementation-plan.yaml) starting with [ADV-CORE-001](../arrive/systems/081-freecast-core/advances/ADV-CORE-001.md). Freecast is the existing repository. Its identifiers remain stable until a separate rename.
+Try the [source checker](development.md) or read the [solution intent](solution-intent.md) for the design. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks progress toward the two demonstrations. Freecast is the existing repository. Its identifiers remain stable until a separate rename.
