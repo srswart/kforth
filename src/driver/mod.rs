@@ -38,9 +38,27 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
         return Err(HELP.into());
     }
     let path = Path::new(file);
-    let _source = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let source = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    kforth::syntax::parse(&source).map_err(|error| render(path, &source, error))?;
     match command {
         Command::Check => Err("checking is not available yet".into()),
         Command::Build(target) => Err(format!("{target} build is not available yet")),
     }
+}
+
+fn render(path: &Path, source: &str, error: kforth::Diagnostic) -> String {
+    let prefix = &source[..error.span.start];
+    let line = prefix.bytes().filter(|&b| b == b'\n').count() + 1;
+    let column = prefix.rsplit('\n').next().unwrap().chars().count() + 1;
+    let token = &source[error.span];
+    let location = if token.is_empty() {
+        "end of file".into()
+    } else {
+        format!("`{token}`")
+    };
+    format!(
+        "{}:{line}:{column}: error at {location}: {}",
+        path.display(),
+        error.message
+    )
 }

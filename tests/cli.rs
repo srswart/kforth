@@ -70,6 +70,17 @@ fn check_reports_an_unavailable_stage() {
 
 #[test]
 fn syntax_errors_include_unicode_column_and_token() {
-    fails(&["check", "tests/fixtures/syntax-error.kf"], "tests/fixtures/syntax-error.kf:2:12: error at `)`");
-    fails(&["build", "tests/fixtures/syntax-error.kf", "--target", "wasm"], "unexpected delimiter");
+    fails(
+        &["check", "tests/fixtures/syntax-error.kf"],
+        "tests/fixtures/syntax-error.kf:2:12: error at `)`",
+    );
+    fails(
+        &[
+            "build",
+            "tests/fixtures/syntax-error.kf",
+            "--target",
+            "wasm",
+        ],
+        "unexpected delimiter",
+    );
 }
