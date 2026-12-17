@@ -98,8 +98,10 @@ def main():
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             check_engine(page)
             check_playground(page)
-            page.context.set_offline(True)
-            page.goto((ROOT / "target" / "kforth.html").as_uri())
+            # A pristine origin with no base URL, cache or network access.
+            page = browser.new_page(offline=True)
+            page.set_default_timeout(5000)
+            page.set_content((ROOT / "target" / "kforth.html").read_text(encoding="utf-8"))
             page.wait_for_selector('#status[data-state="ready"]')
             page.locator("#upload").set_input_files(ROOT / "examples" / "text.kf")
             page.get_by_text("text.kf", exact=True).wait_for()

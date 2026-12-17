@@ -1,0 +1,11 @@
+[
+  {
+    "file": "tests/browser.py",
+    "quote": "            page = browser.new_page(offline=True)",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "Local file navigation in the managed Chromium installation returned ERR_BLOCKED_BY_ADMINISTRATOR before the application loaded. Supplying the same HTML bytes to a fresh offline page exercised the embedded assets and Wasm engine. It leaves browser-specific file URL policies untested.",
+    "advance": "ADV-WEB-002",
+    "evidence": "Chromium 156.0.8078.79, desktop playwright run of tests/browser.py after 4fb5dea."
+  }
+]

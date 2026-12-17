@@ -1,4 +1,5 @@
 """Build the self-contained playground under target/playground."""
+from base64 import b64encode
 import json
 from pathlib import Path
 import shutil
@@ -6,6 +7,28 @@ import subprocess
 
 WEB = Path(__file__).resolve().parent
 OUT = WEB.parent / "target" / "playground"
+
+
+def standalone(module):
+    """Keep the normal ES modules, resolving each dependency to an embedded URL."""
+    def url(mime, data):
+        return f"data:{mime};base64,{b64encode(data).decode('ascii')}"
+
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    for image in WEB.glob("*.svg"):
+        html = html.replace(f"./{image.name}", url("image/svg+xml", image.read_bytes()))
+    html = html.replace("./style.css", url("text/css", (WEB / "style.css").read_bytes()))
+    app = (WEB / "app.js").read_text(encoding="utf-8")
+    for file in WEB.glob("*.js"):
+        if file.name == "app.js":
+            continue
+        js = file.read_text(encoding="utf-8")
+        if file.name == "engine.js":
+            js = js.replace("./kforth.wasm", url("application/wasm", module.read_bytes()))
+        app = app.replace(f"./{file.name}", url("text/javascript", js.encode()))
+    html = html.replace('<script type="module" src="./app.js"></script>',
+                        f'<script type="module">{app}</script>')
+    (OUT.parent / "kforth.html").write_text(html, encoding="utf-8")
 
 
 def build():
@@ -21,6 +44,7 @@ def build():
     for path in WEB.iterdir():
         if path.suffix in {".html", ".css", ".js", ".svg"}:
             shutil.copyfile(path, OUT / path.name)
+    standalone(module)
     print(f"Built {OUT} ({module.stat().st_size:,} bytes of Wasm)")
 
 
