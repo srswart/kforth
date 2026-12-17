@@ -1,7 +1,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-17T10:50:35.560698234Z'
+  updated_at: '2026-12-17T10:53:00.744562751Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -50,7 +50,7 @@ passes:
           - id: ADV-CORE-002
             advance_id: ADV-CORE-002
             title: Build isolated native, browser and WASI artifacts through Cargo
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies:
               - ADV-BACKEND-001

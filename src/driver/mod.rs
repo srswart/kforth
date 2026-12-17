@@ -1,15 +1,18 @@
+mod build;
+
+use kforth::backend::Target;
 use std::{ffi::OsString, fs, path::Path};
 
 const HELP: &str = "Usage:
   kforth check <file.kf>
   kforth build <file.kf> [--target native|wasm|wasi]
 
-Check a file's stack effects. Build targets are reserved for Phase 2.
+Check stack effects or build through Cargo and print the resulting path.
 The default build target is native.";
 
-enum Command<'a> {
+enum Command {
     Check,
-    Build(&'a str),
+    Build(Target),
 }
 
 pub fn run(args: &[OsString]) -> Result<(), String> {
@@ -22,9 +25,11 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
     };
     let command = match (verb.to_str(), options) {
         (Some("check"), []) => Command::Check,
-        (Some("build"), []) => Command::Build("native"),
+        (Some("build"), []) => Command::Build(Target::Native),
         (Some("build"), [flag, target]) if flag == "--target" => match target.to_str() {
-            Some(name @ ("native" | "wasm" | "wasi")) => Command::Build(name),
+            Some("native") => Command::Build(Target::Native),
+            Some("wasm") => Command::Build(Target::Wasm),
+            Some("wasi") => Command::Build(Target::Wasi),
             _ => {
                 return Err(format!(
                     "Invalid build target: {}\n{HELP}",
@@ -47,7 +52,11 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
             println!("Checked {} ({count} {noun})", path.display());
             Ok(())
         }
-        Command::Build(target) => Err(format!("{target} build is not available yet")),
+        Command::Build(target) => {
+            let artifact = build::run(path, &module, target)?;
+            println!("{}", artifact.display());
+            Ok(())
+        }
     }
 }
 
