@@ -1,0 +1,18 @@
+component:
+  id: backend
+  name: "Rust emission and host adapters"
+  type: library
+  owners:
+    - team: 081-freecast
+  stage: incubating
+
+selectors:
+  paths:
+    - "src/backend/**"
+  build_modules: []
+  tags: []
+  contracts: []
+
+interfaces: []
+
+invariants: []

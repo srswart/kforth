@@ -1,14 +1,20 @@
 component:
   id: core
-  name: "081 Freecast Core Component"
-  type: library
+  name: "kforth command line and Cargo driver"
+  type: crosscutting
   owners:
     - team: 081-freecast
   stage: incubating
 
 selectors:
   paths:
-    - "src/**"
+    - "Cargo.toml"
+    - "Cargo.lock"
+    - "rust-toolchain.toml"
+    - "src/main.rs"
+    - "src/lib.rs"
+    - "src/driver/**"
+    - "docs/**"
   build_modules: []
   tags: []
   contracts: []
@@ -16,12 +22,3 @@ selectors:
 interfaces: []
 
 invariants: []
-
-# Optional component-level promotion overrides (takes precedence over system).
-# Example:
-# promotion:
-#   candidate:
-#     required_check_ids:
-#       - lint
-#       - security_scan
-#     require_ci_artifact: true

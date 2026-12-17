@@ -1,0 +1,58 @@
+# kforth solution intent
+
+**Proposed design for v0.1** · [Project brief](project-brief.md) · [Language and host contract](tech-direction/prototype-contract.md)
+
+Treat the data stack as a compiler model of who owns each value. A word consumes its inputs and leaves only its declared outputs. Most operations on a resource take the owner and return it. A word that needs temporary access can consume a reference instead.
+
+For example, `"Hi" string "!" append` leaves one owned string. The caller can immediately pass it to the next word. The alternative `"Hi" string &mut "!" push` leaves the same text while explicitly borrowing the original owner. Trying both forms lets us measure the cost of making borrowing visible.
+
+## Compiler boundary
+
+```text
+.kf source
+    → syntax     words, signatures and source locations
+    → checker    virtual stack and loans → checked instructions
+    → backend    Rust functions and target-specific wrappers
+    → driver     Cargo build → native executable or .wasm module
+```
+
+The [ARRIVE system](../arrive/systems/081-freecast-core/system.yaml) represents one compiler. Start with modules in a single Rust package. The following interfaces describe responsibilities, leaving the Rust API open to refinement.
+
+| Component | Responsibility and boundary |
+| --- | --- |
+| [core](../arrive/systems/081-freecast-core/components/core.yaml) | Parse CLI arguments, read files, call each stage, format diagnostics, isolate Cargo builds and report the resulting path. |
+| [syntax](../arrive/systems/081-freecast-core/components/syntax.yaml) | Turn UTF-8 input into definitions and tokens with byte spans. Retain source spelling for errors. |
+| [checker](../arrive/systems/081-freecast-core/components/checker.yaml) | Resolve names, simulate each word, enforce types and loan rules, and produce target-independent intermediate representation (IR). |
+| [backend](../arrive/systems/081-freecast-core/components/backend.yaml) | Lower checked instructions to Rust locals, calls and drops. Generate executable entry points or browser exports. |
+| [hosts](../arrive/systems/081-freecast-core/components/hosts.yaml) | Own examples, acceptance tests and host runners. Compare fresh artifacts against known answers. |
+
+The syntax and checker modules take data in memory. They do not run Cargo or consult the filesystem. A future interpreter or Wasm backend could consume the same checked instructions.
+
+## How the stack enforces ownership
+
+1. Begin a definition with one typed value ID per input. Simulate only its declared stack segment. Calls consume an ordered suffix, preserving any caller values below it.
+2. Record each instruction with typed input and output IDs and its source span. A shuffle changes the order of IDs. A copy, clone or call result gets a fresh ID. A move consumes the old ID, even when the callee returns the same allocation.
+3. Track loans against the owner's ID, independently of its stack position. A shared loan increments a count. An exclusive loan requires no active loan. Refuse a move, destruction or conflicting access until the corresponding references are consumed.
+4. Require the final stack to match the declared outputs exactly and all local loans to have ended. Keep references local to built-ins for this experiment. No lifetime parameters or escaping references are needed.
+
+Lower the IDs to distinct Rust locals. A shuffle emits no physical move. Use ordinary Rust borrows, explicit destruction for `drop` of an owner, and Rust scope cleanup on normal exits. Consuming a reference ends its use. Avoid generating a destructor call on a reference. A Rust borrow-check failure on an accepted program is a compiler defect to investigate.
+
+## Portability and Rust integration
+
+Generate a disposable Cargo package per build. Keep word bodies identical across targets. Native and WASI commands print the result of `main`. A browser loads a library and calls named integer exports directly. Restrict host interfaces to scalar values so allocation and destruction stay in the same module. Browser execution requires neither WASI imports nor a JavaScript string ABI.
+
+Each built-in needs a checked signature and a corresponding Rust implementation. For example, `push` consumes an exclusive string reference and a literal, calls `String::push_str` and returns nothing. Keep Rust implementation details out of the IR. Use compiler-assigned local names, validated export names and escaped literal data.
+
+For a future crate binding, declare the dependency and features in the generated manifest, register its stack effect and ownership behavior, and supply a reviewed Rust wrapper. Require a target compatibility check and per-host tests. A fallible crate API also needs an explicit error representation. Arbitrary Cargo dependencies and build scripts can execute host code, so the prototype accepts only compiler-provided bindings.
+
+## Delivery and review
+
+The [implementation plan](../arrive/implementation-plan.yaml) orders eight advances. Each phase ends with a result a reviewer can reproduce.
+
+| Phase | Advances in order | Exit condition |
+| --- | --- | --- |
+| Check source | [CLI](../arrive/systems/081-freecast-core/advances/ADV-CORE-001.md) → [Parser](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-001.md) → [Stack checker](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-001.md) | Check the math example and reject a broken definition without launching Cargo. |
+| Run arithmetic | [Rust generation](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-001.md) → [Cargo builds](../arrive/systems/081-freecast-core/advances/ADV-CORE-002.md) → [Host tests](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-001.md) | Get 49 on every host and demonstrate that the test fails for an incorrect result. |
+| Exercise ownership | [Moves and clones](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-002.md) → [Borrow checking](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-003.md) | Get 4 on every host and reject the invalid [ownership examples](tech-direction/prototype-contract.md#acceptance-cases) before code generation. |
+
+Two design choices deserve review after the trial. Generating Rust gives us Cargo and a second type check at the cost of build latency. Local-only borrows keep the checker small but prevent abstractions that return views. Record build times and examples that need escaping borrows before expanding either design.

@@ -1,0 +1,18 @@
+component:
+  id: syntax
+  name: "Source syntax and word definitions"
+  type: library
+  owners:
+    - team: 081-freecast
+  stage: incubating
+
+selectors:
+  paths:
+    - "src/syntax/**"
+  build_modules: []
+  tags: []
+  contracts: []
+
+interfaces: []
+
+invariants: []

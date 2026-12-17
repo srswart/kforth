@@ -1,0 +1,18 @@
+component:
+  id: checker
+  name: "Stack effects, ownership and checked IR"
+  type: library
+  owners:
+    - team: 081-freecast
+  stage: incubating
+
+selectors:
+  paths:
+    - "src/checker/**"
+  build_modules: []
+  tags: []
+  contracts: []
+
+interfaces: []
+
+invariants: []

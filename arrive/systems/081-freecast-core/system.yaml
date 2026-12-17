@@ -1,9 +1,16 @@
 system:
   id: 081-freecast-core
-  name: "081 Freecast Core"
-  description: "Core system for 081 Freecast"
+  name: "kforth compiler"
+  description: "Compile checked kforth words through Rust and exercise their behavior on native, browser WebAssembly and WASI hosts."
   roots:
+    - "Cargo.toml"
+    - "Cargo.lock"
+    - "rust-toolchain.toml"
     - "src/**"
+    - "tests/**"
+    - "examples/**"
+    - "docs/**"
+    - ".github/workflows/**"
   default_branch: master
 
 policies:

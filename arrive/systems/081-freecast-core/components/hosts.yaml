@@ -1,0 +1,20 @@
+component:
+  id: hosts
+  name: "Examples and cross-target conformance"
+  type: infra
+  owners:
+    - team: 081-freecast
+  stage: incubating
+
+selectors:
+  paths:
+    - "examples/**"
+    - "tests/**"
+    - ".github/workflows/**"
+  build_modules: []
+  tags: []
+  contracts: []
+
+interfaces: []
+
+invariants: []

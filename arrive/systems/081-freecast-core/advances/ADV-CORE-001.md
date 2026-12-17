@@ -1,7 +1,7 @@
 ---
 advance:
   id: "ADV-CORE-001"
-  title: "TODO: core"
+  title: "Establish the kforth command line and Rust package"
   system: "081-freecast-core"
   primary_component: "core"
   components: ["core"]
@@ -12,55 +12,63 @@ advance:
   pr_links: []
   external_refs: []
   reviewability_score: 0
-  risk_flags: []
+  risk_flags: ["public_api"]
   evidence: []
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
+  schema_version: 2
+  mode: implementation
+  facets: [software]
+  work_products: [production_code]
   status: planned
 ---
 
 ## Objective
 
-TODO: define objective
+Give contributors a reproducible starting point and reserve all three target names from the first build.
+
+See the [v0.1 contract](../../../../docs/tech-direction/prototype-contract.md#build-and-host-contract).
 
 ## Behavioral Change
 
 After this advance:
-- TODO: define behavioral outcome
+
+- Cargo builds a single kforth binary and library. Help lists check, build and the native, wasm and wasi targets.
+- Invalid flags, missing inputs and unavailable compilation stages fail clearly. No placeholder command reports a successful compilation.
 
 ## Planned Implementation Tasks
 
-- [ ] branch: create or confirm feature branch for this advance
-- [ ] tidy: preparatory refactoring (no behavior change)
-- [ ] test: add/adjust tests describing expected behavior
-- [ ] feat/fix: implement minimal changes to pass tests
+- [ ] Create or confirm the feature branch for ADV-CORE-001.
+- [ ] Check the repository layout and isolate any preparatory cleanup.
+- [ ] Write CLI tests for help, the default native target, explicit targets, missing files and invalid options.
+- [ ] Add Cargo.toml, Cargo.lock, src/main.rs, src/lib.rs and src/driver/. Separate argument and file handling from the compiler.
+- [ ] Document the tested Rust toolchain, both rustup Wasm targets, Wasmtime and a headless browser in docs/.
 
 ## Bug Fixes
 
-- [ ] None yet
+No defects recorded.
 
 ## Risk + Rollback
 
-- Risk: TODO
-- Rollback: TODO
+A stub that returns success could give later tests a false positive.
+
+Revert the initial package and CLI together, retaining the design documents.
 
 ## Evidence
 
-- [ ] tidy:preparatory
-- [ ] tdd:red-green
-- [ ] tests:unit
+- [ ] Record preparatory tidying separately or explain why none was needed.
+- [ ] Capture the failing test and its passing rerun with the implementation.
+- [ ] Run cargo test and compare help and error exit codes with the documented interface.
 
 ## CI Evidence Notes
 
-- If CI jobs are enabled, link pipeline evidence (`ci:passed`) from PR/MR and default-branch runs.
-- If CI jobs are temporarily disabled, run checks externally before merge:
-  - `arrive pr check --strict --json`
-  - `arrive evidence record --advance <ADV-ID> --status passed` (include provider/run metadata when available)
-  - Optional combined flow when provider lookup is available:
-    - `arrive pr check --provider-status --advance <ADV-ID> --record-ci-evidence --json`
+Attach the CI run or record external results with `arrive evidence record` after `arrive pr check --strict`.
 
 ## Changes Made
 
-### 2026-12-13 - <commit-prefix>: <summary>
-- <file>: <what changed>
+Implementation pending.
 
+## Check for Understanding
+
+- Where in src/driver/ is the default target selected?
+- What stops an unimplemented build from reporting an artifact?

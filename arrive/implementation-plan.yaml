@@ -1,0 +1,85 @@
+schema_version: 1
+metadata:
+  created_at: '2026-12-17T10:22:06Z'
+  updated_at: '2026-12-17T10:22:06Z'
+  generated_by: arrive template render --kind implementation-plan
+passes:
+  - id: pass-001
+    title: kforth v0.1 prototype
+    order: 1
+    phases:
+      - id: phase-001
+        title: Check typed kforth source
+        order: 1
+        items:
+          - id: ADV-CORE-001
+            advance_id: ADV-CORE-001
+            title: Establish the kforth command line and Rust package
+            status: planned
+            owner: 081-freecast
+            dependencies: []
+            notes: Reserve native, wasm and wasi in the CLI.
+          - id: ADV-SYNTAX-001
+            advance_id: ADV-SYNTAX-001
+            title: Parse typed word definitions with source locations
+            status: planned
+            owner: 081-freecast
+            dependencies:
+              - ADV-CORE-001
+            notes: Parse both demonstration files.
+          - id: ADV-CHECKER-001
+            advance_id: ADV-CHECKER-001
+            title: Check arithmetic stack effects and lower calls to typed IR
+            status: planned
+            owner: 081-freecast
+            dependencies:
+              - ADV-SYNTAX-001
+            notes: Check math.kf without Cargo.
+      - id: phase-002
+        title: Run arithmetic on all three hosts
+        order: 2
+        items:
+          - id: ADV-BACKEND-001
+            advance_id: ADV-BACKEND-001
+            title: Emit Rust word bodies and three host interfaces
+            status: planned
+            owner: 081-freecast
+            dependencies:
+              - ADV-CHECKER-001
+            notes: Keep target wrappers separate from word bodies.
+          - id: ADV-CORE-002
+            advance_id: ADV-CORE-002
+            title: Build isolated native, browser and WASI artifacts through Cargo
+            status: planned
+            owner: 081-freecast
+            dependencies:
+              - ADV-BACKEND-001
+            notes: Produce a fresh artifact for each target.
+          - id: ADV-HOSTS-001
+            advance_id: ADV-HOSTS-001
+            title: Prove arithmetic parity in a browser, Wasmtime and a native process
+            status: planned
+            owner: 081-freecast
+            dependencies:
+              - ADV-CORE-002
+            notes: First milestone. Require 49 on all three hosts.
+      - id: phase-003
+        title: Transfer and borrow owned strings
+        order: 3
+        items:
+          - id: ADV-CHECKER-002
+            advance_id: ADV-CHECKER-002
+            title: Thread owned strings through words and require explicit cloning
+            status: planned
+            owner: 081-freecast
+            dependencies:
+              - ADV-HOSTS-001
+            notes: Move and clone owners before adding loans.
+          - id: ADV-CHECKER-003
+            advance_id: ADV-CHECKER-003
+            title: Check local borrows and run the text example on all hosts
+            status: planned
+            owner: 081-freecast
+            dependencies:
+              - ADV-CHECKER-002
+            notes: Second milestone. Require 4 on all hosts and reject conflicting access.
