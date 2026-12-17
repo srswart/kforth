@@ -1,0 +1,141 @@
+import "./icons.js";
+import {setupEditor} from "./editor.js";
+import {connect} from "./engine.js";
+
+const $ = selector => document.querySelector(selector);
+const command = $("#command");
+const log = $("#log");
+const search = $("#search");
+const history = [];
+let historyIndex = 0;
+let draft = "";
+let engine;
+let dictionary = [];
+
+function element(tag, text, style = "") {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  node.className = style;
+  return node;
+}
+
+function print(text, style) {
+  const preview = text.length > 8000 ? text.slice(0, 8000) + "…" : text;
+  log.append(element("pre", preview, style));
+  while (log.children.length > 200) log.firstElementChild.remove();
+  log.scrollTop = log.scrollHeight;
+}
+
+function renderWords() {
+  const list = $("#words");
+  const filter = search.value.toLowerCase().trim();
+  const expanded = new Set([...list.querySelectorAll("details[open] b")].map(b => b.textContent));
+  list.replaceChildren();
+  for (const {name, effect, detail, user} of dictionary) {
+    if (!name.toLowerCase().includes(filter)) continue;
+    const entry = document.createElement("details");
+    entry.open = expanded.has(name);
+    const summary = document.createElement("summary");
+    summary.append(element("b", name, user ? "user" : ""), element("span", `( ${effect} )`));
+    entry.append(summary, element(user ? "pre" : "p", detail));
+    list.append(entry);
+  }
+  if (!list.childElementCount) list.append(element("p", "No matching words"));
+}
+
+function render({stack, words, continuing}) {
+  $("#depth").textContent = stack.length;
+  $("#clear").disabled = !stack.length || continuing;
+  $("#prefix").textContent = continuing ? "..." : "❯";
+  command.placeholder = continuing ? "Continue definition…" : "Enter kforth code…";
+  const list = $("#stack");
+  list.replaceChildren();
+  if (!stack.length) list.append($("#empty").content.cloneNode(true));
+  stack.toReversed().forEach(({type, value}, index) => {
+    const row = document.createElement("div");
+    row.className = "entry";
+    row.append(element("span", index || "TOP", "index"), element("span", value, "value"),
+      element("span", type, "type " + type));
+    list.append(row);
+  });
+  list.scrollTop = 0;
+  dictionary = words;
+  $("#total").textContent = words.length;
+  renderWords();
+}
+
+function handle(reply) {
+  render(reply);
+  if (reply.text) print(reply.text, reply.error ? "error" : "result");
+}
+
+function submit(text) {
+  if (!engine || !text.trim()) return;
+  if (text.trim() === "reset") {
+    log.replaceChildren();
+    command.value = draft = search.value = "";
+    history.length = 0;
+  } else {
+    if (history.at(-1) !== text) history.push(text);
+    if (history.length > 100) history.shift();
+    print(text, "sent");
+  }
+  historyIndex = history.length;
+  handle(engine.submit(text));
+}
+
+function run() {
+  if (!engine) return;
+  print("Run " + $("#filename").textContent, "sent");
+  handle(engine.run($("#source").value));
+}
+
+setupEditor(run, message => print(message, "error"));
+$("#prompt").onsubmit = e => {
+  e.preventDefault();
+  submit(command.value);
+  command.value = draft = "";
+  command.focus();
+};
+command.onkeydown = e => {
+  if (!["ArrowUp", "ArrowDown"].includes(e.key)) return;
+  e.preventDefault();
+  if (historyIndex === history.length) draft = command.value;
+  const step = e.key === "ArrowUp" ? -1 : 1;
+  historyIndex = Math.max(0, Math.min(history.length, historyIndex + step));
+  command.value = history[historyIndex] ?? draft;
+  command.setSelectionRange(command.value.length, command.value.length);
+};
+$("#run").onclick = run;
+$("#clear").onclick = () => submit("clear");
+$("#reset").onclick = () => submit("reset");
+$("#erase").onclick = () => log.replaceChildren();
+$("#guide").onclick = () => $("dialog").showModal();
+search.oninput = renderWords;
+document.addEventListener("keydown", event => {
+  if (event.key === "/" && !event.target.matches("textarea, input") && !$("dialog").open) {
+    event.preventDefault();
+    search.focus();
+  }
+});
+
+try {
+  engine = await connect();
+  const initial = engine.inspect();
+  $("#version").textContent = "v" + initial.version;
+  render(initial);
+  for (const snippet of document.querySelectorAll(".snippets button")) {
+    snippet.disabled = false;
+    snippet.onclick = () => {
+      submit(snippet.textContent);
+      command.focus();
+    };
+  }
+  command.disabled = $("#prompt button").disabled = $("#run").disabled = $("#reset").disabled = false;
+  $("#status").textContent = "Wasm ready";
+  $("#status").dataset.state = "ready";
+} catch (err) {
+  $("#status").textContent = "Wasm unavailable";
+  $("#status").dataset.state = "failed";
+  print("Unable to start the Wasm engine. " + err.message, "error");
+}

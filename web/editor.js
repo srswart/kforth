@@ -1,0 +1,159 @@
+// Syntax colors are decorative. Rust is the sole parser and checker.
+const samples = {
+  "Getting started": `: square ( i32 -- i32 )
+    dup * ;
+
+: greet ( String -- String )
+    "!" append ;
+
+7 square
+"Hello, kforth" string greet
+& len`,
+  "Arithmetic": `export : square ( i32 -- i32 )
+    dup * ;
+
+export : calculate ( i32 i32 -- i32 )
+    + square ;
+
+: main ( -- i32 )
+    3 4 calculate ;`,
+  "String ownership": `: greet ( String -- String )
+    "!" append ;
+
+"Hello" string
+clone greet`,
+  "Borrowing": `: greet ( String -- String )
+    "!" append ;
+
+export : message_size ( -- i32 )
+    "Hi" string greet
+    &mut "?" push
+    & len swap drop ;
+
+: main ( -- i32 )
+    message_size ;`,
+  "Borrow conflict": `"Hi" string
+& swap drop`,
+};
+
+const source = document.querySelector("#source");
+const paint = document.querySelector("#highlight");
+const numbers = document.querySelector("#numbers");
+const filename = document.querySelector("#filename");
+const choices = document.querySelector("#choices");
+const examples = document.querySelector("#examples");
+const position = document.querySelector("#location");
+
+function move() {
+  paint.style.transform = `translate(${-source.scrollLeft}px, ${-source.scrollTop}px)`;
+  numbers.style.transform = `translateY(${-source.scrollTop}px)`;
+}
+
+function cursor() {
+  const before = source.value.slice(0, source.selectionStart).split("\n");
+  position.textContent = `Ln ${before.length}, Col ${Array.from(before.at(-1)).length + 1}`;
+  for (const box of [paint, numbers]) {
+    box.querySelector(".active")?.classList.remove("active");
+    if (document.activeElement === source) box.children[before.length - 1]?.classList.add("active");
+  }
+}
+
+function highlight() {
+  paint.replaceChildren();
+  numbers.replaceChildren();
+  let name = false;
+  let signature = false;
+  for (const [index, text] of source.value.split("\n").entries()) {
+    const number = document.createElement("span");
+    number.textContent = index + 1;
+    numbers.append(number);
+    const line = document.createElement("span");
+    line.className = "line";
+    for (const token of text.match(/"[^"]*"?|\s+|\S+/gu) || []) {
+      if (!token.trim()) {
+        line.append(token);
+        continue;
+      }
+      const span = document.createElement("span");
+      if (token === "(") signature = true;
+      if (signature) span.className = "signature";
+      else if (name) span.className = "name";
+      else if (token.startsWith('"')) span.className = "string";
+      else if (/^[+-]?\d+$/.test(token)) span.className = "number";
+      else if ([":", ";", "export", "&", "&mut", "*", "+"].includes(token)) span.className = "keyword";
+      if (token === ")") signature = false;
+      name = token === ":";
+      span.textContent = token;
+      line.append(span);
+    }
+    paint.append(line);
+  }
+  move();
+  cursor();
+}
+
+function load(text, file) {
+  filename.textContent = file;
+  source.value = text;
+  source.setSelectionRange(0, 0);
+  source.scrollTop = source.scrollLeft = 0;
+  highlight();
+}
+
+function menu(open) {
+  examples.setAttribute("aria-expanded", String(open));
+  choices.hidden = !open;
+}
+
+export function setupEditor(run, onError) {
+  load(samples["Getting started"], "main.kf");
+  source.addEventListener("input", highlight);
+  source.addEventListener("scroll", move);
+  for (const event of ["selectionchange", "focus", "blur", "keyup", "click"]) {
+    source.addEventListener(event, cursor);
+  }
+  source.addEventListener("keydown", e => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      run();
+    }
+  });
+  for (const [name, text] of Object.entries(samples)) {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.onclick = () => {
+      load(text, "main.kf");
+      menu(false);
+      source.focus();
+    };
+    choices.append(button);
+  }
+  examples.onclick = () => menu(choices.hidden);
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".menu")) menu(false);
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !choices.hidden) {
+      menu(false);
+      examples.focus();
+    }
+  });
+  const upload = document.querySelector("#upload");
+  document.querySelector("#open").onclick = () => upload.click();
+  upload.onchange = async () => {
+    const file = upload.files[0];
+    if (!file) return;
+    upload.value = "";
+    try {
+      if (file.size > 65536) throw new Error("Choose a .kf file up to 64 KiB.");
+      load(new TextDecoder("utf-8", {fatal: true}).decode(await file.arrayBuffer()), file.name);
+    } catch (error) { onError(error.message); }
+  };
+  document.querySelector("#save").onclick = () => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([source.value], {type: "text/plain"}));
+    link.download = filename.textContent;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+}
