@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>kforth · Playground</title>
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="./mark.svg" width="34" height="34" alt="">kforth</div>
+    <span class="slash">/</span><span class="place">Playground</span>
+    <span id="status" role="status">Loading Wasm</span>
+    <button id="guide"><i data-icon="book"></i>Guide</button>
+    <button id="reset" class="outline" disabled title="Clear the stack, user words and console"><i data-icon="reset"></i>Reset<span class="wide"> session</span></button>
+  </header>
+  <main>
+    <section class="editor">
+      <div class="bar">
+        <h2><i data-icon="code"></i>Editor</h2>
+        <div class="menu">
+          <button id="examples" aria-expanded="false" aria-controls="choices">Examples<i data-icon="down"></i></button>
+          <div id="choices" hidden></div>
+        </div>
+        <button id="run" disabled title="Run editor in a fresh session (Ctrl or ⌘ + Enter)"><i data-icon="play"></i>Run<kbd>Ctrl ↵</kbd></button>
+      </div>
+      <div class="code">
+        <div id="highlight" aria-hidden="true"></div>
+        <div id="numbers" aria-hidden="true"></div>
+        <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="kforth editor" wrap="off"></textarea>
+      </div>
+      <div class="filebar">
+        <i data-icon="file"></i><span id="filename">main.kf</span>
+        <button class="icon" id="open" aria-label="Open local file" title="Open local .kf file"><i data-icon="folder"></i></button>
+        <input type="file" accept=".kf,text/plain" hidden id="upload">
+        <button class="icon" id="save" aria-label="Download source" title="Download .kf file"><i data-icon="download"></i></button>
+        <span id="location"></span><span class="encoding">UTF-8</span>
+      </div>
+    </section>
+    <section class="console">
+      <div class="bar">
+        <h2><i data-icon="terminal"></i>Console</h2>
+        <button class="icon" id="erase" title="Clear console output" aria-label="Clear console output"><i data-icon="erase"></i></button>
+      </div>
+      <div id="log" role="log" aria-label="Console output">
+        <div class="welcome">
+          <b>kforth <span id="version"></span></b> <span>·</span> Interactive session
+          <p>Type <code>help</code> for commands or try a snippet</p>
+          <div class="snippets">
+            <button disabled>3 4 +</button>
+            <button disabled>"Hi" string</button>
+            <button disabled>words</button>
+          </div>
+        </div>
+      </div>
+      <form id="prompt">
+        <label for="command" id="prefix">❯</label>
+        <input id="command" placeholder="Enter kforth code…" spellcheck="false" autocomplete="off" aria-label="Console input" autocapitalize="off" disabled>
+        <button type="submit" class="icon" title="Submit (Enter)" aria-label="Submit" disabled><i data-icon="enter"></i></button>
+      </form>
+    </section>
+    <section class="stack">
+      <div class="bar">
+        <h2><i data-icon="layers"></i>Stack<span id="depth" class="count">0</span></h2>
+        <button class="icon" id="clear" title="Clear stack" aria-label="Clear stack" disabled><i data-icon="trash"></i></button>
+      </div>
+      <div id="stack" aria-live="polite"></div>
+      <template id="empty">
+        <div class="empty">
+          <img src="./layers.svg" alt="" width="264" height="150">
+          <strong>Stack is empty</strong>
+          <p>Run code to see values here.</p>
+        </div>
+      </template>
+    </section>
+    <section class="dictionary">
+      <div class="bar">
+        <h2><i data-icon="book"></i>Dictionary<span id="total" class="count">0</span></h2>
+      </div>
+      <label class="search">
+        <i data-icon="search"></i>
+        <input id="search" type="search" aria-label="Search words" placeholder="Search words…" autocomplete="off">
+        <kbd>/</kbd>
+      </label>
+      <div id="words"></div>
+    </section>
+  </main>
+  <dialog aria-labelledby="title">
+    <form method="dialog" class="bar"><h2 id="title"><i data-icon="book"></i>Playground guide</h2>
+      <button class="icon" aria-label="Close"><i data-icon="close"></i></button>
+    </form>
+    <article>
+      <h3>Start in the console</h3>
+      <p>Enter <code>3 4 +</code> to leave 7 on the stack. Define <code>: square ( i32 -- i32 ) dup * ;</code> and enter <code>square</code> to get 49. A definition can span lines. Use ↑ and ↓ to recall commands.</p>
+      <h3>Run a program</h3>
+      <p><b>Run</b> or <kbd>Ctrl / ⌘ + Enter</kbd> checks the editor and starts a fresh session on success. A definitions-only program runs <code>main</code> when present. Use the console to continue from the result. Errors leave the last working stack and dictionary intact.</p>
+      <h3>Borrow a string</h3>
+      <p>Enter <code>"Hi" string</code>, then <code>&amp;mut "!" push</code>, then <code>&amp; len</code>. The string stays on the stack under its UTF-8 byte length. Consume each borrow in the same submission. Use <code>clone</code> for an independent copy.</p>
+      <h3>Inspect your session</h3>
+      <p>Use <code>.s</code> to print the stack, <code>words</code> to list words and <code>see dup</code> to inspect one. Press <kbd>/</kbd> outside a text field to search. Click a dictionary entry for details.</p>
+      <p><code>clear</code> empties the stack. <code>reset</code> also removes user words and cancels a pending definition. The eraser clears console output only.</p>
+      <p>Everything runs in this tab. Download your source before leaving or switching examples.</p>
+    </article>
+  </dialog>
+</body>
+</html>
