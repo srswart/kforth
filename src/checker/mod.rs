@@ -194,7 +194,41 @@ fn check_word<'a>(
         .enumerate()
         .map(|(id, t)| Value { id, ty: t.value })
         .collect();
-    let mut stack = inputs.clone();
+    let (instructions, mut stack) =
+        check_body(def.name.value, &inputs, &def.body, &def.end, names, earlier)?;
+    let expected = usize::from(def.output.is_some());
+    if stack.len() != expected {
+        return Err(Diagnostic::new(
+            def.end,
+            format!(
+                "stack effect mismatch in `{}`: expected {expected} {} at return, found {}",
+                def.name.value,
+                if expected == 1 { "value" } else { "values" },
+                stack.len()
+            ),
+        ));
+    }
+    if let Some(result) = def.output {
+        require_type(stack[0], result.value, &def.end)?;
+    }
+    Ok(Word {
+        name: def.name.value,
+        exported: def.exported,
+        inputs,
+        instructions,
+        output: stack.pop(),
+    })
+}
+
+fn check_body<'a>(
+    name: &str,
+    inputs: &[Value],
+    body: &[Spanned<Token<'a>>],
+    end: &Span,
+    names: &HashMap<&str, usize>,
+    earlier: &[Word<'_>],
+) -> Result<(Vec<Instruction<'a>>, Vec<Value>), Diagnostic> {
+    let mut stack = inputs.to_vec();
     let mut next_id = inputs.len();
     let mut fresh = |ty| {
         let id = next_id;
@@ -203,10 +237,10 @@ fn check_word<'a>(
     };
 
     let mut loans = loans::Loans::default();
-    let mut instructions = Vec::with_capacity(def.body.len());
-    for token in def.body {
-        let op = resolve(&token, names, earlier.len())?;
-        let args = take_inputs(&mut stack, op, earlier, def.name.value, &token.span)?;
+    let mut instructions = Vec::with_capacity(body.len());
+    for token in body {
+        let op = resolve(token, names, earlier.len())?;
+        let args = take_inputs(&mut stack, op, earlier, name, &token.span)?;
         loans.check_use(op, &args, &token.span)?;
         if op == Op::Dup && !args[0].ty.is_copy() {
             let reason = if args[0].ty == Type::String {
@@ -214,7 +248,7 @@ fn check_word<'a>(
             } else {
                 "cannot dup a reference"
             };
-            return Err(Diagnostic::new(token.span, reason));
+            return Err(Diagnostic::new(token.span.clone(), reason));
         }
         let outputs = match op {
             Op::Integer(_) | Op::Add | Op::Multiply => vec![fresh(Type::I32)],
@@ -238,33 +272,12 @@ fn check_word<'a>(
             op,
             inputs: args,
             outputs,
-            span: token.span,
+            span: token.span.clone(),
         });
     }
 
-    loans.finish(&def.end)?;
-    let expected = usize::from(def.output.is_some());
-    if stack.len() != expected {
-        return Err(Diagnostic::new(
-            def.end,
-            format!(
-                "stack effect mismatch in `{}`: expected {expected} {} at return, found {}",
-                def.name.value,
-                if expected == 1 { "value" } else { "values" },
-                stack.len()
-            ),
-        ));
-    }
-    if let Some(result) = def.output {
-        require_type(stack[0], result.value, &def.end)?;
-    }
-    Ok(Word {
-        name: def.name.value,
-        exported: def.exported,
-        inputs,
-        instructions,
-        output: stack.pop(),
-    })
+    loans.finish(end)?;
+    Ok((instructions, stack))
 }
 
 fn resolve<'a>(
