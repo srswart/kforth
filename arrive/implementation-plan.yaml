@@ -1,7 +1,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-17T10:38:38.906957485Z'
+  updated_at: '2026-12-17T10:50:35.560698234Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -42,7 +42,7 @@ passes:
           - id: ADV-BACKEND-001
             advance_id: ADV-BACKEND-001
             title: Emit Rust word bodies and three host interfaces
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies:
               - ADV-CHECKER-001

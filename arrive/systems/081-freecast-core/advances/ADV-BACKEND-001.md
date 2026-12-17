@@ -6,21 +6,27 @@ advance:
   primary_component: "backend"
   components: ["backend", "core"]
   started_at: "2026-12-17T10:21:23Z"
-  implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  implementation_completed_at: 2026-12-17T10:50:35.572737466Z
+  review_time_estimate_minutes: 38
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 18
   risk_flags: ["public_api"]
-  evidence: []
+  evidence: [tdd:red-green, tests:unit, tests:integration]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  practices:
+    tidy_first:
+      status: not_applicable
+      rationale: New module with an existing interface for integration.
+    tdd:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -31,18 +37,16 @@ See the [v0.1 contract](../../../../docs/tech-direction/prototype-contract.md#bu
 
 ## Behavioral Change
 
-After this advance:
-
 - Rust locals and calls implement the checked words. Arithmetic wraps identically in debug and release.
 - Native and WASI wrappers print main’s integer. Browser wrappers expose the declared integer functions without imports.
 
 ## Planned Implementation Tasks
 
-- [ ] Create or confirm the feature branch for ADV-BACKEND-001.
-- [ ] Separate internal symbol allocation from the public export table.
-- [ ] Write generation tests for math.kf, overflow, target entry requirements, private names and export collisions.
-- [ ] Add src/backend/ and wire it into src/lib.rs. Map value IDs to Rust locals and use wrapping_add and wrapping_mul.
-- [ ] Generate Rust source and Cargo manifest data for binary and cdylib builds. Validate export names and prevent collisions with runtime symbols.
+- [x] Create or confirm the feature branch for ADV-BACKEND-001.
+- [x] Separate internal symbol allocation from the public export table.
+- [x] Write generation tests for math.kf, overflow, target entry requirements, private names and export collisions.
+- [x] Add src/backend/ and wire it into src/lib.rs. Map value IDs to Rust locals and use wrapping_add and wrapping_mul.
+- [x] Generate Rust source and Cargo manifest data for binary and cdylib builds. Validate export names and prevent collisions with runtime symbols.
 
 ## Bug Fixes
 
@@ -56,19 +60,22 @@ Revert the emitter and keep check available independently.
 
 ## Evidence
 
-- [ ] Record preparatory tidying separately or explain why none was needed.
-- [ ] Capture the failing test and its passing rerun with the implementation.
-- [ ] Compile generated Rust for the three target profiles and inspect the browser module for callable exports and an empty import list.
+- [x] Record preparatory tidying separately or explain why none was needed.
+- [x] Capture the failing test and its passing rerun with the implementation.
+- [x] Compile generated Rust for the three target profiles and inspect the browser module for callable exports and an empty import list.
 
 ## CI Evidence Notes
 
-Attach the CI run or record external results with `arrive evidence record` after `arrive pr check --strict`.
+Verified locally. No remote CI run recorded. The checkout has no ARRIVE ruleset bundle or lock for PR rule evaluation or attestation.
 
 ## Changes Made
 
-Implementation pending.
+### 2026-12-17
+
+- Added five backend tests on `work` in 770a1b1. They could not compile before the new target, package and emitter API existed. All passed after implementing `src/backend/mod.rs`. The checker already supplied the required IDs and types.
+- Built the generated math packages offline. Both command targets printed 49. A JavaScript runtime inspected the browser module, found no imports and returned 144 and 49 from the two exported functions. The full browser run belongs to ADV-HOSTS-001.
 
 ## Check for Understanding
 
-- How does src/backend/ represent swap without moving an owner?
-- Why does the WASI command need a different entry point from the browser module?
+- Why can `emit_word` skip a swap but still produce the correct operand order?
+- How does `emit_export` keep source names out of Rust function identifiers?

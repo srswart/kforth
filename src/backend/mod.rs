@@ -1,2 +1,167 @@
+//! Lower checked words to a self-contained Rust package. No files or processes here.
+
+use crate::checker::{CheckedModule, Op, Value, Word};
+use std::fmt::Write;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Target {
+    Native,
+    Wasm,
+    Wasi,
+}
+
+impl Target {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Native => "native",
+            Self::Wasm => "wasm",
+            Self::Wasi => "wasi",
+        }
+    }
+
+    pub fn rust_target(self) -> Option<&'static str> {
+        match self {
+            Self::Native => None,
+            Self::Wasm => Some("wasm32-unknown-unknown"),
+            Self::Wasi => Some("wasm32-wasip1"),
+        }
+    }
+}
+
+/// Write these files as Cargo.toml and program.rs in the same directory.
+#[derive(Debug)]
+pub struct Package {
+    pub manifest: String,
+    pub source: String,
+}
+
+pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
+    let words = module.words();
+    let mut source = String::from("#![allow(dead_code, unused_variables)]\n");
+    for (index, word) in words.iter().enumerate() {
+        emit_word(&mut source, index, word);
+    }
+
+    let kind = match target {
+        Target::Native | Target::Wasi => {
+            let main = words
+                .iter()
+                .position(|w| w.name == "main")
+                .ok_or_else(|| format!("{} requires a private main ( -- i32 )", target.name()))?;
+            writeln!(
+                source,
+                "\nfn main() {{ println!(\"{{}}\", word_{main}()); }}"
+            )
+            .unwrap();
+            "[[bin]]\nname = \"program\""
+        }
+        Target::Wasm => {
+            if !words.iter().any(|w| w.exported) {
+                return Err("wasm requires at least one exported word".into());
+            }
+            for (index, word) in words.iter().enumerate().filter(|(_, w)| w.exported) {
+                emit_export(&mut source, index, word)?;
+            }
+            "[lib]\ncrate-type = [\"cdylib\"]"
+        }
+    };
+    let manifest = format!(
+        r#"[workspace]
+
+[package]
+name = "program"
+version = "0.0.0"
+edition = "2024"
+publish = false
+build = false
+autobins = false
+
+{kind}
+path = "program.rs"
+"#
+    );
+    Ok(Package { manifest, source })
+}
+
+fn arguments(values: &[Value], declaration: bool) -> String {
+    let suffix = if declaration { ": i32" } else { "" };
+    values
+        .iter()
+        .map(|v| format!("v{}{suffix}", v.id))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn signature(word: &Word<'_>) -> String {
+    let result = if word.output.is_some() { " -> i32" } else { "" };
+    format!("({}){result}", arguments(&word.inputs, true))
+}
+
+fn emit_word(out: &mut String, index: usize, word: &Word<'_>) {
+    writeln!(out, "\nfn word_{index}{} {{", signature(word)).unwrap();
+    for inst in &word.instructions {
+        let args = &inst.inputs;
+        let expr = match inst.op {
+            Op::Integer(n) => n.to_string(),
+            Op::Add => format!("v{}.wrapping_add(v{})", args[0].id, args[1].id),
+            Op::Multiply => format!("v{}.wrapping_mul(v{})", args[0].id, args[1].id),
+            Op::Call(id) => format!("word_{id}({})", arguments(args, false)),
+            Op::Dup => format!("v{}", args[0].id),
+            // The checker already reordered the IDs. Discarding an i32 needs no code.
+            Op::Swap | Op::Drop => continue,
+        };
+        // Dup preserves the original and places the new copy last.
+        if let Some(value) = inst.outputs.last() {
+            writeln!(out, "    let v{}: i32 = {expr};", value.id).unwrap();
+        } else {
+            writeln!(out, "    {expr};").unwrap();
+        }
+    }
+    if let Some(result) = word.output {
+        writeln!(out, "    v{}", result.id).unwrap();
+    }
+    out.push_str("}\n");
+}
+
+fn emit_export(out: &mut String, index: usize, word: &Word<'_>) -> Result<(), String> {
+    // Checked names are unique ASCII identifiers. Only this linker attribute uses
+    // their spelling, so even Rust keywords cannot shadow generated functions.
+    let name = word.name;
+    if name.starts_with("__")
+        || matches!(
+            name,
+            "memory"
+                | "_start"
+                | "_initialize"
+                | "memcpy"
+                | "memset"
+                | "memmove"
+                | "memcmp"
+                | "abort"
+                | "malloc"
+                | "free"
+                | "realloc"
+                | "calloc"
+                | "rust_eh_personality"
+        )
+    {
+        return Err(format!("reserved WebAssembly export name `{name}`"));
+    }
+    writeln!(out, "\n#[unsafe(export_name = {name:?})]").unwrap();
+    writeln!(
+        out,
+        "pub extern \"C\" fn export_{index}{} {{",
+        signature(word)
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "    word_{index}({})\n}}",
+        arguments(&word.inputs, false)
+    )
+    .unwrap();
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests;
