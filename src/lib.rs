@@ -35,3 +35,5 @@ impl Diagnostic {
 pub fn check(source: &str) -> Result<checker::CheckedModule<'_>, Diagnostic> {
     checker::lower(syntax::parse(source)?)
 }
+
+mod runtime;
