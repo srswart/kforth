@@ -5,6 +5,9 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
+
+from hosts import CASES, build_compiler, run
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
@@ -97,6 +100,7 @@ def main():
             page.set_default_timeout(5000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             check_engine(page)
+            check_parity(page)
             check_playground(page)
             # A pristine origin with no base URL, cache or network access.
             page = browser.new_page(offline=True)

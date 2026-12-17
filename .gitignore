@@ -19,6 +19,9 @@ cobertura.xml
 tarpaulin-report.*
 /coverage/
 
+# Python test runners
+__pycache__/
+
 # --- Runtime config & secrets (axum service) ---
 .env
 .env.*

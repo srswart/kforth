@@ -32,3 +32,5 @@ jobs:
           python3 -m playwright install --with-deps chromium
       - name: Verify arithmetic, ownership and borrowing on all hosts
         run: python3 tests/hosts.py
+      - name: Verify the web playground and terminal REPL against compiled programs
+        run: python3 tests/browser.py
