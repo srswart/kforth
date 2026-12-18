@@ -1,0 +1,14 @@
+\ CRC-32/ISO-HDLC over UTF-8. Keep the bits in a signed cell.
+export : ascii ( -- i32 )
+    "123456789" string & crc32 nip ;
+
+export : empty ( -- i32 )
+    "" string & crc32 nip ;
+
+export : accent ( -- i32 )
+    "é" string & crc32 nip ;
+
+export : reuse ( -- i32 )
+    "123456789" string & crc32 drop & len nip ;
+
+: main ( -- i32 ) ascii ;

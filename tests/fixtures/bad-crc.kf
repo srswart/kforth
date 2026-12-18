@@ -1,0 +1,1 @@
+: bad ( -- i32 ) "abc" string crc32 nip ;
