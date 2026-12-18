@@ -1,12 +1,12 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.2 prototype · **Status** Phases 1–4 implemented and tested locally · Phase 5 planned
+**Working name** kforth · **Version** v0.3 prototype · **Status** Phases 1–5 implemented and tested locally
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
 ## Who would use it?
 
-A developer writing a calculation or text transformation for several hosts wants to define it once and call it from each host. Forth makes small operations easy to combine, but a stack-effect comment alone cannot prevent a word from duplicating a resource or dropping it during a borrow. kforth checks the stack effect at each call and reports mistakes at the source word.
+A developer writing a calculation, text transformation or image filter for several hosts wants to define it once and call it from each host. Forth makes small operations easy to combine, but a stack-effect comment alone cannot prevent a word from duplicating a resource or dropping it during a borrow. kforth checks the stack effect at each call and reports mistakes at the source word.
 
 The first users are the people building and evaluating the language. The prototype should help them decide whether the ownership rules are easy enough to explain from a stack trace.
 
@@ -15,15 +15,16 @@ The first users are the people building and evaluating the language. The prototy
 1. **Portability.** Compile one file containing `square` and `calculate`. Call `calculate(3, 4)` in a browser and execute the equivalent entry word natively and under WASI. All three must produce 49. The [host test](../tests/hosts.py) verifies this milestone.
 2. **Ownership.** Build a string, pass it through a word that returns the owner, mutate it through an exclusive borrow and measure its length through a shared borrow. Only an integer crosses the host boundary. Reject a second program that tries to destroy the owner while borrowed. Show both the borrow and the offending operation in the diagnostic.
 3. **Interaction.** Define a word in a [terminal or browser session](tech-direction/repl-contract.md), run it on existing stack values and recover from a rejected borrow without losing either the word or its data. Inspect the stack and dictionary as the program runs.
+4. **Live images.** Choose **Examples → Image studio** and press **Run**. Use the console to filter the sample or a local PNG or JPEG. Verify the pixels with the same Rust operations as a compiled program.
 
 ## What counts as success?
 
 | Question | Prototype evidence |
 | --- | --- |
-| Can we read the program as Forth? | Both [example programs](tech-direction/prototype-contract.md) use postfix calls and checked signatures with no named locals or lifetime annotations. |
+| Can we read the program as Forth? | The [examples](tech-direction/prototype-contract.md) use postfix calls and checked signatures with no named locals or lifetime annotations. |
 | Does the checker catch mistakes? | The negative examples fail before Cargo runs, with the file, location and reason. Valid programs compile as Rust without bypassing borrow checking. |
-| Does it work on all three hosts? | A repeatable run records results for both programs on each host. A missing host or a wrong result fails the run. |
-| Is there a path to Rust libraries? | The built-in string operations demonstrate how a declared stack effect maps to a reviewed Rust call. Document the remaining steps for a third-party crate. |
+| Does it work on all three hosts? | A repeatable run records results for every program on each host. A missing host or a wrong result fails the run. |
+| Is there a path to Rust libraries? | Six [typed bindings](../src/bindings/mod.rs) call a portable Rust image crate. The [solution intent](solution-intent.md#portability-and-rust-integration) describes what a third-party dependency would require. |
 | Can the REPL explain a failed input? | [Interactive tests](../tests/browser.py) compare error locations with the compiler and verify that a rejected submission preserves the session. |
 
 ## Scope and decision after the trial
@@ -32,11 +33,11 @@ The v0.1 compiler handles one file of explicitly typed straight-line words, inte
 
 The [math program](../examples/math.kf) returned 49 and the [text program](../examples/text.kf) returned 4 on Linux, Chromium and Wasmtime. The text program needed two explicit borrows and one `swap`. The move through `greet` required no extra stack operations. The [invalid program](../tests/fixtures/loan-error.kf) also shows why releasing one of two references is insufficient.
 
-## Next trial · Phase 5
+## Phase 5 results
 
-The [v0.3 plan](tech-direction/image-resources.md) tests a handwritten binding to a small, portable Rust image library. The user starts with a sample or selects a local image, applies filters at the prompt and sees the result on a canvas. A rejected edit must preserve the image and the words already defined in the session.
+The [v0.3 playground](tech-direction/image-resources.md) uses a handwritten binding to a small, portable Rust image library. The user starts with a sample or selects a local image, applies filters at the prompt and sees the result on a canvas. A rejected edit must preserve the image and the words already defined in the session.
 
-The trial succeeds when the same filter produces the expected pixel value on all five execution paths, a phone-sized browser can run the interactive demonstration, and repeated edits release their resources. Review how many explicit borrows and stack shuffles the pipeline needs before extending the vocabulary.
+The [image probe](../examples/image.kf) returned 178 on all five paths. Its filter pipeline uses one exclusive borrow inside `negative`. Reading the result takes one shared borrow and one swap to discard the owner. Tests covered rollback, repeated release and an offline 390 px touch layout. [Measurements and limits](tech-direction/image-resources.md#local-trial-results) cover desktop Chromium. Physical phone tests remain open.
 
 ## Where to start
 

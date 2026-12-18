@@ -1,0 +1,5 @@
+export : bad_pixel ( -- i32 )
+    sample &mut invert & -1 0 red swap drop ;
+
+: main ( -- i32 )
+    bad_pixel ;

@@ -17,9 +17,9 @@ jobs:
           rustup target add wasm32-unknown-unknown wasm32-wasip1
       - name: Check compiler
         run: |
-          cargo fmt --check
-          cargo clippy --locked --all-targets -- -D warnings
-          cargo test --locked
+          cargo fmt --all --check
+          cargo clippy --workspace --locked --all-targets -- -D warnings
+          cargo test --workspace --locked
       - name: Install Wasmtime and headless Chromium
         run: |
           cd "$RUNNER_TEMP"
@@ -30,7 +30,7 @@ jobs:
           echo "$RUNNER_TEMP/$archive" >> "$GITHUB_PATH"
           python3 -m pip install playwright==1.62.0
           python3 -m playwright install --with-deps chromium
-      - name: Verify arithmetic, ownership and borrowing on all hosts
+      - name: Verify arithmetic, ownership, borrowing and image processing on all hosts
         run: python3 tests/hosts.py
       - name: Verify the web playground and terminal REPL against compiled programs
         run: python3 tests/browser.py

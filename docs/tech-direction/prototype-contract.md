@@ -1,6 +1,8 @@
-# kforth v0.1 prototype contract
+# kforth v0.3 prototype contract
 
 The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
+
+The [image contract](image-resources.md) adds the image example, six image words and their release notes. The [REPL contract](repl-contract.md) describes interactive expressions.
 
 ## First milestone · math.kf
 
@@ -45,7 +47,7 @@ The stack grows to the right. In this trace, S is the owner returned by `greet`.
 
 One UTF-8 file contains definitions of the form `[export] : name ( inputs -- outputs ) body ;`. Use whitespace-separated tokens, case-sensitive ASCII names matching `[A-Za-z_][A-Za-z0-9_]*`, signed decimal i32 literals and double-quoted, single-line UTF-8 strings without escapes. Reject malformed literals, duplicate or reserved names, unknown words and calls to later definitions or self. The host entry name `main` is reserved for a private `( -- i32 )` definition. Library-only files may omit it.
 
-User signatures permit `i32` and `String`, with zero or one output. Exported inputs and outputs must be `i32` when present. The literal type `str` denotes static text. Reference types occur only in built-in effects. The letters below denote types in the table, with each occurrence of a letter representing the same type.
+User signatures permit `i32`, `String` and `Image`, with zero or one output. Exported inputs and outputs must be `i32` when present. The literal type `str` denotes static text. Reference types occur only in built-in effects. The letters below denote types in the table, with each occurrence of a letter representing the same type. `R` denotes an owned `String` or `Image`.
 
 | Word | Consumed → produced | Rule |
 | --- | --- | --- |
@@ -54,10 +56,10 @@ User signatures permit `i32` and `String`, with zero or one output. Exported inp
 | `swap` | `A B → B A` | Reorder any two entries, including a borrowed owner. |
 | `drop` | `T →` | Discard a scalar, end a reference or destroy an unborrowed owner. |
 | `string` | `str → String` | Allocate an owned UTF-8 string. |
-| `clone` | `String → String String` | Keep the unborrowed original and produce an independent copy. |
+| `clone` | `R → R R` | Keep the unborrowed original and produce an independent copy. |
 | `append` | `String str → String` | Move the owner in, append the literal and return ownership. |
-| `&` | `String → String &String` | Retain the owner and add a shared loan unless exclusively borrowed. |
-| `&mut` | `String → String &mut String` | Retain the owner and add a loan only if no other loan exists. |
+| `&` | `R → R &R` | Retain the owner and add a shared loan unless exclusively borrowed. |
+| `&mut` | `R → R &mut R` | Retain the owner and add a loan only if no other loan exists. |
 | `push` | `&mut String str →` | Append through the exclusive reference and end the loan. |
 | `len` | `&String → i32` | Return UTF-8 byte length and end the loan. Trap if it exceeds i32 range. |
 

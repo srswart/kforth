@@ -1,6 +1,6 @@
 # kforth solution intent
 
-**v0.2 prototype design** · [Project brief](project-brief.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
+**v0.3 prototype design** · [Project brief](project-brief.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
 
 Treat the data stack as a compiler model of who owns each value. A word consumes its inputs and leaves only its declared outputs. Most operations on a resource take the owner and return it. A word that needs temporary access can consume a reference instead.
 
@@ -16,13 +16,14 @@ For example, `"Hi" string "!" append` leaves one owned string. The caller can im
     └─ runtime   interpreted call frames → session → terminal or browser
 ```
 
-The [ARRIVE system](../arrive/systems/081-freecast-core/system.yaml) represents one compiler. Start with modules in a single Rust package. The following interfaces describe responsibilities, leaving the Rust API open to refinement.
+The [ARRIVE system](../arrive/systems/081-freecast-core/system.yaml) represents one compiler. The Cargo workspace contains the main package and the portable image crate. The following interfaces describe responsibilities, leaving the Rust API open to refinement.
 
 | Component | Responsibility and boundary |
 | --- | --- |
 | [core](../arrive/systems/081-freecast-core/components/core.yaml) | Parse CLI arguments, read files, call each stage, format diagnostics, isolate Cargo builds and report the resulting path. |
 | [syntax](../arrive/systems/081-freecast-core/components/syntax.yaml) | Turn UTF-8 input into definitions and tokens with byte spans. Retain source spelling for errors. |
 | [checker](../arrive/systems/081-freecast-core/components/checker.yaml) | Resolve names, simulate each word, enforce types and loan rules, and produce target-independent intermediate representation (IR). |
+| [bindings](../arrive/systems/081-freecast-core/components/bindings.yaml) | Describe the six allowed image operations and own the portable RGBA8 implementation. |
 | [backend](../arrive/systems/081-freecast-core/components/backend.yaml) | Lower checked instructions to Rust locals, calls and drops. Generate executable entry points or browser exports. |
 | [hosts](../arrive/systems/081-freecast-core/components/hosts.yaml) | Own examples, acceptance tests and host runners. Compare fresh artifacts against known answers. |
 | [runtime](../arrive/systems/081-freecast-core/components/runtime.yaml) | Interpret checked instructions with per-call slots and execution limits. |
@@ -48,15 +49,15 @@ Each built-in needs a checked signature and a corresponding Rust implementation.
 
 For a future crate binding, declare the dependency and features in the generated manifest, register its stack effect and ownership behavior, and supply a reviewed Rust wrapper. Require a target compatibility check and per-host tests. A fallible crate API also needs an explicit error representation. Arbitrary Cargo dependencies and build scripts can execute host code, so the prototype accepts only compiler-provided bindings.
 
-## Phase 5 proposal · Rust image bindings
+## Phase 5 · Rust image bindings
 
-The [image resource contract](tech-direction/image-resources.md) proposes a second owned type, `Image`. Its [bindings component](../arrive/systems/081-freecast-core/components/bindings.yaml) owns a local Rust library and a fixed vocabulary. The checker records the resource type of each loan. The interpreter calls the library directly, and the backend embeds the same trusted source in offline image programs. The compiled host interface stays scalar.
+The [image resource contract](tech-direction/image-resources.md) defines a second owned type, `Image`. Its [bindings component](../arrive/systems/081-freecast-core/components/bindings.yaml) owns a local Rust library and a fixed vocabulary. The checker records the resource type of each loan. The interpreter calls the library directly, and the backend embeds the same trusted source in offline image programs. The compiled host interface stays scalar.
 
-Only the interactive browser adapter transfers raw pixels. The canvas reads the highest image on the committed stack. This keeps drawing outside tentative execution and preserves the visible image when a later word fails. The first trial measures the cost of snapshot copies and browser transfers.
+Only the interactive browser adapter transfers raw pixels. The canvas reads the highest image on the committed stack. This keeps drawing outside tentative execution and preserves the visible image when a later word fails. The [trial results](tech-direction/image-resources.md#local-trial-results) include the cost of a snapshot copy and preview transfer.
 
 ## Delivery and review
 
-The [implementation plan](../arrive/implementation-plan.yaml) includes eight v0.1 compiler and host advances, seven v0.2 interactive advances and a [CFUNote enablement advance](../arrive/systems/081-freecast-core/advances/ADV-CORE-003.md). Eight more advances are planned for Phase 5. Each phase ends with a result a reviewer can reproduce.
+The [implementation plan](../arrive/implementation-plan.yaml) includes eight v0.1 compiler and host advances, seven v0.2 interactive advances and a [CFUNote enablement advance](../arrive/systems/081-freecast-core/advances/ADV-CORE-003.md). Phase 5 adds eight image advances. Each phase ends with a result a reviewer can reproduce.
 
 | Phase | Advances in order | Exit condition |
 | --- | --- | --- |
@@ -64,8 +65,8 @@ The [implementation plan](../arrive/implementation-plan.yaml) includes eight v0.
 | Run arithmetic | [Rust generation](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-001.md) → [Cargo builds](../arrive/systems/081-freecast-core/advances/ADV-CORE-002.md) → [Host tests](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-001.md) | Get 49 on every host and demonstrate that the test fails for an incorrect result. |
 | Exercise ownership | [Moves and clones](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-002.md) → [Borrow checking](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-003.md) | Get 4 on every host and reject the invalid [ownership examples](tech-direction/prototype-contract.md#acceptance-cases) before code generation. |
 | Interact with a session | [Prompt checks](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-004.md) → [Interpreter](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-001.md) → [Session](../arrive/systems/081-freecast-core/advances/ADV-REPL-001.md) → [Terminal](../arrive/systems/081-freecast-core/advances/ADV-REPL-002.md) and [Wasm bridge](../arrive/systems/081-freecast-core/advances/ADV-WEB-001.md) → [Playground](../arrive/systems/081-freecast-core/advances/ADV-WEB-002.md) → [Parity](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-002.md) | Both REPLs reproduce the compiled examples and preserve state after a rejected submission. |
-| Edit an image (planned) | [Library, checker, execution paths, preview and verification](tech-direction/image-resources.md#delivery-order) | Return 178 on all five paths and keep the prior picture after a failed edit. |
+| Edit an image | [Library, checker, execution paths, preview and verification](tech-direction/image-resources.md#delivery-order) | Return 178 on all five paths and keep the prior picture after a failed edit. |
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
 
-Neither example needed to return a borrowed view. A word that returns a slice of its input would need a way to associate the returned reference with the caller's owner. The prototype keeps borrows local until there is a concrete use case for that extra rule.
+None of the examples needed to return a borrowed view. A word that returns a slice of its input would need a way to associate the returned reference with the caller's owner. The prototype keeps borrows local until there is a concrete use case for that extra rule.

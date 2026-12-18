@@ -3,6 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
+from statistics import median
 import subprocess
 import sys
 import tempfile
@@ -59,6 +60,12 @@ def check_pixels(page):
         a.submit(";");
         a.submit("&mut invert");
         const inverted = [...a.preview().rgba];
+        const before = a.inspect();
+        const failed = a.submit(": fresh ( -- i32 ) 1 ; &mut invert & -1 0 red");
+        if (!failed.error || !failed.text.includes("bounds") ||
+            JSON.stringify(a.inspect()) !== JSON.stringify(before) ||
+            !a.preview().rgba.every((byte, i) => byte === inverted[i]))
+            throw Error("failed edit changed the dictionary, stack or pixels");
         const big = new Uint8Array(4*1024*1024).fill(51);
         if (a.pushImage(1024,1024,big).error || a.preview().rgba.at(-1) !== 51)
             throw Error("large import");
@@ -79,6 +86,66 @@ def check_pixels(page):
     assert inverted == [245, 235, 225, 40, 205, 195, 185, 80]
     assert copy == [9, *pixels[1:]]
     print("PASS binary import, growth, copied previews, alpha and session isolation")
+
+
+def measure_edits(page):
+    # Observe capacity without making the engine expose mutable memory to its clients.
+    result = page.evaluate("""async () => {
+        const {connect} = await import("./engine.js");
+        const instantiate = WebAssembly.instantiate;
+        let engine, memory;
+        try {
+            WebAssembly.instantiate = async (...args) => {
+                const loaded = await instantiate(...args);
+                memory = loaded.instance.exports.memory;
+                return loaded;
+            };
+            engine = await connect();
+        } finally {
+            WebAssembly.instantiate = instantiate;
+        }
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        const full = new Uint8Array(4 * 1024 * 1024).fill(255);
+        const checked = reply => {
+            if (reply.error) throw Error(reply.text);
+        };
+        function measure(size) {
+            canvas.width = canvas.height = size;
+            checked(size === 256 ? engine.run("sample") : engine.pushImage(size, size, full));
+            const edits = [];
+            for (let i = 0; i < 25; i++) {
+                const start = performance.now();
+                checked(engine.submit("&mut invert"));
+                const {width, height, rgba} = engine.preview();
+                ctx.putImageData(new ImageData(rgba, width, height), 0, 0);
+                if (i >= 5) edits.push(performance.now() - start);
+                if (rgba[0] !== (i % 2 ? 255 : 0)) throw Error("wrong red channel");
+            }
+            checked(engine.submit("clear"));
+            return edits;
+        }
+        const sample = measure(256);
+        const large = measure(1024);
+        const capacities = [];
+        for (let i = 0; i < 20; i++) {
+            checked(engine.pushImage(1024, 1024, full));
+            checked(engine.submit("clone"));
+            if (!engine.submit("clone").error) throw Error("retention cap");
+            checked(engine.submit("&mut invert"));
+            if (engine.preview().rgba[0] !== 0) throw Error("copy unchanged");
+            checked(engine.submit("drop"));
+            if (engine.preview().rgba[0] !== 255) throw Error("original changed");
+            checked(engine.submit("clear"));
+            if (engine.preview() !== null) throw Error("image retained after clear");
+            capacities.push(memory.buffer.byteLength);
+        }
+        return {sample, large, capacities};
+    }""")
+    for name in ["sample", "large"]:
+        print(f"{name} median edit with preview over 20 runs: {median(result[name]):.2f} ms")
+    capacities = result["capacities"]
+    print(f"PASS 20 release cycles, Wasm capacity {min(capacities)} to {max(capacities)} bytes")
 
 
 def check_parity(page):
@@ -109,7 +176,7 @@ def check_parity(page):
             assert results == expected, (name, results, expected)
             print(f"PASS compiled program and both REPLs agree for {name}: {results}")
 
-        for name in ["loan-error", "duplicate-owner", "underflow", "syntax-error"]:
+        for name in ["loan-error", "image-loan-error", "duplicate-owner", "underflow", "syntax-error"]:
             path = ROOT / "tests" / "fixtures" / f"{name}.kf"
             error = subprocess.run([compiler, "check", path], cwd=work, text=True,
                                    capture_output=True, timeout=10)
@@ -231,8 +298,16 @@ def check_picker(page):
         c.width = 2048; c.height = 10;
         c.getContext("2d").fillStyle = "#703020";
         c.getContext("2d").fillRect(0,0,c.width,c.height);
-        window.selectFile = async type => {
-            const blob = await new Promise(resolve => c.toBlob(resolve,type));
+        window.selectFile = async (type, rotate = false) => {
+            let blob = await new Promise(resolve => c.toBlob(resolve,type));
+            if (rotate) {
+                // EXIF orientation 6 rotates the JPEG 90 degrees clockwise.
+                const exif = new Uint8Array([
+                    255,225,0,34,69,120,105,102,0,0,73,73,42,0,8,0,0,0,
+                    1,0,18,1,3,0,1,0,0,0,6,0,0,0,0,0,0,0
+                ]);
+                blob = new Blob([blob.slice(0,2), exif, blob.slice(2)], {type});
+            }
             const transfer = new DataTransfer();
             transfer.items.add(new File([blob],"local",{type}));
             const input = document.querySelector("#picture");
@@ -250,6 +325,9 @@ def check_picker(page):
         assert "1024×5" in page.locator("#stack").inner_text()
         red = page.eval_on_selector("#canvas", "c => c.getContext('2d').getImageData(0,0,1,1).data[0]")
         assert abs(red - 112) <= 2
+    page.evaluate("selectFile('image/jpeg', true)")
+    page.wait_for_function("document.querySelector('#depth').textContent === '3'")
+    assert "5×1024" in page.locator("#stack .value").first.inner_text()
     input_file = page.locator("#picture")
     header = bytes.fromhex("89504e470d0a1a0a0000000d49484452")
     for data, message in [(b"", "empty"), (b"GIF89a", "PNG or JPEG"),
@@ -257,7 +335,7 @@ def check_picker(page):
                           (b"\xff\xd8\xff\xc0", "Invalid"), (bytes(8388609), "8 MiB")]:
         input_file.set_input_files({"name": "bad.png", "mimeType": "image/png", "buffer": data})
         page.locator("#log .error").last.filter(has_text=message).wait_for()
-        assert page.locator("#depth").inner_text() == "2"
+        assert page.locator("#depth").inner_text() == "3"
     page.evaluate("""() => {
         const decode = window.createImageBitmap;
         window.createImageBitmap = async (...args) => {
@@ -287,6 +365,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
         try:
+            print("Chromium", browser.version)
             page = browser.new_page()
             page.set_default_timeout(5000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
@@ -295,6 +374,7 @@ def main():
             page.reload()
             check_engine(page)
             check_pixels(page)
+            measure_edits(page)
             check_parity(page)
             check_playground(page)
             # A pristine origin with no base URL, cache or network access.

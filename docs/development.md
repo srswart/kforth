@@ -6,9 +6,9 @@ Use stable Rust with Cargo and a native linker. Development on Linux used rustc 
 cargo build --locked
 cargo run -- --help
 cargo run -- check examples/math.kf
-cargo test --locked
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
+cargo test --workspace --locked
+cargo fmt --all --check
+cargo clippy --workspace --locked --all-targets -- -D warnings
 ```
 
 The check and build commands read one UTF-8 file. It writes diagnostics to stderr and exits with status 1 on errors. Help, successful checks and successful builds exit with status 0.
@@ -46,6 +46,21 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory target/playground
 Select **Run** or press Ctrl/⌘ + Enter in the editor. The starter leaves `[ 49, String("Hello, kforth!"), 14 ]`. In the console, enter `square` to turn 14 into 196. Use ↑ and ↓ for command history. Click a word for details or press `/` outside a text field to search. The folder and download controls open and save local files. Download edited source before leaving or switching examples.
 
 Each successful editor run starts a fresh session. The console continues that session. The [REPL contract](tech-direction/repl-contract.md) explains commands, continuation, limits and recovery.
+
+### Try an image
+
+Choose **Examples → Image studio** and press **Run**. The four colored squares are an owned `Image`. In the console, enter these lines separately.
+
+```forth
+grayscale
+& 0 0 red
+drop negative
+& 0 0 red
+```
+
+Expect 77 and then 178. The [complete demo](tech-direction/image-resources.md#the-demonstration) also tests cloning and rollback. **Open image** adds a local PNG or JPEG to the current session. Use the console or the buttons under the preview to edit it. An editor run replaces the whole stack on success.
+
+Compile the [image probe](../examples/image.kf) with `cargo run --locked -- build examples/image.kf`. Run the printed executable to get 178. Only programs using images include the local library source.
 
 ## Check a program
 
@@ -135,9 +150,9 @@ python3 tests/hosts.py
 python3 tests/browser.py
 ```
 
-Set `CHROMIUM` or `WASMTIME` to an executable path to use an existing installation. The [suite](../tests/hosts.py) builds fresh artifacts in a temporary directory for math, owned strings, text and borrowing. It checks exact native and WASI output and calls each fixture's exports in a fresh browser page. Browser imports, missing runners, timeouts, failed builds, traps and incorrect answers fail the run. Host prerequisites are separate from the ordinary Rust tests.
+Set `CHROMIUM` or `WASMTIME` to an executable path to use an existing installation. The [suite](../tests/hosts.py) builds fresh artifacts in a temporary directory for math, owned strings, text, borrowing, images and a separate bounds failure. It checks exact native and WASI output and calls each fixture's exports in a fresh browser page. Browser imports, missing runners, timeouts, failed builds, unexpected traps and incorrect answers fail the run. Host prerequisites are separate from the ordinary Rust tests.
 
-The [interactive suite](../tests/browser.py) builds the actual site, opens a temporary loopback server, compares both REPLs with the compiled examples, and exercises the standalone document offline.
+The [interactive suite](../tests/browser.py) builds the actual site, opens a temporary loopback server, compares both REPLs with the compiled examples, and exercises the standalone document offline. It logs median edit times and Wasm memory capacity for the [image trial](tech-direction/image-resources.md#local-trial-results).
 
 ## CFUNote
 
@@ -159,3 +174,5 @@ Git stores annotations in `refs/notes/cfunote`, which a normal branch checkout d
 The Phase 3 import data covers [owned strings](../arrive/evidence/ADV-CHECKER-002.json) and [borrowing](../arrive/evidence/ADV-CHECKER-003.json). In a fresh clone without the notes ref, verify each claim and its quoted passage before reconstructing local notes with `cfunote import <file.json> --agent`. Check `cfunote status` afterward. Reconstruction creates new IDs and timestamps and cannot recover later edits, withdrawals or human reviews.
 
 Phase 4 records [execution limits](../arrive/evidence/ADV-RUNTIME-001.json), [source offsets](../arrive/evidence/ADV-REPL-001.json), [Wasm size](../arrive/evidence/ADV-WEB-001.json) and [offline testing](../arrive/evidence/ADV-WEB-002.json). The offset note supersedes the historical link to the old CLI renderer.
+
+Phase 5 records [the picker network check and device coverage](../arrive/evidence/ADV-WEB-004.json).

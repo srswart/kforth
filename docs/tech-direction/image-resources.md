@@ -1,12 +1,12 @@
 # Phase 5 · Live image editing with Rust bindings
 
-**Planned for kforth v0.3** · [Project brief](../project-brief.md) · [Session rules](repl-contract.md) · [ARRIVE plan](../../arrive/implementation-plan.yaml)
+**kforth v0.3** · [Project brief](../project-brief.md) · [Session rules](repl-contract.md) · [ARRIVE plan](../../arrive/implementation-plan.yaml)
 
-Can someone on a phone apply a Rust filter to an image, define another filter at the prompt and recover from a mistake without losing the picture? Phase 5 tests this with one owned resource, six words and a canvas. The examples below describe proposed behavior. The current v0.2 playground still supports integers and text.
+Can someone on a phone apply a Rust filter to an image, define another filter at the prompt and recover from a mistake without losing the picture? Phase 5 tests this with one owned resource, six words and a canvas. The [playground](../development.md#try-an-image) works as a static site or a single offline HTML file.
 
 ## The demonstration
 
-Open the image starter and press **Run**. The editor creates an owned sample with four colored quadrants. The stack inspector shows `Image(256×256, RGBA8)` and the canvas shows the image.
+Choose **Examples → Image studio** and press **Run**. The editor creates an owned sample with four colored quadrants. The stack inspector shows `Image(256×256, RGBA8)` and the canvas shows the image.
 
 ```forth
 : negative ( Image -- Image )
@@ -32,7 +32,7 @@ Now enter `: print_style ( Image -- Image ) grayscale negative ;`. Choose a loca
 
 ## Language contract
 
-The proposed words use existing postfix syntax. `Image` is a new private signature type. The table represents six reviewed Rust operations.
+The image words use existing postfix syntax. `Image` is a new private signature type. The table represents six reviewed Rust operations.
 
 | Word | Stack effect | Meaning |
 | --- | --- | --- |
@@ -45,12 +45,12 @@ The proposed words use existing postfix syntax. `Image` is a new private signatu
 
 - Use tightly packed, row-major RGBA8 with straight alpha. Both filters preserve alpha. For gray use `(77*R + 150*G + 29*B + 128) >> 8` in widened unsigned arithmetic and write the result to all three color channels. The four equal quadrants in reading order are pure red, green, blue and white. Their expected gray values are 77, 149, 29 and 255.
 - Reuse `&`, `&mut`, `swap`, `clone` and `drop`. A reference records its resource type and access mode. Multiple shared loans can coexist. A live loan blocks moving, cloning or destroying the owner. References stay within their word or submission. `dup` still copies only integers and static text.
-- The names in the table and `Image` become reserved. Flag collisions in the release notes. Keep the existing single-output rule, scalar export boundary and private `main ( -- i32 )`.
+- **v0.3 compatibility.** The names `Image`, `sample`, `grayscale`, `invert`, `width`, `height` and `red` are now reserved. Rename existing words that use them. The compiler keeps the existing single-output rule, scalar export boundary and private `main ( -- i32 )`.
 - Reject a negative or out-of-bounds coordinate before indexing. A REPL reports a recoverable evaluation error. A compiled command exits unsuccessfully or a Wasm call traps, following the current checked-length precedent. A result type is deferred.
 
 ## Ownership and host boundary
 
-| Boundary | Proposed implementation |
+| Boundary | Implementation |
 | --- | --- |
 | Rust library | A small local crate in `crates/kforth-image/` owns validated dimensions, pixels and algorithms. A static table in `src/bindings/` ties typed effects and documentation to reviewed operations. No arbitrary imports or user-supplied Rust. |
 | Checking | Extend [types](../../src/syntax/mod.rs) and [loan tracking](../../src/checker/loans.rs) beyond String. Preserve value IDs across shuffles and use fresh IDs for move results. Generate dictionary help from the same binding descriptions used for checking. |
@@ -61,7 +61,7 @@ The proposed words use existing postfix syntax. `Image` is a new private signatu
 
 An automatic preview makes the canvas a view of session state. A direct draw during execution would need a way to undo that side effect. The only file access comes from an explicit browser selection. The host decodes locally, normalizes orientation and supplies RGBA bytes. A program cannot open a path or URL. The host adapter is trusted. This experiment does not establish a general capability sandbox.
 
-### Proposed limits for the first trial
+### Limits
 
 - Accept PNG and JPEG files up to 8 MiB. Check format and dimensions before full decode, cap the decoded source at 16 megapixels, and scale down proportionally to fit 1,024 × 1,024. Show the actual working size. Reject malformed, empty or unsupported input without disturbing the session. Release decode resources and ignore stale results after another selection, reset or session change.
 - Validate each working dimension in `1..=1024` and require exactly `width × height × 4` bytes using checked arithmetic before allocating in Rust. A full working image is 4 MiB. Reject host pushes while a definition is pending. A successful push respects the normal stack limit.
@@ -70,7 +70,7 @@ An automatic preview makes the canvas a view of session state. A direct draw dur
 
 ## Cross-host acceptance
 
-The same source must run as a native binary, a WASI command, a compiled browser export, a terminal REPL definition followed by `main`, and a browser editor program. Use this as the proposed `examples/image.kf`.
+The same source must run as a native binary, a WASI command, a compiled browser export, a terminal REPL definition followed by `main`, and a browser editor program. The [image probe](../../examples/image.kf) runs on all five paths.
 
 ```forth
 : negative ( Image -- Image )
@@ -102,12 +102,27 @@ The red quadrant starts at (255, 0, 0, 255). Its gray value is 77. Inversion giv
 | --- | --- | --- |
 | Bind and check | [Library](../../arrive/systems/081-freecast-core/advances/ADV-BINDINGS-001.md) → [Typed loans](../../arrive/systems/081-freecast-core/advances/ADV-CHECKER-005.md) | The checker distinguishes string and image loans and rejects invalid use before calling a filter. |
 | Edit interactively | [Runtime](../../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-002.md) → [Session](../../arrive/systems/081-freecast-core/advances/ADV-REPL-003.md) | The terminal demonstration survives a failed edit. |
-| Compile the same pipeline | [Backend](../../arrive/systems/081-freecast-core/advances/ADV-BACKEND-002.md) after typed loans | The probe returns 178 on all three compiled targets. This work can proceed independently of the REPL. |
+| Compile the same pipeline | [Backend](../../arrive/systems/081-freecast-core/advances/ADV-BACKEND-002.md) after typed loans | The probe returns 178 on all three compiled targets. The generated package builds offline. |
 | Show the result | [Pixel transfer](../../arrive/systems/081-freecast-core/advances/ADV-WEB-003.md) → [Playground](../../arrive/systems/081-freecast-core/advances/ADV-WEB-004.md) after the session | Import a local image or start from the sample, edit from a phone and recover from mistakes. |
 | Verify and review | [Host suite](../../arrive/systems/081-freecast-core/advances/ADV-HOSTS-003.md) after both paths | Compare five results against the independent answer, prove a wrong result fails and keep the v0.2 suites green. |
 
-Start with [ADV-BINDINGS-001](../../arrive/systems/081-freecast-core/advances/ADV-BINDINGS-001.md). Write the known-pixel tests first. The first visible milestone is the sample in the terminal, so ownership and rollback can be tested before canvas work begins.
+## Local trial results
 
-Before extending the model, compare release Wasm bytes with the [v0.2 baseline](../../arrive/evidence/ADV-WEB-001.json). Record the environment, warm-up and median time over 20 edits on the sample and a full-size image. Check repeated import, clone, filter and clear cycles for growth in live buffers. Report device runs separately from desktop emulation. Use those results to adjust budgets and decide whether a second binding or worker execution is warranted.
+Two local runs used x86-64 Linux, rustc 1.100.1, Wasmtime 36.0.6 and headless Chromium 156.0.8078.79. Run `python3 tests/hosts.py` and `python3 tests/browser.py` after [host setup](../development.md#test-all-three-hosts). The native executable, browser export, WASI command and both REPLs returned **178**. The browser export had no imports. A control run with 177 as the expected byte failed with 178 as the actual value.
+
+- A bad read after inversion failed in the compiled targets and rolled back the REPL stack, bytes, dictionary and canvas. The tests compare raw alpha independently of canvas color conversion.
+- The picker scaled 2048×10 PNG and JPEG fixtures to 1024×5. A JPEG tagged for 90° rotation produced 5×1024. The browser reported zero requests during the picker test. Offline HTML ran on desktop and a 390×844 touch layout. These were Chromium runs on Linux. Physical phone pickers, speed and memory remain unverified.
+- The release engine grew from [185,785 bytes](../../arrive/evidence/ADV-WEB-001.json) to **209,542 bytes**. With `gzip -9 -n` the sizes were 72,462 and **79,887 bytes**. The static server must enable compression to realize that saving.
+
+The [edit trial](../../tests/browser.py) warmed up with five inversions per size and recorded the median of the next 20 with `performance.now()`. It timed a synchronous `&mut invert` submission, the independent preview copy and `putImageData` into a detached canvas. File decoding, rendering the inspector and screen presentation were outside the interval.
+
+| Working size | Run 1 | Run 2 |
+| --- | ---: | ---: |
+| 256×256 sample | 0.30 ms | 0.20 ms |
+| 1024×1024 synthetic image | 7.25 ms | 3.90 ms |
+
+Across 20 full-size import, clone, rejected extra clone, invert, drop and clear cycles per run, Wasm memory capacity stayed at 14,942,208 bytes after each clear. Every cycle exposed the original after drop and no preview after clear. A [Rust weak-reference test](../../src/runtime/tests.rs) checked last-owner release. Capacity includes reusable space. It cannot measure peak browser memory. A full-size JS preview alone uses 4 MiB and the canvas and decoder have separate costs.
+
+Keep the 8 MiB retention and 16 MiB work limits for this prototype. Two full-size owners allow a before-and-after comparison. A third requires dropping one. The results support reusing the binding pattern for another portable, dependency-free resource. Measure input latency and memory on physical phones before raising limits or moving the session into a worker.
 
 General crate loading, WIT component imports, GPU buffers, undo history, image export, arbitrary file access and a larger filter library remain outside this phase.
