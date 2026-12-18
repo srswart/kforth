@@ -317,6 +317,33 @@ def check_conditionals(page, touch=False):
     print("PASS conditional selection, continuation, joins and nesting", "touch" if touch else "desktop")
 
 
+def check_output(page, touch=False):
+    def submit(source):
+        page.locator("#command").fill(source)
+        button = page.locator("#prompt button")
+        button.tap() if touch else button.click()
+
+    page.wait_for_selector('#status[data-state="ready"]')
+    submit("reset")
+    submit("99 65 emit 1 0 /")
+    outputs = page.locator("#log .output")
+    assert not outputs.count() and "division by zero" in page.locator("#log .error").last.inner_text()
+    submit("99 65 emit cr")
+    assert outputs.all_text_contents() == ["A\\n"]
+    assert page.locator("#stack .value").all_inner_texts() == ["99"]
+    submit("60 emit 98 emit 62 emit 128578 emit -7 . cr")
+    assert outputs.all_text_contents() == ["A\\n", "<b>🙂-7 \\n"]
+    assert not outputs.locator("b").count()
+    submit("8192 BEGIN 65 emit 1- dup 0= UNTIL drop")
+    assert outputs.last.text_content() == "A" * 8192
+    submit("65 emit 55296 emit")
+    assert outputs.count() == 3 and "Unicode scalar" in page.locator("#log .error").last.inner_text()
+    submit(".s")
+    assert outputs.count() == 3
+    submit("reset")
+    print("PASS plain text, byte limit and failed output", "touch" if touch else "desktop")
+
+
 def check_loops(page, touch=False):
     def press(selector):
         button = page.locator(selector)
@@ -547,7 +574,7 @@ def main():
             page = browser.new_page()
             page.set_default_timeout(5000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
-            check_loops(page)
+            check_output(page)\n            check_loops(page)
             check_conditionals(page)
             check_numbers(page)
             check_stack_words(page)
@@ -572,7 +599,7 @@ def main():
             page.set_default_timeout(5000)
             page.set_content(standalone)
             page.wait_for_selector('#status[data-state="ready"]')
-            check_loops(page, touch=True)
+            check_output(page, touch=True)\n            check_loops(page, touch=True)
             check_conditionals(page, touch=True)
             check_numbers(page, touch=True)
             check_stack_words(page, touch=True)

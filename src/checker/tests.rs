@@ -549,3 +549,17 @@ fn loop_rejection_reports_the_test_or_repeat_and_outstanding_loan() {
         }
     }
 }
+
+#[test]
+fn output_effects_consume_exactly_one_integer_or_nothing() {
+    let p = submission("99 65 emit cr 7 .", &[]).unwrap();
+    assert_eq!(p.outputs, [i32_value(0)]);
+    for (src, msg) in [
+        (".", "underflow"),
+        ("emit", "underflow"),
+        ("sample .", "expected i32"),
+        ("\"A\" emit", "expected i32"),
+    ] {
+        assert!(submission(src, &[]).unwrap_err().message.contains(msg));
+    }
+}

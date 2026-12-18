@@ -148,3 +148,13 @@ fn multiline_loop_can_execute_nested_conditionals_and_recover() {
         "division by zero"
     );
 }
+
+#[test]
+fn terminal_prints_program_bytes_once_and_keeps_stack_inspection_explicit() {
+    let result = terminal("99 65 emit cr\n60 emit 38 emit 62 emit 128578 emit -7 . cr\n.s\n");
+    assert!(result.stderr.is_empty(), "{result:?}");
+    assert_eq!(result.stdout, "A\n<&>🙂-7 \n[ 99 ]\n".as_bytes());
+    let retry = terminal("65 emit 1 0 /\n65 emit cr\n66 emit\n");
+    assert_eq!(retry.stdout, b"A\nB");
+    assert_eq!(retry.stderr, b"division by zero\n");
+}

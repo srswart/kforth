@@ -511,3 +511,75 @@ fn loop_example_preserves_the_prefix_and_rejects_a_missing_restore() {
     );
     assert_eq!(s.submit("3 sum-to").unwrap(), "[ 10, 77, 0, 1, 10, 6 ]");
 }
+
+#[test]
+fn only_committed_output_can_be_taken_and_only_once() {
+    let mut s = Session::default();
+    assert_eq!(s.submit("99 65 EmIt Cr").unwrap(), "[ 99 ]");
+    assert_eq!(s.take_output(), "A\n");
+    assert_eq!(s.take_output(), "");
+    assert!(s.submit(": lost ( -- ) cr ; 65 emit 1 0 /").is_err());
+    assert_eq!(s.take_output(), "");
+    assert!(s.submit("see lost").is_err());
+    assert_eq!(s.submit(".s").unwrap(), "[ 99 ]");
+    assert_eq!(
+        s.submit("-2147483648 . 0 . 2147483647 . cr").unwrap(),
+        "[ 99 ]"
+    );
+    assert_eq!(s.take_output(), "-2147483648 0 2147483647 \n");
+    s.submit("65 emit").unwrap();
+    assert!(s.run(": main ( -- i32 ) 66 emit 1 0 / ;").is_err());
+    assert_eq!(s.take_output(), "");
+    assert_eq!(s.run(": main ( -- i32 ) 66 emit 7 ;").unwrap(), "[ 7 ]");
+    assert_eq!(s.take_output(), "B");
+    s.submit("cr").unwrap();
+    assert_eq!(s.feed("BEGIN").unwrap(), None);
+    assert_eq!(s.take_output(), "");
+    s.feed("2 UNTIL").unwrap();
+    assert_eq!(s.take_output(), "");
+}
+
+#[test]
+fn output_limit_counts_utf8_bytes_and_includes_all_nested_writes() {
+    let mut s = Session::default();
+    s.submit(": stars ( i32 -- ) BEGIN dup 0> WHILE 128578 emit 1- REPEAT drop ;")
+        .unwrap();
+    s.submit("2048 stars").unwrap();
+    assert_eq!(s.take_output(), "🙂".repeat(2048));
+    for bad in ["2048 stars cr", "32 emit 2048 stars", "2047 stars 1234 ."] {
+        assert!(
+            s.submit(bad).unwrap_err().contains("output exceeds"),
+            "{bad}"
+        );
+        assert!(s.take_output().is_empty());
+    }
+    s.submit("2047 stars 123 .").unwrap();
+    assert_eq!(s.take_output().len(), 8192);
+    for bad in [-1, 55296, 57343, 1114112] {
+        assert!(
+            s.submit(&format!("65 emit {bad} emit"))
+                .unwrap_err()
+                .contains("Unicode scalar")
+        );
+        assert_eq!(s.take_output(), "");
+    }
+    s.submit("0 emit 233 emit 1114111 emit").unwrap();
+    assert_eq!(s.take_output(), "\0é\u{10ffff}");
+    assert!(s.submit("65 emit").is_ok());
+    assert!(s.submit(".s").is_ok());
+    assert_eq!(s.take_output(), "");
+}
+
+#[test]
+fn late_rejection_discards_tentative_output_and_edits() {
+    let mut s = Session::default();
+    s.submit("sample").unwrap();
+    let input = format!(
+        ": lost ( -- ) cr ; 65 emit &mut invert {}",
+        "clone ".repeat(32)
+    );
+    assert!(s.submit(&input).unwrap_err().contains("8 MiB"));
+    assert_eq!(s.take_output(), "");
+    assert!(s.submit("see lost").is_err());
+    assert_eq!(s.submit("& 0 0 red nip").unwrap(), "[ 255 ]");
+}
