@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/checker/dictionary.rs",
+    "quote": "        if self.instructions > 16384 {",
+    "advance": "ADV-SYNTAX-005",
+    "serves": {
+      "advance": "ADV-SYNTAX-005",
+      "question": 5
+    },
+    "kind": "reason",
+    "basis": "observed",
+    "body": "A 4,725-byte prompt filled the whole generated instruction allowance. Adding just three source bytes to the template produced 256 extra operations. The 64 KiB source limit by itself leaves room for a much larger expansion even with a cap on names.",
+    "evidence": "In one submission use `define: heavy ( -- i32 ) param` followed by 63 copies of `1+ `, a semicolon, then `1 make heavy a0` through `1 make heavy a255` and call a255. Observed 64 with 63 increments and a generated code error with 64 increments.",
+    "topic": "performance"
+  },
+  {
+    "file": "src/checker/dictionary.rs",
+    "quote": "        let mut word = source.clone();",
+    "advance": "ADV-SYNTAX-005",
+    "serves": {
+      "advance": "ADV-SYNTAX-005",
+      "question": 1
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered expanding a template by substituting decimal text and parsing a second time. Changing the length of the number would invalidate byte offsets for later operations. Reusing the checked instructions also avoids accidentally substituting param inside a string or comment.",
+    "evidence": "Try a template containing `\"param\" drop param` with captures 2 and -2147483648. Only the second occurrence should become an integer and the text literal must keep its original span.",
+    "topic": "architecture"
+  }
+]
