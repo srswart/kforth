@@ -1,6 +1,6 @@
 # kforth solution intent
 
-**v0.4.4 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
+**v0.5.0 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
 
 Treat the data stack as a compiler model of who owns each value. A word consumes its inputs and leaves only its declared outputs. Most operations on a resource take the owner and return it. A word that needs temporary access can consume a reference instead.
 
@@ -59,7 +59,7 @@ Only the interactive browser adapter transfers raw pixels. The canvas reads the 
 
 The [scanner](../src/syntax/mod.rs) distinguishes a required signature from a comment by its position. The dictionary uses ASCII case folding for lookup and retains source spelling for diagnostics, display and Wasm exports.
 
-Each new shuffle tells the [checker](../src/checker/mod.rs) which input IDs to keep in which order, which to copy and which to discard. Only copied positions must hold integers or literal text. Discard order matters. In `sample & 2drop` the reference ends before the owner is destroyed. Inserting `swap` makes the owner the first item to drop and checking fails.
+Each new shuffle tells the [checker](../src/checker/mod.rs) which input IDs to keep in which order, which to copy and which to discard. Only copied positions must hold integers, locations or literal text. Discard order matters. In `sample & 2drop` the reference ends before the owner is destroyed. Inserting `swap` makes the owner the first item to drop and checking fails.
 
 `depth` counts the whole live data stack. The interpreter and generated Rust use the number of values below a call's inputs plus the height in the current word. The checker propagates `needs_depth` through calls to earlier words. Only affected internal Rust functions receive a hidden height argument. Host entry points start at zero and keep their declared integer signatures.
 
@@ -93,11 +93,17 @@ The [formatter](../src/runtime/output.rs) defines signed decimal spelling, scala
 
 The [lessons](learning/phase-6e.md) include a failed print, a whitespace error that leaves the numeric result correct and the lifetime of output after a Wasm trap.
 
+## Phase 7 · Typed storage and ownership
+
+The [storage contract](tech-direction/storage.md) separates copyable locations from owned values. A constant pushes a literal. A variable pushes a typed cell that only `@` and `!` can read and write. A named buffer can move out of a slot, take ordinary checked loans on the stack and move back in. Vacancy and bounds depend on runtime state. Ownership, operand types and loan conflicts are checked before execution.
+
+The [shared storage implementation](../src/runtime/storage.rs) snapshots buffer allocations by reference and detaches bytes before a tentative write. Explicit `clone` always makes an independent copy. The interpreter and generated Rust both count occupied slots when committing. Interactive stacks can also retain owners. The [backend](../src/backend/mod.rs) threads the store through private functions and keeps the public integer interface. Generated functions propagate errors to the boundary so that temporary owners are released before a Wasm trap. No Rust compiler runs in the playground.
+
 ## Delivery and review
 
 The [roadmap](roadmap.md) links the objectives through Phase 9 to individual advances and their acceptance checks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
 
-### Implemented through Phase 6E
+### Implemented through Phase 7
 
 | Phase | Advances in order | Exit condition |
 | --- | --- | --- |
@@ -111,6 +117,7 @@ The [roadmap](roadmap.md) links the objectives through Phase 9 to individual adv
 | Choose a branch | [Parser, checker, interpreter, Rust generation and playground](roadmap.md#phase-6c) | Return 5 for the guard example and 937 for the branch fixture. Verify skipped traps, live loan diagnostics and rollback. |
 | Repeat a calculation | [Saved values, loop checks, execution and playground](roadmap.md#phase-6d) | Return 10 for the sum example and 536 for the loop fixture. Reject mismatched stacks and recover from a runaway prompt. |
 | Print and format | [Session output, host adapters and shared library](roadmap.md#phase-6e) | Compare exact UTF-8 and the integer result on five paths, reject a name collision and verify recovery after failed writes. |
+| Manage typed storage | [Cells, buffers, transactions and inspection](roadmap.md#phase-7) | Verify the checksum, byte order, bounds, memory limits and isolation between instances. |
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
 

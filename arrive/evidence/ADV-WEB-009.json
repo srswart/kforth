@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/runtime/storage.rs",
+    "quote": "        self.0.iter().take(16).copied().collect()",
+    "advance": "ADV-WEB-009",
+    "serves": {
+      "advance": "ADV-WEB-009",
+      "question": 4
+    },
+    "kind": "reason",
+    "basis": "observed",
+    "body": "With two named zeroed buffers in the release playground, increasing each length from 16 bytes to 1 MiB changed the complete inspect reply from 11,244 to 11,264 bytes. Serializing the entire payload as JSON arrays instead would make just the storage field 4,194,459 bytes on every reply. That cost also applies when the user is looking up a word.",
+    "evidence": "Instantiate target/playground/kforth.wasm in Node. Run `16 buffer: a 16 buffer: b` and then the same program with 1048576. Compare reply_size after evaluate(2, 0). Replace the two returned preview arrays locally with full zero arrays and measure JSON.stringify(reply.storage).length.",
+    "topic": "performance"
+  },
+  {
+    "file": "examples/storage.kf",
+    "quote": "export : checksum ( -- i32 )",
+    "advance": "ADV-WEB-009",
+    "serves": {
+      "advance": "ADV-WEB-009",
+      "question": 1
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I deleted `0 sum !` from checksum because the declaration already initializes sum to zero. The first run still gave 10. Calling clear and then checksum in the same terminal returned 20. Rebuilding a fresh executable for each input would hide the regression.",
+    "evidence": "Remove `0 sum !` in a scratch copy of examples/storage.kf and pipe the file followed by main, clear and checksum on separate lines into kforth repl. Compare the two results with the unmodified example.",
+    "topic": "change-safety"
+  }
+]

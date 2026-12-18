@@ -1,4 +1,4 @@
-# kforth v0.4.4 prototype contract
+# kforth v0.5.0 prototype contract
 
 The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
 
@@ -45,7 +45,7 @@ The stack grows to the right. In this trace, S is the owner returned by `greet`.
 
 ## Source and stack rules
 
-One UTF-8 file contains definitions of the form `[export] : name ( inputs -- outputs ) body ;`. Tokens are whitespace-separated. A definition can call earlier words. The native and WASI entry is a private `main ( -- i32 )`. A library can omit it.
+One UTF-8 file contains definitions of the form `[export] : name ( inputs -- outputs ) body ;` and [storage declarations](storage.md). Tokens are whitespace-separated. A definition can call earlier words. The native and WASI entry is a private `main ( -- i32 )`. A library can omit it.
 
 ### Phase 6A names and comments
 
@@ -54,12 +54,12 @@ One UTF-8 file contains definitions of the form `[export] : name ( inputs -- out
 - At a token boundary, `\` skips the rest of the line. A parenthesized comment ends at the first `)`, may span lines and does not nest. Inside a string both markers are literal. The first `(` after a definition name opens its mandatory checked signature. Put explanatory comments before the definition or after the signature.
 - **Upgrade from v0.3** — Rename words that differ only by case or collide with new built-ins. Mixed tokens like `2abc` are now names. An unknown one fails lookup. An overflowing decimal still fails parsing.
 
-User signatures permit `i32`, `String` and `Image`, with zero or one output. Exported inputs and outputs must be `i32` when present. The literal type `str` denotes static text. Reference types occur only in built-in effects. The letters below denote types in the table, with each occurrence of a letter representing the same type. `R` denotes an owned `String` or `Image`.
+User signatures permit `i32`, `String`, `Image` and `Buffer`, with zero or one output. Exported inputs and outputs must be `i32` when present. The literal type `str` denotes static text. Reference types occur only in built-in effects. The letters below denote types in the table, with each occurrence of a letter representing the same type. `R` denotes an owned `String`, `Image` or `Buffer`.
 
 | Word | Consumed → produced | Rule |
 | --- | --- | --- |
 | `+`, `*` | `i32 i32 → i32` | Wrap in 32 bits in every build profile. |
-| `dup` | `T → T T` | Copy only integers and static text. |
+| `dup` | `T → T T` | Copy only integers, typed locations and static text. |
 | `swap` | `A B → B A` | Reorder any two entries, including a borrowed owner. |
 | `drop` | `T →` | Discard a scalar, end a reference or destroy an unborrowed owner. |
 | `over` | `A B → A B A` | Copy A. |
@@ -80,7 +80,7 @@ User signatures permit `i32`, `String` and `Image`, with zero or one output. Exp
 | `push` | `&mut String str →` | Append through the exclusive reference and end the loan. |
 | `len` | `&String → i32` | Return UTF-8 byte length and end the loan. Trap if it exceeds i32 range. |
 
-A prefix of `2` operates on pairs of typed values. Each item occupies one stack position regardless of its memory size. Only integers and static text can be implicitly copied. Rotating an owner, even while borrowed, keeps its identity. A drop of a reference releases exactly that loan. Thus `sample & 2drop` succeeds, while `sample & swap 2drop` attempts to drop the owner first and fails. A word can count entries below its arguments with `depth` but cannot access them. Native and Wasm callers start with an empty prefix.
+A prefix of `2` operates on pairs of typed values. Each item occupies one stack position regardless of its memory size. Only integers, typed locations and static text can be implicitly copied. Rotating an owner, even while borrowed, keeps its identity. A drop of a reference releases exactly that loan. Thus `sample & 2drop` succeeds, while `sample & swap 2drop` attempts to drop the owner first and fails. A word can count entries below its arguments with `depth` but cannot access them. Native and Wasm callers start with an empty prefix.
 
 Only shuffling, taking further compatible shared loans and using existing references are allowed on a borrowed resource. Returning a reference or leaving an extra value on the stack is an error. Each failure should identify the file, line, column, offending token and reason. For a loan conflict also identify the active borrow site.
 
@@ -137,7 +137,7 @@ Each definition and each complete prompt expression starts with a private, empty
 | --- | --- | --- | --- |
 | `>R` | `x →` | `→ x` | Save the top data value. |
 | `R>` | `→ x` | `x →` | Restore the most recently saved value. |
-| `R@` | `→ x′` | `x → x` | Copy a saved integer or static text. |
+| `R@` | `→ x′` | `x → x` | Copy a saved integer, location or static text. |
 
 Transfers change the position of a value while keeping its identity. An owner and a reference to it may occupy different stacks. Saving the reference keeps its loan active. `sample & >R drop` fails at `drop`. Saving the owner instead with `sample & swap >R width R> drop` leaves 256. Neither transfer requires a clone.
 
@@ -170,6 +170,12 @@ The checker reads [standard.kf](../../src/checker/standard.kf) before checking u
 Try `see spaces` in either console. [The example](../../examples/format.kf) uses `3 gap` and `0 gap` to print `"A   B\nAB\n"`, followed by `"7 \n"`. The entry result is 7. Use [the lessons](../learning/phase-6e.md) for the full trace.
 
 **Upgrade from v0.4.3** — Rename existing definitions of `emit`, `cr`, `.`, `space` or `spaces` and their calls. These names are now taken in any ASCII case.
+
+### Phase 7 typed storage
+
+See the [storage contract](storage.md) for declarations, effects, budgets, migration and lifetime. Use `7 constant bonus` for a value and `3 variable n` for a location. `n @ bonus + n !` writes 10. A cell cannot be forged from an integer or exposed in an export.
+
+`4 buffer` pushes a new owner. `4 buffer: data` declares an occupied slot. `data take-buffer &mut 3 42 b! & 3 b@ swap data !` leaves 42 and restores the owner. `len` also accepts `&Buffer`. A write consumes an exclusive loan, a zero-based index and a byte from 0 to 255. A read consumes a shared loan and an index. Bounds, byte values and slot occupancy are runtime checks.
 
 ## Build and host contract
 

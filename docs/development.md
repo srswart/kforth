@@ -1,6 +1,6 @@
 # Working on kforth
 
-**Learning how the compiler works?** Start with [24 lessons and 48 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [28 lessons and 56 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. The generated Rust packages have no third-party dependencies.
 
@@ -76,6 +76,12 @@ The [compiled example](../examples/loops.kf) runs `4 sum-to`. Use `cargo run --l
 Choose **Examples → Console output** and press **Run**. Expect three spaces between A and B on the first line, none on the second and a 7 followed by a space on the third. The stack retains 7. Enter `see spaces` to inspect [the library definition](../src/checker/standard.kf) or try `65 emit 1 0 /` to see how an error cancels output.
 
 Build [the program](../examples/format.kf) with `cargo run --locked -- build examples/format.kf`. Execute the printed path. Capture stdout for the program bytes and stderr for `result: 7`. [Lessons 21–24](learning/phase-6e.md) cover the exact [console behavior](tech-direction/repl-contract.md#program-output) and [Wasm interface](tech-direction/prototype-contract.md#phase-6e-output).
+
+### Try cells and buffers
+
+Choose **Examples → Cells and buffers** and press **Run**. Check the stack for 10 and the storage panel for `1 2 3 4`. Try `data take-buffer &mut 3 42 b! data !` in the console. Repeat with index 4. The byte at index 3 should still be 42. Use `sum @` to inspect the stored sum, which only changes when code writes to it.
+
+Run `cargo test --test storage` and `cargo run --locked -- build examples/storage.kf`. The printed executable returns 10. Read [the storage rules](tech-direction/storage.md) and work through [lessons 25–28](learning/phase-7.md).
 
 ### Try an image
 
@@ -218,3 +224,5 @@ Phase 6C covers [marker name migration](../arrive/evidence/ADV-SYNTAX-003.json),
 Phase 6D records [return-stack name collisions](../arrive/evidence/ADV-CHECKER-009.json), [loans at loop exits](../arrive/evidence/ADV-SYNTAX-004.json), [budget and Rust move experiments](../arrive/evidence/ADV-RUNTIME-005.json) and [a counter that passed two sum probes](../arrive/evidence/ADV-WEB-008.json).
 
 Phase 6E records [late rejection and misleading process status](../arrive/evidence/ADV-REPL-004.json), [stale Wasm text and Unicode decoding](../arrive/evidence/ADV-BACKEND-004.json) and [spacing and library size experiments](../arrive/evidence/ADV-CORE-006.json).
+
+Phase 7 covers [typed declarations](../arrive/evidence/ADV-CHECKER-010.json), [buffer cleanup before a trap](../arrive/evidence/ADV-RUNTIME-006.json), [slot lifetime](../arrive/evidence/ADV-REPL-005.json) and [preview and byte-order checks](../arrive/evidence/ADV-WEB-009.json).

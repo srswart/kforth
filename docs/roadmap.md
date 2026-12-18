@@ -1,6 +1,6 @@
 # kforth roadmap
 
-The prototype implements the language through **6E**. **Phase 7 is next**, starting with typed constants and mutable cells.
+The prototype implements the language through **Phase 7**. **Phase 8 is next**, starting with typed defining words.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -9,15 +9,15 @@ The prototype implements the language through **6E**. **Phase 7 is next**, start
 | 6C | Conditional execution with ownership checking | Complete |
 | 6D | Structured loops and checked return-stack operations | Complete |
 | 6E | Console output and a standard library written in kforth | Complete |
-| 7 | Typed variables, constants, buffers and managed memory | Next |
-| 8 | Dictionary extension, execution tokens and compile-time programming | Planned |
+| 7 | Typed variables, constants, buffers and managed memory | Complete |
+| 8 | Dictionary extension, execution tokens and compile-time programming | Next |
 | 9 | Expanded Rust crate integration | Planned |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
 ## How to read the plan
 
-Each link below opens an ARRIVE advance with an objective, acceptance checks and learning questions. Word spellings, example results and design choices for Phase 7 onward are proposals until their contracts and tests land. The next implementation step is [typed constants and mutable cells](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-010.md).
+Each link below opens an ARRIVE advance with an objective, acceptance checks and learning questions. Word spellings, example results and design choices for Phase 8 onward are proposals until their contracts and tests land. The next implementation step is [typed defining words](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-005.md).
 
 For each new concept, add a worked trace, a counterexample and a runnable exercise to the [learning guide](learning/README.md). Keep [practice prompts](learning/practice.jsonl) separate from the [answers](learning/checks.md) and from any held-out model evaluation. Record qualifying experiments with [CFUNote](development.md#cfunote) as implementation proceeds.
 
@@ -58,7 +58,7 @@ Three observations from v0.4.1 supply regression cases. Each CFUNote links to a 
 
 ## Phase 7
 
-**Typed variables, constants, buffers and managed memory.** Define a constant and a mutable cell, fill a managed byte buffer, and read it back. Verify bounds, ownership and rollback when a later operation fails.
+**Typed variables, constants, buffers and managed memory.** Completed in v0.5.0. The [storage example](../examples/storage.kf) fills a four-byte buffer with 1, 2, 3 and 4 and computes 10 on all five paths. Read the [storage contract](tech-direction/storage.md) and [lessons 25–28](learning/phase-7.md) for the loan trace, rollback checks and exercises.
 
 1. [ADV-CHECKER-010](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-010.md) · Declare typed constants and mutable cells
 2. [ADV-RUNTIME-006](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-006.md) · Add owned buffers with checked indexed reads and writes

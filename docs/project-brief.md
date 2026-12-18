@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.4.4 prototype · **Status** Implemented and tested locally through Phase 6E
+**Working name** kforth · **Version** v0.5.0 prototype · **Status** Implemented and tested locally through Phase 7
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -58,6 +58,10 @@ The [sum example](../examples/loops.kf) counts down on the data stack and saves 
 ## Phase 6E results
 
 The [formatting example](../examples/format.kf) prints two lines with different spacing and the number 7, then returns 7. All five execution paths agree on the bytes. The first [kforth library](../src/checker/standard.kf) defines `space` and `spaces` using typed definitions, a checked loop and the primitive `emit`. [Lessons 21–24](learning/phase-6e.md) show how to inspect the source and test program text independently of the stack.
+
+## Phase 7 results
+
+[Typed storage](tech-direction/storage.md) adds integer constants, mutable cells and owned byte buffers. The [checksum program](../examples/storage.kf) returned 10 on all five paths. Independent probes also found 1 at index 0 and 4 at index 3. A failed write preserved the earlier cell and bytes. The playground shows a copy of up to 16 bytes per buffer. [Lessons 25–28](learning/phase-7.md) explore which errors the checker can catch and which depend on runtime state.
 
 ## Where to start
 

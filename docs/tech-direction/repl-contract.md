@@ -1,12 +1,12 @@
-# kforth v0.4.4 interactive sessions
+# kforth v0.5.0 interactive sessions
 
 [Run the playground or terminal](../development.md#start-a-repl) · [Language rules](prototype-contract.md#source-and-stack-rules)
 
-The compiler and interpreter share the parser, type checker, borrow checker and checked instructions. Each interactive session owns a stack, a dictionary and any unfinished definition or parenthesized comment. The browser hosts the interpreter as a WebAssembly module. It never needs Cargo or a compilation service at evaluation time.
+The compiler and interpreter share the parser, type checker, borrow checker and checked instructions. Each interactive session owns a stack, named storage, a dictionary and any unfinished definition or parenthesized comment. The browser hosts the interpreter as a WebAssembly module. It never needs Cargo or a compilation service at evaluation time.
 
 ## What a submission can do
 
-A submission contains zero or more typed definitions followed by an optional expression. Definitions can call earlier words. A name can be defined once per session. The expression starts with the current stack and may leave any number of values. A definition still has its own declared inputs and at most one output. A plain expression is specific to interactive mode.
+A submission contains zero or more typed definitions or declarations followed by an optional expression. Definitions can call earlier words. A name can be defined once per session. The expression starts with the current stack and may leave any number of values. A definition still has its own declared inputs and at most one output. A plain expression is specific to interactive mode.
 
 ```text
 > : square ( i32 -- i32 )
@@ -25,7 +25,7 @@ input:1:1: note: shared borrow starts here
 [ 49, String("Hi!"), 3 ]
 ```
 
-The printed stack grows to the right. The inspector shows its top first. Integers, static text, owned strings and images can survive a submission. Each reference must be consumed by a suitable built-in or dropped before the submission ends. The REPL rejects a bare `&` even with an owner on the stack.
+The printed stack grows to the right. The inspector shows its top first. Integers, locations, static text, owned strings, buffers and images can survive a submission. Each reference must be consumed by a suitable built-in or dropped before the submission ends. The REPL rejects a bare `&` even with an owner on the stack.
 
 | Input | Effect |
 | --- | --- |
@@ -97,18 +97,24 @@ Each complete submission gets 8,192 output bytes shared by all calls. The interp
 
 The Rust host calls `Session::take_output()` once after submitting and before the next input. In the browser the `output` string is separate from the `text` response and typed stack. The console inserts output as plain text and preserves its whitespace. For example, `60 emit 98 emit 62 emit` displays `<b>` literally.
 
+### Cells and buffers
+
+Try **Examples → Cells and buffers**. The [storage contract](storage.md) specifies the limits shared with compiled programs. A buffer holds at most 1 MiB. The session retains up to 2 MiB of buffer payloads across slots and stack owners. Each submission has 4 MiB of buffer work. `clear` releases stack owners and preserves declarations, including vacant cells. `reset` discards both. Editor Run replaces the session only after success.
+
+The Storage panel lists declarations in source order, then buffer owners in stack order, numbered from 1 at the bottom. A location on the stack adds no second byte charge. An occupied zero-length slot shows 0 bytes. A vacant slot has no length. The preview starts at index 0 and shows at most 16 bytes. An ellipsis means there are more bytes.
+
 ## Execution and rollback
 
 1. The [session](../../src/repl/mod.rs) retains definition source and appends the new input for checking. Existing definitions are rechecked. Earlier expressions never run again. Diagnostic spans are shifted back to the submitted text before rendering.
 2. The [checker](../../src/checker/mod.rs) supplies the expression with the current stack types and requires all loans to end. Word bodies follow the same rules as compiled programs.
-3. The [interpreter](../../src/runtime/mod.rs) uses value IDs as slots in a call frame. A reference names its owner's slot. A shuffle only changes which IDs subsequent instructions use. An explicit clone copies the string or the entire pixel buffer. A tentative write uses copy-on-write storage to preserve the prior snapshot.
-4. Only a successful evaluation within the limits commits the new stack and definitions. The terminal, editor and console share these rules.
+3. The [interpreter](../../src/runtime/mod.rs) uses value IDs as slots in a call frame. A reference names its owner's slot. A shuffle only changes which IDs subsequent instructions use. An explicit clone copies the string, byte buffer or entire image. A tentative write uses copy-on-write storage to preserve the prior snapshot.
+4. Only a successful evaluation within the limits commits the new stack, storage, output and definitions. The terminal, editor and console share these rules.
 
 Prototype limits per session include 64 KiB of stored definition source with separators, 1,024 retained stack values, 1 MiB of retained text and 8 MiB of retained image pixels. Each submission accepts up to 64 KiB of UTF-8 input and has a budget of 100,000 instructions, 64 nested calls, 4 MiB of text work and 16 MiB of image work. Each conditional charges one step for the flag test, the selected instructions and one step for the exit. Nested blocks share the call frame and work budget. See [image limits](image-resources.md#limits) for the work charges. Even straight-line calls can expand exponentially. These limits bound normal interactive work and are independent of compiled program behavior.
 
 ## Browser boundary
 
-[The adapter](../../src/web/mod.rs) builds as a separate Rust cdylib. [The JavaScript interface](../../web/engine.js) exposes `connect()`, then `submit(line)`, `run(source)`, `inspect()`, `pushImage(width, height, rgba)` and `preview()`. Each connection instantiates its own module. UTF-8 input is copied into Wasm memory and the JSON reply is copied out before another request. The reply includes program output, the message, error and continuation flags, typed stack, word metadata and version. The compiled program's integer export ABI is unchanged.
+[The adapter](../../src/web/mod.rs) builds as a separate Rust cdylib. [The JavaScript interface](../../web/engine.js) exposes `connect()`, then `submit(line)`, `run(source)`, `inspect()`, `pushImage(width, height, rgba)` and `preview()`. Each connection instantiates its own module. UTF-8 input is copied into Wasm memory and the JSON reply is copied out before another request. The reply includes program output, the message, error and continuation flags, typed stack, storage, word metadata and version. Each `storage` row has `name`, `type`, nullable `value` and `length`, and a copied `preview` byte array. Changing that array has no effect on the session. The compiled program's integer export ABI is unchanged.
 
 The image adapter accepts a `Uint8Array` or `Uint8ClampedArray` with exactly four bytes per pixel. A valid import pushes one owner without resetting definitions. Unfinished input blocks import. The JSON stack contains only a summary such as `Image(256×256, RGBA8)`. The separate `preview()` call returns `null` or a snapshot of the highest image as `{width, height, rgba}` with a copied `Uint8ClampedArray`. Editing those bytes cannot mutate the session.
 
