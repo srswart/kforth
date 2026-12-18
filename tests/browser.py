@@ -191,7 +191,15 @@ def check_parity(page):
             assert results == expected, (name, results, expected)
             print(f"PASS compiled program and both REPLs agree for {name}: {results}")
 
-        for name in ["bad-buffer", "bad-cell", "bad-library", "bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
+        source = (ROOT / "examples/dispatch.kf").read_text()
+        commands = source + "\nsee add-42\nsee add-2\n10 make adder ADD-42\nsee add-42\n1 dispatch 0 dispatch\n"
+        result = subprocess.run([compiler, "repl"], cwd=work, input=commands,
+                                check=True, text=True, capture_output=True, timeout=10)
+        assert "duplicate" in result.stderr and result.stdout.count("Captured 42") == 2
+        assert "Captured 2" in result.stdout and result.stdout.endswith("[ 43, 3 ]\n")
+        print("PASS terminal generated word origins and rollback")
+
+        for name in ["bad-stage", "bad-token", "bad-buffer", "bad-cell", "bad-library", "bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
             path = ROOT / "tests" / "fixtures" / f"{name}.kf"
             error = subprocess.run([compiler, "check", path], cwd=work, text=True,
                                    capture_output=True, timeout=10)
@@ -324,6 +332,56 @@ def check_conditionals(page, touch=False):
     assert not stack.count() and page.locator("#prefix").inner_text() != "..."
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     print("PASS conditional selection, continuation, joins and nesting", "touch" if touch else "desktop")
+
+
+def check_dictionary(page, touch=False):
+    def press(selector):
+        button = page.locator(selector)
+        button.tap() if touch else button.click()
+
+    def submit(text):
+        page.locator("#command").fill(text)
+        press("#prompt button")
+        return page.locator("#log pre").last.text_content()
+
+    page.wait_for_selector('#status[data-state="ready"]')
+    press("#reset")
+    press("#examples")
+    press('#choices button:text-is("Defining words")')
+    press("#run")
+    assert page.locator("#source").evaluate("e => e.scrollWidth <= e.clientWidth")
+    assert {"define:", "param", "[", "]", "make", "'", "execute"} <= set(
+        page.locator("#highlight .keyword").all_text_contents())
+    assert page.locator("#stack .value").all_text_contents() == ["3", "43"]
+    page.locator("#search").fill("ADD-42")
+    assert "Generated" in page.locator("#words summary").inner_text()
+    press("#words summary")
+    old = page.locator("#words pre").text_content()
+    assert all(s in old for s in ["adder at 1:9", "Captured 42", "[ 6 7 * ]", "i32 -- i32"]), old
+    assert "duplicate" in submit("10 make adder ADD-42")
+    assert page.locator("#words pre").text_content() == old
+    assert old == submit("see add-42")
+    assert "Captured 2" in submit("see add-2")
+    press("#clear")
+    assert "add-42 [generated]" in submit("words")
+    assert submit("1 ' add-42") == "[ 1, ' add-42 ( i32 -- i32 ) ]"
+    assert "while generating" in submit("[ 1 0 / ] make adder bad")
+    assert submit("execute") == "[ 43 ]"
+    assert "token effects differ" in submit(": empty ( -- ) ; 1 IF ' add-42 ELSE ' empty THEN execute")
+    page.locator("#source").fill(": broken ( -- ) 42 execute ;")
+    press("#run")
+    assert old == submit("see add-42")
+    assert submit("0 dispatch") == "[ 43, 3 ]"
+    page.locator("#source").fill("1")
+    press("#run")
+    assert "unknown word" in submit("see add-42")
+    submit(": same ( -- i32 ) 3 ; ' same")
+    press("#reset")
+    assert "unknown word" in submit("see same")
+    assert "execution token" in submit("execute")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    press("#reset")
+    print("PASS generated word origins, token effects and staging rollback", "touch" if touch else "desktop")
 
 
 def check_storage_engine(page):
@@ -690,6 +748,7 @@ def main():
             page = browser.new_page()
             page.set_default_timeout(5000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
+            check_dictionary(page)
             check_storage(page)
             check_formatting(page)
             check_output(page)
@@ -719,6 +778,7 @@ def main():
             page.set_default_timeout(5000)
             page.set_content(standalone)
             page.wait_for_selector('#status[data-state="ready"]')
+            check_dictionary(page, touch=True)
             check_storage(page, touch=True)
             check_formatting(page, touch=True)
             check_output(page, touch=True)

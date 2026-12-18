@@ -246,3 +246,31 @@ fn tentative_capture_and_budget_never_escape_a_failed_submission() {
         "[ 4 ]"
     );
 }
+
+#[test]
+fn inspection_tracks_the_last_successful_origin_and_effect() {
+    let mut s = Session::default();
+    s.run(STAGED).unwrap();
+    let words = s.submit("words").unwrap();
+    assert!(words.contains("adder [template]") && words.contains("add-answer [generated]"));
+    let detail = s.submit("see ADD-ANSWER").unwrap();
+    for part in [
+        "Generated",
+        "add-answer ( i32 -- i32 )",
+        "adder at 1:9",
+        "Captured 42",
+        "2:",
+        "[ 6 7 * ] make adder add-answer",
+    ] {
+        assert!(detail.contains(part), "{detail}");
+    }
+    assert!(s.submit("2 make adder ADD-ANSWER").is_err());
+    assert_eq!(s.submit("see add-answer").unwrap(), detail);
+    assert!(s.submit("see adder").unwrap().contains("Template"));
+    s.submit("clear").unwrap();
+    assert_eq!(
+        s.submit("1 ' add-answer").unwrap(),
+        "[ 1, ' add-answer ( i32 -- i32 ) ]"
+    );
+    assert_eq!(s.submit("execute").unwrap(), "[ 43 ]");
+}

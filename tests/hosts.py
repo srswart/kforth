@@ -11,6 +11,15 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 # Each case gives a source, command result and browser calls with independent answers.
 CASES = [
+    ("examples/dispatch.kf", 43, [
+        ("dispatch", [1], 43), ("dispatch", [0], 3), ("dispatch", [-1], 43),
+    ]),
+    ("tests/fixtures/generated.kf", 17, [("both", [5], 17)]),
+    ("tests/fixtures/staged.kf", 43, [("answer", [1], 43), ("answer", [-42], 0)]),
+    ("tests/fixtures/tokens.kf", 82, [
+        ("choose", [41, 1], 42), ("choose", [41, 0], 40), ("nested", [10], 12),
+        ("no-args", [], 0), ("owner", [], 4),
+    ]),
     ("examples/storage.kf", 10, [
         ("checksum", [], 10), ("first", [], 1), ("last", [], 4), ("checksum", [], 10),
     ]),
@@ -215,6 +224,17 @@ def main():
     failed = False
     with tempfile.TemporaryDirectory(prefix="kforth-hosts-") as tmp:
         work = Path(tmp).resolve()
+        source = (ROOT / "examples/dispatch.kf").read_text()
+        alternate = work / "zero.kf"
+        alternate.write_text(source.replace("1 dispatch ;", "0 dispatch ;"))
+        for host in ["native", "wasi"]:
+            result = check_host(compiler, host, work, alternate, 3, [])
+            print(f"PASS {host} dispatch with flag zero: {result}")
+        rejected = work / "duplicate.kf"
+        rejected.write_text(source + "\n9 make adder ADD-42\n")
+        error = subprocess.run([compiler, "check", rejected], cwd=work, capture_output=True)
+        assert error.returncode == 1 and b"duplicate" in error.stderr
+        print("PASS compiled dictionary rejects case-folded redefinition")
         output = [
             ("examples/format.kf", ("A   B\nAB\n7 \n", 7), [
                 ("report", [], 7, "A   B\nAB\n7 \n"),
