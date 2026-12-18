@@ -48,3 +48,65 @@ fn computed_failures_are_located_and_atomic() {
     assert_eq!(s.submit("[ 9 ] CONSTANT n n").unwrap(), "[ 77, 9 ]");
     assert!(s.submit("[ 1 ] variable x").is_err());
 }
+
+#[test]
+fn named_captures_use_stack_order_and_preserve_independent_values() {
+    let mut s = Session::default();
+    assert_eq!(
+        s.run(include_str!("fixtures/affine.kf")).unwrap(),
+        "[ -32 ]"
+    );
+    assert_eq!(
+        s.submit("4 twice-plus-three 4 reverse-scale").unwrap(),
+        "[ -32, 11, -11 ]"
+    );
+    let text = s.submit("see twice-plus-three").unwrap();
+    assert!(
+        text.contains("scale=2") && text.contains("offset=3"),
+        "{text}"
+    );
+    s.submit("define: choose captures( a i32 B i32 ) ( i32 -- i32 ) IF param A ELSE param b param B + THEN ;").unwrap();
+    assert_eq!(
+        s.submit("[ 7 dup 1+ ] make choose pick-two 0 pick-two 1 pick-two")
+            .unwrap(),
+        "[ -32, 11, -11, 16, 7 ]"
+    );
+    s.submit("define: one captures( x i32 ) ( -- i32 ) param x ; 2 make one two")
+        .unwrap();
+    assert!(s.submit("two").unwrap().ends_with(", 2 ]"));
+}
+
+#[test]
+fn reject_bad_capture_contracts_at_definition_or_application() {
+    let mut s = Session::default();
+    s.submit("define: add-pair captures( a i32 b i32 ) ( -- i32 ) param a param b + ;")
+        .unwrap();
+    for (code, why) in [
+        ("define: bad captures( ) ( -- ) ;", "empty"),
+        (
+            "define: bad captures( a i32 A i32 ) ( -- i32 ) param a ;",
+            "duplicate",
+        ),
+        (
+            "define: bad captures( text String ) ( -- String ) param text ;",
+            "i32",
+        ),
+        (
+            "define: bad captures( a i32 ) ( -- i32 ) param missing ;",
+            "unknown capture",
+        ),
+        ("define: bad captures( a i32 ) ( -- i32 ) 1 ;", "unused"),
+        (
+            "define: bad captures( a i32 ) ( -- i32 ) param ;",
+            "capture name",
+        ),
+        ("[ 1 ] make add-pair bad", "2 i32"),
+        ("1 make add-pair bad", "2 i32"),
+        ("[ 3 4 5 ] make add-pair bad", "2 i32"),
+        ("[ 3 \"a\" string ] make add-pair bad", "not allowed"),
+    ] {
+        let e = s.submit(code).unwrap_err();
+        assert!(e.contains(why), "{code}: {e}");
+        assert!(s.submit("see bad").is_err());
+    }
+}

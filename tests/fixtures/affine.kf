@@ -1,0 +1,6 @@
+define: affine captures( scale i32 offset i32 ) ( i32 -- i32 )
+    param scale * param offset + ;
+[ 2 3 ] make affine twice-plus-three
+[ -3 1 ] make affine reverse-scale
+export : transform ( i32 -- i32 ) twice-plus-three reverse-scale ;
+: main ( -- i32 ) 4 transform ;
