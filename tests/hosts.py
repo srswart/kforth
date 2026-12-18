@@ -56,16 +56,16 @@ def command(path, host, work, answer):
         runner = os.environ.get("WASMTIME", "wasmtime")
         print(run([runner, "--version"], work, "startup").decode().strip())
         args = [runner, "run", path]
-    if answer is None:
+    if isinstance(answer, str):
         try:
             result = subprocess.run(args, cwd=work, capture_output=True, timeout=30)
         except (OSError, subprocess.TimeoutExpired) as error:
             raise RuntimeError(f"execution: {error}") from error
-        if not result.returncode or result.stdout or b"pixel coordinates out of bounds" not in result.stderr:
-            raise RuntimeError(f"expected bounds failure, got {result}")
+        if not result.returncode or result.stdout or answer.encode() not in result.stderr:
+            raise RuntimeError(f"expected {answer!r}, got {result}")
         if host == "wasi" and b"wasm trap" not in result.stderr:
             raise RuntimeError(f"expected Wasm trap, got {result.stderr!r}")
-        return "out-of-bounds read rejected"
+        return f"rejected with {answer!r}"
     output = run(args, work, "execution")
     expected = f"{answer}\n".encode()
     if output != expected:
@@ -129,8 +129,10 @@ def main():
     failed = False
     with tempfile.TemporaryDirectory(prefix="kforth-hosts-") as tmp:
         work = Path(tmp).resolve()
-        bounds = ("tests/fixtures/image-bounds.kf", None, [("bad_pixel", [], "trap")])
-        for source, answer, calls in [*CASES, bounds]:
+        failures = [
+            ("tests/fixtures/image-bounds.kf", "pixel coordinates out of bounds", [("bad_pixel", [], "trap")]),
+        ]
+        for source, answer, calls in [*CASES, *failures]:
             for host in ["native", "wasm", "wasi"]:
                 try:
                     result = check_host(compiler, host, work, source, answer, calls)
