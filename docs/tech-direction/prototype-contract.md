@@ -59,7 +59,7 @@ User signatures permit `i32`, `String`, `Image` and `Buffer`, with zero or one o
 | Word | Consumed → produced | Rule |
 | --- | --- | --- |
 | `+`, `*` | `i32 i32 → i32` | Wrap in 32 bits in every build profile. |
-| `dup` | `T → T T` | Copy only integers, typed locations and static text. |
+| `dup` | `T → T T` | Copy only integers, execution tokens, typed locations and static text. |
 | `swap` | `A B → B A` | Reorder any two entries, including a borrowed owner. |
 | `drop` | `T →` | Discard a scalar, end a reference or destroy an unborrowed owner. |
 | `over` | `A B → A B A` | Copy A. |
@@ -80,7 +80,7 @@ User signatures permit `i32`, `String`, `Image` and `Buffer`, with zero or one o
 | `push` | `&mut String str →` | Append through the exclusive reference and end the loan. |
 | `len` | `&String → i32` | Return UTF-8 byte length and end the loan. Trap if it exceeds i32 range. |
 
-A prefix of `2` operates on pairs of typed values. Each item occupies one stack position regardless of its memory size. Only integers, typed locations and static text can be implicitly copied. Rotating an owner, even while borrowed, keeps its identity. A drop of a reference releases exactly that loan. Thus `sample & 2drop` succeeds, while `sample & swap 2drop` attempts to drop the owner first and fails. A word can count entries below its arguments with `depth` but cannot access them. Native and Wasm callers start with an empty prefix.
+A prefix of `2` operates on pairs of typed values. Each item occupies one stack position regardless of its memory size. Only integers, execution tokens, typed locations and static text can be implicitly copied. Rotating an owner, even while borrowed, keeps its identity. A drop of a reference releases exactly that loan. Thus `sample & 2drop` succeeds, while `sample & swap 2drop` attempts to drop the owner first and fails. A word can count entries below its arguments with `depth` but cannot access them. Native and Wasm callers start with an empty prefix.
 
 Only shuffling, taking further compatible shared loans and using existing references are allowed on a borrowed resource. Returning a reference or leaving an extra value on the stack is an error. Each failure should identify the file, line, column, offending token and reason. For a loan conflict also identify the active borrow site.
 
@@ -137,7 +137,7 @@ Each definition and each complete prompt expression starts with a private, empty
 | --- | --- | --- | --- |
 | `>R` | `x →` | `→ x` | Save the top data value. |
 | `R>` | `→ x` | `x →` | Restore the most recently saved value. |
-| `R@` | `→ x′` | `x → x` | Copy a saved integer, location or static text. |
+| `R@` | `→ x′` | `x → x` | Copy a saved integer, token, location or static text. |
 
 Transfers change the position of a value while keeping its identity. An owner and a reference to it may occupy different stacks. Saving the reference keeps its loan active. `sample & >R drop` fails at `drop`. Saving the owner instead with `sample & swap >R width R> drop` leaves 256. Neither transfer requires a clone.
 
@@ -189,6 +189,21 @@ define: adder ( i32 -- i32 ) param + ;
 `define:` checks a template immediately. Its effect belongs to each new word. Each `param` stands for the same captured integer, supplied separately before `make`. A template must use `param` at least once. An ordinary word cannot use it. `make` names an earlier template, then a fresh private word. A literal is a signed decimal i32. The checker substitutes a literal instruction at every parameter site, including inside control flow. The example returns 17. Template bodies obey ordinary ownership, loan and source-order checks.
 
 Templates cannot run directly. Both kinds of entry share the dictionary with ordinary words. Use ordinary definitions for `main` and exports. Rename older definitions called `make` or `param`. The dictionary allows 256 generated entries and 16,384 generated instructions in total. The interactive source limit still applies. A failed submission publishes none of its definitions.
+
+### Phase 8 execution tokens
+
+```forth
+: inc ( i32 -- i32 ) 1+ ;
+: dec ( i32 -- i32 ) 1- ;
+export : choose ( i32 i32 -- i32 )
+    IF ' inc ELSE ' dec THEN execute ;
+```
+
+`41 1 choose` gives 42 and `41 0 choose` gives 40. The separate tick word `'` consumes the next name as syntax and pushes an execution token (xt) for an earlier user definition, including a generated one. Primitives, templates, storage declarations, library helpers, forward and recursive references are excluded. Rename older user words called `'` or `execute`.
+
+The token carries the entire input and output effect. Two tokens can join only when those types match, including the absence of a result. `execute` consumes the token and then exactly the inputs a direct call would consume, with the same loan, move, depth and return rules. Numbers cannot serve as tokens. Tokens may be copied, shuffled, saved on the return stack or retained on the interactive stack. User signatures, named cells and host exports cannot carry tokens. Each compiled dispatch can call only compatible words quoted in its own body.
+
+Appending definitions preserves earlier identities. `clear` releases tokens with other stack values. `reset` and successful editor replacement discard the old dictionary and stack together. A failed edit preserves both.
 
 ## Build and host contract
 

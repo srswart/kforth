@@ -184,7 +184,7 @@ fn arguments(values: &[Value], base: Option<String>) -> String {
 fn rust_type(ty: Type) -> &'static str {
     match ty {
         Type::I32 => "i32",
-        Type::Cell | Type::BufferCell => "usize",
+        Type::Cell | Type::BufferCell | Type::Xt(_) => "usize",
         Type::Buffer => "Buffer",
         Type::Shared(Resource::Buffer) => "&Buffer",
         Type::Exclusive(Resource::Buffer) => "&mut Buffer",
@@ -479,13 +479,35 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
                     }
                 }
             }
-            Op::Call(id) => {
-                let base = words[id]
-                    .needs_depth
-                    .then(|| format!("base + {}", inst.prefix_len));
-                let state = if managed { "state, " } else { "" };
-                let propagate = if managed { "?" } else { "" };
-                format!("word_{id}({state}{}){propagate}", arguments(args, base))
+            Op::Quote(id) => format!("{id}usize"),
+            Op::Call(_) | Op::Execute => {
+                let call = |id: usize, inputs: &[Value]| {
+                    let base = words[id]
+                        .needs_depth
+                        .then(|| format!("base + {}", inst.prefix_len));
+                    let state = if managed { "state, " } else { "" };
+                    let propagate = if managed { "?" } else { "" };
+                    format!("word_{id}({state}{}){propagate}", arguments(inputs, base))
+                };
+                if let Op::Call(id) = inst.op {
+                    call(id, args)
+                } else {
+                    let (token, inputs) = args.split_last().unwrap();
+                    // Tokens never cross a word boundary. Every possible target
+                    // comes from a quotation in this checked body.
+                    let mut seen = HashSet::new();
+                    let mut dispatch = format!("match v{} {{ ", token.id);
+                    for quote in &word.instructions {
+                        if let Op::Quote(id) = quote.op
+                            && quote.outputs[0].ty == token.ty
+                            && seen.insert(id)
+                        {
+                            write!(dispatch, "{id} => {}, ", call(id, inputs)).unwrap();
+                        }
+                    }
+                    dispatch.push_str("_ => unreachable!() }");
+                    dispatch
+                }
             }
             Op::Depth if managed => format!(
                 "i32::try_from(base + {}).map_err(|_| \"stack depth exceeds i32\")?",

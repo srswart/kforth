@@ -4,6 +4,7 @@ use super::{Diagnostic, HashMap, Op, Span, Spanned, Word};
 #[derive(Debug, Clone)]
 pub enum Origin<'a> {
     Source,
+    Library,
     Template(Span),
     Generated {
         template: &'a str,

@@ -15,7 +15,7 @@
   },
   {
     "file": "src/backend/mod.rs",
-    "quote": "                let base = words[id]",
+    "quote": "                    let base = words[id]",
     "kind": "tried",
     "basis": "observed",
     "body": "I forced the height passed to a nested depth query to zero in a copy of the emitted Rust. The test program still compiled but changed its result from 23 to 20. Giving every call the same arguments was enough to expose the missing context.",

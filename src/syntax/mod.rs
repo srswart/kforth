@@ -20,6 +20,8 @@ pub enum Type {
     I32,
     Cell,
     BufferCell,
+    /// First eligible word with this effect in the current dictionary.
+    Xt(usize),
     String,
     /// The type of a literal. User-defined signatures cannot name it.
     Str,
@@ -40,7 +42,10 @@ impl Type {
     }
 
     pub fn is_copy(self) -> bool {
-        matches!(self, Self::I32 | Self::Cell | Self::BufferCell | Self::Str)
+        matches!(
+            self,
+            Self::I32 | Self::Cell | Self::BufferCell | Self::Xt(_) | Self::Str
+        )
     }
 }
 
@@ -49,6 +54,7 @@ impl std::fmt::Display for Type {
         f.write_str(match self {
             Self::I32 => "i32",
             Self::Cell => "Cell<i32>",
+            Self::Xt(_) => "xt",
             Self::BufferCell => "Cell<Buffer>",
             Self::String => "String",
             Self::Str => "str",
@@ -69,6 +75,7 @@ pub enum Token<'a> {
     Integer(i32),
     Text(&'a str),
     Word(&'a str),
+    Quote(&'a str),
     /// The enclosing token carries the span of IF itself.
     If(Box<Conditional<'a>>),
     /// The enclosing span is BEGIN. A missing WHILE body means UNTIL.
@@ -273,6 +280,13 @@ impl<'a> Parser<'a> {
         token: Spanned<&'a str>,
         depth: usize,
     ) -> Result<Spanned<Token<'a>>, Diagnostic> {
+        if token.value == "'" {
+            let target = self.name()?;
+            return Ok(Spanned {
+                value: Token::Quote(target.value),
+                span: target.span,
+            });
+        }
         if token.value.eq_ignore_ascii_case("else") || token.value.eq_ignore_ascii_case("then") {
             return Err(Diagnostic::new(token.span, "control delimiter without IF"));
         }

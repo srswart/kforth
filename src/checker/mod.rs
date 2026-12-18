@@ -59,6 +59,17 @@ pub struct Word<'a> {
     pub needs_depth: bool,
 }
 
+impl Word<'_> {
+    fn quotable(&self) -> bool {
+        self.declaration.is_none()
+            && matches!(self.origin, Origin::Source | Origin::Generated { .. })
+    }
+
+    fn same_effect(&self, other: &Self) -> bool {
+        self.inputs == other.inputs && self.output.map(|v| v.ty) == other.output.map(|v| v.ty)
+    }
+}
+
 /// IDs are local to a definition. The inputs receive the first IDs, bottom to top.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Value {
@@ -146,6 +157,8 @@ pub enum Op<'a> {
     },
     /// Index into the module's word list.
     Call(usize),
+    Quote(usize),
+    Execute,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -258,6 +271,12 @@ const fn zero_test(name: &'static str, cmp: Comparison, help: &'static str) -> B
 }
 
 pub(crate) const BUILTINS: &[Builtin] = &[
+    (
+        "execute",
+        "… xt -- …",
+        "Invoke the quoted word with its checked stack effect.",
+        Op::Execute,
+    ),
     (
         "param",
         "-- i32",
@@ -703,7 +722,10 @@ fn check_library(source: &str) -> Result<Library<'_>, String> {
         sources.push(source[start..def.end.end].trim());
         start = def.end.end;
     }
-    let words = check_definitions(definitions, Vec::new()).map_err(render)?;
+    let mut words = check_definitions(definitions, Vec::new()).map_err(render)?;
+    for word in &mut words {
+        word.origin = Origin::Library;
+    }
     Ok(Library { words, sources })
 }
 
@@ -718,13 +740,21 @@ pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_
 
     // Check helpers first, then put user words first to preserve public call IDs.
     words.rotate_left(helpers);
+    let relocate = |id: usize| {
+        if id < helpers {
+            user_count + id
+        } else {
+            id - helpers
+        }
+    };
     for inst in words.iter_mut().flat_map(|word| &mut word.instructions) {
-        if let Op::Call(id) = &mut inst.op {
-            *id = if *id < helpers {
-                user_count + *id
-            } else {
-                *id - helpers
-            };
+        if let Op::Call(id) | Op::Quote(id) = &mut inst.op {
+            *id = relocate(*id);
+        }
+        for v in inst.inputs.iter_mut().chain(&mut inst.outputs) {
+            if let Type::Xt(effect) = &mut v.ty {
+                *effect = relocate(*effect);
+            }
         }
     }
     Ok(CheckedModule { words, user_count })
@@ -744,7 +774,15 @@ fn check_definitions<'a>(
         if builtin(&name).is_some()
             || matches!(
                 name.as_str(),
-                "export" | "image" | "str" | "i32" | "variable" | "constant" | "buffer:" | "make"
+                "export"
+                    | "image"
+                    | "str"
+                    | "i32"
+                    | "variable"
+                    | "constant"
+                    | "buffer:"
+                    | "make"
+                    | "'"
             )
         {
             return Err(Diagnostic::new(def.name.span.clone(), "reserved word name"));
@@ -857,6 +895,7 @@ fn take_inputs(
     word: &str,
     span: &Span,
 ) -> Result<Vec<Value>, Diagnostic> {
+    let top = stack.last().map(|v| v.ty);
     let mut take = |arity| {
         let Some(start) = stack.len().checked_sub(arity) else {
             return Err(Diagnostic::new(
@@ -906,7 +945,18 @@ fn take_inputs(
         Op::Push => &[Type::Exclusive(Resource::String), Type::Str],
         Op::Len => &[Type::Shared(Resource::String)],
         Op::Append => &[Type::String, Type::Str],
-        Op::Call(index) => {
+        Op::Quote(_) => return Ok(Vec::new()),
+        Op::Call(_) | Op::Execute => {
+            let (index, extra) = match (op, top) {
+                (Op::Call(id), _) => (id, 0),
+                (Op::Execute, Some(Type::Xt(effect))) => (effect, 1),
+                _ => {
+                    return Err(Diagnostic::new(
+                        span.clone(),
+                        "execute requires an execution token",
+                    ));
+                }
+            };
             if matches!(earlier[index].origin, Origin::Template(_)) {
                 return Err(Diagnostic::new(
                     span.clone(),
@@ -914,7 +964,7 @@ fn take_inputs(
                 ));
             }
             let parameters = &earlier[index].inputs;
-            let args = take(parameters.len())?;
+            let args = take(parameters.len() + extra)?;
             for (&arg, param) in args.iter().zip(parameters) {
                 require_type(arg, param.ty, span)?;
             }
@@ -977,7 +1027,7 @@ fn check_word<'a>(
         require_type(stack[0], result.value, &def.end)?;
     }
     let needs_depth = instructions.iter().any(|inst| match inst.op {
-        Op::Depth => true,
+        Op::Depth | Op::Execute => true,
         Op::Call(index) => earlier[index].needs_depth,
         _ => false,
     });
@@ -1083,6 +1133,12 @@ impl State {
             }
             for (i, (left, right)) in a.iter().zip(b).enumerate() {
                 if left.ty != right.ty {
+                    if matches!((left.ty, right.ty), (Type::Xt(_), Type::Xt(_))) {
+                        return Err(Diagnostic::new(
+                            end.clone(),
+                            format!("{context}: execution token effects differ on {name} stack"),
+                        ));
+                    }
                     return Err(Diagnostic::new(
                         end.clone(),
                         format!(
@@ -1264,12 +1320,7 @@ impl<'a> Body<'a, '_> {
                 saved,
                 loans,
             } = state;
-            let op = resolve(
-                token,
-                self.names,
-                self.earlier.len(),
-                stack.last().map(|v| v.ty),
-            )?;
+            let op = resolve(token, self.names, self.earlier, stack.last().map(|v| v.ty))?;
             if op == Op::Parameter && !self.template {
                 return Err(Diagnostic::new(
                     token.span.clone(),
@@ -1350,6 +1401,24 @@ impl<'a> Body<'a, '_> {
                 Op::BufferLen | Op::ReadByte | Op::Fetch | Op::Len => vec![fresh(Type::I32)],
                 Op::Store | Op::PutBuffer => vec![],
                 Op::Drop | Op::Push | Op::Cr | Op::Emit | Op::Print => vec![],
+                Op::Quote(target) => {
+                    let effect = self
+                        .earlier
+                        .iter()
+                        .position(|w| w.quotable() && w.same_effect(&self.earlier[target]))
+                        .unwrap();
+                    vec![fresh(Type::Xt(effect))]
+                }
+                Op::Execute => {
+                    let Type::Xt(effect) = args.last().unwrap().ty else {
+                        unreachable!()
+                    };
+                    self.earlier[effect]
+                        .output
+                        .map(|v| fresh(v.ty))
+                        .into_iter()
+                        .collect()
+                }
                 Op::Call(index) => self.earlier[index]
                     .output
                     .map(|v| fresh(v.ty))
@@ -1373,13 +1442,28 @@ impl<'a> Body<'a, '_> {
 fn resolve<'a>(
     token: &Spanned<Token<'a>>,
     names: &HashMap<String, usize>,
-    current: usize,
+    earlier: &[Word<'_>],
     top: Option<Type>,
 ) -> Result<Op<'a>, Diagnostic> {
     let error = |reason: &str| Diagnostic::new(token.span.clone(), reason);
     let name = match token.value {
         Token::Integer(n) => return Ok(Op::Integer(n)),
         Token::Text(text) => return Ok(Op::Text(text)),
+        Token::Quote(name) => {
+            let Some(&id) = names.get(&name.to_ascii_lowercase()) else {
+                return Err(error("unknown target, quote an earlier user word"));
+            };
+            if id == earlier.len() {
+                return Err(error("recursive quotation is not supported"));
+            }
+            let word = earlier
+                .get(id)
+                .ok_or_else(|| error("forward quotation, define this word first"))?;
+            if !word.quotable() {
+                return Err(error("quote an earlier user word"));
+            }
+            return Ok(Op::Quote(id));
+        }
         Token::Word(name) => name,
         Token::Loop(_) | Token::If(_) => unreachable!("handled as a block"),
     };
@@ -1407,8 +1491,8 @@ fn resolve<'a>(
     }
     match names.get(&name.to_ascii_lowercase()).copied() {
         None => Err(error("unknown word")),
-        Some(index) if index == current => Err(error("recursive calls are not supported")),
-        Some(index) if index > current => {
+        Some(index) if index == earlier.len() => Err(error("recursive calls are not supported")),
+        Some(index) if index > earlier.len() => {
             Err(error("forward call, define this word before using it"))
         }
         Some(index) => Ok(Op::Call(index)),

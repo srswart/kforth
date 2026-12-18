@@ -17,6 +17,7 @@ use std::rc::Rc;
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Value {
     Int(i32),
+    Token { target: usize, effect: usize },
     Cell(usize),
     BufferCell(usize),
     Text(Rc<str>),
@@ -36,6 +37,7 @@ impl Value {
     pub fn ty(&self) -> Type {
         match self {
             Self::Int(_) => Type::I32,
+            Self::Token { effect, .. } => Type::Xt(*effect),
             Self::Cell(_) => Type::Cell,
             Self::BufferCell(_) => Type::BufferCell,
             Self::Text(_) => Type::Str,
@@ -415,9 +417,24 @@ impl Machine<'_> {
                     }
                     slots[owner].take().unwrap()
                 }
-                Op::Call(index) => {
+                Op::Quote(target) => {
+                    let Type::Xt(effect) = inst.outputs[0].ty else {
+                        unreachable!()
+                    };
+                    Token { target, effect }
+                }
+                Op::Call(_) | Op::Execute => {
+                    let (index, inputs) = if let Op::Call(index) = inst.op {
+                        (index, inst.inputs.as_slice())
+                    } else {
+                        let (token, inputs) = inst.inputs.split_last().unwrap();
+                        let Some(Token { target, .. }) = slots[token.id].take() else {
+                            unreachable!()
+                        };
+                        (target, inputs)
+                    };
                     let word = &self.words[index];
-                    let mut args = inst.inputs.iter().map(|v| slots[v.id].take()).collect();
+                    let mut args = inputs.iter().map(|v| slots[v.id].take()).collect();
                     self.run(
                         &word.instructions,
                         &mut args,

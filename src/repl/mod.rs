@@ -190,6 +190,10 @@ impl Session {
                 v.ty(),
                 match v {
                     Value::Int(n) => n.to_string(),
+                    Value::Token { target, .. } => {
+                        let word = &self.words[*target];
+                        format!("' {} ( {} )", word.name, word.effect)
+                    }
                     Value::Buffer(b) => format!("Buffer({} bytes)", b.len()),
                     Value::BufferCell(slot) => match &self.storage.buffers[*slot] {
                         Some(b) => format!("Cell(Buffer({} bytes))", b.len()),
