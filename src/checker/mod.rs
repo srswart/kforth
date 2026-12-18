@@ -727,8 +727,10 @@ fn check_body<'a>(
     names: &HashMap<String, usize>,
     earlier: &[Word<'_>],
 ) -> Result<(Vec<Instruction<'a>>, Vec<Value>), Diagnostic> {
-    let mut stack = inputs.to_vec();
-    let mut loans = loans::Loans::default();
+    let mut state = State {
+        stack: inputs.to_vec(),
+        loans: loans::Loans::default(),
+    };
     let mut checker = Body {
         name,
         names,
@@ -736,9 +738,15 @@ fn check_body<'a>(
         next_id: inputs.len(),
         instructions: Vec::with_capacity(body.len()),
     };
-    checker.block(body, &mut stack, &mut loans)?;
-    loans.finish(end)?;
-    Ok((checker.instructions, stack))
+    checker.block(body, &mut state)?;
+    state.loans.finish(end)?;
+    Ok((checker.instructions, state.stack))
+}
+
+#[derive(Clone)]
+struct State {
+    stack: Vec<Value>,
+    loans: loans::Loans,
 }
 
 struct Body<'a, 'ctx> {
@@ -754,25 +762,23 @@ impl<'a> Body<'a, '_> {
         &mut self,
         start: &Span,
         branch: &Conditional<'a>,
-        stack: &mut Vec<Value>,
-        loans: &mut loans::Loans,
+        state: &mut State,
     ) -> Result<(), Diagnostic> {
         let op = Op::If { otherwise: 0 };
-        let flag = take_inputs(stack, op, self.earlier, self.name, start)?;
+        let flag = take_inputs(&mut state.stack, op, self.earlier, self.name, start)?;
         let head = self.instructions.len();
         self.instructions.push(Instruction {
             op,
             inputs: flag,
             outputs: vec![],
-            prefix_len: stack.len(),
+            prefix_len: state.stack.len(),
             span: start.clone(),
         });
 
         // Fork only the virtual stack and loans. IDs and the instruction stream
         // belong to the entire word, so the two arms cannot accidentally alias.
-        let mut taken = stack.clone();
-        let mut taken_loans = loans.clone();
-        self.block(&branch.when_true, &mut taken, &mut taken_loans)?;
+        let mut taken = state.clone();
+        self.block(&branch.when_true, &mut taken)?;
         let split = self.instructions.len();
         self.instructions[head].op = Op::If {
             otherwise: split + 1,
@@ -781,10 +787,15 @@ impl<'a> Body<'a, '_> {
             op: Op::Else { after: 0 },
             inputs: vec![],
             outputs: vec![],
-            prefix_len: taken.len(),
+            prefix_len: taken.stack.len(),
             span: branch.otherwise.as_ref().unwrap_or(&branch.end).clone(),
         });
-        self.block(&branch.when_false, stack, loans)?;
+        self.block(&branch.when_false, state)?;
+        let State {
+            stack: taken,
+            loans: taken_loans,
+        } = taken;
+        let State { stack, loans } = state;
 
         let end = &branch.end;
         taken_loans.check_join(loans, &taken, stack, end)?;
@@ -836,17 +847,13 @@ impl<'a> Body<'a, '_> {
         Ok(())
     }
 
-    fn block(
-        &mut self,
-        body: &[Spanned<Token<'a>>],
-        stack: &mut Vec<Value>,
-        loans: &mut loans::Loans,
-    ) -> Result<(), Diagnostic> {
+    fn block(&mut self, body: &[Spanned<Token<'a>>], state: &mut State) -> Result<(), Diagnostic> {
         for token in body {
             if let Token::If(branch) = &token.value {
-                self.conditional(&token.span, branch, stack, loans)?;
+                self.conditional(&token.span, branch, state)?;
                 continue;
             }
+            let State { stack, loans } = state;
             let op = resolve(
                 token,
                 self.names,
