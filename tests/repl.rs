@@ -466,3 +466,17 @@ fn conditional_image_and_dictionary_changes_commit_together() {
     assert!(s.run(": main ( -- i32 ) 1 IF 1 0 / ELSE 2 THEN ;").is_err());
     assert_eq!(s.submit(".s").unwrap(), "[ 0 ]");
 }
+
+#[test]
+fn guard_example_rejects_an_inverted_test_and_preserves_the_prior_program() {
+    let code = std::fs::read_to_string("examples/guard.kf").unwrap();
+    let mut s = Session::default();
+    assert_eq!(s.run(&code).unwrap(), "[ 5 ]");
+    assert_eq!(
+        s.submit("0 share 4 share -5 share").unwrap(),
+        "[ 5, 0, 25, -20 ]"
+    );
+    let reversed = code.replace("0=", "0<>");
+    assert!(s.run(&reversed).unwrap_err().contains("division by zero"));
+    assert_eq!(s.submit("4 share").unwrap(), "[ 5, 0, 25, -20, 25 ]");
+}

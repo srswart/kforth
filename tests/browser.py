@@ -176,7 +176,7 @@ def check_parity(page):
             assert results == expected, (name, results, expected)
             print(f"PASS compiled program and both REPLs agree for {name}: {results}")
 
-        for name in ["loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
+        for name in ["bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
             path = ROOT / "tests" / "fixtures" / f"{name}.kf"
             error = subprocess.run([compiler, "check", path], cwd=work, text=True,
                                    capture_output=True, timeout=10)
@@ -254,6 +254,61 @@ def check_numbers(page, touch=False):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     press("#reset")
     print("PASS timer, dictionary, fault recovery and flag boundaries", "touch" if touch else "desktop")
+
+
+def check_conditionals(page, touch=False):
+    def press(selector):
+        button = page.locator(selector)
+        button.tap() if touch else button.click()
+
+    def submit(line):
+        prompt.fill(line)
+        press("#prompt button")
+
+    page.wait_for_selector('#status[data-state="ready"]')
+    prompt = page.locator("#command")
+    editor = page.locator("#source")
+    stack = page.locator("#stack .value")
+    last = page.locator("#log pre").last
+    press("#examples")
+    press('#choices button:text-is("Guarded division")')
+    press("#run")
+    assert editor.evaluate("e => e.scrollWidth <= e.clientWidth")
+    assert {"IF", "ELSE", "THEN"} <= set(page.locator("#highlight .keyword").all_inner_texts())
+    assert stack.all_inner_texts() == ["-20", "25", "0"]
+    submit("see share")
+    assert "100 swap /" in last.inner_text()
+    submit("see IF")
+    assert "nonzero" in last.inner_text()
+    submit("0 IF")
+    assert page.locator("#prefix").inner_text() == "..."
+    assert "Continue" in prompt.get_attribute("placeholder")
+    assert page.locator("#open-image").is_disabled()
+    submit("1 0 / ELSE")
+    submit("8 THEN")
+    assert stack.all_inner_texts() == ["8", "-20", "25", "0"]
+    submit(": lost ( Image i32 -- Image ) IF & THEN ;")
+    assert "live loans" in last.inner_text() and "borrow starts" in last.inner_text()
+    submit("see lost")
+    assert "unknown word" in last.inner_text()
+    submit("2 IF 1 0 / ELSE 42 THEN")
+    assert "division by zero" in last.inner_text()
+    assert stack.all_inner_texts() == ["8", "-20", "25", "0"]
+    editor.fill('1 iF "THEN" ( ELSE ) eLsE "x" ThEn')
+    assert page.locator("#highlight .keyword").all_inner_texts() == ["iF", "eLsE", "ThEn"]
+    press("#run")
+    assert stack.all_inner_texts() == ['"THEN"']
+    for depth in [32, 33]:
+        editor.fill("1 IF " * depth + "42 " + "ELSE 0 THEN " * depth)
+        press("#run")
+        if depth == 33:
+            assert "nesting" in last.inner_text()
+        assert stack.all_inner_texts() == ["42"]
+    submit("1 IF")
+    press("#reset")
+    assert not stack.count() and page.locator("#prefix").inner_text() != "..."
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    print("PASS conditional selection, continuation, joins and nesting", "touch" if touch else "desktop")
 
 
 def check_playground(page):
@@ -430,6 +485,7 @@ def main():
             page = browser.new_page()
             page.set_default_timeout(5000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
+            check_conditionals(page)
             check_numbers(page)
             check_stack_words(page)
             check_image_ui(page)
@@ -453,6 +509,7 @@ def main():
             page.set_default_timeout(5000)
             page.set_content(standalone)
             page.wait_for_selector('#status[data-state="ready"]')
+            check_conditionals(page, touch=True)
             check_numbers(page, touch=True)
             check_stack_words(page, touch=True)
             check_image_ui(page, touch=True)

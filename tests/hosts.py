@@ -37,6 +37,9 @@ CASES = [
         ("conditional-text", [1], 4), ("conditional-text", [0], 3),
         ("borrowed", [1], 0), ("borrowed", [0], 255),
     ]),
+    ("examples/guard.kf", 5, [
+        ("share", [0], 0), ("share", [4], 25), ("share", [-5], -20), ("share", [3], 33),
+    ]),
     ("examples/text.kf", 4, [("message_size", [], 4)]),
     ("tests/fixtures/borrowed.kf", 10, [
         ("utf8", [], 2), ("reuse", [], 2), ("twice", [], 6), ("wrapped", [], -2147483648)
