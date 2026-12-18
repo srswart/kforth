@@ -14,7 +14,7 @@ def standalone(module):
     def url(mime, data):
         return f"data:{mime};base64,{b64encode(data).decode('ascii')}"
 
-    html = (WEB / "index.html").read_text(encoding="utf-8")
+    html = (OUT / "index.html").read_text(encoding="utf-8")
     for image in WEB.glob("*.svg"):
         html = html.replace(f"./{image.name}", url("image/svg+xml", image.read_bytes()))
     html = html.replace("./style.css", url("text/css", (WEB / "style.css").read_bytes()))
@@ -44,6 +44,9 @@ def build():
     for path in WEB.iterdir():
         if path.suffix in {".html", ".css", ".js", ".svg"}:
             shutil.copyfile(path, OUT / path.name)
+    notice = (WEB.parent / "src/bindings/NOTICE").read_text(encoding="utf-8")
+    with (OUT / "index.html").open("a", encoding="utf-8") as html:
+        html.write(f"\n<!--\n{notice}\n-->\n")
     standalone(module)
     print(f"Built {OUT} ({module.stat().st_size:,} bytes of Wasm)")
 

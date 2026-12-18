@@ -1,4 +1,4 @@
-# Practice answer key for kforth v0.3 through v0.6.0
+# Practice answer key for kforth v0.3 through v0.7.0
 
 Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for every task. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
 
@@ -122,6 +122,19 @@ Check generated values with direct calls before testing a selector. Restart the 
 | R16 | `: inc ( i32 -- i32 ) 1+ ; : keep ( i32 -- i32 ) ; : maybe ( i32 i32 -- i32 ) IF ' inc ELSE ' keep THEN execute ;` | `7 0 maybe` gives 7. `7 -1 maybe` gives 8. An integer cannot join a quoted word at THEN. |
 | W15 | `define: stretch ( i32 -- i32 ) param * param + ; [ 2 3 * ] make stretch stretch-six 2 make stretch stretch-two` | `4 stretch-six 4 stretch-two` gives 30 and 10. Input −1 gives zero for both. Omitting the second parameter and addition gives 24 and 8 for input 4. |
 | W16 | `: triple ( i32 -- i32 ) 3 * ; : half ( i32 -- i32 ) 2 / ; : select-op ( i32 i32 -- i32 ) IF ' triple ELSE ' half THEN execute ;` | `88 -7 0 select-op` gives 88 and −3. `88 5 -1 select-op` gives 88 and 15. Replacing `2 /` with `2/` would round −7 down to −4. |
+
+## Phase 9 · v0.7.0
+
+| ID | Answer or one possible solution | Probes and counterexamples |
+| --- | --- | --- |
+| T17 | `[ 7, 891568578, String("abc"), 3 ]` | Shared reads keep the owner. Replacing `swap` with `drop` loses the checksum. |
+| T18 | `[ 2 ]` | The decomposed spelling gives 3. Counting visible characters would give 1 in both cases. |
+| D17 | `& len nip` | The second loan at `&` conflicts with `&mut`. After rollback the next line returns 3. Reversing the loan order still conflicts. |
+| D18 | `see crc32` | The first call lacks `&String`. The second word is unknown. With both repairs `"a" string & crc32 nip` gives −390611389. |
+| R17 | `: digest ( String -- i32 ) & crc32 nip ;` | Use `"abc" string digest` for 891568578 and empty text for 0. The old drop kept the owner and failed the result type. |
+| R18 | `"abc" string & crc32 swap & len` | Expect 891568578, the owner and 3. Without swap the top is an integer at the second borrow. |
+| W17 | `: matches ( String i32 -- i32 ) swap & crc32 nip = ;` | `7 "abc" string 891568578 matches` leaves 7 and −1. Flip one bit to 891568579 for 0. Using `<>` reverses the two results. |
+| W18 | `: hash-length ( String -- i32 ) & crc32 swap & len nip xor ;` | `"é" string hash-length` gives 235179324. Empty text gives 0. Using addition instead gives 235179328 on the accent. |
 
 ## A future small-model trial
 

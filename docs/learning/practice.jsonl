@@ -62,3 +62,11 @@
 {"id":"R16","version":"0.6.0","kind":"repair","prompt":"Repair : inc ( i32 -- i32 ) 1+ ; : keep ( i32 -- i32 ) ; : maybe ( i32 i32 -- i32 ) IF ' inc ELSE 0 THEN execute ; by replacing the zero with a quotation. Preserve the integer on a false flag."}
 {"id":"W15","version":"0.6.0","kind":"write","prompt":"Define a template named stretch whose generated words map x to x times the parameter plus the same parameter. Generate stretch-six using a staged product of 2 and 3. Generate stretch-two with a literal. Verify independent capture on 4."}
 {"id":"W16","version":"0.6.0","kind":"write","prompt":"Define triple and half as integer transforms using multiplication by 3 and division by 2 toward zero. Define select-op ( i32 i32 -- i32 ) that uses the top integer as a flag. Use two quotations and a single execute. Nonzero selects triple. Preserve the caller prefix."}
+{"id":"T17","version":"0.7.0","kind":"trace","prompt":"Predict every cell after 7 \"abc\" string & crc32 swap & len. Which item is still owned?"}
+{"id":"T18","version":"0.7.0","kind":"trace","prompt":"Predict the stack for \"é\" string & crc32 drop & len nip. What changes if the accented letter is written as e followed by U+0301?"}
+{"id":"D17","version":"0.7.0","kind":"diagnose","prompt":"Commit \"abc\" string. Submit &mut swap & crc32. Which token conflicts, and what does the next submission & len nip return?"}
+{"id":"D18","version":"0.7.0","kind":"diagnose","prompt":"Compare the failure stages of \"a\" string crc32 and \"a\" string & crc32c. How would you check the available Rust word and its contract?"}
+{"id":"R17","version":"0.7.0","kind":"repair","prompt":"Repair : digest ( String -- i32 ) & crc32 drop ; by changing one word. Return only the checksum."}
+{"id":"R18","version":"0.7.0","kind":"repair","prompt":"Repair \"abc\" string & crc32 & len so it leaves the checksum, original owner and byte count, in that order. Insert one word."}
+{"id":"W17","version":"0.7.0","kind":"write","prompt":"Write matches ( String i32 -- i32 ) to compare the text checksum with the expected signed bits. Return a Forth flag. Preserve any caller prefix."}
+{"id":"W18","version":"0.7.0","kind":"write","prompt":"Define hash-length ( String -- i32 ) that reads one owner twice and returns the XOR of CRC-32 and the UTF-8 byte count. Do not clone the text."}
