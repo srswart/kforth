@@ -1,0 +1,29 @@
+[
+  {
+    "file": "src/runtime/mod.rs",
+    "quote": "pub(crate) fn staged_integers(",
+    "advance": "ADV-CHECKER-012",
+    "serves": {
+      "advance": "ADV-CHECKER-012",
+      "question": 1
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "Scanning allocated frame slots in order would look plausible on two literals. The checker can implement swap without moving either payload, so the answer must follow the ordered result IDs even when every slot is an integer.",
+    "evidence": "The console bound scale=2 and offset=3 from [ 3 2 swap ] and returned 11 on input 4. Without the shuffle the same literals produced 14.",
+    "topic": "data"
+  },
+  {
+    "file": "tests/fixtures/affine.kf",
+    "quote": "export : transform ( i32 -- i32 ) twice-plus-three reverse-scale ;",
+    "advance": "ADV-CHECKER-012",
+    "serves": {
+      "advance": "ADV-CHECKER-012",
+      "question": 4
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I initially tried calling main on the compiled Wasm file just as on the command targets. That name has no browser export. A failed harness invocation could easily be mistaken for an expansion bug.",
+    "evidence": "Node reported a missing function for main, then returned -32 and 4 from transform(4) and transform(-2) on the unchanged module."
+  }
+]
