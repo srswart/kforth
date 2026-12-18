@@ -84,6 +84,24 @@ A prefix of `2` operates on pairs of typed values. Each item occupies one stack 
 
 Only shuffling, taking further compatible shared loans and using existing references are allowed on a borrowed resource. Returning a reference or leaving an extra value on the stack is an error. Each failure should identify the file, line, column, offending token and reason. For a loan conflict also identify the active borrow site.
 
+### Phase 6B integers and flags
+
+These words operate on `i32` cells. The rightmost operand is on top. All integer results wrap to 32 bits. In particular, absolute value and negation of −2147483648 return −2147483648. A pair of results from a primitive is available inside a definition, even though a user word can still return at most one value.
+
+| Words | Stack effect | Meaning |
+| --- | --- | --- |
+| `-` | `a b → n` | Subtract b from a. |
+| `1+`, `1-`, `2+`, `2-` | `a → n` | Add or subtract one or two. |
+| `negate`, `abs` | `a → n` | Change sign or take the absolute value. |
+| `2*`, `2/` | `a → n` | Shift left one bit or shift right with sign extension. |
+| `min`, `max` | `a b → n` | Select the smaller or larger signed value. |
+| `/`, `mod`, `/mod` | `a b → q`, `a b → r`, `a b → r q` | Divide a by b. The quotient truncates toward zero. A nonzero remainder has the sign of a. |
+| `*/`, `*/mod` | `a b c → q`, `a b c → r q` | Multiply a by b in 64 bits before dividing by c. |
+
+For example, `-7 3 /mod` leaves `-1 -2`. The arithmetic shift `-7 2/` yields −4 while `-7 2 /` yields −3. A zero divisor is a runtime error. REPLs preserve the last committed stack, dictionary and image. A compiled command fails and a compiled browser call traps. Checking a file verifies types and never executes the division.
+
+**Upgrade from v0.4.0** — Rename user definitions that have become built-ins, including any alternative ASCII spelling. For example, `2*` is now reserved even though it remains a valid lexical word.
+
 ## Build and host contract
 
 ```sh
