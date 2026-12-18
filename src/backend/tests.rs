@@ -198,3 +198,19 @@ fn output_is_optional_and_integer_exports_keep_their_signatures() {
     .unwrap_err();
     assert!(err.contains("reserved WebAssembly export"));
 }
+
+#[test]
+fn only_emitted_words_request_bindings() {
+    let plain = generate(": main ( -- i32 ) 1 ;", Target::Native);
+    assert!(!plain.manifest.contains("[dependencies]"));
+    assert_eq!(plain.lockfile.matches("[[package]]").count(), 1);
+    let template = "define: future ( -- i32 ) param drop sample & width nip ;";
+    let unused = generate(&format!("{template} : main ( -- i32 ) 1 ;"), Target::Native);
+    assert!(!unused.source.contains("mod image"));
+    let quoted = generate(
+        &format!("{template} 2 make future get-width : main ( -- i32 ) ' get-width execute ;"),
+        Target::Native,
+    );
+    assert!(quoted.source.contains("mod image"));
+    assert_eq!(quoted.lockfile, plain.lockfile);
+}
