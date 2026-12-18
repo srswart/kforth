@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/bindings/mod.rs",
+    "quote": "pub enum Operation {",
+    "advance": "ADV-BINDINGS-002",
+    "serves": {
+      "advance": "ADV-BINDINGS-002",
+      "question": 3
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered storing optional function pointers for each host in the table. A native test could then succeed while a missing emitter remained invisible until someone compiled the word. A new variant makes the Rust compiler inspect both matches.",
+    "evidence": "The interpreter and emitter are both compiled during cargo test --lib even when no Wasm target is installed.",
+    "topic": "architecture"
+  },
+  {
+    "file": "src/checker/loans.rs",
+    "quote": "            Op::Binding(_) => {",
+    "advance": "ADV-BINDINGS-002",
+    "serves": {
+      "advance": "ADV-BINDINGS-002",
+      "question": 1
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered releasing the first argument alone because every image read takes its loan there. That would strand the second loan of a future two-input comparison, making a subsequent move fail after both readers were finished.",
+    "evidence": "Compare the single-input release for len with the owner_of map keyed by reference ID. Operand position is absent from the key.",
+    "topic": "architecture"
+  }
+]
