@@ -9,6 +9,18 @@ const samples = {
 7 square
 "Hello, kforth" string greet
 & len`,
+  "Records and generics": `record: Label (
+  text String
+) ;
+
+generic: keep ( T -- T ) ;
+
+: measure ( i32 -- i32 )
+  keep
+  "café" string Label keep
+  Label.text & len nip + ;
+
+37 measure`,
   "Stack words": `\\ Combine two digits
 : Pack-Pair ( i32 i32 -- i32 )
     SWAP 10 * + ;
@@ -142,7 +154,7 @@ function cursor() {
 }
 
 const declarations = new Set(["constant", "variable", "buffer:"]);
-const keywords = new Set(["compiler:", "literal", "postpone", "captures(", "code(", "{", "}", ":", ";", "export", "define:", "[", "]", "make", "'", ...declarations]);
+const keywords = new Set(["record:", "generic:", "compiler:", "literal", "postpone", "captures(", "code(", "{", "}", ":", ";", "export", "define:", "[", "]", "make", "'", ...declarations]);
 
 export function setBuiltins(words) {
   for (const {name, user} of words) {
@@ -191,7 +203,7 @@ function highlight() {
         else if (token.startsWith('"')) span.className = "string";
         else if (/^[+-]?\d+$/.test(token)) span.className = "number";
         else if (keywords.has(token.toLowerCase())) span.className = "keyword";
-        expectSignature = [":", "define:", "compiler:"].includes(name);
+        expectSignature = [":", "record:", "generic:", "define:", "compiler:"].includes(name);
         if (token === ")") {
           if (captures && !signature) {
             captures = false;
@@ -201,7 +213,7 @@ function highlight() {
         }
         if (captures && lower === "code(") signature = true;
         if (name === "make") name = "generated";
-        else name = [":", "define:", "compiler:", "make", "'"].includes(lower) || declarations.has(lower) ? lower : false;
+        else name = [":", "record:", "generic:", "define:", "compiler:", "make", "'"].includes(lower) || declarations.has(lower) ? lower : false;
       }
       span.textContent = text.slice(start, tokens.lastIndex);
       line.append(span);

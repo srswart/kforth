@@ -109,6 +109,9 @@
       <p>Enter <code>3 4 +</code> to leave 7 on the stack. Define <code>: square ( i32 -- i32 ) dup * ;</code> and enter <code>square</code> to get 49. A definition can span lines. Use ↑ and ↓ to recall commands.</p>
       <h3>Run a program</h3>
       <p><b>Run</b> or <kbd>Ctrl / ⌘ + Enter</kbd> checks the editor and starts a fresh session on success. A definitions-only program runs <code>main</code> when present. Use the console to continue from the result. Errors leave the last working stack and dictionary intact.</p>
+      <h3>Records and generic words</h3>
+      <p>Run <b>Examples → Records and generics</b>. The same <code>keep</code> word passes through 37 and a label. Its text “café” occupies five UTF-8 bytes, so the sum is 42. Enter <code>see keep</code> to inspect both checked effects.</p>
+      <p>Try <code>"hi" string Label keep</code>, then <code>dup</code>. The label owns its string, so copying it fails. Use <code>Label.text</code> to take the string instead. A projection consumes its record. <code>Label.*</code> unpacks every field in declaration order.</p>
       <h3>Compile-time code</h3>
       <p>Run <b>Examples → Compile-time code</b>. The brackets compute <code>base</code> as 20. The template binds <code>n</code> to 20 and <code>step</code> to a quotation. The compiler word <code>double!</code> inserts <code>dup +</code> into that quotation.</p>
       <p>At runtime <code>1 lift</code> adds 20 and doubles the result to get 42. Try <code>see lift</code>, then <code>4 lift</code>. Replace <code>double!</code> inside the braces with <code>1+</code> and run again for 22.</p>
