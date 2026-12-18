@@ -484,3 +484,68 @@ fn return_stack_is_bounded_balanced_and_private_to_the_current_word() {
             .contains("1024")
     );
 }
+
+#[test]
+fn loop_header_and_exit_are_distinct_on_both_stacks() {
+    let countdown = submission("77 3 BEGIN dup 0> WHILE 1- REPEAT", &[]).unwrap();
+    assert_eq!(countdown.outputs.len(), 2);
+    assert_eq!(countdown.outputs[0], i32_value(0));
+    assert_ne!(countdown.outputs[1], i32_value(1));
+    assert_eq!(
+        submission("1 BEGIN 1- dup 0= UNTIL", &[])
+            .unwrap()
+            .outputs
+            .len(),
+        1
+    );
+    let exit = submission("BEGIN 9 >r 5 0 WHILE drop r> drop REPEAT r>", &[]).unwrap();
+    assert_eq!(exit.outputs.len(), 2);
+    for src in [
+        "sample & >r 3 BEGIN 1- dup 0= UNTIL drop r> width",
+        "sample 3 BEGIN dup 0> WHILE swap grayscale swap 1- REPEAT",
+        "3 0 >r BEGIN dup 0> WHILE dup r> + >r 1- REPEAT drop r>",
+        "sample & swap >r BEGIN 1 UNTIL r> swap width",
+    ] {
+        submission(src, &[]).unwrap_or_else(|e| panic!("{src}: {e:?}"));
+    }
+}
+
+#[test]
+fn loop_rejection_reports_the_test_or_repeat_and_outstanding_loan() {
+    for (src, marker, reason) in [
+        ("begin until", "until", "underflow"),
+        ("BEGIN sample WHILE REPEAT", "WHILE", "expected i32"),
+        ("BEGIN 0 WHILE 42 REPEAT", "REPEAT", "data stack height"),
+        ("sample BEGIN drop 1 UNTIL", "UNTIL", "data stack height"),
+        ("sample BEGIN drop 42 1 UNTIL", "UNTIL", "data stack type"),
+        (
+            "1 >r BEGIN 0 WHILE r> drop REPEAT r>",
+            "REPEAT",
+            "return stack height",
+        ),
+        (
+            "1 >r BEGIN r> drop sample >r 1 UNTIL r>",
+            "UNTIL",
+            "return stack type",
+        ),
+        ("sample BEGIN & 1 UNTIL", "UNTIL", "loan"),
+        ("sample BEGIN & 0 WHILE drop REPEAT drop", "WHILE", "loan"),
+        (
+            "sample & >r BEGIN r> drop & >r 0 UNTIL r> drop",
+            "UNTIL",
+            "loan",
+        ),
+        (
+            "sample sample & >r BEGIN swap 1 UNTIL r> drop",
+            "UNTIL",
+            "loan",
+        ),
+    ] {
+        let e = submission(src, &[]).unwrap_err();
+        assert_eq!(&src[e.span.clone()], marker, "{src}: {e:?}");
+        assert!(e.message.contains(reason), "{src}: {e:?}");
+        if reason == "loan" {
+            assert_eq!(&src[e.borrow_span.unwrap()], "&");
+        }
+    }
+}

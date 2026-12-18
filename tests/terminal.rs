@@ -122,3 +122,17 @@ fn return_stack_operations_are_local_and_errors_preserve_the_data_stack() {
         "{err}"
     );
 }
+
+#[test]
+fn loop_continuation_cancels_and_misplaced_markers_fail_immediately() {
+    let r = terminal(
+        "3 BEGIN\ndup 0> WHILE\n1 IF 1- ELSE\nreset\n7\nBEGIN 1 WHILE UNTIL\nREPEAT\n.s\n",
+    );
+    assert_eq!(r.stdout, b"Session reset\n[ 7 ]\n[ 7 ]\n");
+    let err = String::from_utf8(r.stderr).unwrap();
+    assert!(
+        err.contains("expected `REPEAT`") && err.contains("without BEGIN"),
+        "{err}"
+    );
+    assert!(!terminal("0 BEGIN\n").status.success());
+}

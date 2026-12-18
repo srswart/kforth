@@ -160,3 +160,42 @@ fn conditional_grammar_preserves_delimiters_and_rejects_unbalanced_blocks() {
         assert_eq!(parse(&s).is_ok(), n == 32);
     }
 }
+
+#[test]
+fn loop_markers_nest_with_conditionals_and_ignore_literal_text() {
+    let src = ": x ( -- ) bEgIn ( UNTIL ) 0 WhiLe IF \"repeat\" ELSE \\ UNTIL\n BEGIN 1 UNTIL THEN REpeat ;";
+    let words = parse(src).unwrap();
+    assert_eq!(words[0].body.len(), 1);
+    for (s, why) in [
+        ("WHILE", "without BEGIN"),
+        ("until", "without BEGIN"),
+        ("repeat", "without BEGIN"),
+        ("BEGIN 0 REPEAT", "WHILE"),
+        ("BEGIN WHILE WHILE", "duplicate WHILE"),
+        ("BEGIN 1 WHILE UNTIL", "REPEAT"),
+        ("BEGIN 1 WHILE", "REPEAT"),
+        ("BEGIN 1", "UNTIL"),
+        ("BEGIN 1 ;", "UNTIL"),
+        ("BEGIN IF UNTIL", "THEN"),
+        ("BEGIN 1 THEN", "UNTIL"),
+    ] {
+        let e = parse_input(s, true).err().unwrap();
+        assert!(e.message.contains(why), "{s}: {e:?}");
+    }
+    for word in ["BEGIN", "while", "REPEAT", "Until"] {
+        assert!(
+            parse(&format!(": {word} ( -- ) ;"))
+                .unwrap_err()
+                .message
+                .contains("reserved")
+        );
+    }
+    let too_deep = format!("{}BEGIN 1 UNTIL {}", "1 IF ".repeat(32), "THEN ".repeat(32));
+    assert!(
+        parse_input(&too_deep, true)
+            .err()
+            .unwrap()
+            .message
+            .contains("nesting")
+    );
+}

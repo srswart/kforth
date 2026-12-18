@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-18T09:50:43Z'
+  updated_at: '2026-12-18T09:50:44Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -334,7 +334,7 @@ passes:
           - id: ADV-SYNTAX-004
             advance_id: ADV-SYNTAX-004
             title: "Parse structured loops and check both stacks on every path"
-            status: planned
+            status: in_progress
             owner: 081-freecast
             dependencies: [ADV-CHECKER-009]
             notes: "Check `3 BEGIN dup 0> WHILE 1- REPEAT` and `1 BEGIN 1- dup 0= UNTIL`. Verify the test consumes only the flag."
