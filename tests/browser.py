@@ -339,6 +339,41 @@ def check_conditionals(page, touch=False):
     print("PASS conditional selection, continuation, joins and nesting", "touch" if touch else "desktop")
 
 
+def check_generics(page, touch=False):
+    def press(selector):
+        button = page.locator(selector)
+        button.tap() if touch else button.click()
+
+    def submit(line):
+        page.locator("#command").fill(line)
+        press("#prompt button")
+        return page.locator("#log pre").last.text_content()
+
+    page.wait_for_selector('#status[data-state="ready"]')
+    press("#reset")
+    press("#examples")
+    press('#choices button:text-is("Records and generics")')
+    press("#run")
+    assert page.locator("#stack .value").all_text_contents() == ["42"]
+    assert page.locator("#source").evaluate("e => e.scrollWidth <= e.clientWidth")
+    assert {"record:", "generic:"} <= set(page.locator("#highlight .keyword").all_text_contents())
+    assert not page.locator("#highlight .comment").count()
+    info = submit("see keep")
+    assert "i32 -- i32" in info and "Label -- Label" in info, info
+    page.locator("#search").fill("keep")
+    assert "Generic" in page.locator("#words summary").inner_text()
+    press("#words summary")
+    assert "Label -- Label" in page.locator("#words pre").text_content()
+    assert 'Label("hi")' in submit('"hi" string Label keep')
+    assert "owned Label" in submit("dup")
+    assert "unknown field" in submit("Label.missing")
+    assert submit("Label.text & len nip") == "[ 42, 2 ]"
+    assert "Label -- String" in submit("see Label.text")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    press("#reset")
+    print("PASS records, generic effects and rollback", "touch" if touch else "desktop")
+
+
 def check_metaprogramming(page, touch=False):
     def press(selector):
         button = page.locator(selector)
@@ -829,6 +864,7 @@ def main():
                 return WebAssembly.Module.imports(await WebAssembly.compile(bytes));
             }""")
             assert imports == [], imports
+            check_generics(page)
             check_metaprogramming(page)
             check_checksum(page)
             check_dictionary(page)
@@ -861,6 +897,7 @@ def main():
             page.set_default_timeout(5000)
             page.set_content(standalone)
             page.wait_for_selector('#status[data-state="ready"]')
+            check_generics(page, touch=True)
             check_metaprogramming(page, touch=True)
             check_checksum(page, touch=True)
             check_dictionary(page, touch=True)
