@@ -1,0 +1,1 @@
+define: once captures( f code( i32 -- i32 ) ) ( i32 -- i32 ) splice f ; [ { drop } ] make once broken

@@ -1,0 +1,7 @@
+define: twice captures( step code( i32 -- i32 ) ) ( i32 -- i32 )
+    splice step splice step ;
+[ { 1+ } ] make twice plus-two
+[ { dup 0< IF negate ELSE 2* THEN } ] make twice change
+export : result ( -- i32 ) 40 plus-two ;
+export : branch ( i32 -- i32 ) change ;
+: main ( -- i32 ) result ;

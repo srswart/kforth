@@ -110,3 +110,92 @@ fn reject_bad_capture_contracts_at_definition_or_application() {
         assert!(s.submit("see bad").is_err());
     }
 }
+
+#[test]
+fn code_has_its_own_stack_and_does_not_renumber_tokens() {
+    let code = include_str!("fixtures/quotation.kf");
+    let module = check(code).unwrap();
+    assert_eq!(module.words().len(), 6);
+    let mut s = Session::default();
+    s.submit(code).unwrap();
+    s.submit("7 5 ' branch").unwrap();
+    s.submit("[ { depth + } ] make twice add-depth").unwrap();
+    assert_eq!(s.submit("execute 1 add-depth").unwrap(), "[ 7, 20, 7 ]");
+    assert!(s.submit("see add-depth").unwrap().contains("step=code"));
+    assert_eq!(
+        s.submit("[ 40 plus-two ] constant answer answer").unwrap(),
+        "[ 7, 20, 7, 42 ]"
+    );
+    s.submit("define: fixed captures( before i32 action code( i32 -- i32 ) after i32 ) ( -- i32 ) param before splice action param after + ;").unwrap();
+    s.submit("[ 1 2 + { 2* } 4 ] make fixed ten").unwrap();
+    assert!(s.submit("ten").unwrap().ends_with(", 10 ]"));
+}
+
+#[test]
+fn splices_move_owners_and_opaque_helpers_preserve_staging_restrictions() {
+    let mut s = Session::default();
+    s.submit("define: edit captures( action code( String -- String ) ) ( String -- String ) splice action splice action ;").unwrap();
+    s.submit("[ { \"!\" append } ] make edit shout").unwrap();
+    assert_eq!(s.submit("\"a\" string shout & len nip").unwrap(), "[ 3 ]");
+    assert!(
+        s.submit("\"a\" string & swap shout")
+            .unwrap_err()
+            .contains("borrowed")
+    );
+    s.submit("define: act captures( f code( -- i32 ) ) ( -- i32 ) splice f ;")
+        .unwrap();
+    s.submit("[ { 65 emit 9 } ] make act loud").unwrap();
+    assert!(s.take_output().is_empty());
+    assert!(
+        s.submit("[ loud ] constant quiet")
+            .unwrap_err()
+            .contains("not allowed")
+    );
+    assert_eq!(s.submit("loud").unwrap(), "[ 3, 9 ]");
+    assert_eq!(s.take_output(), "A");
+    assert!(
+        s.submit("[ { 1+ } ] make act bad")
+            .unwrap_err()
+            .contains("underflow")
+    );
+}
+
+#[test]
+fn malformed_quotations_never_publish_helpers_or_borrow_a_caller_stack() {
+    let mut s = Session::default();
+    s.submit("define: once captures( f code( i32 -- i32 ) ) ( i32 -- i32 ) splice f ; 7")
+        .unwrap();
+    for (bad, why) in [
+        ("[ { drop } ] make once bad", "stack effect"),
+        ("[ { >r } ] make once bad", "unbalanced"),
+        ("[ { drop \"a\" string & } ] make once bad", "escape"),
+        (
+            "[ { later } ] make once bad : later ( i32 -- i32 ) 1+ ;",
+            "forward",
+        ),
+        ("[ { bad } ] make once bad", "recursive"),
+        ("[ { { 1+ } } ] make once bad", "nested"),
+        ("[ 1 ] make once bad", "quotation"),
+        ("[ { 1+ } ] constant bad", "quotation"),
+        (
+            "define: bad captures( x i32 ) ( -- i32 ) splice x ;",
+            "code",
+        ),
+        (
+            "define: bad captures( x code( -- i32 ) ) ( -- i32 ) param x ;",
+            "splice",
+        ),
+        (
+            "define: bad captures( f code( String -- ) ) ( String -- ) & swap splice f drop ;",
+            "borrowed",
+        ),
+        ("splice f", "defining word"),
+    ] {
+        let err = s.submit(bad).unwrap_err();
+        assert!(err.contains(why), "{bad}: {err}");
+        assert!(s.submit("see bad").is_err());
+        assert_eq!(s.submit(".s").unwrap(), "[ 7 ]");
+    }
+    assert!(s.submit(include_str!("fixtures/bad-splice.kf")).is_err());
+    assert_eq!(s.submit("[ { 1+ } ] make once good good").unwrap(), "[ 8 ]");
+}
