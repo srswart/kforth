@@ -3,7 +3,15 @@
 use std::rc::Rc;
 
 pub const MAX_BUFFER: usize = 1024 * 1024;
+pub const RETAINED: usize = 2 * MAX_BUFFER;
 const WORK: usize = 4 * MAX_BUFFER;
+
+pub fn byte_length(length: i32) -> Result<usize, &'static str> {
+    if !(0..=MAX_BUFFER as i32).contains(&length) {
+        return Err("buffer length must be in 0..1048576");
+    }
+    Ok(length as usize)
+}
 
 // Rust snapshots may share the allocation. The language's explicit CLONE
 // always goes through Store::copy_buffer and pays for a new allocation.
@@ -30,6 +38,7 @@ impl Buffer {
 #[derive(Clone, Default)]
 pub struct Store {
     pub cells: Vec<i32>,
+    pub buffers: Vec<Option<Buffer>>,
     work: usize,
 }
 
@@ -47,11 +56,40 @@ impl Store {
     }
 
     pub fn allocate(&mut self, length: i32) -> Result<Buffer, &'static str> {
-        if !(0..=MAX_BUFFER as i32).contains(&length) {
-            return Err("buffer length must be in 0..1048576");
+        let bytes = byte_length(length)?;
+        self.charge(bytes)?;
+        Ok(Buffer(Rc::new(vec![0; bytes])))
+    }
+
+    pub fn initialize(&mut self, lengths: impl Iterator<Item = i32>) -> Result<(), &'static str> {
+        for length in lengths.skip(self.buffers.len()) {
+            let buffer = self.allocate(length)?;
+            self.buffers.push(Some(buffer));
         }
-        self.charge(length as usize)?;
-        Ok(Buffer(Rc::new(vec![0; length as usize])))
+        Ok(())
+    }
+
+    pub fn take(&mut self, slot: usize) -> Result<Buffer, &'static str> {
+        self.buffers[slot].take().ok_or("buffer slot is empty")
+    }
+
+    pub fn put(&mut self, slot: usize, value: Buffer) {
+        self.buffers[slot] = Some(value);
+    }
+
+    pub fn check_retained<'a>(
+        &'a self,
+        stack: impl Iterator<Item = &'a Buffer>,
+    ) -> Result<(), &'static str> {
+        self.buffers
+            .iter()
+            .flatten()
+            .chain(stack)
+            .try_fold(RETAINED, |left, b| {
+                left.checked_sub(b.0.len())
+                    .ok_or("retained buffers exceed 2 MiB")
+            })?;
+        Ok(())
     }
 
     pub fn copy_buffer(&mut self, buffer: &Buffer) -> Result<Buffer, &'static str> {
@@ -72,5 +110,32 @@ impl Store {
         }
         Rc::make_mut(&mut buffer.0)[index] = value;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn snapshots_detach_once_and_release_their_last_owner() {
+        let mut current = Store::default();
+        current.initialize([4].into_iter()).unwrap();
+        let saved = Rc::downgrade(&current.buffers[0].as_ref().unwrap().0);
+        let mut attempt = current.clone();
+        attempt.begin();
+        let mut b = attempt.take(0).unwrap();
+        for index in 0..4 {
+            attempt.write(&mut b, index, 7).unwrap();
+        }
+        assert_eq!(attempt.work, 4);
+        assert_eq!(current.buffers[0].as_ref().unwrap().read(0), Ok(0));
+        let modified = Rc::downgrade(&b.0);
+        attempt.put(0, b);
+        current = attempt;
+        assert!(saved.upgrade().is_none());
+        let replacement = current.allocate(0).unwrap();
+        current.put(0, replacement);
+        assert!(modified.upgrade().is_none());
     }
 }

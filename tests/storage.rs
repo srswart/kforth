@@ -144,14 +144,18 @@ fn named_buffers_move_without_copying_and_rollback_as_a_unit() {
     for (source, why) in [
         ("data @", "Cell<i32>"),
         ("2 data !", "expected Buffer"),
-        ("data take & >R data ! R> drop", "borrowed Buffer"),
-        ("data take data take", "empty"),
+        ("data take-buffer & >R data ! R> drop", "borrowed Buffer"),
+        ("data take-buffer data take-buffer", "empty"),
         ("65 emit 4 update", "buffer index"),
+        ("exceed", "2 MiB"),
         (
-            "9 n ! data take &mut 3 99 b! data ! 1 0 /",
+            "9 n ! data take-buffer &mut 3 99 b! data ! 1 0 /",
             "division by zero",
         ),
-        ("data take data ! 99 n ! BEGIN 0 UNTIL", "step"),
+        (
+            "data take-buffer data ! 99 n ! BEGIN 0 UNTIL",
+            "instruction budget",
+        ),
     ] {
         let err = s.submit(source).unwrap_err();
         assert!(err.contains(why), "{source}: {err}");
@@ -159,20 +163,20 @@ fn named_buffers_move_without_copying_and_rollback_as_a_unit() {
         assert_eq!(s.submit("observe").unwrap(), "[ 404 ]");
         s.submit("clear").unwrap();
     }
-    assert!(s.run("1 buffer: temp temp take & 1 b@").is_err());
+    assert!(s.run("1 buffer: temp temp take-buffer & 1 b@").is_err());
     assert!(s.submit("temp").is_err());
     assert_eq!(s.submit("1 update").unwrap(), "[ 505 ]");
     s.submit("clear").unwrap();
-    assert_eq!(s.submit("data take").unwrap(), "[ Buffer(4 bytes) ]");
-    assert!(s.submit("data take").unwrap_err().contains("empty"));
+    assert_eq!(s.submit("data take-buffer").unwrap(), "[ Buffer(4 bytes) ]");
+    assert!(s.submit("data take-buffer").unwrap_err().contains("empty"));
     assert!(s.submit("&mut 3 80 b! & 4 b@").is_err());
     assert_eq!(s.submit("data ! observe").unwrap(), "[ 505 ]");
     assert_eq!(
-        s.run("0 buffer: data data take & len nip").unwrap(),
+        s.run("0 buffer: data data take-buffer & len nip").unwrap(),
         "[ 0 ]"
     );
     assert!(s.submit("n").is_err());
-    assert!(s.submit("data take").unwrap_err().contains("empty"));
+    assert!(s.submit("data take-buffer").unwrap_err().contains("empty"));
 }
 
 #[test]
@@ -187,20 +191,20 @@ fn retained_limits_follow_owners_and_reclaim_capacity() {
     let mut s = Session::default();
     for _ in 0..16 {
         s.submit("1048576 buffer: a 1048576 buffer: b").unwrap();
-        s.submit("a take &mut 0 7 b! a !").unwrap();
-        s.submit("a dup take swap !").unwrap();
+        s.submit("a take-buffer &mut 0 7 b! a !").unwrap();
+        s.submit("a dup take-buffer swap !").unwrap();
         assert!(
-            s.submit("a take &mut 0 8 b! a ! 1 buffer")
+            s.submit("a take-buffer &mut 0 8 b! a ! 1 buffer")
                 .unwrap_err()
                 .contains("2 MiB")
         );
-        assert_eq!(s.submit("a take & 0 b@ swap a !").unwrap(), "[ 7 ]");
-        s.submit("a take").unwrap();
+        assert_eq!(s.submit("a take-buffer & 0 b@ swap a !").unwrap(), "[ 7 ]");
+        s.submit("a take-buffer").unwrap();
         assert!(s.submit("1 buffer").unwrap_err().contains("2 MiB"));
         s.submit("a !").unwrap();
         s.submit("1 buffer a ! 1048575 buffer").unwrap();
         s.submit("clear").unwrap();
-        s.submit("b take drop 1048576 buffer").unwrap();
+        s.submit("b take-buffer drop 1048576 buffer").unwrap();
         s.submit("reset").unwrap();
     }
 }

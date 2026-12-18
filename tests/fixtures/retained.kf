@@ -1,9 +1,13 @@
 3 variable n
 4 buffer: data
-export : observe ( -- i32 ) n @ 100 * data take & 3 b@ swap data ! + ;
+0 buffer: left
+0 buffer: right
+export : exceed ( -- i32 )
+    1048576 buffer left ! 1048576 buffer right ! 0 ;
+export : observe ( -- i32 ) n @ 100 * data take-buffer & 3 b@ swap data ! + ;
 export : update ( i32 -- i32 )
     >R n @ 1+ n !
-    data take &mut 3 n @ b! &mut R> 1 b! data !
+    data take-buffer &mut 3 n @ b! &mut R> 1 b! data !
     observe ;
 export : read-large ( i32 -- i32 ) >R 1048576 buffer & R> b@ nip ;
 : main ( -- i32 ) 0 update ;

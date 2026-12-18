@@ -68,7 +68,15 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
             _ => None,
         })
         .collect();
+    let lengths: Vec<_> = words
+        .iter()
+        .filter_map(|w| match w.declaration {
+            Some(Declaration::Buffer(n)) => Some(n),
+            _ => None,
+        })
+        .collect();
     let managed = !cells.is_empty()
+        || !lengths.is_empty()
         || words.iter().any(|w| {
             w.inputs.iter().any(|v| v.ty == Type::Buffer)
                 || w.instructions.iter().any(|i| i.op == Op::Buffer)
@@ -77,7 +85,12 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         source.push_str(include_str!("../runtime/storage.rs"));
         writeln!(
             source,
-            "fn initial() -> Store {{ Store {{ cells: vec!{cells:?}, ..Store::default() }} }}"
+            r#"fn initial() -> Store {{
+    let mut state = Store {{ cells: vec!{cells:?}, ..Store::default() }};
+    state.initialize({lengths:?}.into_iter()).expect("checked initial buffers");
+    state.begin();
+    state
+}}"#
         )
         .unwrap();
         if target == Target::Wasm {
@@ -101,13 +114,15 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
                 .ok_or_else(|| format!("{} requires a private main ( -- i32 )", target.name()))?;
             let base = if words[main].needs_depth { "0" } else { "" };
             let base = if managed {
-                format!("&mut initial(), {base}")
+                source.push_str("fn run() -> Result<i32, &'static str> {\n    let initial = initial();\n    let mut state = initial.clone();\n");
+                format!("&mut state, {base}")
             } else {
                 base.to_string()
             };
             let mut call = format!("word_{main}({base})");
             if managed {
-                call.push_str(".expect(\"program failed\")");
+                writeln!(source, "    let result = {call}?;\n    state.check_retained(std::iter::empty())?;\n    Ok(result)\n}}").unwrap();
+                call = "run().expect(\"program failed\")".into();
             }
             if output {
                 source.push_str(include_str!("command.rs"));
@@ -167,7 +182,7 @@ fn arguments(values: &[Value], base: Option<String>) -> String {
 fn rust_type(ty: Type) -> &'static str {
     match ty {
         Type::I32 => "i32",
-        Type::Cell => "usize",
+        Type::Cell | Type::BufferCell => "usize",
         Type::Buffer => "Buffer",
         Type::Shared(Resource::Buffer) => "&Buffer",
         Type::Exclusive(Resource::Buffer) => "&mut Buffer",
@@ -399,7 +414,9 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
                     managed,
                 ),
             },
-            Op::Cell(i) => i.to_string(),
+            Op::Cell(i) | Op::BufferCell(i) => i.to_string(),
+            Op::TakeBuffer => format!("state.take(v{})?", args[0].id),
+            Op::PutBuffer => format!("state.put(v{}, v{})", args[1].id, args[0].id),
             Op::Fetch => format!("state.cells[v{}]", args[0].id),
             Op::Store => format!("state.cells[v{}] = v{}", args[1].id, args[0].id),
             Op::Buffer => format!("state.allocate(v{})?", args[0].id),
@@ -555,7 +572,19 @@ fn emit_export(
     if managed {
         out.push_str("    let mut state = SAVED.with_borrow(Clone::clone);\n    state.begin();\n");
         writeln!(out, "    let attempt = word_{index}(&mut state, {args});").unwrap();
-        out.push_str("    if attempt.is_ok() { SAVED.set(state); } else { drop(state); }\n    let result = attempt.expect(\"program failed\");\n");
+        out.push_str(
+            r#"    let result = match attempt {
+        Ok(result) if state.check_retained(std::iter::empty()).is_ok() => {
+            SAVED.set(state);
+            result
+        }
+        _ => {
+            drop(state);
+            std::arch::wasm32::unreachable()
+        }
+    };
+"#,
+        );
     } else {
         writeln!(out, "    let result = word_{index}({args});").unwrap();
     }

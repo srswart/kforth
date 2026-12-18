@@ -12,5 +12,33 @@
     "basis": "observed",
     "body": "At v0.4.1 I filled an interactive session with 32 separate sample images. Entry 33 failed at 8 MiB while depth was still only 32. After clear, one new sample succeeded. This gives a baseline for detecting whether naming an owner makes its storage invisible to the cap.",
     "evidence": "At 6952f9c send `sample` on 33 lines, then `depth`, `clear` and `sample depth` in one `kforth repl` session. The rejection was `stack images exceed 8 MiB` and the final count was 1."
+  },
+  {
+    "file": "src/checker/mod.rs",
+    "quote": "        \"take-buffer\",",
+    "advance": "ADV-REPL-005",
+    "serves": {
+      "advance": "ADV-REPL-005",
+      "question": 2
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I used the shorter take and the new storage tests passed. The full suite then blamed the user-defined image consumer at byte 2 instead of the live loan at byte 41. Keeping the longer spelling preserves the existing consumer and keeps this image regression meaningful.",
+    "evidence": "With the builtin spelled take, cargo test image_loans_reject_conflicts_and_mixed_resource_types failed in src/checker/tests.rs on `: take ( Image -- ) drop ; sample & swap drop`. The fixture now passes unchanged.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/runtime/storage.rs",
+    "quote": "        for length in lengths.skip(self.buffers.len()) {",
+    "advance": "ADV-REPL-005",
+    "serves": {
+      "advance": "ADV-REPL-005",
+      "question": 1
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "Reinitializing just the empty slots on a dictionary recheck would be tempting. A user could then take the same named buffer on two consecutive prompts and get two owners paid for by one declaration. A vacant slot is evidence of a prior move and must survive a recheck.",
+    "evidence": "Compare `4 buffer: data data take-buffer` followed by `data take-buffer` in a session with a single expression containing both takes. Both second takes must fail.",
+    "topic": "resilience"
   }
 ]

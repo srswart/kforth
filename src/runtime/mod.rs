@@ -1,7 +1,7 @@
 //! Execute the same checked value IDs that the Rust backend lowers to locals.
 mod division;
 mod output;
-mod storage;
+pub(crate) mod storage;
 use crate::syntax::Declaration;
 pub(crate) use storage::Store;
 
@@ -18,6 +18,7 @@ use std::rc::Rc;
 pub(crate) enum Value {
     Int(i32),
     Cell(usize),
+    BufferCell(usize),
     Text(Rc<str>),
     Owned(Rc<String>),
     Image(Rc<Image>),
@@ -36,6 +37,7 @@ impl Value {
         match self {
             Self::Int(_) => Type::I32,
             Self::Cell(_) => Type::Cell,
+            Self::BufferCell(_) => Type::BufferCell,
             Self::Text(_) => Type::Str,
             Self::Owned(_) => Type::String,
             Self::Image(_) => Type::Image,
@@ -74,6 +76,16 @@ pub(crate) fn evaluate(
             })
             .skip(prior),
     );
+    storage.initialize(
+        program
+            .module
+            .words()
+            .iter()
+            .filter_map(|w| match w.declaration {
+                Some(Declaration::Buffer(n)) => Some(n),
+                _ => None,
+            }),
+    )?;
     let mut machine = Machine {
         storage,
         output: output::Output::default(),
@@ -251,6 +263,23 @@ impl Machine<'_> {
                     continue;
                 }
                 Op::Cell(slot) => Cell(slot),
+                Op::BufferCell(slot) => BufferCell(slot),
+                Op::TakeBuffer => {
+                    let BufferCell(slot) = get(0) else {
+                        unreachable!()
+                    };
+                    Buffer(self.storage.take(*slot)?)
+                }
+                Op::PutBuffer => {
+                    let BufferCell(slot) = *get(1) else {
+                        unreachable!()
+                    };
+                    let Some(Buffer(value)) = slots[id(0)].take() else {
+                        unreachable!()
+                    };
+                    self.storage.put(slot, value);
+                    continue;
+                }
                 Op::Fetch => {
                     let Cell(slot) = get(0) else { unreachable!() };
                     Int(self.storage.cells[*slot])

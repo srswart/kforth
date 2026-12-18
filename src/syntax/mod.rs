@@ -19,6 +19,7 @@ pub enum Resource {
 pub enum Type {
     I32,
     Cell,
+    BufferCell,
     String,
     /// The type of a literal. User-defined signatures cannot name it.
     Str,
@@ -39,7 +40,7 @@ impl Type {
     }
 
     pub fn is_copy(self) -> bool {
-        matches!(self, Self::I32 | Self::Cell | Self::Str)
+        matches!(self, Self::I32 | Self::Cell | Self::BufferCell | Self::Str)
     }
 }
 
@@ -48,6 +49,7 @@ impl std::fmt::Display for Type {
         f.write_str(match self {
             Self::I32 => "i32",
             Self::Cell => "Cell<i32>",
+            Self::BufferCell => "Cell<Buffer>",
             Self::String => "String",
             Self::Str => "str",
             Self::Image => "Image",
@@ -92,6 +94,7 @@ pub struct Conditional<'a> {
 pub enum Declaration {
     Constant(i32),
     Variable(i32),
+    Buffer(i32),
 }
 
 #[derive(Debug)]
@@ -136,6 +139,7 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
                 match keyword.value.to_ascii_lowercase().as_str() {
                     "constant" => Some(Declaration::Constant),
                     "variable" => Some(Declaration::Variable),
+                    "buffer:" => Some(Declaration::Buffer),
                     _ => None,
                 };
             if let Some(make) = declaration {

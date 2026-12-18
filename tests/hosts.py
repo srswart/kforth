@@ -149,6 +149,20 @@ async def browser(path, calls):
                     }
                     const other = (withOutput || exports.observe) && (await WebAssembly.instantiate(module, {})).exports;
                     if (withOutput && (read(exports) || read(other))) throw Error("initial text");
+                    if (exports["read-large"]) {
+                        let afterWarmup;
+                        for (let i = 0; i < 64; i++) {
+                            for (const [fn, arg] of [[exports["read-large"], 1048576], [exports.update, 4]]) {
+                                try { fn(arg); throw Error("missing bounds trap"); }
+                                catch (e) { if (!(e instanceof WebAssembly.RuntimeError)) throw e; }
+                            }
+                            if (exports.observe() !== 300 || exports["read-large"](0) !== 0)
+                                throw Error("failed access changed state");
+                            if (i === 3) afterWarmup = exports.memory.buffer.byteLength;
+                        }
+                        if (exports.memory.buffer.byteLength !== afterWarmup)
+                            throw Error("linear memory grew on repeated bounds failures");
+                    }
                     return calls.map(([name, args, expectTrap], index) => {
                         let value;
                         try { value = exports[name](...args); }
@@ -222,7 +236,7 @@ def main():
         failures = [
             ("tests/fixtures/retained.kf", 404, [
                 ("observe", [], 300), ("update", [0], 404), ("update", [4], "trap"),
-                ("observe", [], 404), ("update", [1], 505),
+                ("observe", [], 404), ("exceed", [], "trap"), ("update", [1], 505),
                 ("read-large", [1048576], "trap"), ("read-large", [0], 0),
             ]),
             ("tests/fixtures/branch-trap.kf", "division by zero",

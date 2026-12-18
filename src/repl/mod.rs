@@ -129,6 +129,10 @@ impl Session {
                 match v {
                     Value::Int(n) => n.to_string(),
                     Value::Buffer(b) => format!("Buffer({} bytes)", b.len()),
+                    Value::BufferCell(slot) => match &self.storage.buffers[*slot] {
+                        Some(b) => format!("Cell(Buffer({} bytes))", b.len()),
+                        None => "Cell(empty)".into(),
+                    },
                     Value::Cell(slot) => format!("Cell({})", self.storage.cells[*slot]),
                     Value::Text(s) => format!("{s:?}"),
                     Value::Owned(s) => format!("{s:?}"),
@@ -342,6 +346,10 @@ impl Session {
         let mut storage = self.storage.clone();
         let (stack, output) = runtime::evaluate(&checked, &self.stack, &mut storage)?;
         check_pixels(&stack, 0)?;
+        storage.check_retained(stack.iter().filter_map(|v| match v {
+            Value::Buffer(b) => Some(b),
+            _ => None,
+        }))?;
         if stack.iter().map(Value::text_bytes).sum::<usize>() > 1024 * 1024 {
             return Err("stack text exceeds 1 MiB".into());
         }

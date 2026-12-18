@@ -44,3 +44,29 @@ The checker tracks the owner through both stacks, branches, loops and private ca
 Each submission or compiled call has 4 MiB of buffer work. Allocation, explicit copying and detaching snapshot bytes on the first write each cost the full length. Repeated writes to an already private allocation have no further byte cost. Dropping a temporary does not refund work. The cap counts payload bytes, independently of the instruction, image and text limits.
 
 Rename older user words called `buffer`, `b@` or `b!` before upgrading.
+
+## Named buffers and session lifetime
+
+```forth
+4 buffer: data
+data take-buffer &mut 3 42 b! data !
+data take-buffer & 3 b@ swap data !
+```
+
+The last line leaves `[ 42 ]`. The name pushes a copyable `Cell<Buffer>` location. Only `take-buffer ( Cell<Buffer> -- Buffer )` can move its owner out. A second take from the vacant cell fails at runtime. A zero-length owner still occupies its cell. `! ( Buffer Cell<Buffer> -- )` moves an owner into a cell, releasing any previous occupant. A replacement may have a different length. `@` cannot copy a buffer out. An outstanding loan blocks moving the owner back, even if the loan is on the return stack.
+
+| Operation | Lifetime |
+| --- | --- |
+| Console input | Recheck the dictionary. Initialize only new entries. Publish the new stack, definitions, writes and output together on success. |
+| Failure | Discard tentative changes and output. Keep prior cells, bytes, stack and definitions. |
+| `clear` | Release stack owners. Preserve named state, including vacant slots. |
+| `reset` or disposal | Release both stack and dictionary state. A new session starts empty. |
+| Editor Run | Use a fresh session. A definitions-only program calls `main` once when present. Replace the existing session only on success. |
+| Native or WASI command | Initialize once, run `main` and discard the state on exit. |
+| Compiled browser Wasm | Initialize per instance. Commit successful exported calls and trap on failure. A fresh instance starts from the declared values. |
+
+The declared initial buffer lengths must total at most 2 MiB. At commit, count **current** buffer bytes once across occupied slots and stack owners, up to 2 MiB. Locations, loans and rollback snapshots add no retained bytes. An over-limit temporary can be released before commit. Replacing a buffer releases the old capacity. Failures, including a failed retention check, discard tentative owners.
+
+The per-submission work limit is separate. A declaration charges initialization once. An automatic `main` starts a fresh work allowance after initialization, as does each compiled call. Integer cells are bounded by the dictionary and excluded from the buffer payload budget. These are logical limits, not a bound on the process heap or the size of a Wasm linear memory, which can reuse pages after release.
+
+Avoid naming new words `take-buffer`. See [lifetime checks](../../tests/storage.rs) and the [compiled rollback fixture](../../tests/fixtures/retained.kf).

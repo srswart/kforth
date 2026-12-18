@@ -75,6 +75,9 @@ pub struct Instruction<'a> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Op<'a> {
     Cell(usize),
+    BufferCell(usize),
+    TakeBuffer,
+    PutBuffer,
     Fetch,
     Buffer,
     BufferLen,
@@ -250,6 +253,12 @@ const fn zero_test(name: &'static str, cmp: Comparison, help: &'static str) -> B
 
 pub(crate) const BUILTINS: &[Builtin] = &[
     (
+        "take-buffer",
+        "Cell<Buffer> -- Buffer",
+        "Move the buffer out, leaving its cell empty.",
+        Op::TakeBuffer,
+    ),
+    (
         "buffer",
         "i32 -- Buffer",
         "Allocate 0 to 1048576 zeroed bytes.",
@@ -275,8 +284,8 @@ pub(crate) const BUILTINS: &[Builtin] = &[
     ),
     (
         "!",
-        "i32 Cell<i32> --",
-        "Store a value in a variable.",
+        "i32 Cell<i32> -- | Buffer Cell<Buffer> --",
+        "Store an integer or move a buffer into its cell.",
         Op::Store,
     ),
     (
@@ -722,7 +731,7 @@ fn check_definitions<'a>(
         if builtin(&name).is_some()
             || matches!(
                 name.as_str(),
-                "export" | "image" | "str" | "i32" | "variable" | "constant"
+                "export" | "image" | "str" | "i32" | "variable" | "constant" | "buffer:"
             )
         {
             return Err(Diagnostic::new(def.name.span.clone(), "reserved word name"));
@@ -739,6 +748,8 @@ fn check_definitions<'a>(
 
     words.reserve(definitions.len());
     let mut cells = 0;
+    let mut buffers = 0;
+    let mut remaining = crate::runtime::storage::RETAINED;
     for def in definitions {
         if let Some(decl) = def.declaration {
             if def.name.value.eq_ignore_ascii_case("main") {
@@ -746,6 +757,15 @@ fn check_definitions<'a>(
             }
             let (op, ty) = match decl.value {
                 Declaration::Constant(n) => (Op::Integer(n), Type::I32),
+                Declaration::Buffer(n) => {
+                    let bytes = crate::runtime::storage::byte_length(n)
+                        .map_err(|reason| Diagnostic::new(decl.span.clone(), reason))?;
+                    remaining = remaining.checked_sub(bytes).ok_or_else(|| {
+                        Diagnostic::new(decl.span.clone(), "initial buffers exceed 2 MiB")
+                    })?;
+                    buffers += 1;
+                    (Op::BufferCell(buffers - 1), Type::BufferCell)
+                }
                 Declaration::Variable(_) => {
                     cells += 1;
                     (Op::Cell(cells - 1), Type::Cell)
@@ -826,8 +846,10 @@ fn take_inputs(
         Ok(stack.split_off(start))
     };
     let expected: &[Type] = match op {
-        Op::Cell(_) => unreachable!("generated cell declaration"),
+        Op::Cell(_) | Op::BufferCell(_) => unreachable!("generated cell declaration"),
         Op::Fetch => &[Type::Cell],
+        Op::TakeBuffer => &[Type::BufferCell],
+        Op::PutBuffer => &[Type::Buffer, Type::BufferCell],
         Op::Buffer => &[Type::I32],
         Op::BufferLen => &[Type::Shared(Resource::Buffer)],
         Op::ReadByte => &[Type::Shared(Resource::Buffer), Type::I32],
@@ -1262,11 +1284,11 @@ impl<'a> Body<'a, '_> {
                     args[0],
                     fresh(Type::Exclusive(args[0].ty.resource().unwrap())),
                 ],
-                Op::Cell(_) => unreachable!("generated cell declaration"),
-                Op::Buffer => vec![fresh(Type::Buffer)],
+                Op::Cell(_) | Op::BufferCell(_) => unreachable!("generated cell declaration"),
+                Op::Buffer | Op::TakeBuffer => vec![fresh(Type::Buffer)],
                 Op::WriteByte => vec![],
                 Op::BufferLen | Op::ReadByte | Op::Fetch | Op::Len => vec![fresh(Type::I32)],
-                Op::Store => vec![],
+                Op::Store | Op::PutBuffer => vec![],
                 Op::Drop | Op::Push | Op::Cr | Op::Emit | Op::Print => vec![],
                 Op::Call(index) => self.earlier[index]
                     .output
@@ -1302,6 +1324,9 @@ fn resolve<'a>(
         Token::Loop(_) | Token::If(_) => unreachable!("handled as a block"),
     };
     if let Some(op) = builtin(name) {
+        if op == Op::Store && top == Some(Type::BufferCell) {
+            return Ok(Op::PutBuffer);
+        }
         if op == Op::Len
             && matches!(
                 top,
