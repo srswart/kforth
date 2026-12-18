@@ -54,12 +54,12 @@ One UTF-8 file contains definitions of the form `[export] : name ( inputs -- out
 - At a token boundary, `\` skips the rest of the line. A parenthesized comment ends at the first `)`, may span lines and does not nest. Inside a string both markers are literal. The first `(` after a definition name opens its mandatory checked signature. Put explanatory comments before the definition or after the signature.
 - **Upgrade from v0.3** — Rename words that differ only by case or collide with new built-ins. Mixed tokens like `2abc` are now names. An unknown one fails lookup. An overflowing decimal still fails parsing.
 
-User signatures permit `i32`, `String`, `Image` and `Buffer`, with zero or one output. Exported inputs and outputs must be `i32` when present. The literal type `str` denotes static text. Reference types occur only in built-in effects. The letters below denote types in the table, with each occurrence of a letter representing the same type. `R` denotes an owned `String`, `Image` or `Buffer`.
+User signatures permit `i32`, `String`, `Image`, `Buffer` and earlier [record types](#phase-11-records-and-generic-words), with zero or one output. Generic signatures can also bind `T`, `U` and `V`. Exported inputs and outputs must be `i32` when present. The literal type `str` denotes static text. Reference types occur only in built-in effects. The letters below denote types in the table, with each occurrence of a letter representing the same type. `R` denotes an owned `String`, `Image` or `Buffer`.
 
 | Word | Consumed → produced | Rule |
 | --- | --- | --- |
 | `+`, `*` | `i32 i32 → i32` | Wrap in 32 bits in every build profile. |
-| `dup` | `T → T T` | Copy only integers, execution tokens, typed locations and static text. |
+| `dup` | `T → T T` | Copy T if its type permits it. |
 | `swap` | `A B → B A` | Reorder any two entries, including a borrowed owner. |
 | `drop` | `T →` | Discard a scalar, end a reference or destroy an unborrowed owner. |
 | `over` | `A B → A B A` | Copy A. |
@@ -75,12 +75,12 @@ User signatures permit `i32`, `String`, `Image` and `Buffer`, with zero or one o
 | `string` | `str → String` | Allocate an owned UTF-8 string. |
 | `clone` | `R → R R` | Keep the unborrowed original and produce an independent copy. |
 | `append` | `String str → String` | Move the owner in, append the literal and return ownership. |
-| `&` | `R → R &R` | Retain the owner and add a shared loan unless exclusively borrowed. |
+| `&` | `R → R &R` | Retain the owner and add a shared loan unless exclusively borrowed. Records also support this operation. |
 | `&mut` | `R → R &mut R` | Retain the owner and add a loan only if no other loan exists. |
 | `push` | `&mut String str →` | Append through the exclusive reference and end the loan. |
 | `len` | `&String → i32` | Return UTF-8 byte length and end the loan. Trap if it exceeds i32 range. |
 
-A prefix of `2` operates on pairs of typed values. Each item occupies one stack position regardless of its memory size. Only integers, execution tokens, typed locations and static text can be implicitly copied. Rotating an owner, even while borrowed, keeps its identity. A drop of a reference releases exactly that loan. Thus `sample & 2drop` succeeds, while `sample & swap 2drop` attempts to drop the owner first and fails. A word can count entries below its arguments with `depth` but cannot access them. Native and Wasm callers start with an empty prefix.
+A prefix of `2` operates on pairs of typed values. Each item occupies one stack position regardless of its memory size. Integers, execution tokens, typed locations and static text permit implicit copies. A record permits a copy when all its fields do. Rotating an owner, even while borrowed, keeps its identity. A drop of a reference releases exactly that loan. Thus `sample & 2drop` succeeds, while `sample & swap 2drop` attempts to drop the owner first and fails. A word can count entries below its arguments with `depth` but cannot access them. Native and Wasm callers start with an empty prefix.
 
 Only shuffling, taking further compatible shared loans and using existing references are allowed on a borrowed resource. Returning a reference or leaving an extra value on the stack is an error. Each failure should identify the file, line, column, offending token and reason. For a loan conflict also identify the active borrow site.
 
@@ -137,7 +137,7 @@ Each definition and each complete prompt expression starts with a private, empty
 | --- | --- | --- | --- |
 | `>R` | `x →` | `→ x` | Save the top data value. |
 | `R>` | `→ x` | `x →` | Restore the most recently saved value. |
-| `R@` | `→ x′` | `x → x` | Copy a saved integer, token, location or static text. |
+| `R@` | `→ x′` | `x → x` | Copy a saved value under the same type rules as `dup`. |
 
 Transfers change the position of a value while keeping its identity. An owner and a reference to it may occupy different stacks. Saving the reference keeps its loan active. `sample & >R drop` fails at `drop`. Saving the owner instead with `sample & swap >R width R> drop` leaves 256. Neither transfer requires a clone.
 

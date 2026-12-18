@@ -109,7 +109,7 @@ Open **Examples → Defining words**. A successful Run leaves `[ 43, 3 ]`. `word
 
 `1 ' add-2` leaves an integer and a token for `add-2 ( i32 -- i32 )`. `execute` produces 3. An incompatible target or attempted redefinition leaves the prior stack and dictionary intact. `clear` releases tokens but preserves definitions and compile-time work already charged. `reset` removes all three. Successful editor Run creates a fresh dictionary. An open bracket can continue on the next line.
 
-The web adapter marks each dictionary entry as `builtin`, `library`, `word`, `template`, `generated`, `compiler` or `constant` in its `kind` field. The inspector renders origin text with ordinary text nodes. No function addresses are exposed. See the [staging rules](prototype-contract.md#phase-8-compile-time-expressions).
+The web adapter marks each dictionary entry as `builtin`, `library`, `word`, `template`, `generated`, `compiler`, `constant`, `record`, `field` or `generic` in its `kind` field. The inspector renders origin text with ordinary text nodes. No function addresses are exposed. See the [staging rules](prototype-contract.md#phase-8-compile-time-expressions).
 
 ### Inspect compiled instructions and captures
 
