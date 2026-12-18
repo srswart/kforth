@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-18T06:19:02Z'
+  updated_at: '2026-12-18T06:20:26Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -449,3 +449,39 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-CORE-007]
             notes: "Verify 43 and 3 for opposite flags on native, WASI, compiled browser Wasm and both REPLs. Inspect each generated definition in both consoles."
+  - id: pass-007
+    title: kforth Rust crate integration
+    order: 7
+    phases:
+      - id: phase-009
+        title: Phase 9 · Expanded Rust crate integration
+        order: 13
+        items:
+          - id: ADV-BINDINGS-002
+            advance_id: ADV-BINDINGS-002
+            title: "Describe checked Rust bindings independently of the image library"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-WEB-010]
+            notes: "Compare help, checked effects and actual results for all six image words before and after migration. Run the existing image program and an integer-only use of `invert`."
+          - id: ADV-CORE-008
+            advance_id: ADV-CORE-008
+            title: "Package approved crate dependencies for reproducible offline builds"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BINDINGS-002]
+            notes: "From prepared inputs, rebuild in fresh directories with networking disabled. Inspect resolved versions and features, then compare the manifests of an arithmetic program and a program that needs a binding."
+          - id: ADV-BINDINGS-003
+            advance_id: ADV-BINDINGS-003
+            title: "Expose one additional portable Rust crate through a reviewed word"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CORE-008]
+            notes: "Compare the new word with trusted results for empty and nonempty inputs. Reuse the owner after the call and inspect `see` in both REPLs. Record the artifact size impact."
+          - id: ADV-HOSTS-004
+            advance_id: ADV-HOSTS-004
+            title: "Verify Rust binding results and rejection cases across all five paths"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BINDINGS-003]
+            notes: "Record the same independent answers on all five paths. Prove that a second read of the original input succeeds and that the arithmetic and image programs still pass."

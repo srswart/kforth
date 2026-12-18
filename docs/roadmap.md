@@ -13,15 +13,21 @@ The prototype implements the language through **6B**. **6C is next**. It builds 
 | 8 | Dictionary extension, execution tokens and compile-time programming | Planned |
 | 9 | Expanded Rust crate integration | Planned |
 
-The [Phase 6 design record](tech-direction/phase-6.md) links the working examples and lessons and lists open design questions. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
+The [completed advances for 6A and 6B](tech-direction/phase-6.md#completed-work) include working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
 ## How to read the plan
 
-Each link below opens an ARRIVE advance with a proposed outcome, acceptance checks and learning questions. Word spellings, example results and design choices for 6C onward are proposals until their contracts and tests land. The first implementation step is [parsing conditionals](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-003.md).
+Each link below opens an ARRIVE advance with a proposed outcome, acceptance checks and learning questions. Word spellings, example results and design choices for 6C onward are proposals until their contracts and tests land. The next implementation step is [parsing conditionals](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-003.md).
 
 For each new concept, add a worked trace, a counterexample and a runnable exercise to the [learning guide](learning/README.md). Keep [practice prompts](learning/practice.jsonl) separate from the [answers](learning/checks.md) and from any held-out model evaluation. Record qualifying experiments with [CFUNote](development.md#cfunote) as implementation proceeds.
 
 Each phase ends with a program checked on native, WASI, compiled browser Wasm, the terminal REPL and the browser REPL. Use `python3 tests/hosts.py` and `python3 tests/browser.py` alongside the Rust tests. Check rejected inputs and the state left after failure as well as successful results.
+
+Three observations from v0.4.1 give us test cases for upcoming changes. Each CFUNote links to a question in its advance.
+
+- **6C** · [Existing programs can define words named IF, ELSE and THEN](../arrive/evidence/ADV-SYNTAX-003.json).
+- **7** · [Moving an image into named storage will need to preserve the memory limit](../arrive/evidence/ADV-REPL-005.json).
+- **9** · [A checksum can fit in a cell while its unsigned decimal spelling fails to parse](../arrive/evidence/ADV-HOSTS-004.json).
 
 ## Phase 6C
 
@@ -67,3 +73,12 @@ Each phase ends with a program checked on native, WASI, compiled browser Wasm, t
 2. [ADV-CHECKER-011](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-011.md) · Check execution tokens against the stack effect of their targets
 3. [ADV-CORE-007](../arrive/systems/081-freecast-core/advances/ADV-CORE-007.md) · Evaluate bounded kforth expressions during compilation
 4. [ADV-WEB-010](../arrive/systems/081-freecast-core/advances/ADV-WEB-010.md) · Explain generated words and verify token dispatch on every host
+
+## Phase 9
+
+**Expanded Rust crate integration.** Bind one additional reviewed crate, explain its ownership effects and compare results with an independent reference on all five paths. A CRC-32 checksum is a candidate example. Crate selection and version review belong to implementation.
+
+1. [ADV-BINDINGS-002](../arrive/systems/081-freecast-core/advances/ADV-BINDINGS-002.md) · Describe checked Rust bindings independently of the image library
+2. [ADV-CORE-008](../arrive/systems/081-freecast-core/advances/ADV-CORE-008.md) · Package approved crate dependencies for reproducible offline builds
+3. [ADV-BINDINGS-003](../arrive/systems/081-freecast-core/advances/ADV-BINDINGS-003.md) · Expose one additional portable Rust crate through a reviewed word
+4. [ADV-HOSTS-004](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-004.md) · Verify Rust binding results and rejection cases across all five paths

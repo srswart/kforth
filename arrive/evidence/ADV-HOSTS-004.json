@@ -1,0 +1,16 @@
+[
+  {
+    "file": "arrive/systems/081-freecast-core/advances/ADV-HOSTS-004.md",
+    "quote": "Use published vectors or an independent reference implementation. For CRC-32, compute expected bytes and results outside the Rust wrapper and compare their signed 32-bit interpretations. Check retained ownership separately from the numerical result.",
+    "advance": "ADV-HOSTS-004",
+    "serves": {
+      "advance": "ADV-HOSTS-004",
+      "question": 2
+    },
+    "topic": "data",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "For the candidate checksum, I tried pasting the independent decimal result for ASCII 123456789 into the v0.4.1 REPL. It rejected 3421780262 as out of range but accepted -873187034 for the same bits. This checks how a learner could enter a reference value before any crate has been chosen.",
+    "evidence": "Python `zlib.crc32(b\"123456789\")` yielded 0xCBF43926. Entering the unsigned result and then that result minus 2**32 in `kforth repl` at 6952f9c left `[ -873187034 ]`. As an encoding control, the CRC for é was 235179326 in UTF-8 and 198489425 in Latin-1."
+  }
+]

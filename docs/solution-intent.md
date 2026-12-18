@@ -71,7 +71,9 @@ Comparisons yield 32-bit Forth masks. This preserves the scalar Wasm interface a
 
 ## Delivery and review
 
-The [implementation plan](../arrive/implementation-plan.yaml) includes eight v0.1 compiler and host advances, seven v0.2 interactive advances and a [CFUNote enablement advance](../arrive/systems/081-freecast-core/advances/ADV-CORE-003.md). Phase 5 adds eight image advances, followed by the [learning advance](../arrive/systems/081-freecast-core/advances/ADV-CORE-004.md) and three advances each for 6A and 6B. Each phase ends with a result a reviewer can reproduce.
+The [roadmap](roadmap.md) links the objectives through Phase 9 to individual advances and their acceptance checks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
+
+### Implemented through Phase 6B
 
 | Phase | Advances in order | Exit condition |
 | --- | --- | --- |
