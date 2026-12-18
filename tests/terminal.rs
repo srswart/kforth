@@ -95,3 +95,16 @@ fn bad_conditional_reports_join_and_original_loan_in_current_input() {
         "{err}"
     );
 }
+
+#[test]
+fn multiline_conditionals_skip_traps_and_recover_from_selected_faults() {
+    let r = terminal(
+        ": choose ( i32 -- i32 ) iF\n1 0 / ElSe 7\nThEn ;\n77 0 choose\n2 choose\n.s\n0 IF\n12 ELSE\n13 THEN\n",
+    );
+    assert!(r.status.success());
+    assert_eq!(r.stdout, b"ok\n[ 77, 7 ]\n[ 77, 7 ]\n[ 77, 7, 13 ]\n");
+    assert_eq!(
+        String::from_utf8_lossy(&r.stderr).trim(),
+        "division by zero"
+    );
+}

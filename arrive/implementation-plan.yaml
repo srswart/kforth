@@ -302,7 +302,7 @@ passes:
           - id: ADV-RUNTIME-004
             advance_id: ADV-RUNTIME-004
             title: "Interpret only the chosen branch and preserve session state"
-            status: planned
+            status: in_progress
             owner: 081-freecast
             dependencies: [ADV-CHECKER-008]
             notes: "Run `77 0 IF 1 0 / ELSE 7 THEN` and expect `[ 77, 7 ]`. Change the flag to 2 and require a division error with the earlier session intact."

@@ -119,3 +119,65 @@ fn image_calls_release_owners_and_temporary_snapshots() {
         assert!(weak.upgrade().is_none());
     }
 }
+
+#[test]
+fn conditional_slots_allow_skipped_ids_and_move_selected_values() {
+    use Value::Int;
+    for (flag, answer) in [(0, 22), (-1, 11), (1, 11), (2, 11)] {
+        assert_eq!(
+            run(&format!("77 {flag} IF 11 ELSE 22 THEN 1+")).unwrap(),
+            [Int(77), Int(answer + 1)]
+        );
+    }
+    for (flag, pair) in [(0, [Int(3), Int(2)]), (1, [Int(2), Int(3)])] {
+        let result = run(&format!("{flag} IF 17 5 /mod ELSE 3 dup 1- THEN 2dup")).unwrap();
+        assert_eq!(result, [pair.clone(), pair].concat());
+    }
+    assert_eq!(
+        run("7 1 IF ELSE 1 0 / drop THEN 2 3 2dup +").unwrap(),
+        [Int(7), Int(2), Int(3), Int(5)]
+    );
+    assert_eq!(run(": d ( -- i32 ) depth ; : f ( i32 -- i32 ) IF 0 IF 99 ELSE d THEN ELSE depth THEN ; 5 6 1 f 0 f").unwrap(), [Int(5), Int(6), Int(2), Int(3)]);
+    assert_eq!(run("0 IF 1 0 / ELSE 7 THEN").unwrap(), [Int(7)]);
+    assert_eq!(
+        run("1 IF 1 0 / ELSE 7 THEN").unwrap_err(),
+        "division by zero"
+    );
+}
+
+#[test]
+fn conditional_paths_share_one_budget_and_skip_untaken_work() {
+    let code = submission("0 IF sample drop ELSE 1 IF 42 ELSE 7 THEN THEN", &[]).unwrap();
+    let mut m = Machine {
+        words: &[],
+        steps: 6,
+        image_work: 0,
+        bytes: 0,
+    };
+    assert_eq!(
+        m.run(&code.instructions, &mut vec![], 0, 0),
+        Err("instruction budget exceeded")
+    );
+    m.steps = 7;
+    let mut slots = vec![];
+    m.run(&code.instructions, &mut slots, 0, 0).unwrap();
+    assert_eq!(m.steps, 0);
+    assert_eq!(slots[code.outputs[0].id], Some(Value::Int(42)));
+}
+
+#[test]
+fn conditional_owner_selection_preserves_allocations_and_reference_slots() {
+    let previous = run("sample sample").unwrap();
+    for (flag, order) in [(0, [0, 1]), (1, [1, 0])] {
+        let s = format!("{flag} IF swap THEN & 0 IF THEN width");
+        let code = submission(&s, &[Type::Image; 2]).unwrap();
+        let current = execute(&code, &previous).unwrap();
+        for (actual, index) in current.iter().zip(order) {
+            let (Value::Image(a), Value::Image(b)) = (actual, &previous[index]) else {
+                panic!()
+            };
+            assert!(Rc::ptr_eq(a, b));
+        }
+        assert_eq!(current[2], Value::Int(256));
+    }
+}

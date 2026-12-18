@@ -446,3 +446,23 @@ fn bit_shifts_are_logical_bounded_and_atomic() {
         "[ 2147483647, -2147483648, 1, 2147483646 ]"
     );
 }
+
+#[test]
+fn conditional_image_and_dictionary_changes_commit_together() {
+    let mut s = Session::default();
+    s.submit("sample").unwrap();
+    s.submit("0 IF &mut invert THEN").unwrap();
+    assert_eq!(s.preview().unwrap().red(0, 0), Ok(255));
+    let err = s
+        .submit(": temp ( -- ) ; 2 IF &mut invert 7 0 / drop THEN")
+        .unwrap_err();
+    assert!(err.contains("division by zero"), "{err}");
+    assert!(s.submit("see temp").is_err());
+    assert_eq!(s.preview().unwrap().red(0, 0), Ok(255));
+    assert_eq!(
+        s.submit("2 IF &mut invert THEN & 0 0 red nip").unwrap(),
+        "[ 0 ]"
+    );
+    assert!(s.run(": main ( -- i32 ) 1 IF 1 0 / ELSE 2 THEN ;").is_err());
+    assert_eq!(s.submit(".s").unwrap(), "[ 0 ]");
+}
