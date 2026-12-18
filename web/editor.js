@@ -41,6 +41,16 @@ DUP brightness ( min sec LED )`,
     drop R> ;
 
 0 sum-to 1 sum-to 4 sum-to`,
+  "Cells and buffers": `4 constant count
+0 variable sum
+4 buffer: data
+
+data take-buffer count
+BEGIN dup 0> WHILE
+  >R &mut R@ 1- R@ b!
+  & R@ 1- b@ sum @ + sum !
+  R> 1-
+REPEAT drop data ! sum @`,
   "Console output": `: gap ( i32 -- )
     65 emit spaces
     66 emit cr ;
@@ -103,7 +113,8 @@ function cursor() {
   }
 }
 
-const keywords = new Set([":", ";", "export"]);
+const declarations = new Set(["constant", "variable", "buffer:"]);
+const keywords = new Set([":", ";", "export", ...declarations]);
 
 export function setBuiltins(words) {
   for (const {name, user} of words) {
@@ -150,8 +161,8 @@ function highlight() {
         else if (/^[+-]?\d+$/.test(token)) span.className = "number";
         else if (keywords.has(token.toLowerCase())) span.className = "keyword";
         if (token === ")") signature = false;
-        expectSignature = name;
-        name = token === ":";
+        expectSignature = name === ":";
+        name = token === ":" || declarations.has(token.toLowerCase()) ? token : false;
       }
       span.textContent = text.slice(start, tokens.lastIndex);
       line.append(span);

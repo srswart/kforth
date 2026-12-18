@@ -1,0 +1,18 @@
+4 constant count
+0 variable sum
+4 buffer: data
+
+\ Fill from the end, then read each byte back. Index 0 holds 1.
+export : checksum ( -- i32 )
+    0 sum !
+    data take-buffer count
+    BEGIN dup 0> WHILE
+        >R &mut R@ 1- R@ b!
+        & R@ 1- b@ sum @ + sum !
+        R> 1-
+    REPEAT
+    drop data ! sum @ ;
+
+export : first ( -- i32 ) data take-buffer & 0 b@ swap data ! ;
+export : last ( -- i32 ) data take-buffer & count 1- b@ swap data ! ;
+: main ( -- i32 ) checksum ;

@@ -23,6 +23,10 @@ impl Buffer {
         self.0.len() as i32
     }
 
+    pub fn preview(&self) -> Vec<u8> {
+        self.0.iter().take(16).copied().collect()
+    }
+
     fn index(&self, index: i32) -> Result<usize, &'static str> {
         if !(0..self.len()).contains(&index) {
             return Err("buffer index out of bounds");

@@ -3,7 +3,7 @@ use crate::{
     bindings::{IMAGES, Image, ImageOp},
     checker::{self, BUILTINS},
     runtime::{self, Value},
-    syntax::{self, Token, Type},
+    syntax::{self, Declaration, Token, Type},
 };
 use std::{fmt::Write, rc::Rc};
 
@@ -30,6 +30,7 @@ pub struct WordInfo {
     pub detail: String,
     pub user: bool,
     pub library: bool,
+    pub declaration: Option<Declaration>,
 }
 
 impl WordInfo {
@@ -44,6 +45,7 @@ impl WordInfo {
             .join(" ");
         Self {
             name: word.name.into(),
+            declaration: word.declaration,
             effect,
             detail: if library {
                 format!("\\ standard.kf\n{definition}")
@@ -74,7 +76,67 @@ fn check_pixels(stack: &[Value], incoming: usize) -> Result<(), &'static str> {
     Ok(())
 }
 
+/// A detached view of one declaration or stack owner. A vacant cell has
+/// no length. A zero-byte buffer has length zero.
+pub struct StorageInfo {
+    pub name: String,
+    pub kind: &'static str,
+    pub value: Option<i32>,
+    pub length: Option<i32>,
+    pub preview: Vec<u8>,
+}
+
+impl StorageInfo {
+    fn integer(name: String, kind: &'static str, value: i32) -> Self {
+        Self {
+            name,
+            kind,
+            value: Some(value),
+            length: None,
+            preview: Vec::new(),
+        }
+    }
+
+    fn buffer(name: String, kind: &'static str, buffer: Option<&runtime::storage::Buffer>) -> Self {
+        Self {
+            name,
+            kind,
+            value: None,
+            length: buffer.map(|b| b.len()),
+            preview: buffer.map(|b| b.preview()).unwrap_or_default(),
+        }
+    }
+}
+
 impl Session {
+    /// Only committed values are visible. No handles or addresses leave the session.
+    pub fn storage(&self) -> Vec<StorageInfo> {
+        let mut cells = self.storage.cells.iter();
+        let mut buffers = self.storage.buffers.iter();
+        let declarations = self.words.iter().filter_map(|word| {
+            let decl = word.declaration?;
+            let name = word.name.clone();
+            Some(match decl {
+                Declaration::Constant(n) => StorageInfo::integer(name, "constant i32", n),
+                Declaration::Variable(_) => {
+                    StorageInfo::integer(name, "Cell<i32>", *cells.next().unwrap())
+                }
+                Declaration::Buffer(_) => {
+                    StorageInfo::buffer(name, "Cell<Buffer>", buffers.next().unwrap().as_ref())
+                }
+            })
+        });
+        let owners = self.stack.iter().enumerate().filter_map(|(i, v)| match v {
+            Value::Buffer(b) => Some(StorageInfo::buffer(
+                format!("Stack {}", i + 1),
+                "Buffer",
+                Some(b),
+            )),
+            _ => None,
+        });
+        declarations.chain(owners).collect()
+    }
+
     /// Take program text once, before the next submission replaces it.
     pub fn take_output(&mut self) -> String {
         std::mem::take(&mut self.output)
@@ -208,6 +270,7 @@ impl Session {
                     detail: detail.into(),
                     user: false,
                     library: false,
+                    declaration: None,
                 }),
             )
             .chain(BUILTINS.iter().map(|&(name, effect, detail, _)| WordInfo {
@@ -216,6 +279,7 @@ impl Session {
                 detail: detail.into(),
                 user: false,
                 library: false,
+                declaration: None,
             }))
             .chain(IMAGES.iter().map(|b| WordInfo {
                 name: b.name.into(),
@@ -227,6 +291,7 @@ impl Session {
                 detail: b.help.into(),
                 user: false,
                 library: false,
+                declaration: None,
             }))
     }
 

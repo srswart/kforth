@@ -101,6 +101,18 @@ h2 i { color: var(--accent); }
 .empty p { color: var(--muted); margin-top: 5px; font-size: 13px; }
 .entry { margin: 0 18px; padding: 15px 0; border-bottom: 1px solid var(--line); font: 14px/20px var(--mono); gap: 14px; }
 .entry .value { overflow-wrap: anywhere; white-space: pre-wrap; }
+#storage:has(.slot) { margin: 12px 18px 16px; }
+#storage h3 { font-size: 13px; margin: 0 0 4px; color: var(--muted); }
+.slot { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 5px 12px;
+  align-items: center; font: 13px/19px var(--mono); padding: 6px 0; overflow-wrap: anywhere; }
+.slot + .slot { border-top: 1px solid var(--line); }
+.slot span { color: var(--muted); font-size: 12px; }
+.slot strong { color: var(--green); font-weight: 500; }
+.slot code { grid-column: 1 / -1; background: #70dab210; padding: 4px 9px;
+  font: 13px/18px var(--mono); color: var(--green); word-spacing: 6px; border-radius: 5px; }
+.no-storage { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.empty:has(+ #storage .slot) { height: auto; padding: 12px 0 0; }
+.empty:has(+ #storage .slot) :is(.layers, p, button) { display: none; }
 .entry .index { color: var(--dim); font-size: 12px; min-width: 26px; }
 .entry:first-child .index { color: var(--accent); }
 .type { margin-left: auto; border-radius: 5px; font-size: 12px; padding: 2px 7px; background: #86bfff14; color: #93c7ff; }

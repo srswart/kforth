@@ -72,7 +72,18 @@ impl Engine {
         let words = session.words().map(|word| json!({
             "name": word.name, "effect": word.effect, "detail": word.detail, "user":word.user, "library":word.library
         })).collect::<Vec<_>>();
+        let storage = session
+            .storage()
+            .into_iter()
+            .map(|row| {
+                json!({
+                    "name": row.name, "type": row.kind, "value": row.value,
+                    "length": row.length, "preview": row.preview
+                })
+            })
+            .collect::<Vec<_>>();
         let reply = json!({
+            "storage": storage,
             "text":text, "output":output, "error":error, "stack":stack, "words":words,
             "continuing":session.continuing(), "version":env!("CARGO_PKG_VERSION")
         });

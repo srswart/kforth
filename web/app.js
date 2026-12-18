@@ -49,6 +49,26 @@ const updateImage = setupImages(({width, height, data}) => {
   handle(engine.pushImage(width, height, data));
 }, message => print(message, "error"));
 
+function renderStorage(rows) {
+  const pane = $("#storage");
+  pane.replaceChildren();
+  if (!rows.length) {
+    pane.append(element("p", "No storage in use", "no-storage"));
+    return;
+  }
+  pane.append(element("h3", "Storage"));
+  for (const {name, type, value, length, preview} of rows) {
+    const row = element("div", "", "slot");
+    const size = length === null ? "vacant" : length + (length === 1 ? " byte" : " bytes");
+    row.append(element("b", name), element("span", type), element("strong", value ?? size));
+    if (preview.length) {
+      const suffix = preview.length < length ? " …" : "";
+      row.append(element("code", preview.join(" ") + suffix));
+    }
+    pane.append(row);
+  }
+}
+
 function render(reply) {
   const {stack, words, continuing} = reply;
   updateImage(engine, reply);
@@ -66,6 +86,7 @@ function render(reply) {
       element("span", type, "type " + type));
     list.append(row);
   });
+  renderStorage(reply.storage);
   $("#stack").scrollTop = 0;
   dictionary = words;
   $("#total").textContent = words.length;

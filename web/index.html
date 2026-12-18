@@ -85,6 +85,7 @@
           <p>Run code to see values here.</p>
           <button id="sample" data-word="sample">Try sample image</button>
         </div>
+        <div id="storage" role="region" aria-label="Storage"></div>
       </div>
     </section>
     <section class="dictionary">
@@ -108,9 +109,12 @@
       <p>Enter <code>3 4 +</code> to leave 7 on the stack. Define <code>: square ( i32 -- i32 ) dup * ;</code> and enter <code>square</code> to get 49. A definition can span lines. Use ↑ and ↓ to recall commands.</p>
       <h3>Run a program</h3>
       <p><b>Run</b> or <kbd>Ctrl / ⌘ + Enter</kbd> checks the editor and starts a fresh session on success. A definitions-only program runs <code>main</code> when present. Use the console to continue from the result. Errors leave the last working stack and dictionary intact.</p>
+      <h3>Explore cells and buffers</h3>
+      <p>Run <b>Examples → Cells and buffers</b>. The stack shows 10. Storage shows <code>sum</code> and the first 16 bytes at most of each buffer, starting at index 0. Try <code>sum @</code> to read the cell or <code>5 sum !</code> to change it.</p>
+      <p>Enter <code>data take-buffer</code>. The slot is now vacant. Try <code>&amp;mut 3 42 b!</code> to write the last byte, then <code>data !</code> to return the owner. An invalid write leaves the previous view intact.</p>
       <h3>Move and copy stack values</h3>
       <p>Choose <b>Examples → Stack words</b> and press <b>Run</b>. The inspector shows the top first. <code>depth</code> counts entries before it pushes the count. Try <code>1 2 3 rot</code> on an empty stack to get <code>2 3 1</code>. Use <code>-rot</code> to undo the rotation.</p>
-      <p><code>over</code>, <code>tuck</code>, <code>2dup</code> and <code>2over</code> copy only integers or static text. <code>2swap</code> exchanges two pairs. <code>nip</code> drops the second item. <code>2drop</code> removes the top item first. Try <code>see 2over</code> for its stack effect.</p>
+      <p><code>over</code>, <code>tuck</code>, <code>2dup</code> and <code>2over</code> copy integers, locations or static text. <code>2swap</code> exchanges two pairs. <code>nip</code> drops the second item. <code>2drop</code> removes the top item first. Try <code>see 2over</code> for its stack effect.</p>
       <p>Names ignore case. The first parentheses after a word name give its checked types. Elsewhere, use <code>( a comment )</code> or <code>\</code> to comment to the end of a line.</p>
       <h3>Calculate with numbers and flags</h3>
       <p>Choose <b>Examples → Numbers and flags</b>. For 125 seconds, <code>60 /mod</code> puts the remaining 5 seconds below the 2 whole minutes. The indicator lights up at the start of each minute. Try <code>9 brightness</code> and <code>10 brightness</code> in the console.</p>
@@ -122,7 +126,7 @@
       <p>Try <code>0 IF</code> on one line and <code>1 0 / ELSE 7 THEN</code> on the next. Only the selected arm runs, so the result is 7. Use <code>reset</code> to cancel unfinished input and clear the session.</p>
       <h3>Repeat a calculation</h3>
       <p>Choose <b>Examples → Loops and sums</b> and press <b>Run</b>. Try <code>3 sum-to</code> for 6. Enter <code>see sum-to</code> to follow the countdown. <code>WHILE</code> consumes a flag. Zero skips the body, so <code>0 sum-to</code> gives 0 right away.</p>
-      <p><code>&gt;R</code> saves the sum on this word’s return stack. <code>R&gt;</code> brings it back. <code>R@</code> copies a number or text literal. Restore both stack shapes before repeating and empty the return stack before leaving the word.</p>
+      <p><code>&gt;R</code> saves the sum on this word’s return stack. <code>R&gt;</code> brings it back. <code>R@</code> copies a number, location or text literal. Restore both stack shapes before repeating and empty the return stack before leaving the word.</p>
       <p>Try <code>3 BEGIN 1- dup 0= UNTIL</code>. The body runs at least once and any nonzero flag stops it. If the console stops a loop at the instruction limit, your previous stack and words are still available. Check that the counter moves toward the exit.</p>
       <h3>Print a line</h3>
       <p>Choose <b>Examples → Console output</b> and press <b>Run</b>. Look for three spaces between A and B on the first line and none on the second. The last line prints 7. The copy made by <code>dup</code> keeps 7 on the stack.</p>
@@ -136,7 +140,7 @@
       <p>Enter <code>"Hi" string</code>, then <code>&amp;mut "!" push</code>, then <code>&amp; len</code>. The string stays on the stack under its UTF-8 byte length. Consume each borrow in the same submission. Use <code>clone</code> for an independent copy.</p>
       <h3>Inspect your session</h3>
       <p>Use <code>.s</code> to print the stack, <code>words</code> to list words and <code>see dup</code> to inspect one. Press <kbd>/</kbd> outside a text field to search. Click a dictionary entry for details.</p>
-      <p><code>clear</code> empties the stack. <code>reset</code> also removes user words and cancels unfinished input. The eraser clears console output only.</p>
+      <p><code>clear</code> empties the stack. <code>reset</code> also removes storage and user words and cancels unfinished input. The eraser clears console output only.</p>
       <p>Everything runs in this tab. Download your source before leaving or switching examples.</p>
     </article>
   </dialog>

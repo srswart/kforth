@@ -316,13 +316,13 @@ pub(crate) const BUILTINS: &[Builtin] = &[
     (
         "r@",
         "-- T",
-        "Copy a saved integer or static text without removing it.",
+        "Copy a saved integer, location or static text without removing it.",
         Op::PeekReturn,
     ),
     (
         "dup",
         "T -- T T",
-        "Copy an integer or static text.",
+        "Copy an integer, location or static text.",
         Op::Dup,
     ),
     (
@@ -335,7 +335,7 @@ pub(crate) const BUILTINS: &[Builtin] = &[
     (
         "over",
         "A B -- A B A",
-        "Copy the second value. It must be an integer or static text.",
+        "Copy the second value. It must be an integer, location or static text.",
         stack_word(&[0, 1], &[0], &[]),
     ),
     (
@@ -359,13 +359,13 @@ pub(crate) const BUILTINS: &[Builtin] = &[
     (
         "tuck",
         "A B -- B A B",
-        "Copy the top value under the second. Only integers and static text can be copied.",
+        "Copy the top value under the second. Only integers, locations and static text can be copied.",
         stack_word(&[1, 0], &[1], &[]),
     ),
     (
         "2dup",
         "A B -- A B A B",
-        "Copy the top pair of integers or static text.",
+        "Copy the top pair of integers, locations or static text.",
         stack_word(&[0, 1], &[0, 1], &[]),
     ),
     (
@@ -383,7 +383,7 @@ pub(crate) const BUILTINS: &[Builtin] = &[
     (
         "2over",
         "A B C D -- A B C D A B",
-        "Copy the lower pair of integers or static text.",
+        "Copy the lower pair of integers, locations or static text.",
         stack_word(&[0, 1, 2, 3], &[0, 1], &[]),
     ),
     (
