@@ -823,12 +823,24 @@ fn check_definitions<'a>(
     let mut cells = 0;
     let mut buffers = 0;
     let mut remaining = crate::runtime::storage::RETAINED;
-    for def in definitions {
+    for mut def in definitions {
         if !matches!(def.form, Form::Plain) && def.name.value.eq_ignore_ascii_case("main") {
             return Err(Diagnostic::new(
                 def.name.span,
                 "main must be an ordinary word",
             ));
+        }
+        if let Form::Computed(argument) = &def.form {
+            let n = captures
+                .resolve(argument, &names, &words)
+                .map_err(|mut error| {
+                    error.expansion_span = Some(def.name.span.clone());
+                    error
+                })?;
+            def.declaration = Some(Spanned {
+                value: Declaration::Constant(n),
+                span: argument.span.clone(),
+            });
         }
         if let Form::Make { template, argument } = def.form {
             let site = def.name.span.clone();

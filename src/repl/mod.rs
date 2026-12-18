@@ -263,10 +263,26 @@ impl Session {
             )
             .chain(
                 [
-                    ("define:", "syntax", "Define a template with a stack effect and a param placeholder."),
-                    ("make", "syntax", "Use 2 make adder add-2 to generate a word from an earlier template."),
-                    ("[", "syntax", "Compute one integer on an empty stack. Close with ] and supply it to make."),
-                    ("'", "-- xt", "Quote the next user word. Use execute to call it."),
+                    (
+                        "define:",
+                        "syntax",
+                        "Define a template with a stack effect and a param placeholder.",
+                    ),
+                    (
+                        "make",
+                        "syntax",
+                        "Use 2 make adder add-2 to generate a word from an earlier template.",
+                    ),
+                    (
+                        "[",
+                        "syntax",
+                        "Compute on an empty stack. Close with ] and use constant or make.",
+                    ),
+                    (
+                        "'",
+                        "-- xt",
+                        "Quote the next user word. Use execute to call it.",
+                    ),
                     (
                         "if",
                         "i32 --",
@@ -316,7 +332,7 @@ impl Session {
                 detail: detail.into(),
                 user: false,
                 library: false,
-                    kind: "builtin",
+                kind: "builtin",
                 declaration: None,
             }))
             .chain(bindings::all().map(|b| WordInfo {
@@ -329,7 +345,7 @@ impl Session {
                 detail: b.help.into(),
                 user: false,
                 library: false,
-                    kind: "builtin",
+                kind: "builtin",
                 declaration: None,
             }))
     }

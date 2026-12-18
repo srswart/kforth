@@ -114,6 +114,7 @@ pub enum Parameter<'a> {
 pub enum Form<'a> {
     Plain,
     Template,
+    Computed(Spanned<Parameter<'a>>),
     Make {
         template: Spanned<&'a str>,
         argument: Spanned<Parameter<'a>>,
@@ -183,17 +184,21 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
                     _ => body.push(parser.instruction(next, 0)?),
                 }
             };
-            let make = parser.next()?;
-            if !make.value.eq_ignore_ascii_case("make") {
-                return Err(Diagnostic::new(
-                    make.span,
-                    "expected `make` after staged expression",
-                ));
-            }
-            definitions.push(parser.make(Spanned {
+            let keyword = parser.next()?;
+            let argument = Spanned {
                 value: Parameter::Staged(body),
                 span: first.span.start..end,
-            })?);
+            };
+            if keyword.value.eq_ignore_ascii_case("constant") {
+                definitions.push(parser.named(Form::Computed(argument))?);
+            } else if keyword.value.eq_ignore_ascii_case("make") {
+                definitions.push(parser.make(argument)?);
+            } else {
+                return Err(Diagnostic::new(
+                    keyword.span,
+                    "expected `make` or `constant` after staged expression",
+                ));
+            }
             continue;
         }
         if expression.is_empty() && decimal(first.value) {
@@ -447,9 +452,13 @@ impl<'a> Parser<'a> {
 
     fn make(&mut self, argument: Spanned<Parameter<'a>>) -> Result<Definition<'a>, Diagnostic> {
         let template = self.name()?;
+        self.named(Form::Make { template, argument })
+    }
+
+    fn named(&mut self, form: Form<'a>) -> Result<Definition<'a>, Diagnostic> {
         let name = self.name()?;
         Ok(Definition {
-            form: Form::Make { template, argument },
+            form,
             declaration: None,
             exported: false,
             end: name.span.clone(),
