@@ -1,6 +1,6 @@
 # kforth roadmap
 
-The prototype implements the language through **Phase 8**. **Phase 9 is next**, starting with reusable descriptions of Rust bindings.
+The prototype implements the language through **Phase 9** in v0.7.0.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -11,13 +11,13 @@ The prototype implements the language through **Phase 8**. **Phase 9 is next**, 
 | 6E | Console output and a standard library written in kforth | Complete |
 | 7 | Typed variables, constants, buffers and managed memory | Complete |
 | 8 | Dictionary extension, execution tokens and compile-time programming | Complete |
-| 9 | Expanded Rust crate integration | Next |
+| 9 | Expanded Rust crate integration | Complete |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
 ## How to read the plan
 
-Each link below opens an ARRIVE advance with an objective, acceptance checks and learning questions. Word spellings, example results and design choices for Phase 9 are proposals until their contracts and tests land. The next implementation step is [describing checked Rust bindings](../arrive/systems/081-freecast-core/advances/ADV-BINDINGS-002.md).
+Each link below opens an ARRIVE advance with an objective, acceptance checks and learning questions. The [learning guide](learning/README.md) links the lessons and exercises to these milestones.
 
 For each new concept, add a worked trace, a counterexample and a runnable exercise to the [learning guide](learning/README.md). Keep [practice prompts](learning/practice.jsonl) separate from the [answers](learning/checks.md) and from any held-out model evaluation. Record qualifying experiments with [CFUNote](development.md#cfunote) as implementation proceeds.
 
@@ -78,7 +78,7 @@ The [compile-time programming proposal](tech-direction/compile-time-programming.
 
 ## Phase 9
 
-**Expanded Rust crate integration.** Bind one additional reviewed crate, explain its ownership effects and compare results with an independent reference on all five paths. A CRC-32 checksum is a candidate example. Crate selection and version review belong to implementation.
+**Expanded Rust crate integration.** Completed in v0.7.0. The [checksum example](../examples/checksum.kf) borrows UTF-8 text for a CRC-32 calculation and reads the owner again. The [binding review](tech-direction/rust-bindings.md) covers package selection, lockfiles and work limits. [Lessons 33–36](learning/phase-9.md) reproduce the independent answers on all five paths.
 
 1. [ADV-BINDINGS-002](../arrive/systems/081-freecast-core/advances/ADV-BINDINGS-002.md) · Describe checked Rust bindings independently of the image library
 2. [ADV-CORE-008](../arrive/systems/081-freecast-core/advances/ADV-CORE-008.md) · Package approved crate dependencies for reproducible offline builds

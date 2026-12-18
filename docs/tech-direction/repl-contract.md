@@ -1,4 +1,4 @@
-# kforth v0.6.0 interactive sessions
+# kforth v0.7.0 interactive sessions
 
 [Run the playground or terminal](../development.md#start-a-repl) · [Language rules](prototype-contract.md#source-and-stack-rules)
 
@@ -110,6 +110,10 @@ Open **Examples → Defining words**. A successful Run leaves `[ 43, 3 ]`. `word
 `1 ' add-2` leaves an integer and a token for `add-2 ( i32 -- i32 )`. `execute` produces 3. An incompatible target or attempted redefinition leaves the prior stack and dictionary intact. `clear` releases tokens but preserves definitions and compile-time work already charged. `reset` removes all three. Successful editor Run creates a fresh dictionary. An open bracket can continue on the next line.
 
 The web adapter marks each dictionary entry as `builtin`, `library`, `word`, `template` or `generated` in its `kind` field. The inspector renders origin text with ordinary text nodes. No function addresses are exposed. See the [staging rules](prototype-contract.md#phase-8-compile-time-expressions).
+
+### Read a checksum
+
+Choose **Examples → Checksums** and run it. The stack contains −873187034, the original string and 9, bottom to top. Type `see crc32` for the effect. Each call uses one shared loan and counts the UTF-8 bytes read against the text budget. For a rollback check, type `drop` then `&mut swap & crc32`. After the conflicting borrow, `& crc32 nip` still reads the original string. See the [binding review](rust-bindings.md).
 
 ## Execution and rollback
 

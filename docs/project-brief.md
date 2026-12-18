@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.6.0 prototype · **Status** Implemented and tested locally through Phase 8
+**Working name** kforth · **Version** v0.7.0 prototype · **Status** Implemented and tested locally through Phase 9
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -24,7 +24,7 @@ The first users are the people building and evaluating the language. The prototy
 | Can we read the program as Forth? | The [examples](tech-direction/prototype-contract.md) use postfix calls and checked signatures with no named locals or lifetime annotations. |
 | Does the checker catch mistakes? | The negative examples fail before Cargo runs, with the file, location and reason. Valid programs compile as Rust without bypassing borrow checking. |
 | Does it work on all three hosts? | A repeatable run records results for every program on each host. A missing host or a wrong result fails the run. |
-| Is there a path to Rust libraries? | Six [typed bindings](../src/bindings/mod.rs) call a portable Rust image crate. The [solution intent](solution-intent.md#portability-and-rust-integration) describes what a third-party dependency would require. |
+| Is there a path to Rust libraries? | Six image operations and a UTF-8 checksum use [reviewed Rust bindings](tech-direction/rust-bindings.md). The compiler supplies locked dependencies and checks each stack effect. |
 | Can the REPL explain a failed input? | [Interactive tests](../tests/browser.py) compare error locations with the compiler and verify that a rejected submission preserves the session. |
 
 ## Scope and decision after the trial
@@ -66,6 +66,10 @@ The [formatting example](../examples/format.kf) prints two lines with different 
 ## Phase 8 results
 
 The [dispatch example](../examples/dispatch.kf) defines an adder once and creates two words from it. A compile-time calculation supplies 42. A literal supplies 2. With input 1, the flag selects either 43 or 3 on all five paths. A choice between incompatible effects fails during checking. The dictionary shows the captured value and where it came from. [Lessons 29–32](learning/phase-8.md) separate the computation that creates a word from the call that uses it.
+
+## Phase 9 results
+
+The [checksum program](../examples/checksum.kf) calls the third-party Rust crate `crc` through a shared string borrow. The standard ASCII vector returned −873187034, empty text gave 0 and `é` gave 235179326. A second read of the original ASCII text returned 9. [Lessons 33–36](learning/phase-9.md) show how a separate Python reference catches a mistake shared by both engines.
 
 ## Where to start
 

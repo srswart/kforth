@@ -1,4 +1,4 @@
-# kforth v0.6.0 prototype contract
+# kforth v0.7.0 prototype contract
 
 The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
 
@@ -218,6 +218,12 @@ A bracketed expression can replace the literal before `make`. Start on an empty 
 Allowed operations include integer literals, constants, stack shuffles, arithmetic, comparisons, flags, bitwise operations, structured branches, loops, return-stack words and calls to pure earlier user definitions. Quotation and `execute` follow the same checks. Inspect all arms and quoted targets before evaluation, including paths that would be skipped. Text, output, library helpers, images, buffers and mutable cells are unavailable. Wrapping, division toward zero, zero-divisor errors and checked shift counts match runtime rules. The isolated evaluator has a shared limit of 4,096 executed instructions per dictionary and 64 nested calls. A failing operation and the name under construction are reported together.
 
 The example specializes one ordinary integer literal 42. Only the addition runs when calling `add-answer`. The REPL caches successful captures with its append-only definition source. Later submissions retain the remaining budget. A failed submission discards tentative captures, work charges, changes to storage and output. Reset or successful replacement starts a new dictionary.
+
+### Phase 9 Rust bindings
+
+`crc32 ( &String -- i32 )` reads UTF-8 bytes using CRC-32/ISO-HDLC. A caller supplies a shared loan and receives the signed interpretation of all 32 bits. For example, `"123456789" string & crc32 nip` leaves −873187034. A bare owner, literal, exclusive reference or buffer reference fails the type check. Rename older definitions called `crc32`. The word is unavailable during staging.
+
+The [binding contract](rust-bindings.md) specifies registry review, costs and dependency locks. See [checksum.kf](../../examples/checksum.kf) for four portable probes.
 
 ## Build and host contract
 

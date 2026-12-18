@@ -1,6 +1,6 @@
 # Working on kforth
 
-**Learning how the compiler works?** Start with [32 lessons and 64 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [36 lessons and 72 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -121,6 +121,18 @@ The [math example](../examples/math.kf) declares `square`, `calculate` and `main
 
 The Rust API `kforth::check(source)` returns a checked module or a diagnostic with a byte span and an optional `borrow_span`. The CLI displays one-based line and character positions. Use `kforth::syntax::parse(source)` to inspect syntax alone.
 
+## Try the Rust checksum binding
+
+Choose **Examples → Checksums** in the playground or enter these lines in either REPL.
+
+```forth
+"123456789" string & crc32
+swap & len
+see crc32
+```
+
+The first call returns −873187034 above the owner. The second read gives 9. Try the [checksum example](../examples/checksum.kf) with `./target/debug/kforth build examples/checksum.kf`. Run the printed path for the signed checksum. Compare the [reference bytes and independent answers](learning/phase-9.md#36-could-five-hosts-agree-on-a-wrong-answer). The [crate review](tech-direction/rust-bindings.md) explains how to reproduce the builds offline.
+
 ## Try ownership and borrowing
 
 In the [text example](../examples/text.kf), `"Hi"` is static text. The word `string` creates an owned `String`. The call to `greet` moves it into a word that appends `"!"` and returns ownership. Use `clone` for an independent string. Only integers and static text can be copied with `dup`.
@@ -235,3 +247,5 @@ Phase 6E records [late rejection and misleading process status](../arrive/eviden
 Phase 7 covers [typed declarations](../arrive/evidence/ADV-CHECKER-010.json), [buffer cleanup before a trap](../arrive/evidence/ADV-RUNTIME-006.json), [slot lifetime](../arrive/evidence/ADV-REPL-005.json) and [preview and byte-order checks](../arrive/evidence/ADV-WEB-009.json).
 
 Phase 8 records [specialization and expansion limits](../arrive/evidence/ADV-SYNTAX-005.json), [effect identity and dispatch](../arrive/evidence/ADV-CHECKER-011.json), [staging diagnostics](../arrive/evidence/ADV-CORE-007.json) and [dictionary inspection](../arrive/evidence/ADV-WEB-010.json).
+
+Phase 9 records [binding decisions](../arrive/evidence/ADV-BINDINGS-002.json), [frozen resolution](../arrive/evidence/ADV-CORE-008.json), [checksum test discoveries](../arrive/evidence/ADV-BINDINGS-003.json) and [independent checks](../arrive/evidence/ADV-HOSTS-004.json).

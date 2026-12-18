@@ -1,6 +1,6 @@
 # kforth solution intent
 
-**v0.6.0 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
+**v0.7.0 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
 
 Treat the data stack as a compiler model of who owns each value. A word consumes its inputs and leaves only its declared outputs. Most operations on a resource take the owner and return it. A word that needs temporary access can consume a reference instead.
 
@@ -23,7 +23,7 @@ The [ARRIVE system](../arrive/systems/081-freecast-core/system.yaml) represents 
 | [core](../arrive/systems/081-freecast-core/components/core.yaml) | Parse CLI arguments, read files, call each stage, format diagnostics, isolate Cargo builds and report the resulting path. |
 | [syntax](../arrive/systems/081-freecast-core/components/syntax.yaml) | Turn UTF-8 input into definitions and tokens with byte spans. Retain source spelling for errors. |
 | [checker](../arrive/systems/081-freecast-core/components/checker.yaml) | Resolve names, simulate each word, enforce types and loan rules, and produce target-independent intermediate representation (IR). |
-| [bindings](../arrive/systems/081-freecast-core/components/bindings.yaml) | Describe the six allowed image operations and own the portable RGBA8 implementation. |
+| [bindings](../arrive/systems/081-freecast-core/components/bindings.yaml) | Describe reviewed Rust operations and own the portable RGBA8 library and UTF-8 checksum wrapper. |
 | [backend](../arrive/systems/081-freecast-core/components/backend.yaml) | Lower checked instructions to Rust locals, calls and drops. Generate executable entry points or browser exports. |
 | [hosts](../arrive/systems/081-freecast-core/components/hosts.yaml) | Own examples, acceptance tests and host runners. Compare fresh artifacts against known answers. |
 | [runtime](../arrive/systems/081-freecast-core/components/runtime.yaml) | Interpret checked instructions with per-call slots and execution limits. |
@@ -47,7 +47,7 @@ Generate a disposable Cargo package per build. Keep word bodies identical across
 
 Each built-in needs a checked signature and a corresponding Rust implementation. For example, `push` consumes an exclusive string reference and a literal, calls `String::push_str` and returns nothing. Keep Rust implementation details out of the IR. Use compiler-assigned local names, validated export names and escaped literal data.
 
-For a future crate binding, declare the dependency and features in the generated manifest, register its stack effect and ownership behavior, and supply a reviewed Rust wrapper. Require a target compatibility check and per-host tests. A fallible crate API also needs an explicit error representation. Arbitrary Cargo dependencies and build scripts can execute host code, so the prototype accepts only compiler-provided bindings.
+The [Rust binding contract](tech-direction/rust-bindings.md) connects typed operations to reviewed wrappers, target support, work budgets, failure policies and compiler-selected package dependencies. General source-level crate imports remain outside the prototype.
 
 ## Phase 5 · Rust image bindings
 
@@ -109,11 +109,17 @@ A [staged expression](../src/checker/stage.rs) goes through normal stack checkin
 
 See [Extending compile-time programming](tech-direction/compile-time-programming.md) for proposed computed constants, named captures and checked quotations.
 
+## Phase 9 · Expanded Rust crate integration
+
+The [registry](../src/bindings/mod.rs) supplies typed effects to checking and dictionary help. Interpreted and generated code share the [checksum wrapper](../src/bindings/crc32.rs). The checker consumes a shared string loan and leaves the owner available. Only the runtime can inspect the bytes.
+
+The [package scan](../src/backend/dependencies.rs) sees every emitted body including quoted helpers. An independent lockfile pins registry dependencies in generated workspaces. The [driver](../src/driver/build/mod.rs) builds offline after preparation. The standalone playground already contains all approved bindings.
+
 ## Delivery and review
 
 The [roadmap](roadmap.md) links the objectives through Phase 9 to individual advances and their acceptance checks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
 
-### Implemented through Phase 8
+### Implemented through Phase 9
 
 | Phase | Advances in order | Exit condition |
 | --- | --- | --- |
@@ -129,6 +135,7 @@ The [roadmap](roadmap.md) links the objectives through Phase 9 to individual adv
 | Print and format | [Session output, host adapters and shared library](roadmap.md#phase-6e) | Compare exact UTF-8 and the integer result on five paths, reject a name collision and verify recovery after failed writes. |
 | Manage typed storage | [Cells, buffers, transactions and inspection](roadmap.md#phase-7) | Verify the checksum, byte order, bounds, memory limits and isolation between instances. |
 | Generate and select words | [Templates, tokens, staging and inspection](roadmap.md#phase-8) | Check independent captures, compatible dispatch, rejected side effects, source locations and rollback on all five execution paths. |
+| Call reviewed Rust libraries | [Registry, package locks, checksum and host controls](roadmap.md#phase-9) | Match independent CRC results on all five paths, preserve the owner and reject unapproved calls. |
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
 
