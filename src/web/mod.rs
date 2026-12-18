@@ -8,6 +8,13 @@ struct Engine {
     session: Session,
     input: Vec<u8>,
     reply: Vec<u8>,
+    upload: Option<Result<Upload, &'static str>>,
+}
+
+struct Upload {
+    width: usize,
+    height: usize,
+    rgba: Vec<u8>,
 }
 
 thread_local! {
@@ -76,4 +83,57 @@ impl Engine {
 #[unsafe(no_mangle)]
 pub extern "C" fn reply_size() -> usize {
     ENGINE.with_borrow(|engine| engine.reply.len())
+}
+
+// The host writes the validated buffer synchronously, then calls push_image
+// to consume either the pixels or the validation error.
+#[unsafe(no_mangle)]
+pub extern "C" fn prepare_image(width: usize, height: usize, size: usize) -> *mut u8 {
+    ENGINE.with_borrow_mut(|engine| {
+        let checked = engine.session.check_image(width, height, size);
+        let upload = engine.upload.insert(checked.map(|()| Upload {
+            width,
+            height,
+            rgba: vec![0; size],
+        }));
+        match upload {
+            Ok(upload) => upload.rgba.as_mut_ptr(),
+            Err(_) => std::ptr::null_mut(),
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn push_image() -> *const u8 {
+    ENGINE.with_borrow_mut(|engine| {
+        let result = match engine.upload.take().unwrap_or(Err("missing image input")) {
+            Ok(Upload {
+                width,
+                height,
+                rgba,
+            }) => engine.session.push_image(width, height, rgba).map(Some),
+            Err(err) => Err(err.to_string()),
+        };
+        engine.respond(result)
+    })
+}
+
+// These getters never allocate. The next session change may release the image.
+#[unsafe(no_mangle)]
+pub extern "C" fn preview_ptr() -> *const u8 {
+    ENGINE.with_borrow(|e| {
+        e.session
+            .preview()
+            .map_or(std::ptr::null(), |img| img.pixels().as_ptr())
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn preview_width() -> i32 {
+    ENGINE.with_borrow(|e| e.session.preview().map_or(0, |img| img.width()))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn preview_height() -> i32 {
+    ENGINE.with_borrow(|e| e.session.preview().map_or(0, |img| img.height()))
 }
