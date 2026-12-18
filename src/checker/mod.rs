@@ -596,6 +596,11 @@ pub(crate) fn submission<'a>(
 }
 
 pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_>, Diagnostic> {
+    let words = check_definitions(definitions)?;
+    Ok(CheckedModule { words })
+}
+
+fn check_definitions(definitions: Vec<Definition<'_>>) -> Result<Vec<Word<'_>>, Diagnostic> {
     // Index names up front to distinguish unknown words from forbidden forward calls.
     let mut names = HashMap::new();
     for (index, def) in definitions.iter().enumerate() {
@@ -615,7 +620,7 @@ pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_
     for def in definitions {
         words.push(check_word(def, &names, &words)?);
     }
-    Ok(CheckedModule { words })
+    Ok(words)
 }
 
 fn check_signature(def: &Definition<'_>) -> Result<(), Diagnostic> {

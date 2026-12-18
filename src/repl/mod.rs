@@ -30,6 +30,25 @@ pub struct WordInfo {
     pub user: bool,
 }
 
+impl WordInfo {
+    fn definition(word: &checker::Word<'_>, definition: &str) -> Self {
+        let effect = word
+            .inputs
+            .iter()
+            .map(|v| v.ty.to_string())
+            .chain(std::iter::once("--".into()))
+            .chain(word.output.map(|v| v.ty.to_string()))
+            .collect::<Vec<_>>()
+            .join(" ");
+        Self {
+            name: word.name.into(),
+            effect,
+            detail: definition.into(),
+            user: true,
+        }
+    }
+}
+
 fn images(stack: &[Value]) -> impl DoubleEndedIterator<Item = &Image> {
     stack.iter().filter_map(|value| match value {
         Value::Image(image) => Some(image.as_ref()),
@@ -319,20 +338,7 @@ impl Session {
             .skip(self.words.len())
         {
             let definition = source[start..stop].trim();
-            let effect = word
-                .inputs
-                .iter()
-                .map(|v| v.ty.to_string())
-                .chain(std::iter::once("--".into()))
-                .chain(word.output.map(|v| v.ty.to_string()))
-                .collect::<Vec<_>>()
-                .join(" ");
-            self.words.push(WordInfo {
-                name: word.name.into(),
-                effect,
-                detail: definition.into(),
-                user: true,
-            });
+            self.words.push(WordInfo::definition(word, definition));
             start = stop;
         }
         self.stack = stack;
