@@ -1,4 +1,4 @@
-# kforth v0.5.0 prototype contract
+# kforth v0.6.0 prototype contract
 
 The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
 

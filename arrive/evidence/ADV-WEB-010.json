@@ -1,0 +1,29 @@
+[
+  {
+    "file": "src/repl/mod.rs",
+    "quote": "            let (line, col) = crate::coordinates(source, span.start);",
+    "advance": "ADV-WEB-010",
+    "serves": {
+      "advance": "ADV-WEB-010",
+      "question": 2
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "With a λ in a leading comment the template name started at character 15 but byte 16. A standalone expression between declarations also made the declaration appear on the third prompt while its retained source location was line 2. Counting transcript lines or byte offsets would give plausible but incorrect coordinates.",
+    "evidence": "In the terminal submit `( λ ) define: adder ( i32 -- i32 ) param + ;`, then `88`, then `[ 6 7 * ] make adder add-42`. The result of `see add-42` included adder at 1:15 and Captured 42 at 2:22.",
+    "topic": "observability"
+  },
+  {
+    "file": "web/style.css",
+    "quote": "  summary:has(.origin) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; row-gap: 2px; }",
+    "advance": "ADV-WEB-010",
+    "serves": {
+      "advance": "ADV-WEB-010",
+      "question": 5
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "At 320 pixels the original flexible summary passed both horizontal overflow assertions, yet the expansion arrow occupied a row of its own under the word. The 390-pixel view concealed the problem. Moving the effect onto a second line kept the arrow next to its label.",
+    "evidence": "Run Defining words in offline Chromium, filter for add-42 and open it. Compare the 320 by 680 capture with and without the compact grid. Both measurements reported a 294-pixel source area and a page width of 320."
+  }
+]

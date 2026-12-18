@@ -1,6 +1,6 @@
 # kforth roadmap
 
-The prototype implements the language through **Phase 7**. **Phase 8 is next**, starting with typed defining words.
+The prototype implements the language through **Phase 8**. **Phase 9 is next**, starting with reusable descriptions of Rust bindings.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -10,14 +10,14 @@ The prototype implements the language through **Phase 7**. **Phase 8 is next**, 
 | 6D | Structured loops and checked return-stack operations | Complete |
 | 6E | Console output and a standard library written in kforth | Complete |
 | 7 | Typed variables, constants, buffers and managed memory | Complete |
-| 8 | Dictionary extension, execution tokens and compile-time programming | Next |
-| 9 | Expanded Rust crate integration | Planned |
+| 8 | Dictionary extension, execution tokens and compile-time programming | Complete |
+| 9 | Expanded Rust crate integration | Next |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
 ## How to read the plan
 
-Each link below opens an ARRIVE advance with an objective, acceptance checks and learning questions. Word spellings, example results and design choices for Phase 8 onward are proposals until their contracts and tests land. The next implementation step is [typed defining words](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-005.md).
+Each link below opens an ARRIVE advance with an objective, acceptance checks and learning questions. Word spellings, example results and design choices for Phase 9 are proposals until their contracts and tests land. The next implementation step is [describing checked Rust bindings](../arrive/systems/081-freecast-core/advances/ADV-BINDINGS-002.md).
 
 For each new concept, add a worked trace, a counterexample and a runnable exercise to the [learning guide](learning/README.md). Keep [practice prompts](learning/practice.jsonl) separate from the [answers](learning/checks.md) and from any held-out model evaluation. Record qualifying experiments with [CFUNote](development.md#cfunote) as implementation proceeds.
 
@@ -67,7 +67,7 @@ Three observations from v0.4.1 supply regression cases. Each CFUNote links to a 
 
 ## Phase 8
 
-**Dictionary extension, execution tokens and compile-time programming.** Generate a word that adds a constant computed during checking. Choose between two compatible words and invoke the selected token. A failed expansion must leave the previous dictionary usable.
+**Dictionary extension, execution tokens and compile-time programming.** Completed in v0.6.0. The [dispatch example](../examples/dispatch.kf) captures 42 and 2 in two words and selects one with a runtime flag. All five paths return 43 and 3. See the [language contract](tech-direction/prototype-contract.md#phase-8-defining-words) and [lessons 29–32](learning/phase-8.md).
 
 1. [ADV-SYNTAX-005](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-005.md) · Extend the dictionary with typed defining words
 2. [ADV-CHECKER-011](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-011.md) · Check execution tokens against the stack effect of their targets

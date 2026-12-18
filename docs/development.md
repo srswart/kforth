@@ -1,6 +1,6 @@
 # Working on kforth
 
-**Learning how the compiler works?** Start with [28 lessons and 56 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [32 lessons and 64 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. The generated Rust packages have no third-party dependencies.
 
@@ -82,6 +82,12 @@ Build [the program](../examples/format.kf) with `cargo run --locked -- build exa
 Choose **Examples → Cells and buffers** and press **Run**. Check the stack for 10 and the storage panel for `1 2 3 4`. Try `data take-buffer &mut 3 42 b! data !` in the console. Repeat with index 4. The byte at index 3 should still be 42. Use `sum @` to inspect the stored sum, which only changes when code writes to it.
 
 Run `cargo test --test storage` and `cargo run --locked -- build examples/storage.kf`. The printed executable returns 10. Read [the storage rules](tech-direction/storage.md) and work through [lessons 25–28](learning/phase-7.md).
+
+### Try defining words
+
+Choose **Examples → Defining words** and press **Run**. The console shows `[ 43, 3 ]`. The stack panel lists 3 first. Search for `add-` in the dictionary, then open both generated entries. Try `see add-42`, `1 ' add-2` and `execute` as separate submissions. The token identifies a word with one integer input and one integer output.
+
+Run `cargo test --test dictionary` and `cargo run --locked -- build examples/dispatch.kf`. The program at the printed path returns 43. The [host suite](../tests/hosts.py) also checks a zero flag with expected result 3. See the [language rules](tech-direction/prototype-contract.md#phase-8-defining-words) and [lessons 29–32](learning/phase-8.md).
 
 ### Try an image
 
@@ -226,3 +232,5 @@ Phase 6D records [return-stack name collisions](../arrive/evidence/ADV-CHECKER-0
 Phase 6E records [late rejection and misleading process status](../arrive/evidence/ADV-REPL-004.json), [stale Wasm text and Unicode decoding](../arrive/evidence/ADV-BACKEND-004.json) and [spacing and library size experiments](../arrive/evidence/ADV-CORE-006.json).
 
 Phase 7 covers [typed declarations](../arrive/evidence/ADV-CHECKER-010.json), [buffer cleanup before a trap](../arrive/evidence/ADV-RUNTIME-006.json), [slot lifetime](../arrive/evidence/ADV-REPL-005.json) and [preview and byte-order checks](../arrive/evidence/ADV-WEB-009.json).
+
+Phase 8 records [specialization and expansion limits](../arrive/evidence/ADV-SYNTAX-005.json), [effect identity and dispatch](../arrive/evidence/ADV-CHECKER-011.json), [staging diagnostics](../arrive/evidence/ADV-CORE-007.json) and [dictionary inspection](../arrive/evidence/ADV-WEB-010.json).

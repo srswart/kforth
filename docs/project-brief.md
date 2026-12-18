@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.5.0 prototype · **Status** Implemented and tested locally through Phase 7
+**Working name** kforth · **Version** v0.6.0 prototype · **Status** Implemented and tested locally through Phase 8
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -62,6 +62,10 @@ The [formatting example](../examples/format.kf) prints two lines with different 
 ## Phase 7 results
 
 [Typed storage](tech-direction/storage.md) adds integer constants, mutable cells and owned byte buffers. The [checksum program](../examples/storage.kf) returned 10 on all five paths. Independent probes also found 1 at index 0 and 4 at index 3. A failed write preserved the earlier cell and bytes. The playground shows a copy of up to 16 bytes per buffer. [Lessons 25–28](learning/phase-7.md) explore which errors the checker can catch and which depend on runtime state.
+
+## Phase 8 results
+
+The [dispatch example](../examples/dispatch.kf) defines an adder once and creates two words from it. A compile-time calculation supplies 42. A literal supplies 2. With input 1, the flag selects either 43 or 3 on all five paths. A choice between incompatible effects fails during checking. The dictionary shows the captured value and where it came from. [Lessons 29–32](learning/phase-8.md) separate the computation that creates a word from the call that uses it.
 
 ## Where to start
 

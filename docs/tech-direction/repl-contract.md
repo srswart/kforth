@@ -1,4 +1,4 @@
-# kforth v0.5.0 interactive sessions
+# kforth v0.6.0 interactive sessions
 
 [Run the playground or terminal](../development.md#start-a-repl) · [Language rules](prototype-contract.md#source-and-stack-rules)
 
@@ -25,7 +25,7 @@ input:1:1: note: shared borrow starts here
 [ 49, String("Hi!"), 3 ]
 ```
 
-The printed stack grows to the right. The inspector shows its top first. Integers, locations, static text, owned strings, buffers and images can survive a submission. Each reference must be consumed by a suitable built-in or dropped before the submission ends. The REPL rejects a bare `&` even with an owner on the stack.
+The printed stack grows to the right. The inspector shows its top first. Integers, tokens, locations, static text, owned strings, buffers and images can survive a submission. Each reference must be consumed by a suitable built-in or dropped before the submission ends. The REPL rejects a bare `&` even with an owner on the stack.
 
 | Input | Effect |
 | --- | --- |
@@ -103,9 +103,17 @@ Try **Examples → Cells and buffers**. The [storage contract](storage.md) speci
 
 The Storage panel lists declarations in source order, then buffer owners in stack order, numbered from 1 at the bottom. A location on the stack adds no second byte charge. An occupied zero-length slot shows 0 bytes. A vacant slot has no length. The preview starts at index 0 and shows at most 16 bytes. An ellipsis means there are more bytes.
 
+### Inspect generated words
+
+Open **Examples → Defining words**. A successful Run leaves `[ 43, 3 ]`. `words` labels templates and generated entries. `see adder` shows the template. `see add-42` shows its checked effect, captured value, template location and original declaration. Locations are one-based line and character positions in the retained definition source, which omits past prompt expressions. A later staged call that fails inside a retained helper names the `dictionary` location and the current `input` site separately.
+
+`1 ' add-2` leaves an integer and a token for `add-2 ( i32 -- i32 )`. `execute` produces 3. An incompatible target or attempted redefinition leaves the prior stack and dictionary intact. `clear` releases tokens but preserves definitions and compile-time work already charged. `reset` removes all three. Successful editor Run creates a fresh dictionary. An open bracket can continue on the next line.
+
+The web adapter marks each dictionary entry as `builtin`, `library`, `word`, `template` or `generated` in its `kind` field. The inspector renders origin text with ordinary text nodes. No function addresses are exposed. See the [staging rules](prototype-contract.md#phase-8-compile-time-expressions).
+
 ## Execution and rollback
 
-1. The [session](../../src/repl/mod.rs) retains definition source and appends the new input for checking. Existing definitions are rechecked. Earlier expressions never run again. Diagnostic spans are shifted back to the submitted text before rendering.
+1. The [session](../../src/repl/mod.rs) retains definition source and appends the new input for checking. Existing definitions are rechecked. Earlier expressions never run again. Diagnostics resolve each span against either the retained dictionary or the submitted text.
 2. The [checker](../../src/checker/mod.rs) supplies the expression with the current stack types and requires all loans to end. Word bodies follow the same rules as compiled programs.
 3. The [interpreter](../../src/runtime/mod.rs) uses value IDs as slots in a call frame. A reference names its owner's slot. A shuffle only changes which IDs subsequent instructions use. An explicit clone copies the string, byte buffer or entire image. A tentative write uses copy-on-write storage to preserve the prior snapshot.
 4. Only a successful evaluation within the limits commits the new stack, storage, output and definitions. The terminal, editor and console share these rules.

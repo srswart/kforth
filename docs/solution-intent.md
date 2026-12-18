@@ -1,6 +1,6 @@
 # kforth solution intent
 
-**v0.5.0 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
+**v0.6.0 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
 
 Treat the data stack as a compiler model of who owns each value. A word consumes its inputs and leaves only its declared outputs. Most operations on a resource take the owner and return it. A word that needs temporary access can consume a reference instead.
 
@@ -99,11 +99,19 @@ The [storage contract](tech-direction/storage.md) separates copyable locations f
 
 The [shared storage implementation](../src/runtime/storage.rs) snapshots buffer allocations by reference and detaches bytes before a tentative write. Explicit `clone` always makes an independent copy. The interpreter and generated Rust both count occupied slots when committing. Interactive stacks can also retain owners. The [backend](../src/backend/mod.rs) threads the store through private functions and keeps the public integer interface. Generated functions propagate errors to the boundary so that temporary owners are released before a Wasm trap. No Rust compiler runs in the playground.
 
+## Phase 8 · Dictionary extension and staging
+
+A [defining word](tech-direction/prototype-contract.md#phase-8-defining-words) has a single checked body and an integer placeholder. [Specialization](../src/checker/dictionary.rs) copies typed instructions and substitutes the captured integer. The result retains the template and invocation locations. This first form deliberately leaves arbitrary source rewriting and general Forth defining machinery outside the language.
+
+An [execution token](tech-direction/prototype-contract.md#phase-8-execution-tokens) distinguishes the chosen word from its stack effect. An earlier word represents each distinct effect within one dictionary. This allows two different targets to meet at a branch without weakening type checks. Each token is local to a word body or interactive stack. The compiler can therefore emit a closed dispatch over compatible local quotations. Runtime calls reuse the same frame, depth and move rules as direct calls.
+
+A [staged expression](../src/checker/stage.rs) goes through normal stack checking, then a separate inspection of every call and quotation. The interpreter evaluates approved instructions with empty stacks, private storage and a shared instruction allowance. In the browser the Wasm interpreter performs this step locally. The compiler emits only the captured integer in the specialized body. Successful captures remain valid while the retained source prefix is immutable. Replacing the dictionary discards both tokens and cached values.
+
 ## Delivery and review
 
 The [roadmap](roadmap.md) links the objectives through Phase 9 to individual advances and their acceptance checks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
 
-### Implemented through Phase 7
+### Implemented through Phase 8
 
 | Phase | Advances in order | Exit condition |
 | --- | --- | --- |
@@ -118,6 +126,7 @@ The [roadmap](roadmap.md) links the objectives through Phase 9 to individual adv
 | Repeat a calculation | [Saved values, loop checks, execution and playground](roadmap.md#phase-6d) | Return 10 for the sum example and 536 for the loop fixture. Reject mismatched stacks and recover from a runaway prompt. |
 | Print and format | [Session output, host adapters and shared library](roadmap.md#phase-6e) | Compare exact UTF-8 and the integer result on five paths, reject a name collision and verify recovery after failed writes. |
 | Manage typed storage | [Cells, buffers, transactions and inspection](roadmap.md#phase-7) | Verify the checksum, byte order, bounds, memory limits and isolation between instances. |
+| Generate and select words | [Templates, tokens, staging and inspection](roadmap.md#phase-8) | Check independent captures, compatible dispatch, rejected side effects, source locations and rollback on all five execution paths. |
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
 
