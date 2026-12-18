@@ -208,3 +208,25 @@ fn retained_limits_follow_owners_and_reclaim_capacity() {
         s.submit("reset").unwrap();
     }
 }
+
+#[test]
+fn inspector_copies_only_a_prefix_and_distinguishes_empty_from_vacant() {
+    let mut s = Session::default();
+    s.submit("4 constant count 0 variable sum 1048576 buffer: data 0 buffer: empty")
+        .unwrap();
+    s.submit("10 sum ! data take-buffer &mut 0 7 b! &mut 16 9 b! data !")
+        .unwrap();
+    let mut rows = s.storage();
+    assert_eq!(rows[0].value, Some(4));
+    assert_eq!(rows[1].value, Some(10));
+    assert_eq!(rows[2].length, Some(1048576));
+    assert_eq!(rows[2].preview.len(), 16);
+    rows[2].preview[0] = 100;
+    s.submit("data take-buffer").unwrap();
+    let rows = s.storage();
+    assert_eq!(rows[2].length, None);
+    assert_eq!(rows[3].length, Some(0));
+    assert_eq!(rows[4].preview[0], 7);
+    s.submit("reset").unwrap();
+    assert!(s.storage().is_empty());
+}

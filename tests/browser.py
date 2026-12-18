@@ -326,6 +326,75 @@ def check_conditionals(page, touch=False):
     print("PASS conditional selection, continuation, joins and nesting", "touch" if touch else "desktop")
 
 
+def check_storage_engine(page):
+    page.evaluate("""async () => {
+        const {connect} = await import("./engine.js");
+        const a = await connect(), b = await connect();
+        for (let round = 0; round < 16; round++) {
+            const reply = a.submit("1048576 buffer: one 1048576 buffer: two");
+            const view = reply.storage[0];
+            if (reply.error || view.length !== 1048576 || view.preview.length !== 16)
+                throw Error("preview length");
+            view.preview[0] = 55;
+            if (a.inspect().storage[0].preview[0] !== 0 || b.inspect().storage.length)
+                throw Error("shared storage");
+            if (a.submit("one take-buffer &mut 0 9 b!").error || !a.submit("1 buffer").error)
+                throw Error("retained budget");
+            if (a.submit("one !").storage[0].preview[0] !== 9 || a.submit("reset").storage.length)
+                throw Error("storage lifetime");
+        }
+    }""")
+    print("PASS isolated, bounded, copied storage snapshots over 16 full-budget cycles")
+
+
+def check_storage(page, touch=False):
+    def press(selector):
+        button = page.locator(selector)
+        button.tap() if touch else button.click()
+
+    def submit(text):
+        page.locator("#command").fill(text)
+        press("#prompt button")
+
+    page.wait_for_selector('#status[data-state="ready"]')
+    press("#reset")
+    press("#examples")
+    press('#choices button:text-is("Cells and buffers")')
+    press("#run")
+    pane = page.locator("#storage")
+    assert page.locator("#source").evaluate("e => e.scrollWidth <= e.clientWidth")
+    assert {"constant", "variable", "buffer:", "b!", "b@"} <= set(page.locator("#highlight .keyword").all_inner_texts())
+    assert page.locator("#stack .value").all_text_contents() == ["10"]
+    saved = pane.inner_text()
+    assert all(part in saved for part in ["count", "sum", "10", "data", "4 bytes", "1 2 3 4"]), saved
+    submit("99 sum ! data take-buffer &mut 3 99 b! &mut 4 1 b! data !")
+    assert "buffer index" in page.locator("#log .error").last.text_content()
+    assert saved == pane.inner_text()
+    submit("data take-buffer")
+    assert "vacant" in pane.inner_text() and "1 2 3 4" in pane.inner_text()
+    submit("data !")
+    press("#clear")
+    assert saved == pane.inner_text()
+    submit("see data")
+    assert "4 buffer: data" in page.locator("#log pre").last.text_content()
+    page.locator("#source").fill("1 buffer: temp temp take-buffer & 1 b@")
+    press("#run")
+    assert saved == pane.inner_text()
+    press("#reset")
+    assert "No storage" in pane.text_content() and not pane.locator(".slot").count()
+    submit("1048576 buffer: block")
+    assert "1048576 bytes" in pane.inner_text() and "…" in pane.inner_text()
+    assert pane.evaluate("e => e.scrollWidth <= e.clientWidth")
+    press("#reset")
+    press("#examples")
+    press('#choices button:text-is("Cells and buffers")')
+    press("#run")
+    assert pane.inner_text() == saved
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    press("#reset")
+    print("PASS cells, checksum, failed edit, clear, reset and reload", "touch" if touch else "desktop")
+
+
 def check_formatting(page, touch=False):
     def press(selector):
         button = page.locator(selector)
@@ -621,6 +690,7 @@ def main():
             page = browser.new_page()
             page.set_default_timeout(5000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
+            check_storage(page)
             check_formatting(page)
             check_output(page)
             check_loops(page)
@@ -630,6 +700,7 @@ def main():
             check_image_ui(page)
             check_picker(page)
             page.reload()
+            check_storage_engine(page)
             check_engine(page)
             check_pixels(page)
             measure_edits(page)
@@ -648,6 +719,7 @@ def main():
             page.set_default_timeout(5000)
             page.set_content(standalone)
             page.wait_for_selector('#status[data-state="ready"]')
+            check_storage(page, touch=True)
             check_formatting(page, touch=True)
             check_output(page, touch=True)
             check_loops(page, touch=True)
