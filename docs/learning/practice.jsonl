@@ -30,3 +30,11 @@
 {"id":"R8","version":"0.4.2","kind":"repair","prompt":"Fix : edit ( Image i32 -- Image ) IF &mut invert ELSE drop THEN ; so zero leaves the same image and every other flag inverts it. Avoid cloning."}
 {"id":"W7","version":"0.4.2","kind":"write","prompt":"Write sign-of ( i32 -- i32 ) using nested IF. Return -1 for a negative input, 0 for zero and 1 for a positive input."}
 {"id":"W8","version":"0.4.2","kind":"write","prompt":"Define excite ( String i32 -- String ). Append one exclamation mark through an exclusive borrow only for a nonzero flag. Preserve the original owner."}
+{"id":"T9","version":"0.4.3","kind":"trace","prompt":"Predict the complete data stack after 7 9 >R R@ depth R> +. Where are the two nines immediately before depth?"}
+{"id":"T10","version":"0.4.3","kind":"trace","prompt":"Predict the result of 0 BEGIN 1- dup 0<= UNTIL. How many decrements run and which flag is consumed?"}
+{"id":"D9","version":"0.4.3","kind":"diagnose","prompt":"Why does sample & >R drop R> width fail? Name the failing instruction and repair the program so it saves the reference and returns just the width."}
+{"id":"D10","version":"0.4.3","kind":"diagnose","prompt":"In a fresh REPL submit 77, then BEGIN 1 WHILE REPEAT, then 1+ on separate lines. Which stage stops the loop? Predict the last stack. Do not run this as a compiled program."}
+{"id":"R9","version":"0.4.3","kind":"repair","prompt":"Repair : twice ( i32 -- i32 ) >R R@ dup + ; by replacing one word. Keep both >R and R@. Double the input and leave no saved values."}
+{"id":"R10","version":"0.4.3","kind":"repair","prompt":"Repair : down ( i32 -- i32 ) BEGIN dup 0> WHILE dup 1- REPEAT ; by deleting one word. Decrement positive inputs to zero and preserve other inputs."}
+{"id":"W9","version":"0.4.3","kind":"write","prompt":"Define copies ( i32 i32 -- i32 ) to add the first integer to a running sum as many times as the second integer specifies. Return zero for a nonpositive count. Use a loop and save the count on the return stack. Avoid multiplication."}
+{"id":"W10","version":"0.4.3","kind":"write","prompt":"Define bangs ( String i32 -- String ) to append one exclamation mark per positive countdown step. Use an exclusive borrow for each edit. Keep the original owner and leave it unchanged for a nonpositive count."}

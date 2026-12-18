@@ -1,4 +1,4 @@
-# Practice answer key for kforth v0.3 through v0.4.2
+# Practice answer key for kforth v0.3 through v0.4.3
 
 Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for every task. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
 
@@ -64,6 +64,19 @@ For W3, `nip drop` returns the first argument and passes a test with three equal
 | R8 | `: edit ( Image i32 -- Image ) IF &mut invert THEN ;` | `sample 0 edit & 0 0 red nip` gives 255. Change the flag to 2 for 0. Dropping the image in the false arm loses the owner. |
 | W7 | `: sign-of ( i32 -- i32 ) dup 0< IF drop -1 ELSE 0= IF 0 ELSE 1 THEN THEN ;` | Inputs −2147483648, 0 and 7 give −1, 0 and 1. Omitting the minus on the negative result passes the other two probes. |
 | W8 | `: excite ( String i32 -- String ) IF &mut "!" push THEN ;` | `"é" string 0 excite & len nip` gives 2. Flag −1 gives 3. `&` in place of `&mut` cannot supply exclusive access. |
+
+## Phase 6D · v0.4.3
+
+| ID | Answer or one possible definition | Evidence and counterexample |
+| --- | --- | --- |
+| T9 | `[ 7, 9, 11 ]` | One 9 is saved and one sits above 7. `depth` pushes 2. Counting the saved cell as well would give 12 on top. |
+| T10 | `[ -1 ]` | The body decrements once before testing. `0<=` gives −1 and `UNTIL` consumes it. A positive pretest would skip the decrement and leave 0. |
+| D9 | The checker rejects `drop` because the saved reference keeps the image borrowed. Try `sample & >R R> width nip`. | This gives 256. Replacing `drop` with `dup` still attempts to copy an owner. |
+| D10 | The REPL interpreter exhausts its instruction budget. The last stack is `[ 78 ]`. | The test always succeeds and the jump back costs a step even with an empty body. Try `BEGIN 0 WHILE REPEAT` instead. The same final stack now comes with no error. |
+| R9 | `: twice ( i32 -- i32 ) >R R@ R> + ;` | Inputs −3, 0 and 7 give −6, 0 and 14. The original `dup` leaves a saved cell at the end of the word. |
+| R10 | `: down ( i32 -- i32 ) BEGIN dup 0> WHILE 1- REPEAT ;` | Inputs −2, 0 and 3 give −2, 0 and 0. The original body leaves an extra cell at `REPEAT`. Removing the test's `dup` instead leaves no counter for the body. |
+| W9 | `: copies ( i32 i32 -- i32 ) >R 0 BEGIN R@ 0> WHILE over + R> 1- >R REPEAT R> drop nip ;` | `7 0 copies` and `7 -2 copies` give 0. `77 -3 4 copies` gives `[ 77, -12 ]`. Replacing `over +` with `1+` gives 4 on top. |
+| W10 | `: bangs ( String i32 -- String ) >R BEGIN R@ 0> WHILE &mut "!" push R> 1- >R REPEAT R> drop ;` | `"é" string 3 bangs & len nip` gives 5 bytes. Counts 0 and −1 give 2. A shared `&` fails the type check at `push`. |
 
 ## A future small-model trial
 
