@@ -1,0 +1,30 @@
+[
+  {
+    "file": "tests/bindings.rs",
+    "quote": "        (\"& crc32c\", \"unknown\"),",
+    "advance": "ADV-BINDINGS-003",
+    "serves": {
+      "advance": "ADV-BINDINGS-003",
+      "question": 4
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "My first negative test passed a Rust path and expected an unknown word. The colon stopped parsing before the checker even consulted the registry. A legal spelling of another checksum distinguishes the two barriers.",
+    "evidence": "At c29e132 the terminal diagnosed expected a word or literal for crc::Crc and unknown word for crc32c.",
+    "topic": "architecture"
+  },
+  {
+    "file": "tests/bindings.rs",
+    "quote": "fn repeated_reads_spend_the_text_budget() {",
+    "advance": "ADV-BINDINGS-003",
+    "serves": {
+      "advance": "ADV-BINDINGS-003",
+      "question": 3
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "My first loop used the traditional Forth DO and LOOP. The test failed even with no checksum operation because this dialect stopped at DO. An error assertion that checked only failure would have hidden a free repeated read.",
+    "evidence": "The red test in c1be87e reported unknown word at do. The corrected loop ran to text budget exceeded and the next read still returned 8192.",
+    "topic": "change-safety"
+  }
+]
