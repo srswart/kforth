@@ -1,0 +1,13 @@
+record: Point ( x i32 y i32 ) ;
+record: Label ( at Point text String ) ;
+
+: digits ( Point -- i32 )
+    dup Point.x 10 * swap Point.y + ;
+
+export : pack ( i32 i32 -- i32 ) Point digits ;
+export : score ( i32 i32 -- i32 )
+    Point "hé" string Label
+    & Label.at digits
+    swap Label.text & len nip + ;
+
+: main ( -- i32 ) 3 7 pack ;

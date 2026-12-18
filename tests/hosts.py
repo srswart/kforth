@@ -26,6 +26,9 @@ CRC_CALLS = [("ascii", [], ASCII), ("empty", [], signed_crc(b"")),
 
 # Each case gives a source, command result and browser calls with independent answers.
 CASES = [
+    ("examples/records.kf", 37, [
+        ("pack", [x, y], 10 * x + y) for x, y in [(3, 7), (7, 3), (-2, 8)]
+    ] + [("score", [3, 7], 40), ("score", [0, 0], 3)]),
     ("examples/metaprogramming.kf", 42, [
         ("calculate", [x], (x + 20) * 2) for x in (1, -20, 4, -23)
     ]),
