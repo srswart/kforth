@@ -1,5 +1,6 @@
 //! Execute the same checked value IDs that the Rust backend lowers to locals.
 use crate::{
+    bindings::{Image, ImageOp},
     checker::{Instruction, Op, Submission, Word},
     syntax::Type,
 };
@@ -10,6 +11,7 @@ pub(crate) enum Value {
     Int(i32),
     Text(Rc<str>),
     Owned(Rc<String>),
+    Image(Rc<Image>),
     // Local slot in the current frame. The checker forbids escape into a call or result.
     Reference(usize),
 }
@@ -20,6 +22,7 @@ impl Value {
             Self::Int(_) => Type::I32,
             Self::Text(_) => Type::Str,
             Self::Owned(_) => Type::String,
+            Self::Image(_) => Type::Image,
             Self::Reference(_) => unreachable!("references are local"),
         }
     }
@@ -33,6 +36,8 @@ impl Value {
     }
 }
 
+pub(crate) const IMAGE_WORK_LIMIT: usize = 16 * 1024 * 1024;
+
 pub(crate) fn execute(
     program: &Submission<'_>,
     stack: &[Value],
@@ -40,6 +45,7 @@ pub(crate) fn execute(
     let mut machine = Machine {
         words: program.module.words(),
         steps: 100_000,
+        image_work: IMAGE_WORK_LIMIT,
         bytes: 4 * 1024 * 1024,
     };
     let mut frame = stack.iter().cloned().map(Some).collect();
@@ -56,6 +62,7 @@ type Frame = Vec<Option<Value>>;
 struct Machine<'a> {
     words: &'a [Word<'a>],
     steps: usize,
+    image_work: usize,
     bytes: usize,
 }
 
@@ -66,6 +73,60 @@ impl Machine<'_> {
             .checked_sub(bytes)
             .ok_or("text budget exceeded")?;
         Ok(())
+    }
+
+    fn charge_image(&mut self, bytes: usize) -> Result<(), &'static str> {
+        self.image_work = self
+            .image_work
+            .checked_sub(bytes)
+            .ok_or("image work budget exceeded")?;
+        Ok(())
+    }
+
+    fn image_op(
+        &mut self,
+        op: ImageOp,
+        inst: &Instruction<'_>,
+        slots: &mut Frame,
+    ) -> Result<Option<Value>, &'static str> {
+        if op == ImageOp::Sample {
+            self.charge_image(Image::SAMPLE_SIZE * Image::SAMPLE_SIZE * 4)?;
+            return Ok(Some(Value::Image(Rc::new(Image::sample()))));
+        }
+        let first = inst.inputs[0].id;
+        let owner = match slots[first] {
+            Some(Value::Reference(i)) => i,
+            _ => first,
+        };
+        if matches!(op, ImageOp::Grayscale | ImageOp::Invert) {
+            let Some(Value::Image(img)) = &mut slots[owner] else {
+                unreachable!()
+            };
+            let bytes = img.pixels().len();
+            self.charge_image(bytes)?;
+            if Rc::strong_count(img) > 1 {
+                self.charge_image(bytes)?;
+            }
+            if op == ImageOp::Invert {
+                Rc::make_mut(img).invert();
+                return Ok(None);
+            }
+            Rc::make_mut(img).grayscale();
+            return Ok(slots[owner].take());
+        }
+        let Some(Value::Image(img)) = &slots[owner] else {
+            unreachable!()
+        };
+        let coord = |n: usize| match slots[inst.inputs[n].id] {
+            Some(Value::Int(i)) => i,
+            _ => unreachable!(),
+        };
+        Ok(Some(Value::Int(match op {
+            ImageOp::Width => img.width(),
+            ImageOp::Height => img.height(),
+            ImageOp::Red => img.red(coord(1), coord(2))?,
+            _ => unreachable!(),
+        })))
     }
 
     fn run(
@@ -86,7 +147,10 @@ impl Machine<'_> {
             let id = |n: usize| inst.inputs[n].id;
             let get = |n| slots[id(n)].as_ref().unwrap();
             let value = match inst.op {
-                Op::Image(_) => return Err("image execution is unavailable"),
+                Op::Image(binding) => match self.image_op(binding.op, inst, slots)? {
+                    Some(v) => v,
+                    None => continue,
+                },
                 Op::Integer(n) => Int(n),
                 Op::Text(s) => {
                     self.charge(s.len())?;
@@ -113,11 +177,17 @@ impl Machine<'_> {
                     self.charge(s.len())?;
                     Owned(Rc::new(s.to_string()))
                 }
-                Op::Clone => {
-                    let Owned(s) = get(0) else { unreachable!() };
-                    self.charge(s.len())?;
-                    Owned(Rc::new(s.as_ref().clone()))
-                }
+                Op::Clone => match get(0) {
+                    Owned(s) => {
+                        self.charge(s.len())?;
+                        Owned(Rc::new(s.as_ref().clone()))
+                    }
+                    Image(img) => {
+                        self.charge_image(img.pixels().len())?;
+                        Image(Rc::new(img.as_ref().clone()))
+                    }
+                    _ => unreachable!(),
+                },
                 Op::Borrow | Op::BorrowMut => Reference(id(0)),
                 Op::Len => {
                     let Reference(owner) = get(0) else {

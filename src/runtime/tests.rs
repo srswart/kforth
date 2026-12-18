@@ -54,7 +54,7 @@ fn snapshots_keep_reads_cheap_and_writes_independent() {
         Value::Image(img) => img,
         _ => unreachable!(),
     };
-    let execute_next = |s| execute(&submission(s, &[Type::Image]).unwrap(), &original);
+    let execute_next = |s: &str| execute(&submission(s, &[Type::Image]).unwrap(), &original);
     let read = execute_next("& 0 0 red").unwrap();
     assert_eq!(read[1], Value::Int(255));
     assert!(matches!(&read[0],Value::Image(img) if Rc::ptr_eq(saved,img)));
@@ -97,4 +97,25 @@ fn charge_each_pass_and_only_one_snapshot_copy() {
         machine.run(&sample.instructions, &mut vec![], 0),
         Err("image work budget exceeded")
     );
+}
+
+#[test]
+fn image_calls_release_owners_and_temporary_snapshots() {
+    let code = submission(
+        ": negative ( Image -- Image ) &mut invert ; clone negative drop drop",
+        &[Type::Image],
+    )
+    .unwrap();
+    for _ in 0..4 {
+        let input = run("sample").unwrap();
+        let Value::Image(img) = &input[0] else {
+            unreachable!()
+        };
+        let weak = Rc::downgrade(img);
+        assert!(execute(&code, &input).unwrap().is_empty());
+        assert_eq!(Rc::strong_count(img), 1);
+        assert_eq!(img.pixels(), Image::sample().pixels());
+        drop(input);
+        assert!(weak.upgrade().is_none());
+    }
 }
