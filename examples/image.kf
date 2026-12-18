@@ -1,0 +1,9 @@
+: negative ( Image -- Image )
+    &mut invert ;
+
+export : image_probe ( -- i32 )
+    sample grayscale negative
+    & 0 0 red swap drop ;
+
+: main ( -- i32 )
+    image_probe ;

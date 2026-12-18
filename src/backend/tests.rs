@@ -80,3 +80,27 @@ fn text_uses_safe_references_and_checked_byte_lengths() {
     assert!(!p.source.contains(".clone()"));
     assert!(!p.source.contains("unsafe"));
 }
+
+#[test]
+fn image_module_is_private_and_only_explicit_clones_copy_pixels() {
+    let math = generate(include_str!("../../examples/math.kf"), Target::Native);
+    assert!(!math.source.contains("mod image"));
+    let probe = include_str!("../../examples/image.kf");
+    for target in [Target::Native, Target::Wasi, Target::Wasm] {
+        let package = generate(probe, target);
+        assert_eq!(package.source.matches("mod image {").count(), 1);
+        assert!(!package.manifest.contains("dependencies"));
+        assert!(!package.source.contains(env!("CARGO_MANIFEST_DIR")));
+        assert!(!package.source.contains(".clone()"));
+        assert!(package.source.contains("&mut image::Image = &mut v"));
+        assert!(package.source.contains("&image::Image = &v"));
+        assert!(package.source.contains("drop(v"));
+        assert!(package.source.contains("pixel coordinates out of bounds"));
+    }
+    let copy = generate(
+        ": main ( -- i32 ) sample clone & width swap drop swap & height swap drop + ;",
+        Target::Native,
+    );
+    assert_eq!(copy.source.matches(".clone()").count(), 1);
+    assert!(copy.source.contains(".width()") && copy.source.contains(".height()"));
+}
