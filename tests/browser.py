@@ -177,6 +177,109 @@ def check_playground(page):
     print("PASS editor, dictionary, console, history, errors, safe text, reset and mobile")
 
 
+def check_image_ui(page, touch=False):
+    def press(selector):
+        button = page.locator(selector)
+        button.tap() if touch else button.click()
+
+    def submit(text):
+        page.locator("#command").fill(text)
+        press("#prompt button")
+
+    def pixel():
+        return page.eval_on_selector("#canvas", "c => [...c.getContext('2d').getImageData(0,0,1,1).data]")
+
+    press("#examples")
+    press('#choices button:text-is("Image studio")')
+    press("#run")
+    assert pixel() == [255, 0, 0, 255]
+    assert page.locator("#canvas").is_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    press('[data-word="grayscale"]')
+    assert pixel() == [77, 77, 77, 255]
+    submit("& 0 0 red")
+    assert page.locator("#stack .value").first.inner_text() == "77"
+    assert pixel()[0] == 77
+    submit("drop negative")
+    assert pixel()[0] == 178
+    stack = page.locator("#stack").inner_text()
+    for command in ["dup", ": fresh ( -- i32 ) 1 ; &mut invert & -1 0 red"]:
+        submit(command)
+        assert pixel()[0] == 178 and page.locator("#stack").inner_text() == stack
+        assert "fresh" not in page.locator("#words").inner_text()
+    press('[data-word="clone"]')
+    press('[data-word="&mut invert"]')
+    assert pixel()[0] == 77
+    press('[data-word="drop"]')
+    assert pixel()[0] == 178
+    press("#clear")
+    assert not page.locator("#canvas").is_visible()
+    press("#sample")
+    assert pixel()[0] == 255
+    page.locator("#source").fill("42")
+    press("#run")
+    assert not page.locator("#canvas").is_visible()
+    press("#reset")
+    print("PASS image starter, canvas, rollback and controls", "touch" if touch else "desktop")
+
+
+def check_picker(page):
+    requests = []
+    page.on("request", lambda req: requests.append(req.url))
+    page.evaluate("""async () => {
+        const c = document.createElement("canvas");
+        c.width = 2048; c.height = 10;
+        c.getContext("2d").fillStyle = "#703020";
+        c.getContext("2d").fillRect(0,0,c.width,c.height);
+        window.selectFile = async type => {
+            const blob = await new Promise(resolve => c.toBlob(resolve,type));
+            const transfer = new DataTransfer();
+            transfer.items.add(new File([blob],"local",{type}));
+            const input = document.querySelector("#picture");
+            input.files = transfer.files;
+            input.dispatchEvent(new Event("change"));
+        };
+    }""")
+    with page.expect_file_chooser() as chooser:
+        page.locator("#open-image").click()
+    chooser.value.set_files([])
+    assert page.locator("#depth").inner_text() == "0"
+    for count, kind in enumerate(["image/png", "image/jpeg"], 1):
+        page.evaluate("selectFile('" + kind + "')")
+        page.wait_for_function("n => document.querySelector('#depth').textContent == n", arg=count)
+        assert "1024×5" in page.locator("#stack").inner_text()
+        red = page.eval_on_selector("#canvas", "c => c.getContext('2d').getImageData(0,0,1,1).data[0]")
+        assert abs(red - 112) <= 2
+    input_file = page.locator("#picture")
+    header = bytes.fromhex("89504e470d0a1a0a0000000d49484452")
+    for data, message in [(b"", "empty"), (b"GIF89a", "PNG or JPEG"),
+                          (header + (5000).to_bytes(4, 'big') * 2, "16 megapixels"),
+                          (b"\xff\xd8\xff\xc0", "Invalid"), (bytes(8388609), "8 MiB")]:
+        input_file.set_input_files({"name": "bad.png", "mimeType": "image/png", "buffer": data})
+        page.locator("#log .error").last.filter(has_text=message).wait_for()
+        assert page.locator("#depth").inner_text() == "2"
+    page.evaluate("""() => {
+        const decode = window.createImageBitmap;
+        window.createImageBitmap = async (...args) => {
+            const bitmap = await decode(...args);
+            window.createImageBitmap = decode;
+            await new Promise(resolve => window.resumeDecode = resolve);
+            const close = bitmap.close.bind(bitmap);
+            bitmap.close = () => { close(); window.closedBitmap = true; };
+            return bitmap;
+        };
+    }""")
+    page.evaluate("selectFile('image/png')")
+    page.wait_for_function("!!window.resumeDecode")
+    page.locator("#reset").click()
+    page.evaluate("resumeDecode()")
+    page.wait_for_function("!!window.closedBitmap")
+    assert page.locator("#depth").inner_text() == "0"
+    assert not page.locator("#canvas").is_visible()
+    assert not requests, requests
+    print("PASS local PNG/JPEG, resize, limits, cancel, late decoder release and zero requests")
+
+
 def main():
     subprocess.run([sys.executable, "web/build.py"], cwd=ROOT, check=True)
     serve = partial(Static, directory=ROOT / "target" / "playground")
@@ -187,15 +290,21 @@ def main():
             page = browser.new_page()
             page.set_default_timeout(5000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
+            check_image_ui(page)
+            check_picker(page)
+            page.reload()
             check_engine(page)
             check_pixels(page)
             check_parity(page)
             check_playground(page)
             # A pristine origin with no base URL, cache or network access.
-            page = browser.new_page(offline=True)
+            page = browser.new_page(offline=True, has_touch=True, is_mobile=True,
+                                    viewport={"width": 390, "height": 844})
             page.set_default_timeout(5000)
             page.set_content((ROOT / "target" / "kforth.html").read_text(encoding="utf-8"))
             page.wait_for_selector('#status[data-state="ready"]')
+            check_image_ui(page, touch=True)
+            check_picker(page)
             page.locator("#upload").set_input_files(ROOT / "examples" / "text.kf")
             page.get_by_text("text.kf", exact=True).wait_for()
             page.locator("#run").click()
