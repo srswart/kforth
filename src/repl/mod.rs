@@ -1,11 +1,14 @@
 //! Stateful interactive checking and execution for both the CLI and WebAssembly.
 use crate::{
-    bindings::IMAGES,
+    bindings::{IMAGES, Image},
     checker::{self, BUILTINS},
     runtime::{self, Value},
     syntax::{self, Type},
 };
-use std::fmt::Write;
+use std::{fmt::Write, rc::Rc};
+
+const STACK_LIMIT: usize = 1024;
+const IMAGE_LIMIT: usize = 8 * 1024 * 1024;
 
 pub const MAX_INPUT: usize = 64 * 1024;
 const HELP: &str = "Enter expressions or define a word with : square ( i32 -- i32 ) dup * ;\n.s   Show the stack\nwords   List words\nsee NAME   Inspect a word\nclear   Empty the stack\nreset   Start over\nhelp   Show commands";
@@ -26,7 +29,65 @@ pub struct WordInfo {
     pub user: bool,
 }
 
+fn images(stack: &[Value]) -> impl DoubleEndedIterator<Item = &Image> {
+    stack.iter().filter_map(|value| match value {
+        Value::Image(image) => Some(image.as_ref()),
+        _ => None,
+    })
+}
+
+fn check_pixels(stack: &[Value], incoming: usize) -> Result<(), &'static str> {
+    images(stack).try_fold(
+        IMAGE_LIMIT.checked_sub(incoming).ok_or("image too large")?,
+        |left, image| {
+            left.checked_sub(image.pixels().len())
+                .ok_or("stack images exceed 8 MiB")
+        },
+    )?;
+    Ok(())
+}
+
 impl Session {
+    /// The highest committed image, including under scalar results.
+    pub fn preview(&self) -> Option<&Image> {
+        images(&self.stack).next_back()
+    }
+
+    /// Check before the host allocates a transfer buffer. An import is one
+    /// submission, so its only work charge is the new owner's pixel data.
+    pub fn check_image(
+        &self,
+        width: usize,
+        height: usize,
+        size: usize,
+    ) -> Result<(), &'static str> {
+        if self.continuing() {
+            return Err("finish the pending definition before importing an image");
+        }
+        if self.stack.len() >= STACK_LIMIT {
+            return Err("stack exceeds 1024 values");
+        }
+        if Image::byte_len(width, height)? != size {
+            return Err("RGBA byte length does not match image dimensions");
+        }
+        if size > runtime::IMAGE_WORK_LIMIT {
+            return Err("image work budget exceeded");
+        }
+        check_pixels(&self.stack, size)
+    }
+
+    pub fn push_image(
+        &mut self,
+        width: usize,
+        height: usize,
+        rgba: Vec<u8>,
+    ) -> Result<String, String> {
+        self.check_image(width, height, rgba.len())?;
+        let image = Image::new(width, height, rgba)?;
+        self.stack.push(Value::Image(Rc::new(image)));
+        Ok(self.display())
+    }
+
     /// Bottom to top. Text values include quotes so empty strings remain visible.
     pub fn stack(&self) -> impl Iterator<Item = (Type, String)> {
         self.stack.iter().map(|v| {
@@ -169,10 +230,11 @@ impl Session {
         if end >= MAX_INPUT {
             return Err("dictionary exceeds 64 KiB".into());
         }
-        if checked.outputs.len() > 1024 {
+        if checked.outputs.len() > STACK_LIMIT {
             return Err("stack exceeds 1024 values".into());
         }
         let stack = runtime::execute(&checked, &self.stack)?;
+        check_pixels(&stack, 0)?;
         if stack.iter().map(Value::text_bytes).sum::<usize>() > 1024 * 1024 {
             return Err("stack text exceeds 1 MiB".into());
         }
