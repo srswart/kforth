@@ -1,7 +1,7 @@
 [
   {
     "file": "arrive/systems/081-freecast-core/advances/ADV-REPL-005.md",
-    "quote": "- [ ] Account for retained bytes across named storage and stack roots. Specify how moves, snapshots, replacements and temporaries affect budgets and release.",
+    "quote": "- [x] Account for retained bytes across named storage and stack roots. Specify how moves, snapshots, replacements and temporaries affect budgets and release.",
     "advance": "ADV-REPL-005",
     "serves": {
       "advance": "ADV-REPL-005",
