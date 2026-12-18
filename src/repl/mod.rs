@@ -248,15 +248,12 @@ impl Session {
             .skip(self.words.len())
         {
             let definition = source[start..stop].trim();
-            // Both delimiters were verified by the parser before the word body.
-            let effect = definition
-                .split_once('(')
-                .unwrap()
-                .1
-                .split_once(')')
-                .unwrap()
-                .0
-                .split_whitespace()
+            let effect = word
+                .inputs
+                .iter()
+                .map(|v| v.ty.to_string())
+                .chain(std::iter::once("--".into()))
+                .chain(word.output.map(|v| v.ty.to_string()))
                 .collect::<Vec<_>>()
                 .join(" ");
             self.words.push(WordInfo {

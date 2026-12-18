@@ -119,6 +119,10 @@ impl<'a> Parser<'a> {
     fn next(&mut self) -> Result<Spanned<&'a str>, Diagnostic> {
         let rest = self.source[self.offset..].trim_start();
         let start = self.source.len() - rest.len();
+        self.scan(rest, start)
+    }
+
+    fn scan(&mut self, rest: &'a str, start: usize) -> Result<Spanned<&'a str>, Diagnostic> {
         let len = if let Some(text) = rest.strip_prefix('"') {
             let stop = text.find(['"', '\n', '\r']).unwrap_or(text.len());
             if !text[stop..].starts_with('"') {
