@@ -17,6 +17,7 @@ pub enum Captured {
 pub enum Origin<'a> {
     Source,
     Quotation,
+    Compiler(usize),
     Library,
     Template(Template<'a>),
     Generated {
@@ -87,6 +88,14 @@ impl Budget {
                 "dictionary exceeds 256 generated words",
             ));
         }
+        self.charge_instructions(size, span)
+    }
+
+    pub(super) fn charge_instructions(
+        &mut self,
+        size: usize,
+        span: &Span,
+    ) -> Result<(), Diagnostic> {
         self.instructions += size;
         if self.instructions > 16384 {
             return Err(Diagnostic::new(

@@ -86,7 +86,7 @@ pub(super) fn bind<'a>(
                 body,
                 end: span.end - 1..span.end,
             };
-            let mut helper = check_word(def, names, words)?;
+            let mut helper = check_word(def, names, words, budget)?;
             helper.origin = Origin::Quotation;
             budget.charge(helper.instructions.len(), &span)?;
             bound.values.push((slot.name.value, Captured::Code(span)));

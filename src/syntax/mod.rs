@@ -126,6 +126,7 @@ pub struct Effect {
 #[derive(Debug)]
 pub enum Form<'a> {
     Plain,
+    Compiler,
     Template(Vec<Capture<'a>>),
     Computed(Spanned<Parameter<'a>>),
     Make {
@@ -169,6 +170,10 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
                 definitions,
                 expression,
             });
+        }
+        if expression.is_empty() && first.value.eq_ignore_ascii_case("compiler:") {
+            definitions.push(parser.compiler_word()?);
+            continue;
         }
         if expression.is_empty() && first.value.eq_ignore_ascii_case("define:") {
             definitions.push(parser.definition(false, true)?);
@@ -557,6 +562,49 @@ impl<'a> Parser<'a> {
             Some(ty)
         };
         Ok(Effect { inputs, output })
+    }
+
+    // A recipe emits only explicit integer literals, names and quoted targets.
+    // No arbitrary control token can enter the straight-line expansion.
+    fn compiler_word(&mut self) -> Result<Definition<'a>, Diagnostic> {
+        let name = self.name()?;
+        self.next_token(false)?.expect("(")?;
+        let Effect { inputs, output } = self.effect()?;
+        let mut body = Vec::new();
+        let end = loop {
+            let action = self.next()?;
+            if action.value == ";" {
+                if body.is_empty() {
+                    return Err(Diagnostic::new(action.span, "empty compiler word"));
+                }
+                break action.span;
+            }
+            if action.value.eq_ignore_ascii_case("literal") {
+                let number = self.next()?;
+                if !decimal(number.value) {
+                    return Err(Diagnostic::new(number.span, "literal requires an integer"));
+                }
+                body.push(number.instruction()?);
+            } else if action.value.eq_ignore_ascii_case("postpone") {
+                let target = self.name()?;
+                body.push(self.instruction(target, 0)?);
+            } else {
+                return Err(Diagnostic::new(
+                    action.span,
+                    "expected literal, postpone or ; in compiler word",
+                ));
+            }
+        };
+        Ok(Definition {
+            form: Form::Compiler,
+            name,
+            inputs,
+            output,
+            body,
+            end,
+            declaration: None,
+            exported: false,
+        })
     }
 
     fn definition(&mut self, exported: bool, template: bool) -> Result<Definition<'a>, Diagnostic> {

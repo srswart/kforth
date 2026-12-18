@@ -52,6 +52,10 @@ impl WordInfo {
         use checker::Origin;
         let (kind, detail) = match &word.origin {
             Origin::Quotation => unreachable!("private quotation in dictionary"),
+            Origin::Compiler(depth) => (
+                "compiler",
+                format!("Compiler word at expansion depth {depth}\n{definition}"),
+            ),
             Origin::Source => ("word", definition.into()),
             Origin::Library => ("library", format!("\\ standard.kf\n{definition}")),
             Origin::Template(spec) => (

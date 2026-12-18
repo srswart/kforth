@@ -62,3 +62,23 @@ The braces give the compiler code with a declared effect. The [quotation checker
 `code( String -- String )` can move an owner through two successive transformations. Each call must return a valid owner for the next. Repeating an instruction sequence never grants permission to duplicate the input. A private helper cannot see the REPL stack or leave a reference alive. Try [these examples and counterexamples](../../tests/metaprogramming.rs).
 
 </details>
+
+## 40. What disappears when the compiler runs?
+
+```forth
+compiler: square! ( i32 -- i32 )
+    postpone dup postpone * ;
+: plus-one ( i32 -- i32 ) square! 1+ ;
+6 plus-one
+```
+
+Which instructions does `plus-one` contain? Compare this with an ordinary call to a word named square. Try `6 square!` directly in the console.
+
+<details>
+<summary>Inspect the instruction sequence</summary>
+
+The compiler word supplies `dup *` to the enclosing definition. For the call on 6, the runtime stack goes from `[ 6 ]` to `[ 6, 6 ]` to `[ 36 ]` to `[ 37 ]`. There is no runtime call to `square!`. A compiler word needs a definition to receive its instructions, so the direct prompt fails.
+
+Try `compiler: bump! ( i32 -- i32 ) literal 5 postpone + ;` and use it inside an ordinary word. The literal runs when the ordinary word runs. `postpone ' inc` can also emit an execution token for an earlier word. Compare the checked operations in [the expansion tests](../../tests/metaprogramming.rs) with [the recipe fixture](../../tests/fixtures/recipe.kf).
+
+</details>

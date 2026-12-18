@@ -1,6 +1,5 @@
 //! Dependencies follow every emitted body, including private token targets.
 use super::{Op, Operation, Type, Word};
-use crate::checker::Origin;
 
 #[derive(Default)]
 pub(super) struct Dependencies {
@@ -12,7 +11,7 @@ impl Dependencies {
     pub fn collect(words: &[Word<'_>]) -> Self {
         let mut used = Self::default();
         for word in words {
-            if matches!(word.origin, Origin::Template(_)) {
+            if !word.emitted() {
                 continue;
             }
             used.images |= word.inputs.iter().any(|v| v.ty == Type::Image);

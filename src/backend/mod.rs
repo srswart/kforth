@@ -44,11 +44,13 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
     let words = module.compiled_words();
     let output = words
         .iter()
+        .filter(|w| w.emitted())
         .flat_map(|w| &w.instructions)
         .any(|i| matches!(i.op, Op::Emit | Op::Cr | Op::Print));
     let mut source = String::from("#![allow(dead_code, unused_variables)]\n");
     if words
         .iter()
+        .filter(|w| w.emitted())
         .flat_map(|w| &w.instructions)
         .any(|i| matches!(i.op, Op::Divide { .. }))
     {
@@ -79,7 +81,7 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         .collect();
     let managed = !cells.is_empty()
         || !lengths.is_empty()
-        || words.iter().any(|w| {
+        || words.iter().filter(|w| w.emitted()).any(|w| {
             w.inputs.iter().any(|v| v.ty == Type::Buffer)
                 || w.instructions.iter().any(|i| i.op == Op::Buffer)
         });
@@ -109,7 +111,7 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         source.push_str("\n}\n");
     }
     for (index, word) in words.iter().enumerate() {
-        if !matches!(word.origin, crate::checker::Origin::Template(_)) {
+        if word.emitted() {
             emit_word(&mut source, index, word, words, managed);
         }
     }

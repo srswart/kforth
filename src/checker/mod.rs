@@ -39,6 +39,7 @@ impl<'a> CheckedModule<'a> {
         let program = &self.words[..self.words.len() - STANDARD.words.len()];
         if program
             .iter()
+            .filter(|w| w.emitted())
             .flat_map(|w| &w.instructions)
             .any(|i| matches!(i.op, Op::Call(id) if id >= program.len()))
         {
@@ -63,6 +64,10 @@ pub struct Word<'a> {
 }
 
 impl Word<'_> {
+    pub(crate) fn emitted(&self) -> bool {
+        !matches!(self.origin, Origin::Template(_) | Origin::Compiler(_))
+    }
+
     fn quotable(&self) -> bool {
         self.declaration.is_none()
             && matches!(self.origin, Origin::Source | Origin::Generated { .. })
@@ -908,7 +913,7 @@ fn check_definitions<'a>(
                 needs_depth: false,
             });
         } else {
-            words.push(check_word(def, &names, &words)?);
+            words.push(check_word(def, &names, &words, &mut expansion)?);
         }
     }
     Ok(words)
@@ -1050,7 +1055,8 @@ fn take_inputs(
 fn check_word<'a>(
     def: Definition<'a>,
     names: &HashMap<String, usize>,
-    earlier: &[Word<'_>],
+    earlier: &[Word<'a>],
+    budget: &mut dictionary::Budget,
 ) -> Result<Word<'a>, Diagnostic> {
     check_signature(&def)?;
     let inputs: Vec<_> = def
@@ -1070,7 +1076,7 @@ fn check_word<'a>(
         &def.end,
         names,
         earlier,
-        template,
+        Some(DefinitionContext { template, budget }),
     )?;
     let origin = if let Form::Template(slots) = def.form {
         if slots.is_empty() && !instructions.iter().any(|i| i.op == Op::Parameter(0)) {
@@ -1091,6 +1097,23 @@ fn check_word<'a>(
             site: def.name.span,
             slots,
         })
+    } else if matches!(def.form, Form::Compiler) {
+        let mut depth = 1;
+        for part in &def.body {
+            if let Token::Word(name) = part.value
+                && let Some(id) = names.get(&name.to_ascii_lowercase())
+                && let Origin::Compiler(parent) = earlier[*id].origin
+            {
+                depth = depth.max(parent + 1);
+            }
+        }
+        if depth > 32 {
+            return Err(Diagnostic::new(
+                def.name.span,
+                "compiler expansion depth exceeds 32",
+            ));
+        }
+        Origin::Compiler(depth)
     } else {
         Origin::Source
     };
@@ -1141,14 +1164,19 @@ fn check_copy(value: Value, action: &str, span: &Span) -> Result<(), Diagnostic>
     Err(Diagnostic::new(span.clone(), reason))
 }
 
+struct DefinitionContext<'c> {
+    template: Option<&'c [Capture<'c>]>,
+    budget: &'c mut dictionary::Budget,
+}
+
 fn check_body<'a>(
     name: &str,
     inputs: &[Value],
     body: &[Spanned<Token<'a>>],
     end: &Span,
     names: &HashMap<String, usize>,
-    earlier: &[Word<'_>],
-    template: Option<&[Capture<'_>]>,
+    earlier: &[Word<'a>],
+    context: Option<DefinitionContext<'_>>,
 ) -> Result<(Vec<Instruction<'a>>, Vec<Value>), Diagnostic> {
     let mut state = State {
         stack: inputs.to_vec(),
@@ -1156,7 +1184,8 @@ fn check_body<'a>(
         loans: loans::Loans::default(),
     };
     let mut checker = Body {
-        template,
+        template: context.as_ref().and_then(|c| c.template),
+        budget: context.map(|c| c.budget),
         name,
         names,
         earlier,
@@ -1242,7 +1271,8 @@ struct Body<'a, 'ctx> {
     template: Option<&'ctx [Capture<'ctx>]>,
     name: &'ctx str,
     names: &'ctx HashMap<String, usize>,
-    earlier: &'ctx [Word<'ctx>],
+    earlier: &'ctx [Word<'a>],
+    budget: Option<&'ctx mut dictionary::Budget>,
     next_id: usize,
     instructions: Vec<Instruction<'a>>,
 }
@@ -1399,12 +1429,12 @@ impl<'a> Body<'a, '_> {
                 self.conditional(&token.span, branch, state)?;
                 continue;
             }
-            let State {
-                stack,
-                saved,
-                loans,
-            } = state;
-            let mut op = resolve(token, self.names, self.earlier, stack.last().map(|v| v.ty))?;
+            let mut op = resolve(
+                token,
+                self.names,
+                self.earlier,
+                state.stack.last().map(|v| v.ty),
+            )?;
             if matches!(op, Op::Parameter(_) | Op::Splice(_)) {
                 let slots = self.template.ok_or_else(|| {
                     Diagnostic::new(
@@ -1450,130 +1480,156 @@ impl<'a> Body<'a, '_> {
                     ));
                 }
             }
-            let mut args = take_inputs(
-                stack,
-                op,
-                self.earlier,
-                self.name,
-                &token.span,
-                self.template.unwrap_or_default(),
-            )?;
-            if matches!(op, Op::FromReturn | Op::PeekReturn) {
-                let value = saved.last().copied().ok_or_else(|| {
-                    Diagnostic::new(token.span.clone(), "return stack underflow in this frame")
-                })?;
-                if op == Op::PeekReturn {
-                    check_copy(value, "copy", &token.span)?;
-                } else {
-                    saved.pop();
-                }
-                args.push(value);
+            self.apply(op, &token.span, state)?;
+        }
+        Ok(())
+    }
+
+    fn apply(&mut self, op: Op<'a>, span: &Span, state: &mut State) -> Result<(), Diagnostic> {
+        let State {
+            stack,
+            saved,
+            loans,
+        } = state;
+        let mut args = take_inputs(
+            stack,
+            op,
+            self.earlier,
+            self.name,
+            span,
+            self.template.unwrap_or_default(),
+        )?;
+        if matches!(op, Op::FromReturn | Op::PeekReturn) {
+            let value = saved.last().copied().ok_or_else(|| {
+                Diagnostic::new(span.clone(), "return stack underflow in this frame")
+            })?;
+            if op == Op::PeekReturn {
+                check_copy(value, "copy", span)?;
+            } else {
+                saved.pop();
             }
-            let prefix_len = stack.len();
-            // Multi-value words check only their actual copies and drops.
-            if !matches!(op, Op::Stack(_)) {
-                loans.check_use(op, &args, &token.span)?;
+            args.push(value);
+        }
+        let prefix_len = stack.len();
+        // Multi-value words check only their actual copies and drops.
+        if !matches!(op, Op::Stack(_)) {
+            loans.check_use(op, &args, span)?;
+        }
+        if let Op::Call(id) = op
+            && matches!(self.earlier[id].origin, Origin::Compiler(_))
+        {
+            let recipe = &self.earlier[id].instructions;
+            let budget = self.budget.as_deref_mut().ok_or_else(|| {
+                Diagnostic::new(span.clone(), "compiler word requires a definition")
+            })?;
+            budget.charge_instructions(recipe.len(), span)?;
+            // The boundary consumes the declared arguments. Recheck each
+            // pre-resolved operation on those slots to allocate fresh IDs.
+            stack.extend(args);
+            for part in recipe {
+                self.apply(part.op, span, state)?;
             }
-            if op == Op::Dup {
-                check_copy(args[0], "dup", &token.span)?;
+            return Ok(());
+        }
+        if op == Op::Dup {
+            check_copy(args[0], "dup", span)?;
+        }
+        let mut fresh = |ty| {
+            let id = self.next_id;
+            self.next_id += 1;
+            Value { id, ty }
+        };
+        let outputs = match op {
+            Op::If { .. }
+            | Op::Else { .. }
+            | Op::Then
+            | Op::Begin { .. }
+            | Op::LoopTest { .. }
+            | Op::Repeat { .. } => unreachable!("handled as a block"),
+            Op::Stack(rule) => rule.apply(&args, loans, span, &mut fresh)?,
+            Op::Divide {
+                result: Division::Both,
+                ..
+            } => vec![fresh(Type::I32), fresh(Type::I32)],
+            Op::Splice(id) => self.template.unwrap()[id]
+                .code
+                .as_ref()
+                .unwrap()
+                .output
+                .as_ref()
+                .map(|ty| fresh(ty.value))
+                .into_iter()
+                .collect(),
+            Op::Parameter(_)
+            | Op::Integer(_)
+            | Op::Depth
+            | Op::Add
+            | Op::Multiply
+            | Op::Unary(_)
+            | Op::Binary(_)
+            | Op::Within
+            | Op::Divide { .. } => vec![fresh(Type::I32)],
+            Op::Binding(binding) => binding.output.map(&mut fresh).into_iter().collect(),
+            Op::Text(_) => vec![fresh(Type::Str)],
+            Op::MakeString | Op::Append => vec![fresh(Type::String)],
+            Op::Dup | Op::Clone => vec![args[0], fresh(args[0].ty)],
+            Op::ToReturn => {
+                if saved.len() == 1024 {
+                    return Err(Diagnostic::new(
+                        span.clone(),
+                        "return stack exceeds 1024 values",
+                    ));
+                }
+                saved.push(args[0]);
+                vec![]
             }
-            let mut fresh = |ty| {
-                let id = self.next_id;
-                self.next_id += 1;
-                Value { id, ty }
-            };
-            let outputs = match op {
-                Op::If { .. }
-                | Op::Else { .. }
-                | Op::Then
-                | Op::Begin { .. }
-                | Op::LoopTest { .. }
-                | Op::Repeat { .. } => unreachable!("handled as a block"),
-                Op::Stack(rule) => rule.apply(&args, loans, &token.span, &mut fresh)?,
-                Op::Divide {
-                    result: Division::Both,
-                    ..
-                } => vec![fresh(Type::I32), fresh(Type::I32)],
-                Op::Splice(id) => self.template.unwrap()[id]
-                    .code
-                    .as_ref()
-                    .unwrap()
-                    .output
-                    .as_ref()
-                    .map(|ty| fresh(ty.value))
-                    .into_iter()
-                    .collect(),
-                Op::Parameter(_)
-                | Op::Integer(_)
-                | Op::Depth
-                | Op::Add
-                | Op::Multiply
-                | Op::Unary(_)
-                | Op::Binary(_)
-                | Op::Within
-                | Op::Divide { .. } => vec![fresh(Type::I32)],
-                Op::Binding(binding) => binding.output.map(&mut fresh).into_iter().collect(),
-                Op::Text(_) => vec![fresh(Type::Str)],
-                Op::MakeString | Op::Append => vec![fresh(Type::String)],
-                Op::Dup | Op::Clone => vec![args[0], fresh(args[0].ty)],
-                Op::ToReturn => {
-                    if saved.len() == 1024 {
-                        return Err(Diagnostic::new(
-                            token.span.clone(),
-                            "return stack exceeds 1024 values",
-                        ));
-                    }
-                    saved.push(args[0]);
-                    vec![]
-                }
-                Op::FromReturn => vec![args[0]],
-                Op::PeekReturn => vec![fresh(args[0].ty)],
-                Op::Swap => vec![args[1], args[0]],
-                Op::Borrow => vec![args[0], fresh(Type::Shared(args[0].ty.resource().unwrap()))],
-                Op::BorrowMut => vec![
-                    args[0],
-                    fresh(Type::Exclusive(args[0].ty.resource().unwrap())),
-                ],
-                Op::Cell(_) | Op::BufferCell(_) => unreachable!("generated cell declaration"),
-                Op::Buffer | Op::TakeBuffer => vec![fresh(Type::Buffer)],
-                Op::WriteByte => vec![],
-                Op::BufferLen | Op::ReadByte | Op::Fetch | Op::Len => vec![fresh(Type::I32)],
-                Op::Store | Op::PutBuffer => vec![],
-                Op::Drop | Op::Push | Op::Cr | Op::Emit | Op::Print => vec![],
-                Op::Quote(target) => {
-                    let effect = self
-                        .earlier
-                        .iter()
-                        .position(|w| w.quotable() && w.same_effect(&self.earlier[target]))
-                        .unwrap();
-                    vec![fresh(Type::Xt(effect))]
-                }
-                Op::Execute => {
-                    let Type::Xt(effect) = args.last().unwrap().ty else {
-                        unreachable!()
-                    };
-                    self.earlier[effect]
-                        .output
-                        .map(|v| fresh(v.ty))
-                        .into_iter()
-                        .collect()
-                }
-                Op::Call(index) => self.earlier[index]
+            Op::FromReturn => vec![args[0]],
+            Op::PeekReturn => vec![fresh(args[0].ty)],
+            Op::Swap => vec![args[1], args[0]],
+            Op::Borrow => vec![args[0], fresh(Type::Shared(args[0].ty.resource().unwrap()))],
+            Op::BorrowMut => vec![
+                args[0],
+                fresh(Type::Exclusive(args[0].ty.resource().unwrap())),
+            ],
+            Op::Cell(_) | Op::BufferCell(_) => unreachable!("generated cell declaration"),
+            Op::Buffer | Op::TakeBuffer => vec![fresh(Type::Buffer)],
+            Op::WriteByte => vec![],
+            Op::BufferLen | Op::ReadByte | Op::Fetch | Op::Len => vec![fresh(Type::I32)],
+            Op::Store | Op::PutBuffer => vec![],
+            Op::Drop | Op::Push | Op::Cr | Op::Emit | Op::Print => vec![],
+            Op::Quote(target) => {
+                let effect = self
+                    .earlier
+                    .iter()
+                    .position(|w| w.quotable() && w.same_effect(&self.earlier[target]))
+                    .unwrap();
+                vec![fresh(Type::Xt(effect))]
+            }
+            Op::Execute => {
+                let Type::Xt(effect) = args.last().unwrap().ty else {
+                    unreachable!()
+                };
+                self.earlier[effect]
                     .output
                     .map(|v| fresh(v.ty))
                     .into_iter()
-                    .collect(),
-            };
-            loans.update(op, &args, &outputs, &token.span);
-            stack.extend_from_slice(&outputs);
-            self.instructions.push(Instruction {
-                op,
-                prefix_len,
-                inputs: args,
-                outputs,
-                span: token.span.clone(),
-            });
-        }
+                    .collect()
+            }
+            Op::Call(index) => self.earlier[index]
+                .output
+                .map(|v| fresh(v.ty))
+                .into_iter()
+                .collect(),
+        };
+        loans.update(op, &args, &outputs, span);
+        stack.extend_from_slice(&outputs);
+        self.instructions.push(Instruction {
+            op,
+            prefix_len,
+            inputs: args,
+            outputs,
+            span: span.clone(),
+        });
         Ok(())
     }
 }
