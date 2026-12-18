@@ -68,3 +68,18 @@ fn the_console_keeps_a_mask_after_a_rejected_shift() {
     assert_eq!(r.stdout, b"[ -1 ]\n[ 42 ]\n");
     assert!(String::from_utf8(r.stderr).unwrap().contains("shift count"));
 }
+
+#[test]
+fn conditional_markers_continue_only_when_repairable() {
+    let result = terminal("7\n1 IF\n0 ELSE\nreset\n.s\nthen\n: x ( -- ) IF ;\n9\n");
+    assert!(result.status.success());
+    assert_eq!(result.stdout, b"[ 7 ]\nSession reset\n[ ]\n[ 9 ]\n");
+    let errors = String::from_utf8(result.stderr).unwrap();
+    assert!(
+        errors.contains("without IF") && errors.contains("expected `THEN`"),
+        "{errors}"
+    );
+    let incomplete = terminal("1 IF\n42\n");
+    assert!(!incomplete.status.success());
+    assert!(String::from_utf8_lossy(&incomplete.stderr).contains("incomplete"));
+}

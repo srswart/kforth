@@ -115,3 +115,38 @@ fn comments_skip_raw_text_and_preserve_original_utf8_spans() {
     assert!(err.message.contains("comment"));
     assert!(parse(": no ( just a comment ) ;").is_err());
 }
+
+#[test]
+fn conditional_grammar_preserves_delimiters_and_rejects_unbalanced_blocks() {
+    let src = ": w ( -- ) 1 iF 0 IF \"THEN\" ( ELSE ) eLsE 2 THEN \\ THEN\n ELSE 3 ThEn ;";
+    let words = parse(src).unwrap();
+    assert_eq!(words[0].body.len(), 2);
+    for (s, problem, location) in [
+        (": w ( -- ) THEN ;", "without IF", "THEN"),
+        (": w ( -- ) else ;", "without IF", "else"),
+        (": w ( -- ) IF else ELSE THEN ;", "duplicate ELSE", "ELSE"),
+        (": w ( -- ) IF 2 ;", "THEN", ";"),
+        (": w ( -- ) IF 2", "THEN", ""),
+        (": w ( -- ) IF : next ( -- ) ;", "THEN", ":"),
+    ] {
+        let e = parse(s).unwrap_err();
+        assert_eq!(&s[e.span], location);
+        assert!(
+            e.message.contains(problem),
+            "{e_message}",
+            e_message = e.message
+        );
+    }
+    for name in ["If", "ELSE", "then"] {
+        assert!(
+            parse(&format!(": {name} ( -- ) ;"))
+                .unwrap_err()
+                .message
+                .contains("reserved")
+        );
+    }
+    for n in [32, 33] {
+        let s = format!(": w ( -- ) {}{};", "IF ".repeat(n), "THEN ".repeat(n));
+        assert_eq!(parse(&s).is_ok(), n == 32);
+    }
+}
