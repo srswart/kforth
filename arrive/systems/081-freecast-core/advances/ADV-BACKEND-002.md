@@ -6,21 +6,27 @@ advance:
   primary_component: "backend"
   components: ["backend", "core", "bindings", "checker"]
   started_at: "2026-12-17T16:56:07.461728835+00:00"
-  implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  implementation_completed_at: 2026-12-18T00:59:47.456087475Z
+  review_time_estimate_minutes: 22
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 7
   risk_flags: []
-  evidence: []
+  evidence: [tdd:red-green, tests:unit, tests:integration]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  practices:
+    tidy_first:
+      status: not_applicable
+      rationale: "No preparatory refactor needed for this change."
+    tdd:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -33,10 +39,10 @@ Programs can create and process images internally. The compiled probe exposes an
 
 ## Planned Implementation Tasks
 
-- [ ] Confirm the feature branch for ADV-BACKEND-002.
-- [ ] Teach `src/backend/` to lower typed image locals, references, moves, clones, drops and all six operations.
-- [ ] Embed the reviewed library source once as a private module only in programs that use the image type. Keep Cargo builds offline and generated paths independent of the checkout.
-- [ ] Keep Image internal to the generated program. Reject any attempt to export images or references. Define the compiled failure path for an out-of-range read.
+- [x] Confirm the feature branch for ADV-BACKEND-002.
+- [x] Teach `src/backend/` to lower typed image locals, references, moves, clones, drops and all six operations.
+- [x] Embed the reviewed library source once as a private module only in programs that use the image type. Keep Cargo builds offline and generated paths independent of the checkout.
+- [x] Keep Image internal to the generated program. Reject any attempt to export images or references. Define the compiled failure path for an out-of-range read.
 
 ## Bug Fixes
 
@@ -50,19 +56,22 @@ Return a target diagnostic for programs using image operations before generating
 
 ## Evidence
 
-- [ ] Record any preparatory tidy separately and capture the failing test and passing rerun.
-- [ ] Inspect the emitted module and count explicit clone calls. Build away from the repository with offline Cargo and check no host imports in the generated browser module.
-- [ ] Run the probe on all three hosts, trap an invalid coordinate and verify that an existing math package omits the image module.
+- [x] Record any preparatory tidy separately and capture the failing test and passing rerun.
+- [x] Inspect the emitted module and count explicit clone calls. Build away from the repository with offline Cargo and check no host imports in the generated browser module.
+- [x] Run the probe on all three hosts, trap an invalid coordinate and verify that an existing math package omits the image module.
 
 ## CI Evidence Notes
 
-Record local results and link the CI run when available.
+Verified locally. No remote CI run recorded.
 
 ## Changes Made
 
-Implementation pending.
+### 2026-12-18
+
+- Emitter test initially reported image compilation unavailable. All eight backend tests passed after embedding the dependency-free source once and emitting checked method calls.
+- From an isolated temporary directory with Cargo offline, native and Wasmtime printed 178, and Chromium returned 178 with no imports. A negative x caused native exit 101 and traps on both Wasm targets.
 
 ## Check for Understanding
 
-- How is a single reviewed Rust implementation reused by a generated package?
-- Why can the compiled probe run in a browser without a canvas or file permission?
+- Which types or operations cause the library source to be included?
+- Where does a bounds error become a trap in a compiled module?

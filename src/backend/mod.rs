@@ -1,5 +1,6 @@
 //! Lower checked words to a self-contained Rust package. No files or processes here.
 
+use crate::bindings::ImageOp;
 use crate::checker::{CheckedModule, Op, Value, Word};
 use crate::syntax::{Resource, Type};
 use std::collections::HashSet;
@@ -39,10 +40,12 @@ pub struct Package {
 
 pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
     let words = module.words();
-    if uses_images(words) {
-        return Err("image compilation is unavailable".into());
-    }
     let mut source = String::from("#![allow(dead_code, unused_variables)]\n");
+    if uses_images(words) {
+        source.push_str("mod image {\n");
+        source.push_str(include_str!("../../crates/kforth-image/src/lib.rs"));
+        source.push_str("\n}\n");
+    }
     for (index, word) in words.iter().enumerate() {
         emit_word(&mut source, index, word);
     }
@@ -153,7 +156,19 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>) {
     for inst in &word.instructions {
         let args = &inst.inputs;
         let expr = match inst.op {
-            Op::Image(_) => unreachable!("image programs rejected before emission"),
+            Op::Image(binding) => match binding.op {
+                ImageOp::Sample => "image::Image::sample()".into(),
+                ImageOp::Grayscale => {
+                    format!("{{ let mut img = v{}; img.grayscale(); img }}", args[0].id)
+                }
+                ImageOp::Invert => format!("v{}.invert()", args[0].id),
+                ImageOp::Width => format!("v{}.width()", args[0].id),
+                ImageOp::Height => format!("v{}.height()", args[0].id),
+                ImageOp::Red => format!(
+                    "v{}.red(v{}, v{}).expect(\"pixel coordinates out of bounds\")",
+                    args[0].id, args[1].id, args[2].id
+                ),
+            },
             Op::Integer(n) => n.to_string(),
             Op::Text(text) => format!("\"{}\"", text.escape_default()),
             Op::MakeString => format!("String::from(v{})", args[0].id),
@@ -169,7 +184,7 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>) {
                 "i32::try_from(v{}.len()).expect(\"string length exceeds i32\")",
                 args[0].id
             ),
-            Op::Drop if args[0].ty == Type::String => format!("drop(v{})", args[0].id),
+            Op::Drop if args[0].ty.resource().is_some() => format!("drop(v{})", args[0].id),
             Op::Add => format!("v{}.wrapping_add(v{})", args[0].id, args[1].id),
             Op::Multiply => format!("v{}.wrapping_mul(v{})", args[0].id, args[1].id),
             Op::Call(id) => format!("word_{id}({})", arguments(args)),
