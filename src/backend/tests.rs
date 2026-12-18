@@ -172,3 +172,29 @@ fn loops_lower_to_iterative_rust_with_parallel_owner_transfers() {
         assert!(!rust.contains(".clone()"));
     }
 }
+
+#[test]
+fn output_is_optional_and_integer_exports_keep_their_signatures() {
+    let src = include_str!("../../tests/fixtures/output.kf");
+    let wasm = generate(src, Target::Wasm).source;
+    assert!(wasm.contains("pub extern \"C\" fn export_1() -> i32"));
+    for getter in ["__kf_output_ptr", "__kf_output_len"] {
+        assert!(wasm.contains(getter));
+        assert!(!generate(src, Target::Wasi).source.contains(getter));
+        assert!(
+            !generate(include_str!("../../examples/math.kf"), Target::Wasm)
+                .source
+                .contains(getter)
+        );
+    }
+    assert_eq!(
+        generate(src, Target::Native).source,
+        generate(src, Target::Wasi).source
+    );
+    let err = emit(
+        &check("export : __kf_output_ptr ( -- i32 ) cr 7 ;").unwrap(),
+        Target::Wasm,
+    )
+    .unwrap_err();
+    assert!(err.contains("reserved WebAssembly export"));
+}

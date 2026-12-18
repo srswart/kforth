@@ -90,6 +90,12 @@ def command(path, host, work, answer):
         runner = os.environ.get("WASMTIME", "wasmtime")
         print(run([runner, "--version"], work, "startup").decode().strip())
         args = [runner, "run", path]
+    if isinstance(answer, tuple):
+        text, result = answer
+        out = subprocess.run(args, cwd=work, capture_output=True, timeout=10)
+        if (out.returncode, out.stdout, out.stderr) != (0, text.encode(), f"result: {result}\n".encode()):
+            raise RuntimeError(f"incorrect output or result: {out}")
+        return f"stdout = {out.stdout!r}, result = {result}"
     if isinstance(answer, str):
         try:
             result = subprocess.run(args, cwd=work, capture_output=True, timeout=30)
@@ -123,19 +129,40 @@ async def browser(path, calls):
                     if (WebAssembly.Module.imports(module).length)
                         throw new Error("unexpected browser imports");
                     const {exports} = await WebAssembly.instantiate(module, {});
-                    return calls.map(([name, args, expectTrap]) => {
-                        try { return exports[name](...args); }
+                    const withOutput = calls[0].length === 4;
+                    if (("__kf_output_ptr" in exports) !== withOutput ||
+                        ("__kf_output_len" in exports) !== withOutput)
+                        throw Error("wrong output interface");
+                    function read(e) {
+                        const length = e.__kf_output_len(), ptr = e.__kf_output_ptr();
+                        if (length < 0 || length > 8192 || (!length && ptr))
+                            throw Error("invalid output range");
+                        const view = new Uint8Array(e.memory.buffer, ptr, length);
+                        return new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(view);
+                    }
+                    const other = withOutput && (await WebAssembly.instantiate(module, {})).exports;
+                    if (withOutput && (read(exports) || read(other))) throw Error("initial text");
+                    return calls.map(([name, args, expectTrap], index) => {
+                        let value;
+                        try { value = exports[name](...args); }
                         catch (e) {
-                            if (expectTrap && e instanceof WebAssembly.RuntimeError) return "trap";
-                            throw e;
+                            if (!expectTrap || !(e instanceof WebAssembly.RuntimeError)) throw e;
+                            value = "trap";
                         }
+                        if (!withOutput) return value;
+                        const text = read(exports);
+                        if (!index) exports.memory.grow(1);
+                        if (read(other) || read(exports) !== text) throw Error("output lifetime");
+                        return [value ?? null, text];
                     });
                 }""",
-                [list(path.read_bytes()), [[name, args, value == "trap"] for name, args, value in calls]],
+                [list(path.read_bytes()), [[name, args, value == "trap", *output] for name, args, value, *output in calls]],
             )
-            expected = [value for _, _, value in calls]
+            expected = [[v, *out] if out else v for _, _, v, *out in calls]
             if result != expected:
                 raise RuntimeError(f"wrong answer: expected {expected}, got {result}")
+            if len(calls[0]) == 4:
+                return f"{len(calls)} result and text pairs, no imports"
             return f"exports = {result}, no imports"
         finally:
             await chromium.close()
@@ -163,6 +190,20 @@ def main():
     failed = False
     with tempfile.TemporaryDirectory(prefix="kforth-hosts-") as tmp:
         work = Path(tmp).resolve()
+        output = [
+            ("tests/fixtures/output.kf", ("A\n", 7), [
+                ("letter", [], 7, "A\n"), ("quiet", [], 9, ""),
+                ("number", [-2147483648], None, "-2147483648 \n"),
+                ("risky", [0], "trap", ""), ("risky", [2], 4, "X"),
+                ("scalar", [0], 0, "\0"), ("scalar", [55296], "trap", ""),
+                ("scalar", [65279], 65279, "\ufeff"), ("scalar", [128578], 128578, "🙂"),
+                ("repeat-emoji", [2048], 0, "🙂" * 2048), ("repeat-emoji", [2049], "trap", ""),
+                ("letter", [], 7, "A\n"),
+            ]),
+            ("tests/fixtures/output-trap.kf", "division by zero", [
+                ("fail", [2], 4, "A"), ("fail", [0], "trap", ""), ("fail", [4], 2, "A"),
+            ]),
+        ]
         failures = [
             ("tests/fixtures/branch-trap.kf", "division by zero",
              [("trap-if", [0], 42), ("trap-if", [2], "trap")]),
@@ -172,7 +213,7 @@ def main():
             ("tests/fixtures/invalid-shift.kf", "shift count",
              [("shift-by", [31], -2147483648), ("shift-by", [32], "trap"), ("shift-by", [-1], "trap")]),
         ]
-        for source, answer, calls in [*CASES, *failures]:
+        for source, answer, calls in [*output, *CASES, *failures]:
             for host in ["native", "wasm", "wasi"]:
                 try:
                     result = check_host(compiler, host, work, source, answer, calls)

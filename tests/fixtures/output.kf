@@ -1,0 +1,10 @@
+: line ( i32 -- ) emit cr ;
+export : letter ( -- i32 ) 65 line 7 ;
+export : quiet ( -- i32 ) 9 ;
+export : scalar ( i32 -- i32 ) dup emit ;
+export : number ( i32 -- ) . cr ;
+export : repeat-emoji ( i32 -- i32 )
+    BEGIN dup 0> WHILE 128578 emit 1- REPEAT ;
+export : risky ( i32 -- i32 )
+    88 emit 8 swap / ;
+: main ( -- i32 ) letter ;
