@@ -183,24 +183,8 @@ impl Machine<'_> {
                 }
                 Op::Add => Int(get(0).integer().wrapping_add(get(1).integer())),
                 Op::Multiply => Int(get(0).integer().wrapping_mul(get(1).integer())),
-                Op::Unary(op) => {
-                    let a = get(0).integer();
-                    Int(match op {
-                        Unary::Offset(n) => a.wrapping_add(n),
-                        Unary::Negate => a.wrapping_neg(),
-                        Unary::Abs => a.wrapping_abs(),
-                        Unary::Double => a << 1,
-                        Unary::Half => a >> 1,
-                    })
-                }
-                Op::Binary(op) => {
-                    let (a, b) = (get(0).integer(), get(1).integer());
-                    Int(match op {
-                        Binary::Subtract => a.wrapping_sub(b),
-                        Binary::Min => a.min(b),
-                        Binary::Max => a.max(b),
-                    })
-                }
+                Op::Unary(op) => Int(unary(op, get(0).integer())),
+                Op::Binary(op) => Int(binary(op, get(0).integer(), get(1).integer())),
                 Op::Divide { scaled, result } => {
                     let factor = if scaled { get(1).integer() } else { 1 };
                     let divisor = get(inst.inputs.len() - 1).integer();
@@ -281,6 +265,24 @@ impl Machine<'_> {
             slots.push(Some(value));
         }
         Ok(())
+    }
+}
+
+fn unary(op: Unary, a: i32) -> i32 {
+    match op {
+        Unary::Offset(n) => a.wrapping_add(n),
+        Unary::Negate => a.wrapping_neg(),
+        Unary::Abs => a.wrapping_abs(),
+        Unary::Double => a << 1,
+        Unary::Half => a >> 1,
+    }
+}
+
+fn binary(op: Binary, a: i32, b: i32) -> i32 {
+    match op {
+        Binary::Subtract => a.wrapping_sub(b),
+        Binary::Min => a.min(b),
+        Binary::Max => a.max(b),
     }
 }
 

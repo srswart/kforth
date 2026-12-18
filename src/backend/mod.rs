@@ -155,6 +155,24 @@ fn signature(word: &Word<'_>, mutable: &HashSet<usize>, internal: bool) -> Strin
     format!("({params}){result}")
 }
 
+fn unary(op: Unary, a: usize) -> String {
+    match op {
+        Unary::Offset(n) => format!("v{a}.wrapping_add({n})"),
+        Unary::Negate => format!("v{a}.wrapping_neg()"),
+        Unary::Abs => format!("v{a}.wrapping_abs()"),
+        Unary::Double => format!("v{a} << 1"),
+        Unary::Half => format!("v{a} >> 1"),
+    }
+}
+
+fn binary(op: Binary, a: usize, b: usize) -> String {
+    match op {
+        Binary::Subtract => format!("v{a}.wrapping_sub(v{b})"),
+        Binary::Min => format!("v{a}.min(v{b})"),
+        Binary::Max => format!("v{a}.max(v{b})"),
+    }
+}
+
 fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]) {
     let mutable = word
         .instructions
@@ -202,24 +220,8 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
             Op::Drop if args[0].ty.resource().is_some() => format!("drop(v{})", args[0].id),
             Op::Add => format!("v{}.wrapping_add(v{})", args[0].id, args[1].id),
             Op::Multiply => format!("v{}.wrapping_mul(v{})", args[0].id, args[1].id),
-            Op::Unary(op) => {
-                let a = args[0].id;
-                match op {
-                    Unary::Offset(n) => format!("v{a}.wrapping_add({n})"),
-                    Unary::Negate => format!("v{a}.wrapping_neg()"),
-                    Unary::Abs => format!("v{a}.wrapping_abs()"),
-                    Unary::Double => format!("v{a} << 1"),
-                    Unary::Half => format!("v{a} >> 1"),
-                }
-            }
-            Op::Binary(op) => {
-                let (a, b) = (args[0].id, args[1].id);
-                match op {
-                    Binary::Subtract => format!("v{a}.wrapping_sub(v{b})"),
-                    Binary::Min => format!("v{a}.min(v{b})"),
-                    Binary::Max => format!("v{a}.max(v{b})"),
-                }
-            }
+            Op::Unary(op) => unary(op, args[0].id),
+            Op::Binary(op) => binary(op, args[0].id, args[1].id),
             Op::Divide { scaled, result } => {
                 let inputs = if scaled {
                     arguments(args, None)
