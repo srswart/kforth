@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-18T12:47:39Z'
+  updated_at: '2026-12-18T12:50:50Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -438,7 +438,7 @@ passes:
           - id: ADV-CORE-007
             advance_id: ADV-CORE-007
             title: "Evaluate bounded kforth expressions during compilation"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-CHECKER-011]
             notes: "Compute `6 7 *` during checking and specialize an adder with the result. Inspect the checked definition and show that applying it to 1 yields 43 independently of session values."
