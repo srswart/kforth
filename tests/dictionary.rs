@@ -159,7 +159,8 @@ fn staging_runs_once_on_an_isolated_integer_stack() {
     .unwrap();
     assert_eq!(s.submit("[ 6 ' times execute ] make literal a [ 2147483647 1+ ] make literal b [ -17 5 / ] make literal c a b c").unwrap(),"[ 42, -2147483648, -3 ]");
     assert_eq!(
-        s.submit("[ depth ] make literal height height").unwrap(),
+        s.submit("[ depth ] make literal stage-depth stage-depth")
+            .unwrap(),
         "[ 42, -2147483648, -3, 0 ]"
     );
     assert!(s.feed("[ 6").unwrap().is_none());
@@ -178,6 +179,7 @@ fn staged_failures_report_the_operation_and_expansion_without_publication() {
         ("1 +", "underflow"),
         ("1 0 /", "division by zero"),
         ("broken", "division by zero"),
+        ("65 emit", "not allowed"),
         ("hidden", "not allowed"),
         ("0 IF hidden ELSE quiet THEN", "not allowed"),
         ("0 IF ' loud ELSE ' quiet THEN execute", "not allowed"),
@@ -230,4 +232,17 @@ fn shared_stage_budget_includes_calls_and_committed_expansions() {
     }
     src += "[ f69 ] make lit deep";
     assert!(check(&src).unwrap_err().message.contains("call depth"));
+}
+
+#[test]
+fn tentative_capture_and_budget_never_escape_a_failed_submission() {
+    let mut s = Session::default();
+    s.submit("define: lit ( -- i32 ) param ;").unwrap();
+    assert!(s.submit("[ 5 ] make lit bad 1 0 /").is_err());
+    assert_eq!(s.submit("[ 9 ] make lit good good").unwrap(), "[ 9 ]");
+    assert_eq!(
+        s.run("define: lit ( -- i32 ) param ;\n[ 4 ] make lit good good")
+            .unwrap(),
+        "[ 4 ]"
+    );
 }
