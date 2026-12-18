@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/checker/mod.rs",
+    "quote": "                *effect = relocate(*effect);",
+    "advance": "ADV-CHECKER-011",
+    "serves": {
+      "advance": "ADV-CHECKER-011",
+      "question": 2
+    },
+    "kind": "keep",
+    "basis": "reasoned",
+    "body": "The interpreter can still return the right integer if only target indices are relocated. Compiled dispatch filters candidate quotes by the effect on each operand. Leaving even one side of a join in the helper-first numbering can silently empty that set because the two standard library words shift the numbers by two.",
+    "evidence": "Compare the quote result and execute input in the choose fixture before and after lower rotates the dictionary. A prompt checks against the rotated table directly.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/backend/mod.rs",
+    "quote": "                    let mut dispatch = format!(\"match v{} {{ \", token.id);",
+    "advance": "ADV-CHECKER-011",
+    "serves": {
+      "advance": "ADV-CHECKER-011",
+      "question": 4
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered representing a token by a Rust function pointer. Two words with the same kforth signature can have different private Rust signatures when just one needs the caller depth. A per-target call also allows the same dispatch site to move a non-Copy buffer into exactly one arm.",
+    "evidence": "Compare inc and level in tests/fixtures/tokens.kf. The latter receives a hidden base even though both effects are i32 to i32. In Wasm nested(10) returned 12 and owner() returned 4.",
+    "topic": "architecture"
+  }
+]
