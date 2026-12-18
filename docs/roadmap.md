@@ -12,6 +12,7 @@ The prototype implements the language through **Phase 9** in v0.7.0.
 | 7 | Typed variables, constants, buffers and managed memory | Complete |
 | 8 | Dictionary extension, execution tokens and compile-time programming | Complete |
 | 9 | Expanded Rust crate integration | Complete |
+| 10 | Advanced compile-time programming | Planned |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
@@ -84,3 +85,13 @@ The [compile-time programming proposal](tech-direction/compile-time-programming.
 2. [ADV-CORE-008](../arrive/systems/081-freecast-core/advances/ADV-CORE-008.md) · Package approved crate dependencies for reproducible offline builds
 3. [ADV-BINDINGS-003](../arrive/systems/081-freecast-core/advances/ADV-BINDINGS-003.md) · Expose one additional portable Rust crate through a reviewed word
 4. [ADV-HOSTS-004](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-004.md) · Verify Rust binding results and rejection cases across all five paths
+
+## Phase 10
+
+**Advanced compile-time programming.** Compute constants, bind named integers and typed quotations, then emit checked instructions from compiler words. Verify the same programs in both REPLs and on all three compiled targets.
+
+1. [ADV-SYNTAX-006](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-006.md) · Compute named constants with the isolated evaluator
+2. [ADV-CHECKER-012](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-012.md) · Bind named integers to checked template slots
+3. [ADV-CORE-009](../arrive/systems/081-freecast-core/advances/ADV-CORE-009.md) · Splice typed quotations through private helpers
+4. [ADV-CHECKER-013](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-013.md) · Emit bounded instruction sequences from compiler words
+5. [ADV-WEB-011](../arrive/systems/081-freecast-core/advances/ADV-WEB-011.md) · Teach and verify compile-time programming on five paths
