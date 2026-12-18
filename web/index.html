@@ -109,6 +109,9 @@
       <p>Enter <code>3 4 +</code> to leave 7 on the stack. Define <code>: square ( i32 -- i32 ) dup * ;</code> and enter <code>square</code> to get 49. A definition can span lines. Use ↑ and ↓ to recall commands.</p>
       <h3>Run a program</h3>
       <p><b>Run</b> or <kbd>Ctrl / ⌘ + Enter</kbd> checks the editor and starts a fresh session on success. A definitions-only program runs <code>main</code> when present. Use the console to continue from the result. Errors leave the last working stack and dictionary intact.</p>
+      <h3>Compile-time code</h3>
+      <p>Run <b>Examples → Compile-time code</b>. The brackets compute <code>base</code> as 20. The template binds <code>n</code> to 20 and <code>step</code> to a quotation. The compiler word <code>double!</code> inserts <code>dup +</code> into that quotation.</p>
+      <p>At runtime <code>1 lift</code> adds 20 and doubles the result to get 42. Try <code>see lift</code>, then <code>4 lift</code>. Replace <code>double!</code> inside the braces with <code>1+</code> and run again for 22.</p>
       <h3>Generate and choose a word</h3>
       <p>Run <b>Examples → Defining words</b>. The checker evaluates <code>[ 6 7 * ]</code> and captures 42 in <code>add-42</code>. Search for <code>add-</code> in the dictionary or enter <code>see add-42</code> to inspect the two source locations.</p>
       <p>At runtime <code>1 dispatch</code> chooses the first adder and returns 43. Try <code>0 dispatch</code> for 3. Enter <code>1 ' add-2</code> to see the typed token on the stack, then <code>execute</code> to invoke it.</p>

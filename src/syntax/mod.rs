@@ -266,7 +266,10 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
             let inspecting = definitions.is_empty()
                 && matches!(expression.as_slice(), [Spanned { value: Token::Word(cmd), .. }] if cmd.eq_ignore_ascii_case("see"));
             expression.push(if inspecting {
-                first.instruction()?
+                Spanned {
+                    value: Token::Word(first.value),
+                    span: first.span,
+                }
             } else {
                 parser.instruction(first, 0)?
             });

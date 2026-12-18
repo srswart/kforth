@@ -16,6 +16,7 @@ pub enum Captured {
 #[derive(Debug, Clone)]
 pub enum Origin<'a> {
     Source,
+    Computed(i32),
     Quotation,
     Compiler(usize),
     Library,

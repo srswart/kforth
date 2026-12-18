@@ -52,6 +52,10 @@ impl WordInfo {
         use checker::Origin;
         let (kind, detail) = match &word.origin {
             Origin::Quotation => unreachable!("private quotation in dictionary"),
+            Origin::Computed(n) => (
+                "constant",
+                format!("Computed constant {} = {n}\n{definition}", word.name),
+            ),
             Origin::Compiler(depth) => (
                 "compiler",
                 format!("Compiler word at expansion depth {depth}\n{definition}"),
@@ -281,10 +285,13 @@ impl Session {
             )
             .chain(
                 [
+                    ("compiler:", "syntax", "Build a checked compiler word. Use literal N and postpone NAME to insert instructions in a definition."),
+                    ("captures(", "syntax", "Bind named integers or code in declaration order. End the list with ) before the effect."),
+                    ("code(", "syntax", "Declare the stack effect of a { quotation }. Use splice NAME to call it at runtime."),
                     (
                         "define:",
                         "syntax",
-                        "Define a template with a stack effect and a param placeholder.",
+                        "Define a checked template with param or named captures( ... ) and a stack effect.",
                     ),
                     (
                         "make",
@@ -428,7 +435,7 @@ impl Session {
             "words" if rest.is_empty() => Ok(self
                 .words()
                 .map(|w| match w.kind {
-                    "template" | "generated" => format!("{} [{}]", w.name, w.kind),
+                    "template" | "generated" | "compiler" => format!("{} [{}]", w.name, w.kind),
                     _ => w.name,
                 })
                 .collect::<Vec<_>>()

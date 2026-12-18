@@ -41,6 +41,20 @@ DUP brightness ( min sec LED )`,
     drop R> ;
 
 0 sum-to 1 sum-to 4 sum-to`,
+  "Compile-time code": `[ 4 5 * ] constant base
+compiler: double!
+  ( i32 -- i32 )
+  postpone dup postpone + ;
+
+define: boost captures(
+  n i32
+  step code( i32 -- i32 )
+) ( i32 -- i32 )
+  param n + splice step ;
+
+[ base { double! } ]
+make boost lift
+1 lift`,
   "Checksums": `\\ Read the same text twice
 "123456789" string
 & crc32
@@ -128,7 +142,7 @@ function cursor() {
 }
 
 const declarations = new Set(["constant", "variable", "buffer:"]);
-const keywords = new Set([":", ";", "export", "define:", "[", "]", "make", "'", ...declarations]);
+const keywords = new Set(["compiler:", "literal", "postpone", "captures(", "code(", "{", "}", ":", ";", "export", "define:", "[", "]", "make", "'", ...declarations]);
 
 export function setBuiltins(words) {
   for (const {name, user} of words) {
@@ -143,6 +157,7 @@ function highlight() {
   let name = false;
   let expectSignature = false;
   let signature = false;
+  let captures = false;
   let comment = false;
   for (const [index, text] of source.value.split("\n").entries()) {
     const number = document.createElement("span");
@@ -168,17 +183,25 @@ function highlight() {
           line.append(token);
           continue;
         }
+        const lower = token.toLowerCase();
+        if (lower === "captures(") captures = true;
         if (expectSignature && token === "(") signature = true;
         if (signature) span.className = "signature";
         else if (name) span.className = "name";
         else if (token.startsWith('"')) span.className = "string";
         else if (/^[+-]?\d+$/.test(token)) span.className = "number";
         else if (keywords.has(token.toLowerCase())) span.className = "keyword";
-        if (token === ")") signature = false;
-        const lower = token.toLowerCase();
-        expectSignature = name === ":" || name === "define:";
+        expectSignature = [":", "define:", "compiler:"].includes(name);
+        if (token === ")") {
+          if (captures && !signature) {
+            captures = false;
+            expectSignature = true;
+          }
+          signature = false;
+        }
+        if (captures && lower === "code(") signature = true;
         if (name === "make") name = "generated";
-        else name = [":", "define:", "make", "'"].includes(lower) || declarations.has(lower) ? lower : false;
+        else name = [":", "define:", "compiler:", "make", "'"].includes(lower) || declarations.has(lower) ? lower : false;
       }
       span.textContent = text.slice(start, tokens.lastIndex);
       line.append(span);

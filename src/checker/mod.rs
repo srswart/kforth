@@ -898,7 +898,10 @@ fn check_definitions<'a>(
             let value = Value { id: 0, ty };
             words.push(Word {
                 name: def.name.value,
-                origin: Origin::Source,
+                origin: match (&def.form, decl.value) {
+                    (Form::Computed(_), Declaration::Constant(n)) => Origin::Computed(n),
+                    _ => Origin::Source,
+                },
                 declaration: Some(decl.value),
                 exported: false,
                 inputs: vec![],
