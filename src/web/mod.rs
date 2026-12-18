@@ -41,6 +41,13 @@ pub extern "C" fn evaluate(mode: u32, size: usize) -> *const u8 {
                 _ => Ok(None),
             },
         };
+        engine.respond(result)
+    })
+}
+
+impl Engine {
+    fn respond(&mut self, result: Result<Option<String>, String>) -> *const u8 {
+        let session = &self.session;
         let error = result.is_err();
         let text = match result {
             Ok(reply) => reply.unwrap_or_default(),
@@ -61,9 +68,9 @@ pub extern "C" fn evaluate(mode: u32, size: usize) -> *const u8 {
             "text":text, "error":error, "stack":stack, "words":words,
             "continuing":session.continuing(), "version":env!("CARGO_PKG_VERSION")
         });
-        engine.reply = serde_json::to_vec(&reply).unwrap();
-        engine.reply.as_ptr()
-    })
+        self.reply = serde_json::to_vec(&reply).unwrap();
+        self.reply.as_ptr()
+    }
 }
 
 #[unsafe(no_mangle)]

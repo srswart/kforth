@@ -15,6 +15,10 @@ export async function connect() {
     }
     // Either call can grow memory, invalidating older views.
     const out = wasm.evaluate(mode, input.length);
+    return responseAt(out);
+  }
+
+  function responseAt(out) {
     const reply = new Uint8Array(wasm.memory.buffer, out, wasm.reply_size());
     return JSON.parse(decoder.decode(reply));
   }
