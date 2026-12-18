@@ -22,3 +22,11 @@
 {"id":"R6","version":"0.4.1","kind":"repair","prompt":"Fix : high-byte ( i32 -- i32 ) 24 lshift ; to return the upper eight bits as a number from 0 through 255. Replace one word. Return just the definition."}
 {"id":"W5","version":"0.4.1","kind":"write","prompt":"Define percent ( i32 i32 -- i32 ). Given part below a nonzero total, compute 100 times part divided by total, truncating toward zero. Avoid intermediate overflow. Return just the definition."}
 {"id":"W6","version":"0.4.1","kind":"write","prompt":"Define in-band ( i32 -- i32 ) to retain its argument when 10 <= x < 20 and return zero otherwise. Use a range test and a bit mask. Return just the definition."}
+{"id":"T7","version":"0.4.2","kind":"trace","prompt":"Predict the complete stack after 77 2 IF 0 IF 4 ELSE 5 THEN ELSE 6 THEN 1+. Identify which two flags were consumed."}
+{"id":"T8","version":"0.4.2","kind":"trace","prompt":"Predict the stack after 20 0 IF 3 + THEN 1 IF 2* THEN depth. Explain what each omitted ELSE does."}
+{"id":"D7","version":"0.4.2","kind":"diagnose","prompt":"Why does sample 0 IF & ELSE & THEN width nip fail? Identify the diagnostic site and give a repair that leaves the width."}
+{"id":"D8","version":"0.4.2","kind":"diagnose","prompt":"Enter sample, then 2 IF &mut invert 1 0 / drop THEN, then & 0 0 red nip on separate lines. Which stage fails and which pixel value remains?"}
+{"id":"R7","version":"0.4.2","kind":"repair","prompt":"Repair : cap ( i32 -- i32 ) dup 10 > IF 10 THEN ; using an IF with no ELSE. Return the smaller of the input and 10."}
+{"id":"R8","version":"0.4.2","kind":"repair","prompt":"Fix : edit ( Image i32 -- Image ) IF &mut invert ELSE drop THEN ; so zero leaves the same image and every other flag inverts it. Avoid cloning."}
+{"id":"W7","version":"0.4.2","kind":"write","prompt":"Write sign-of ( i32 -- i32 ) using nested IF. Return -1 for a negative input, 0 for zero and 1 for a positive input."}
+{"id":"W8","version":"0.4.2","kind":"write","prompt":"Define excite ( String i32 -- String ). Append one exclamation mark through an exclusive borrow only for a nonzero flag. Preserve the original owner."}

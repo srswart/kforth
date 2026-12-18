@@ -1,4 +1,4 @@
-# Practice answer key for kforth v0.3 through v0.4.1
+# Practice answer key for kforth v0.3 through v0.4.2
 
 Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for every task. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
 
@@ -51,6 +51,19 @@ For W3, `nip drop` returns the first argument and passes a test with three equal
 | R6 | `: high-byte ( i32 -- i32 ) 24 rshift ;` | `-1 high-byte` → 255, `-2147483648 high-byte` → 128, `1 high-byte` → 0. Shifting left fails all three. |
 | W5 | `: percent ( i32 i32 -- i32 ) 100 swap */ ;` | `3 4 percent` → 75, `-1 3 percent` → −33, `30000000 40000000 percent` → 75. Ordinary multiplication before division overflows on the last case. |
 | W6 | `: in-band ( i32 -- i32 ) dup 10 20 within and ;` | For inputs 9, 10, 19, 20 and −1 expect 0, 10, 19, 0 and 0. Check `42 19 in-band` → `[ 42, 19 ]`. An inclusive upper end fails at 20. |
+
+## Phase 6C · v0.4.2
+
+| ID | Answer or one possible definition | Evidence and counterexample |
+| --- | --- | --- |
+| T7 | `[ 77, 6 ]` | The outer flag 2 selects the nested block. Zero selects 5. Requiring exactly −1 for truth would produce 7 at the top. |
+| T8 | `[ 40, 1 ]` | The first implicit false arm preserves 20. The second true arm doubles it. Running both bodies would produce 46. |
+| D7 | The checker rejects different live loans at `THEN`. Try `sample 0 IF ELSE THEN & width nip`. | Both original arms borrow independently. One read after the join leaves 256. Changing only the flag still fails. |
+| D8 | The selected division by zero fails at runtime. The last line leaves `[ 255 ]`. | A tentative inversion is discarded. Replace the divisor with 1 and the committed image yields 0. |
+| R7 | `: cap ( i32 -- i32 ) dup 10 > IF drop 10 THEN ;` | Inputs −3, 10 and 11 give −3, 10 and 10. Without `drop` the true arm leaves an extra integer. |
+| R8 | `: edit ( Image i32 -- Image ) IF &mut invert THEN ;` | `sample 0 edit & 0 0 red nip` gives 255. Change the flag to 2 for 0. Dropping the image in the false arm loses the owner. |
+| W7 | `: sign-of ( i32 -- i32 ) dup 0< IF drop -1 ELSE 0= IF 0 ELSE 1 THEN THEN ;` | Inputs −2147483648, 0 and 7 give −1, 0 and 1. Omitting the minus on the negative result passes the other two probes. |
+| W8 | `: excite ( String i32 -- String ) IF &mut "!" push THEN ;` | `"é" string 0 excite & len nip` gives 2. Flag −1 gives 3. `&` in place of `&mut` cannot supply exclusive access. |
 
 ## A future small-model trial
 
