@@ -1,0 +1,40 @@
+export : select-flag ( i32 -- i32 )
+    IF 11 ELSE 22 THEN ;
+
+export : paired ( i32 -- i32 )
+    IF 11 3 /mod ELSE 8 6 THEN - ;
+
+: probe ( -- i32 ) depth ;
+
+: nested ( i32 -- i32 )
+    IF 0 IF 1 0 / ELSE probe THEN ELSE 7 THEN ;
+
+export : nested-depth ( i32 -- i32 )
+    50 swap nested + ;
+
+: picture ( i32 -- Image )
+    IF sample grayscale ELSE sample THEN ;
+
+export : read-branch ( i32 -- i32 )
+    picture &mut invert & 0 0 red nip ;
+
+export : swap-images ( i32 -- i32 )
+    sample sample grayscale rot IF swap THEN
+    & 0 0 red nip nip ;
+
+export : conditional-text ( i32 -- i32 )
+    "ab" string swap IF "!" append THEN
+    &mut "?" push & len nip ;
+
+export : borrowed ( i32 -- i32 )
+    sample &mut rot IF invert ELSE drop THEN
+    & 0 0 red nip ;
+
+: main ( -- i32 )
+    0 select-flag 1 select-flag + -1 select-flag + 2 select-flag +
+    1 read-branch + 0 read-branch +
+    1 nested-depth + 0 nested-depth +
+    0 paired + 1 paired +
+    0 conditional-text + 1 conditional-text +
+    1 swap-images + 0 swap-images +
+    1 borrowed + 0 borrowed + ;

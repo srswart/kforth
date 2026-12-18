@@ -135,3 +135,19 @@ fn numeric_invert_and_masks_need_no_image_bindings() {
     assert!(!p.source.contains("mod image"));
     assert!(p.source.contains("export_name = \"choose\""));
 }
+
+#[test]
+fn branch_results_pass_owners_and_depth_without_cloning() {
+    let source = include_str!("../../tests/fixtures/branch.kf");
+    for target in [Target::Native, Target::Wasi, Target::Wasm] {
+        let rust = generate(source, target).source;
+        assert!(rust.contains("if v0 != 0"));
+        assert!(rust.contains("} else {"));
+        assert!(rust.contains("word_2(base + 0)"));
+        assert!(rust.contains("fn divide("));
+        assert!(!rust.contains(".clone()"));
+    }
+    let empty = generate(": main ( -- i32 ) 1 IF ELSE THEN 9 ;", Target::Native);
+    assert!(!empty.source.contains("fn divide("));
+    assert!(!empty.source.contains("mod image"));
+}

@@ -26,6 +26,16 @@ CASES = [
         ("masked", [2, 3], 42), ("masked", [3, 2], 0),
         ("bits", [0], 2147483642), ("unsigned?", [-1, 2], 0), ("limits", [], 2147483647),
     ]),
+    ("tests/fixtures/branch.kf", 936, [
+        ("select-flag", [0], 22), ("select-flag", [1], 11),
+        ("select-flag", [-1], 11), ("select-flag", [2], 11),
+        ("paired", [0], 2), ("paired", [1], -1),
+        ("nested-depth", [1], 51), ("nested-depth", [0], 57),
+        ("read-branch", [1], 178), ("read-branch", [0], 0),
+        ("swap-images", [1], 255), ("swap-images", [0], 77),
+        ("conditional-text", [1], 4), ("conditional-text", [0], 3),
+        ("borrowed", [1], 0), ("borrowed", [0], 255),
+    ]),
     ("examples/text.kf", 4, [("message_size", [], 4)]),
     ("tests/fixtures/borrowed.kf", 10, [
         ("utf8", [], 2), ("reuse", [], 2), ("twice", [], 6), ("wrapped", [], -2147483648)
@@ -138,6 +148,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="kforth-hosts-") as tmp:
         work = Path(tmp).resolve()
         failures = [
+            ("tests/fixtures/branch-trap.kf", "division by zero",
+             [("trap-if", [0], 42), ("trap-if", [2], "trap")]),
             ("tests/fixtures/image-bounds.kf", "pixel coordinates out of bounds", [("bad_pixel", [], "trap")]),
             ("tests/fixtures/divide-zero.kf", "division by zero",
              [("divide-by", [3], 4), ("divide-by", [0], "trap"), ("divide-by", [-2], -6)]),

@@ -1,0 +1,1 @@
+: bad ( Image i32 -- Image ) IF & ELSE THEN ;

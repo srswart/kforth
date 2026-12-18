@@ -154,3 +154,13 @@ fn image_build_diagnoses_the_surviving_loan_before_cargo() {
     );
     fails(&["build", file], "2:12: note: shared borrow");
 }
+
+#[test]
+fn conditional_loan_errors_precede_cargo_on_every_target() {
+    for target in ["native", "wasi", "wasm"] {
+        fails(
+            &["build", "tests/fixtures/bad-join.kf", "--target", target],
+            "error at `THEN`: IF arms leave different live loans",
+        );
+    }
+}
