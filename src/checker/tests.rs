@@ -365,3 +365,64 @@ fn division_produces_distinct_ids_below_the_next_operation() {
         assert!(error.message.contains(reason), "{source}: {error:?}");
     }
 }
+
+#[test]
+fn branches_keep_common_values_and_assign_distinct_ids_to_the_rest() {
+    let p = submission("9 1 IF 2 ELSE 3 THEN +", &[]).unwrap();
+    let code = &p.instructions;
+    assert_eq!(code.len(), 8);
+    assert_eq!(code[2].inputs, [i32_value(1)]);
+    assert_eq!(code[4].inputs, [i32_value(2)]);
+    assert_eq!(code[6].inputs, [i32_value(3)]);
+    assert_eq!(code[4].outputs, [i32_value(4)]);
+    assert_eq!(code[6].outputs, code[4].outputs);
+    assert_eq!(code[7].inputs, [i32_value(0), i32_value(4)]);
+
+    let p = submission("sample sample 1 IF swap THEN", &[]).unwrap();
+    assert_eq!(p.outputs.iter().map(|v| v.id).collect::<Vec<_>>(), [3, 4]);
+    assert!(p.outputs.iter().all(|v| v.ty == Type::Image));
+    let module = check(": d ( -- i32 ) depth ; : f ( i32 -- i32 ) IF 9 ELSE d THEN ;").unwrap();
+    assert!(module.words()[1].needs_depth);
+}
+
+#[test]
+fn branches_check_the_skipped_path_and_the_implicit_false_exit() {
+    for (src, token, why) in [
+        ("IF THEN", "IF", "underflow"),
+        ("sample IF THEN", "IF", "expected i32"),
+        ("0 IF 1 THEN", "THEN", "height"),
+        ("1 IF 5 ELSE sample THEN", "THEN", "type"),
+        ("sample 0 IF dup drop THEN", "dup", "owned Image"),
+        ("1 IF 2 ELSE missing THEN", "missing", "unknown word"),
+        ("3 IF 5 ELSE 1 + THEN", "+", "underflow"),
+    ] {
+        let e = submission(src, &[]).unwrap_err();
+        assert_eq!(&src[e.span.clone()], token, "{src}: {e:?}");
+        assert!(e.message.contains(why), "{src}: {e:?}");
+    }
+}
+
+#[test]
+fn branches_track_the_identity_and_position_of_each_live_loan() {
+    for src in [
+        "sample & 1 IF 2 drop THEN width",
+        "sample 1 IF & width drop THEN",
+        "sample & 0 IF width ELSE height THEN",
+        "sample &mut 1 IF invert ELSE drop THEN",
+    ] {
+        submission(src, &[]).unwrap_or_else(|e| panic!("{src}: {e:?}"));
+    }
+    for src in [
+        "sample 1 IF & THEN drop",
+        "sample & 1 IF drop THEN",
+        "sample 0 IF & ELSE & THEN width",
+        "sample sample 0 IF & ELSE swap & THEN width",
+        "sample sample & 1 IF -rot swap rot THEN width",
+        "sample & swap & 1 IF rot swap THEN",
+    ] {
+        let e = submission(src, &[]).unwrap_err();
+        assert_eq!(&src[e.span.clone()], "THEN", "{src}: {e:?}");
+        assert!(e.message.contains("loan"), "{src}: {e:?}");
+        assert_eq!(&src[e.borrow_span.unwrap()], "&");
+    }
+}

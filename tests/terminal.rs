@@ -83,3 +83,15 @@ fn conditional_markers_continue_only_when_repairable() {
     assert!(!incomplete.status.success());
     assert!(String::from_utf8_lossy(&incomplete.stderr).contains("incomplete"));
 }
+
+#[test]
+fn bad_conditional_reports_join_and_original_loan_in_current_input() {
+    let r = terminal(": ok ( -- i32 ) 7 ;\nok\nsample 0 IF & ELSE THEN\n.s\n");
+    assert_eq!(r.stdout, b"ok\n[ 7 ]\n[ 7 ]\n");
+    let err = String::from_utf8(r.stderr).unwrap();
+    assert!(
+        err.contains("input:1:20: error at `THEN`")
+            && err.contains("input:1:13: note: shared borrow"),
+        "{err}"
+    );
+}
