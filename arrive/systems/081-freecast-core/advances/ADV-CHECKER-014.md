@@ -6,21 +6,27 @@ advance:
   primary_component: "checker"
   components: ["checker", "syntax", "runtime", "backend", "repl", "core", "hosts"]
   started_at: "2026-12-18T15:52:42.017335220+00:00"
-  implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  implementation_completed_at: 2026-12-18T16:22:07.835393222Z
+  review_time_estimate_minutes: 112
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 64
   risk_flags: ["public_api"]
-  evidence: []
+  evidence: [tdd:red-green, tests:unit, tests:integration, tests:e2e, docs:updated]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  practices:
+    tidy_first:
+      status: not_applicable
+      rationale: "No preparatory refactor needed for this change."
+    tdd:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -35,14 +41,14 @@ A caller can construct a point from two integers, pass it to a word and read bac
 
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch for ADV-CHECKER-014.
-- [ ] Specify declaration, construction and field access with explicit stack effects. Diagnose unknown fields and duplicate names at their source locations.
-- [ ] Check moves and outstanding loans when constructing, using or dropping a record. Derive copy permission from every field. Implement the checked operations in the interpreter and Rust emitter.
-- [ ] Document the stack before and after construction. Contrast a point with a record that owns a string.
+- [x] Confirm the working branch for ADV-CHECKER-014.
+- [x] Specify declaration, construction and field access with explicit stack effects. Diagnose unknown fields and duplicate names at their source locations.
+- [x] Check moves and outstanding loans when constructing, using or dropping a record. Derive copy permission from every field. Implement the checked operations in the interpreter and Rust emitter.
+- [x] Document the stack before and after construction. Contrast a point with a record that owns a string.
 
 ## Bug Fixes
 
-None recorded at planning time.
+None recorded.
 
 ## Risk + Rollback
 
@@ -50,21 +56,26 @@ Treating equal layouts as equal types could accept a size where a point is requi
 
 ## Evidence
 
-- [ ] Record the failing test and passing rerun. Keep preparatory refactoring separate.
-- [ ] Pack x = 3 and y = 7, then compute 10x + y. Expect 37 on each portable path. Reject a size with the same layout.
-- [ ] Reject copying a record containing a string and moving a borrowed field into a record. Check that the original owner survives a rejected submission.
+- [x] Record the failing test and passing rerun. Keep preparatory refactoring separate.
+- [x] Pack x = 3 and y = 7, then compute 10x + y. Expect 37 on each portable path. Reject a size with the same layout.
+- [x] Reject copying a record containing a string and moving a borrowed field into a record. Check that the original owner survives a rejected submission.
 
 ## CI Evidence Notes
 
-Record local checks and link any CI run during implementation.
+Verified locally. No remote CI run recorded.
 
 ## Changes Made
 
-Planned. Work has not started.
+### 2026-12-18
+
+- On `work` the five initial tests in ceffa9b failed on record syntax. With 54d8fef all seven record tests passed. Also checked the existing workspace suite, formatting and Clippy.
+- [The example](../../../../examples/records.kf) returned 37 on native, WASI, compiled browser Wasm, the terminal and the offline Wasm REPL. The browser exports also returned 73, −12, 40 and 3 for alternate probes.
+- Ran [lessons 41 and 42](../../../../docs/learning/phase-11.md). See the [two dictionary notes](../../../evidence/ADV-CHECKER-014.json) for interactive behavior.
 
 ## Check for Understanding
 
-1. What remains on the stack when the top two cells of `99 3 7` form a point?
-2. Where should the checker distinguish a point from a size before either reaches the interpreter?
-3. Why would a trial with x = y miss a reversed field order? Which result would expose it for (3, 7)?
-4. How should adding an owned string to an otherwise copyable nested record affect `dup`?
+1. After `99 3 7 Point` in `examples/records.kf`, how do the two field operations in `digits` preserve the 99?
+2. Why would inserting generated projection entries directly into `Session.words` break the saved token test in `tests/records.rs`?
+3. Why can `& Label.at` read a point when `& Label.text` cannot return a string? How could the caller take both fields?
+4. Why does a signature using a previous record require type information before `Session::evaluate` rechecks the dictionary?
+5. Which change to the storage limit tests would detect a buffer hidden inside two nested records?

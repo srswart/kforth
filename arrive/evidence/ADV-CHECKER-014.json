@@ -1,0 +1,29 @@
+[
+  {
+    "file": "src/repl/mod.rs",
+    "quote": "    fields: Vec<WordInfo>,",
+    "advance": "ADV-CHECKER-014",
+    "serves": {
+      "advance": "ADV-CHECKER-014",
+      "question": 2
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered inserting each projection after its constructor in the ordinary word list. A single two-field record would shift every subsequent execution token by three positions, including the unpack entry. The spelling would still look right in the dictionary.",
+    "evidence": "The terminal formats a stored token through self.words[target]. The saved read token in tests/records.rs follows the declaration of W.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/repl/mod.rs",
+    "quote": "    records: Vec<syntax::RecordType>,",
+    "advance": "ADV-CHECKER-014",
+    "serves": {
+      "advance": "ADV-CHECKER-014",
+      "question": 4
+    },
+    "kind": "keep",
+    "basis": "reasoned",
+    "body": "Rechecking retained source during evaluation looks sufficient until an input arrives one line at a time. The preliminary parse can reject a type from a previous line before evaluation gets to see that source. A whole editor run would miss the fault.",
+    "evidence": "The second submission defining tens in tests/records.rs mentions an earlier Point only in its signature. Session::feed and submit both parse before dispatch."
+  }
+]
