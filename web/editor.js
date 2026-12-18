@@ -32,6 +32,15 @@ DUP brightness ( min sec LED )`,
     THEN ;
 
 0 share  4 share  -5 share`,
+  "Loops and sums": `: sum-to ( i32 -- i32 )
+    0 >R
+    BEGIN dup 0> WHILE
+        dup R> + >R
+        1-
+    REPEAT
+    drop R> ;
+
+0 sum-to 1 sum-to 4 sum-to`,
   "Image studio": `: negative ( Image -- Image )
     &mut invert ;
 
@@ -155,6 +164,7 @@ function load(text, file) {
 function menu(open) {
   examples.setAttribute("aria-expanded", String(open));
   choices.hidden = !open;
+  if (open) choices.scrollTop = 0;
 }
 
 export function setupEditor(run, onError) {

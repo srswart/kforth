@@ -133,6 +133,11 @@ impl Session {
                     ),
                     ("else", "--", "Begin the optional arm for a zero flag."),
                     (
+                        "then",
+                        "--",
+                        "End IF. Both paths must agree on stack types and live loans.",
+                    ),
+                    (
                         "begin",
                         "--",
                         "Start a loop. Finish with WHILE … REPEAT or UNTIL.",
@@ -151,11 +156,6 @@ impl Session {
                         "until",
                         "i32 --",
                         "Repeat from BEGIN on zero. Exit on any nonzero flag.",
-                    ),
-                    (
-                        "then",
-                        "--",
-                        "End IF. Both paths must agree on stack types and live loans.",
                     ),
                 ]
                 .into_iter()

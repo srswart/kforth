@@ -55,7 +55,7 @@ function render(reply) {
   $("#depth").textContent = stack.length;
   $("#clear").disabled = !stack.length || continuing;
   $("#prefix").textContent = continuing ? "..." : "❯";
-  command.placeholder = continuing ? "Continue on this line…" : "Enter kforth code…";
+  command.placeholder = continuing ? "Continue input…" : "Enter kforth code…";
   const list = $("#entries");
   list.replaceChildren();
   $("#sample").disabled = continuing;

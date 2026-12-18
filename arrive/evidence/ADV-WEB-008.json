@@ -1,0 +1,16 @@
+[
+  {
+    "file": "examples/loops.kf",
+    "quote": "export : sum-to ( i32 -- i32 )",
+    "advance": "ADV-WEB-008",
+    "serves": {
+      "advance": "ADV-WEB-008",
+      "question": 3
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I replaced `dup R> + >R` with `R> 1+ >R` in a scratch copy. The checker accepted it and the first two starter calls still passed. Only the third call exposed a trip counter masquerading as a sum.",
+    "evidence": "Terminal REPL on v0.4.3 with `0 sum-to 1 sum-to 4 sum-to` gave [ 0, 1, 4 ] for the modified word and [ 0, 1, 10 ] for the original.",
+    "topic": "change-safety"
+  }
+]

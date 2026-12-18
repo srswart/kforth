@@ -1,0 +1,11 @@
+\ Sum the positive integers through n. Zero and negative inputs give zero.
+export : sum-to ( i32 -- i32 )
+    0 >R
+    BEGIN dup 0> WHILE
+        dup R> + >R
+        1-
+    REPEAT
+    drop R> ;
+
+: main ( -- i32 )
+    4 sum-to ;

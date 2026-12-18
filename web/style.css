@@ -61,7 +61,7 @@ h2 i { color: var(--accent); }
 .menu { position: relative; }
 #examples { font-size: 13px; }
 #examples i, #examples svg, .filebar i, .filebar svg { width: 16px; height: 16px; }
-#choices { position: absolute; top: 39px; right: 0; z-index: 5; min-width: 190px; padding: 5px; border-radius: 9px; border: 1px solid #36384a; background: #20212e; box-shadow: 0 16px 32px #0006; }
+#choices { position: absolute; top: 39px; right: 0; z-index: 5; min-width: 190px; max-height: min(252px, 55vh); overflow-y: auto; overscroll-behavior: contain; padding: 5px; border-radius: 9px; border: 1px solid #36384a; background: #20212e; box-shadow: 0 16px 32px #0006; }
 #choices button { display: flex; width: 100%; justify-content: start; }
 #run { font-weight: 600; background: #b29aff; color: #1c1432; padding: 0 13px; }
 #run:hover:enabled { background: #c2afff; color: #161124; }

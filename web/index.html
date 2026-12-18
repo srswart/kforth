@@ -120,6 +120,10 @@
       <p>Choose <b>Examples → Guarded division</b> and press <b>Run</b>. The word <code>share</code> divides 100 by its input. Zero takes a shortcut and returns 0. Try <code>4 share</code> for 25 or <code>see share</code> to read the definition.</p>
       <p><code>IF</code> consumes an integer. Any nonzero value runs the first arm. Zero runs the optional <code>ELSE</code> arm. End with <code>THEN</code>. The checker verifies both paths, including their stack types and live borrows.</p>
       <p>Try <code>0 IF</code> on one line and <code>1 0 / ELSE 7 THEN</code> on the next. Only the selected arm runs, so the result is 7. Use <code>reset</code> to cancel unfinished input and clear the session.</p>
+      <h3>Repeat a calculation</h3>
+      <p>Choose <b>Examples → Loops and sums</b> and press <b>Run</b>. Try <code>3 sum-to</code> for 6. Enter <code>see sum-to</code> to follow the countdown. <code>WHILE</code> consumes a flag. Zero skips the body, so <code>0 sum-to</code> gives 0 right away.</p>
+      <p><code>&gt;R</code> saves the sum on this word’s return stack. <code>R&gt;</code> brings it back. <code>R@</code> copies a number or text literal. Restore both stack shapes before repeating and empty the return stack before leaving the word.</p>
+      <p>Try <code>3 BEGIN 1- dup 0= UNTIL</code>. The body runs at least once and any nonzero flag stops it. If the console stops a loop at the instruction limit, your previous stack and words are still available. Check that the counter moves toward the exit.</p>
       <h3>Edit an image</h3>
       <p>Choose <b>Examples → Image studio</b> and press <b>Run</b>. Enter <code>grayscale</code>, then <code>negative</code> in the console. Try <code>&amp; 0 0 red</code> to read the upper-left pixel. Use <code>drop</code> to remove the number before another filter.</p>
       <p><b>Open image</b> adds a local PNG or JPEG to the current stack. Files stay in this tab. Choose up to 8 MiB and 16 megapixels. The longest side is reduced to 1024 pixels if needed. Keep editing in the console because <b>Run</b> starts over.</p>
