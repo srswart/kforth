@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/runtime/mod.rs",
+    "quote": "                    if get(0).integer() == 0 {",
+    "advance": "ADV-RUNTIME-004",
+    "serves": {
+      "advance": "ADV-RUNTIME-004",
+      "question": 4
+    },
+    "kind": "reason",
+    "basis": "observed",
+    "body": "I ran 16,384 calls of a word whose skipped arm creates a sample image. The terminal returned 7. Switching the flag to one exhausted the image budget. With zero and twice as many calls it was the instruction budget that ran out, and the previously committed 7 survived.",
+    "evidence": "Use `: w0 ( -- ) 0 IF sample drop THEN ;`. Define w1 through w15 with empty effects, each calling its predecessor twice. Enter `w14 7`, `w15 9` and `.s` on separate lines. Start fresh with w0 using flag 1 for the image control.",
+    "topic": "performance"
+  }
+]

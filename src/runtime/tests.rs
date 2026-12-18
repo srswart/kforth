@@ -137,7 +137,16 @@ fn conditional_slots_allow_skipped_ids_and_move_selected_values() {
         run("7 1 IF ELSE 1 0 / drop THEN 2 3 2dup +").unwrap(),
         [Int(7), Int(2), Int(3), Int(5)]
     );
-    assert_eq!(run(": d ( -- i32 ) depth ; : f ( i32 -- i32 ) IF 0 IF 99 ELSE d THEN ELSE depth THEN ; 5 6 1 f 0 f").unwrap(), [Int(5), Int(6), Int(2), Int(3)]);
+    let nested = ": d ( -- i32 ) depth ;
+                  : f ( i32 -- i32 ) IF 0 IF 99 ELSE d THEN ELSE depth THEN ;
+                  5 6 1 f 0 f";
+    assert_eq!(run(nested).unwrap(), [Int(5), Int(6), Int(2), Int(3)]);
+    // The first result after a skipped arm can be a multi-output operation.
+    assert_eq!(run("17 5 0 IF 8 drop THEN /mod").unwrap(), [Int(2), Int(3)]);
+    assert_eq!(
+        run("4 5 0 IF 8 drop THEN 2dup").unwrap(),
+        [Int(4), Int(5), Int(4), Int(5)]
+    );
     assert_eq!(run("0 IF 1 0 / ELSE 7 THEN").unwrap(), [Int(7)]);
     assert_eq!(
         run("1 IF 1 0 / ELSE 7 THEN").unwrap_err(),
@@ -147,7 +156,7 @@ fn conditional_slots_allow_skipped_ids_and_move_selected_values() {
 
 #[test]
 fn conditional_paths_share_one_budget_and_skip_untaken_work() {
-    let code = submission("0 IF sample drop ELSE 1 IF 42 ELSE 7 THEN THEN", &[]).unwrap();
+    let code = submission("0 IF sample drop 9 ELSE 1 IF 42 ELSE 7 THEN THEN", &[]).unwrap();
     let mut m = Machine {
         words: &[],
         steps: 6,

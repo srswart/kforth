@@ -66,6 +66,14 @@ pub(crate) fn execute(
 
 type Frame = Vec<Option<Value>>;
 
+// IDs increase in source order. Untaken arms can leave gaps before any result,
+// including the first copy in a shuffle or the remainder of /mod.
+fn store(slots: &mut Frame, id: usize, value: Value) {
+    debug_assert!(id >= slots.len());
+    slots.resize_with(id, || None);
+    slots.push(Some(value));
+}
+
 struct Machine<'a> {
     words: &'a [Word<'a>],
     steps: usize,
@@ -144,7 +152,9 @@ impl Machine<'_> {
         if depth > 64 {
             return Err("call depth exceeded");
         }
-        for inst in code {
+        let mut pc = 0;
+        while let Some(inst) = code.get(pc) {
+            pc += 1;
             self.steps = self
                 .steps
                 .checked_sub(1)
@@ -152,8 +162,21 @@ impl Machine<'_> {
             let id = |n: usize| inst.inputs[n].id;
             let get = |n| slots[id(n)].as_ref().unwrap();
             let value = match inst.op {
-                Op::If { .. } | Op::Else { .. } | Op::Then => {
-                    return Err("conditional execution is not available yet");
+                Op::If { otherwise } => {
+                    if get(0).integer() == 0 {
+                        pc = otherwise;
+                    }
+                    continue;
+                }
+                Op::Else { .. } | Op::Then => {
+                    for (from, to) in inst.inputs.iter().zip(&inst.outputs) {
+                        let value = slots[from.id].take().unwrap();
+                        store(slots, to.id, value);
+                    }
+                    if let Op::Else { after } = inst.op {
+                        pc = after;
+                    }
+                    continue;
                 }
                 Op::Image(binding) => match self.image_op(binding.op, inst, slots)? {
                     Some(v) => v,
@@ -174,9 +197,9 @@ impl Machine<'_> {
                     for &i in rule.discard {
                         slots[id(i)].take();
                     }
-                    for &i in rule.copy {
+                    for (&i, out) in rule.copy.iter().zip(&inst.outputs[rule.keep.len()..]) {
                         let value = slots[id(i)].as_ref().unwrap().clone();
-                        slots.push(Some(value));
+                        store(slots, out.id, value);
                     }
                     continue;
                 }
@@ -202,7 +225,7 @@ impl Machine<'_> {
                         Division::Quotient => Int(q),
                         Division::Remainder => Int(r),
                         Division::Both => {
-                            slots.push(Some(Int(r)));
+                            store(slots, inst.outputs[0].id, Int(r));
                             Int(q)
                         }
                     }
@@ -270,8 +293,7 @@ impl Machine<'_> {
                     args[result.id].take().unwrap()
                 }
             };
-            debug_assert_eq!(slots.len(), inst.outputs.last().unwrap().id);
-            slots.push(Some(value));
+            store(slots, inst.outputs.last().unwrap().id, value);
         }
         Ok(())
     }
