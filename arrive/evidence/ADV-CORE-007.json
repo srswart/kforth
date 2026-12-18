@@ -1,0 +1,29 @@
+[
+  {
+    "file": "src/checker/stage.rs",
+    "quote": "        self.validate(&code, words)?;",
+    "advance": "ADV-CORE-007",
+    "serves": {
+      "advance": "ADV-CORE-007",
+      "question": 3
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "Checking the result count first gave the same error for an empty bracket and a forbidden print. In the first trial the output-only case blamed the whole expression for having no result. Moving effect validation earlier preserves the more actionable location of emit, even though the stack is also wrong.",
+    "evidence": "At 602c1df the new case in staged_failures_report_the_operation_and_expansion_without_publication reported `staged expression must leave exactly one i32`. The fixed diagnostic identifies the operation before execution."
+  },
+  {
+    "file": "src/lib.rs",
+    "quote": "            let (file, start) = if offset < prefix {",
+    "advance": "ADV-CORE-007",
+    "serves": {
+      "advance": "ADV-CORE-007",
+      "question": 4
+    },
+    "kind": "keep",
+    "basis": "reasoned",
+    "body": "The previous renderer subtracted the retained source length from every error offset. A newly staged call can now fail inside a helper from an older prompt. Subtraction would underflow for the primary span even though the generated name belongs to the current prompt.",
+    "evidence": "After defining `: boom ( -- i32 ) 1 0 / ;` in the dictionary, stage a call to boom in another prompt. I observed dictionary:2:23 for the division and input:1:21 for the new name.",
+    "topic": "resilience"
+  }
+]
