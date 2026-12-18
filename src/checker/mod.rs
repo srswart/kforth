@@ -342,6 +342,21 @@ fn check_word<'a>(
     })
 }
 
+fn check_copy(value: Value, name: &str, span: &Span) -> Result<(), Diagnostic> {
+    if value.ty.is_copy() {
+        return Ok(());
+    }
+    let reason = if value.ty.resource().is_some() {
+        format!(
+            "cannot {name} an owned {}, use clone for an independent copy",
+            value.ty
+        )
+    } else {
+        format!("cannot {name} a reference")
+    };
+    Err(Diagnostic::new(span.clone(), reason))
+}
+
 fn check_body<'a>(
     name: &str,
     inputs: &[Value],
@@ -364,16 +379,8 @@ fn check_body<'a>(
         let op = resolve(token, names, earlier.len())?;
         let args = take_inputs(&mut stack, op, earlier, name, &token.span)?;
         loans.check_use(op, &args, &token.span)?;
-        if op == Op::Dup && !args[0].ty.is_copy() {
-            let reason = if args[0].ty.resource().is_some() {
-                format!(
-                    "cannot dup an owned {}, use clone for an independent copy",
-                    args[0].ty
-                )
-            } else {
-                "cannot dup a reference".into()
-            };
-            return Err(Diagnostic::new(token.span.clone(), reason));
+        if op == Op::Dup {
+            check_copy(args[0], "dup", &token.span)?;
         }
         let outputs = match op {
             Op::Integer(_) | Op::Add | Op::Multiply => vec![fresh(Type::I32)],
