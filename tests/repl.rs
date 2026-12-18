@@ -480,3 +480,16 @@ fn guard_example_rejects_an_inverted_test_and_preserves_the_prior_program() {
     assert!(s.run(&reversed).unwrap_err().contains("division by zero"));
     assert_eq!(s.submit("4 share").unwrap(), "[ 5, 0, 25, -20, 25 ]");
 }
+
+#[test]
+fn loop_budget_error_rolls_back_pixels_and_new_words() {
+    let mut s = Session::default();
+    s.submit("49 sample").unwrap();
+    let error = s
+        .submit(": temp ( -- i32 ) 5 ; &mut invert 20001 BEGIN dup 0> WHILE 1- REPEAT")
+        .unwrap_err();
+    assert!(error.contains("instruction budget"), "{error}");
+    assert!(s.submit("see temp").is_err());
+    assert_eq!(s.submit("& 0 0 red nip").unwrap(), "[ 49, 255 ]");
+    assert_eq!(s.submit("+").unwrap(), "[ 304 ]");
+}

@@ -1,0 +1,46 @@
+: level ( -- i32 ) depth ;
+
+export : loop-depth ( -- i32 )
+    88 >R 9 2 BEGIN drop level 2 UNTIL nip R> drop ;
+
+export : countdown ( i32 -- i32 )
+    BEGIN dup 0> WHILE 1- REPEAT ;
+
+export : at-least-once ( i32 -- i32 )
+    BEGIN 1- dup 0<= UNTIL ;
+
+export : nested ( i32 -- i32 )
+    0 swap
+    BEGIN dup 0> WHILE
+        2 BEGIN rot 1+ -rot 1- dup 0= UNTIL
+        drop 1-
+    REPEAT drop ;
+
+export : alternate ( i32 -- i32 )
+    >R sample sample grayscale
+    BEGIN R@ 0> WHILE
+        swap R> 1- >R
+    REPEAT R> drop & 0 0 red nip nip ;
+
+export : filter ( i32 -- i32 )
+    >R sample
+    BEGIN R@ 0> WHILE
+        R@ 1 and IF &mut invert ELSE grayscale THEN
+        R> 1- >R
+    REPEAT R> drop & 0 0 red nip ;
+
+export : grow ( i32 -- i32 )
+    >R "" string
+    BEGIN R@ 0> WHILE "!" append R> 1- >R REPEAT
+    R> drop & len nip ;
+
+export : exit-values ( -- i32 )
+    BEGIN 9 >R 5 0 WHILE drop R> drop REPEAT R> + ;
+
+export : guarded-loop ( i32 i32 -- i32 )
+    IF BEGIN dup 0> WHILE 1- REPEAT THEN ;
+
+: main ( -- i32 )
+    loop-depth 256 countdown + 0 at-least-once + 3 nested +
+    1 alternate + 2 alternate + 2 filter + 3 grow +
+    exit-values + 3 0 guarded-loop + 3 1 guarded-loop + ;

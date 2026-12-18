@@ -208,3 +208,77 @@ fn return_stack_transfers_reuse_owners_and_select_conditional_results() {
         );
     }
 }
+
+#[test]
+fn loop_iterations_reuse_slots_and_share_the_instruction_budget() {
+    fn count(n: i32, steps: usize) -> Result<(usize, usize), &'static str> {
+        let src = format!("{n} BEGIN dup 0> WHILE 1- REPEAT");
+        let code = submission(&src, &[]).unwrap();
+        let mut m = Machine {
+            words: &[],
+            steps,
+            image_work: 0,
+            bytes: 0,
+        };
+        let mut slots = vec![];
+        m.run(&code.instructions, &mut slots, 0, 0)?;
+        assert_eq!(slots[code.outputs[0].id], Some(Value::Int(0)));
+        Ok((slots.len(), slots.capacity()))
+    }
+    assert_eq!(count(1, 10).unwrap(), count(10000, 100000).unwrap());
+    assert_eq!(count(1, 9), Err("instruction budget exceeded"));
+    assert_eq!(count(0, 5).unwrap().0, 4);
+}
+
+#[test]
+fn loop_exit_values_include_test_results_and_stable_loans() {
+    use Value::Int;
+    for (expr, expected) in [
+        ("BEGIN 9 >r 5 0 WHILE drop r> drop REPEAT r> +", 14),
+        (
+            "sample & >r 10 BEGIN 1- dup 0= UNTIL drop r> width nip",
+            256,
+        ),
+        (
+            "sample & swap >r 3 BEGIN 1- dup 0= UNTIL drop r> swap width nip",
+            256,
+        ),
+        ("3 BEGIN 1- dup 0= UNTIL 1+", 1),
+        ("3 1 IF BEGIN dup 0> WHILE 1- REPEAT THEN", 0),
+        ("3 0 IF BEGIN dup 0> WHILE 1- REPEAT THEN", 3),
+        ("7 BEGIN 1+ 2 UNTIL", 8),
+    ] {
+        assert_eq!(run(expr).unwrap(), [Int(expected)], "{expr}");
+    }
+    assert_eq!(
+        run("BEGIN 0 WHILE REPEAT 12 3 /mod").unwrap(),
+        [Int(0), Int(4)]
+    );
+}
+
+#[test]
+fn loop_image_writes_detach_the_committed_snapshot_only_once() {
+    let input = run("sample").unwrap();
+    let program = submission(
+        "3 BEGIN dup WHILE swap &mut invert swap 1- REPEAT drop",
+        &[Type::Image],
+    )
+    .unwrap();
+    let mut m = Machine {
+        words: &[],
+        steps: 100,
+        bytes: 0,
+        image_work: 4 * 256 * 256 * 4,
+    };
+    let mut slots = vec![Some(input[0].clone())];
+    m.run(&program.instructions, &mut slots, 0, 0).unwrap();
+    assert_eq!(m.image_work, 0);
+    let Some(Value::Image(result)) = &slots[program.outputs[0].id] else {
+        panic!()
+    };
+    assert_eq!(result.red(0, 0), Ok(0));
+    let Value::Image(original) = &input[0] else {
+        panic!()
+    };
+    assert_eq!(original.red(0, 0), Ok(255));
+}

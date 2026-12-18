@@ -162,3 +162,13 @@ fn return_stack_uses_existing_locals_and_only_copies_eligible_values() {
     assert!(rust.contains("let v3: i32 = v2;"));
     assert!(!rust.contains(".clone()"));
 }
+
+#[test]
+fn loops_lower_to_iterative_rust_with_parallel_owner_transfers() {
+    let source = include_str!("../../tests/fixtures/loops.kf");
+    for target in [Target::Native, Target::Wasm, Target::Wasi] {
+        let rust = generate(source, target).source;
+        assert!(rust.contains("loop {") && rust.contains("break"));
+        assert!(!rust.contains(".clone()"));
+    }
+}

@@ -136,3 +136,15 @@ fn loop_continuation_cancels_and_misplaced_markers_fail_immediately() {
     );
     assert!(!terminal("0 BEGIN\n").status.success());
 }
+
+#[test]
+fn multiline_loop_can_execute_nested_conditionals_and_recover() {
+    let r = terminal(
+        "42 3 BEGIN\ndup 0> WHILE\ndup 1 and IF 1- ELSE 2- THEN\nREPEAT\n0 BEGIN 1- dup 0<= UNTIL\nBEGIN 1 0 / UNTIL\n.s\n",
+    );
+    assert_eq!(r.stdout, b"[ 42, 0 ]\n[ 42, 0, -1 ]\n[ 42, 0, -1 ]\n");
+    assert_eq!(
+        String::from_utf8_lossy(&r.stderr).trim(),
+        "division by zero"
+    );
+}
