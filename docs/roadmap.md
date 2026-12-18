@@ -17,6 +17,7 @@ The v0.8.0 prototype implements the language through **Phase 10**. Next is [Phas
 | 12 | Modules, namespaces and reusable libraries | Planned |
 | 13 | Browser interaction through DOM, events and graphics | Planned |
 | 14 | Small language model evaluation using kforth | Planned |
+| 15 | Performance and direct Wasm generation experiments | Planned |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
@@ -129,3 +130,24 @@ The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this mo
 
 1. [ADV-HOSTS-005](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-005.md) · Verify a scoring harness against known kforth answers
 2. [ADV-HOSTS-006](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-006.md) · Evaluate a small model on held-out kforth tasks
+
+## Phase 15
+
+**Performance and direct Wasm generation experiments.** Measure build time, module size, startup and execution separately. Compare the existing Rust-to-Wasm route with an experimental emitter that translates a small subset of checked instructions directly to Wasm. Keep the current compiler as the reference while testing the experiment.
+
+1. [ADV-HOSTS-007](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-007.md) · Establish a reproducible performance baseline
+2. [ADV-BACKEND-005](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-005.md) · Experiment with direct Wasm emission from checked instructions
+
+## Safe concurrency
+
+**Unnumbered proposal.** Phase 11 remains user-defined types and generic words. The current runtime executes a session on a single thread. No concurrency advance is scheduled.
+
+A possible first experiment would move an owned value into an isolated task and return a handle on the caller’s stack. Joining would consume the handle and deliver the result. The checker would reject moving a borrowed owner or passing a live reference into another task. The runtime would need a safe representation for transferred data because it currently uses single-threaded reference counting for some resources.
+
+Three decisions in the numbered plan matter for this experiment.
+
+- **Phase 11** · Track every field’s ownership. Whether a value can be copied, moved between threads or shared across threads are separate questions.
+- **Phase 12** · Identify any module state a worker could access. Hiding a variable behind a private name does not isolate its storage.
+- **Phase 13** · Keep live DOM objects on the UI thread. A browser worker could receive plain data and send back a result while the page stays responsive.
+
+Before scheduling this work, define how errors, cancellation and session reset affect outstanding tasks. Compare native Rust threads with isolated browser Web Workers. Document what happens on hosts without parallel execution.
