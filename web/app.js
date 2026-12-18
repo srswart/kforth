@@ -32,13 +32,13 @@ function renderWords() {
   const filter = search.value.toLowerCase().trim();
   const expanded = new Set([...list.querySelectorAll("details[open] b")].map(b => b.textContent));
   list.replaceChildren();
-  for (const {name, effect, detail, user} of dictionary) {
+  for (const {name, effect, detail, user, library} of dictionary) {
     if (!name.toLowerCase().includes(filter)) continue;
     const entry = document.createElement("details");
     entry.open = expanded.has(name);
     const summary = document.createElement("summary");
     summary.append(element("b", name, user ? "user" : ""), element("span", `( ${effect} )`));
-    entry.append(summary, element(user ? "pre" : "p", detail));
+    entry.append(summary, element(user || library ? "pre" : "p", detail));
     list.append(entry);
   }
   if (!list.childElementCount) list.append(element("p", "No matching words"));

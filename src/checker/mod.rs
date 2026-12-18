@@ -3,6 +3,7 @@
 mod loans;
 
 use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
 
 use crate::bindings::{Binding, IMAGES, ImageOp};
 use crate::syntax::{Conditional, Definition, Loop, Resource, Spanned, Token, Type};
@@ -11,16 +12,37 @@ use crate::{Diagnostic, Span};
 /// Only the checker constructs modules. Backends can inspect the words in source order.
 #[derive(Debug)]
 pub struct CheckedModule<'a> {
+    user_count: usize,
     words: Vec<Word<'a>>,
 }
 
 impl<'a> CheckedModule<'a> {
+    /// Definitions from the user's file, in source order.
     pub fn words(&self) -> &[Word<'a>] {
+        &self.words[..self.user_count]
+    }
+
+    /// Call indices address this table, including the bundled definitions.
+    pub fn linked_words(&self) -> &[Word<'a>] {
         &self.words
+    }
+
+    /// Omit unused library code and its output ABI from standalone programs.
+    pub(crate) fn compiled_words(&self) -> &[Word<'a>] {
+        if self
+            .words()
+            .iter()
+            .flat_map(|w| &w.instructions)
+            .any(|i| matches!(i.op, Op::Call(id) if id >= self.user_count))
+        {
+            self.linked_words()
+        } else {
+            self.words()
+        }
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Word<'a> {
     pub name: &'a str,
     pub exported: bool,
@@ -39,7 +61,7 @@ pub struct Value {
 }
 
 /// Operands and results name slots in the current frame, including saved values.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Instruction<'a> {
     pub op: Op<'a>,
     /// Local values below the operands, excluding any caller prefix.
@@ -585,7 +607,7 @@ pub(crate) fn submission<'a>(
         &input.expression,
         &end,
         &names,
-        module.words(),
+        module.linked_words(),
     )?;
     Ok(Submission {
         module,
@@ -595,28 +617,84 @@ pub(crate) fn submission<'a>(
     })
 }
 
-pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_>, Diagnostic> {
-    let words = check_definitions(definitions)?;
-    Ok(CheckedModule { words })
+#[derive(Debug)]
+struct Library<'a> {
+    words: Vec<Word<'a>>,
+    sources: Vec<&'a str>,
 }
 
-fn check_definitions(definitions: Vec<Definition<'_>>) -> Result<Vec<Word<'_>>, Diagnostic> {
+// This trusted input is part of the build. Its spans never refer to user source.
+static STANDARD: LazyLock<Library<'static>> = LazyLock::new(|| {
+    check_library(include_str!("standard.kf")).unwrap_or_else(|message| panic!("{message}"))
+});
+
+fn check_library(source: &str) -> Result<Library<'_>, String> {
+    let render = |e: Diagnostic| e.render("standard.kf", source);
+    let definitions = crate::syntax::parse(source).map_err(render)?;
+    let mut start = 0;
+    let mut sources = Vec::new();
+    for def in &definitions {
+        if def.exported || def.name.value.eq_ignore_ascii_case("main") {
+            return Err(render(Diagnostic::new(
+                def.name.span.clone(),
+                "library words must be private helpers",
+            )));
+        }
+        sources.push(source[start..def.end.end].trim());
+        start = def.end.end;
+    }
+    let words = check_definitions(definitions, Vec::new()).map_err(render)?;
+    Ok(Library { words, sources })
+}
+
+pub(crate) fn library_words() -> impl Iterator<Item = (&'static Word<'static>, &'static str)> {
+    STANDARD.words.iter().zip(STANDARD.sources.iter().copied())
+}
+
+pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_>, Diagnostic> {
+    let user_count = definitions.len();
+    let helpers = STANDARD.words.len();
+    let mut words = check_definitions(definitions, STANDARD.words.clone())?;
+
+    // Check helpers first, then put user words first to preserve public call IDs.
+    words.rotate_left(helpers);
+    for inst in words.iter_mut().flat_map(|word| &mut word.instructions) {
+        if let Op::Call(id) = &mut inst.op {
+            *id = if *id < helpers {
+                user_count + *id
+            } else {
+                *id - helpers
+            };
+        }
+    }
+    Ok(CheckedModule { words, user_count })
+}
+
+fn check_definitions<'a>(
+    definitions: Vec<Definition<'a>>,
+    mut words: Vec<Word<'a>>,
+) -> Result<Vec<Word<'a>>, Diagnostic> {
     // Index names up front to distinguish unknown words from forbidden forward calls.
     let mut names = HashMap::new();
+    for (id, word) in words.iter().enumerate() {
+        names.insert(word.name.to_ascii_lowercase(), id);
+    }
     for (index, def) in definitions.iter().enumerate() {
         let name = def.name.value.to_ascii_lowercase();
         if builtin(&name).is_some() || matches!(name.as_str(), "export" | "image" | "str" | "i32") {
             return Err(Diagnostic::new(def.name.span.clone(), "reserved word name"));
         }
-        if names.insert(name, index).is_some() {
-            return Err(Diagnostic::new(
-                def.name.span.clone(),
-                "duplicate word definition",
-            ));
+        if let Some(previous) = names.insert(name, words.len() + index) {
+            let reason = if previous < words.len() {
+                "standard library word cannot be redefined"
+            } else {
+                "duplicate word definition"
+            };
+            return Err(Diagnostic::new(def.name.span.clone(), reason));
         }
     }
 
-    let mut words = Vec::with_capacity(definitions.len());
+    words.reserve(definitions.len());
     for def in definitions {
         words.push(check_word(def, &names, &words)?);
     }

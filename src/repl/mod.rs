@@ -28,10 +28,11 @@ pub struct WordInfo {
     pub effect: String,
     pub detail: String,
     pub user: bool,
+    pub library: bool,
 }
 
 impl WordInfo {
-    fn definition(word: &checker::Word<'_>, definition: &str) -> Self {
+    fn definition(word: &checker::Word<'_>, definition: &str, library: bool) -> Self {
         let effect = word
             .inputs
             .iter()
@@ -43,8 +44,13 @@ impl WordInfo {
         Self {
             name: word.name.into(),
             effect,
-            detail: definition.into(),
-            user: true,
+            detail: if library {
+                format!("\\ standard.kf\n{definition}")
+            } else {
+                definition.into()
+            },
+            user: !library,
+            library,
         }
     }
 }
@@ -151,6 +157,10 @@ impl Session {
             .iter()
             .cloned()
             .chain(
+                checker::library_words()
+                    .map(|(word, source)| WordInfo::definition(word, source, true)),
+            )
+            .chain(
                 [
                     (
                         "if",
@@ -190,6 +200,7 @@ impl Session {
                     effect: effect.into(),
                     detail: detail.into(),
                     user: false,
+                    library: false,
                 }),
             )
             .chain(BUILTINS.iter().map(|&(name, effect, detail, _)| WordInfo {
@@ -197,6 +208,7 @@ impl Session {
                 effect: effect.into(),
                 detail: detail.into(),
                 user: false,
+                library: false,
             }))
             .chain(IMAGES.iter().map(|b| WordInfo {
                 name: b.name.into(),
@@ -207,6 +219,7 @@ impl Session {
                 },
                 detail: b.help.into(),
                 user: false,
+                library: false,
             }))
     }
 
@@ -279,7 +292,7 @@ impl Session {
                     .words()
                     .find(|w| w.name.eq_ignore_ascii_case(name))
                     .ok_or("unknown word")?;
-                if word.user {
+                if word.user || word.library {
                     Ok(word.detail)
                 } else {
                     Ok(format!(
@@ -338,7 +351,8 @@ impl Session {
             .skip(self.words.len())
         {
             let definition = source[start..stop].trim();
-            self.words.push(WordInfo::definition(word, definition));
+            self.words
+                .push(WordInfo::definition(word, definition, false));
             start = stop;
         }
         self.stack = stack;

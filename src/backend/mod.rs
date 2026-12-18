@@ -39,7 +39,7 @@ pub struct Package {
 }
 
 pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
-    let words = module.words();
+    let words = module.compiled_words();
     let output = words
         .iter()
         .flat_map(|w| &w.instructions)

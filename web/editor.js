@@ -41,6 +41,15 @@ DUP brightness ( min sec LED )`,
     drop R> ;
 
 0 sum-to 1 sum-to 4 sum-to`,
+  "Console output": `: gap ( i32 -- )
+    65 emit spaces
+    66 emit cr ;
+
+: report ( -- i32 )
+    3 gap 0 gap
+    7 dup . cr ;
+
+report`,
   "Image studio": `: negative ( Image -- Image )
     &mut invert ;
 

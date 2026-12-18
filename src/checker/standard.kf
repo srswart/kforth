@@ -1,0 +1,7 @@
+: space ( -- )
+    32 emit ;
+
+: spaces ( i32 -- )
+    BEGIN dup 0> WHILE
+        space 1-
+    REPEAT drop ;

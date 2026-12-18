@@ -54,7 +54,7 @@ pub(crate) fn evaluate(
 ) -> Result<(Vec<Value>, String), &'static str> {
     let mut machine = Machine {
         output: output::Output::default(),
-        words: program.module.words(),
+        words: program.module.linked_words(),
         steps: 100_000,
         image_work: IMAGE_WORK_LIMIT,
         bytes: 4 * 1024 * 1024,

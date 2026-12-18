@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/checker/standard.kf",
+    "quote": ": spaces ( i32 -- )",
+    "advance": "ADV-CORE-006",
+    "serves": {
+      "advance": "ADV-CORE-006",
+      "question": 3
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I inserted `1+` just before `BEGIN` in a scratch build. The formatting example passed its stack check and still returned 7. The next assertion caught a fourth space on the first line and an unwanted space on the second.",
+    "evidence": "Run `cargo test --test repl formatting_example` with that change. The altered text was `\"A    B\\nA B\\n7 \\n\"` and the expected text was `\"A   B\\nAB\\n7 \\n\"`.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/checker/mod.rs",
+    "quote": "    pub(crate) fn compiled_words(&self) -> &[Word<'a>] {",
+    "advance": "ADV-CORE-006",
+    "serves": {
+      "advance": "ADV-CORE-006",
+      "question": 5
+    },
+    "kind": "reason",
+    "basis": "measured",
+    "body": "I tried passing every linked word to the generator for the pure math example. The browser module grew from 371 to 22,758 bytes and gained two output getters. Both versions returned 144 for square of 12, so checking arithmetic alone missed the change in the host interface.",
+    "evidence": "Local release Wasm builds with rustc 1.100.1. In a scratch checkout replace `module.compiled_words()` with `module.linked_words()` in `src/backend/mod.rs` and rebuild `examples/math.kf`. Compare artifact sizes and `Object.keys(instance.exports)`.",
+    "topic": "performance"
+  }
+]

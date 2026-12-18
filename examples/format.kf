@@ -1,0 +1,9 @@
+export : gap ( i32 -- )
+    65 emit spaces
+    66 emit cr ;
+
+export : report ( -- i32 )
+    3 gap 0 gap
+    7 dup . cr ;
+
+: main ( -- i32 ) report ;
