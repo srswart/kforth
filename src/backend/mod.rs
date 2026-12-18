@@ -40,13 +40,10 @@ pub struct Package {
 
 pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
     let words = module.words();
-    if words
+    let output = words
         .iter()
         .flat_map(|w| &w.instructions)
-        .any(|i| matches!(i.op, Op::Emit | Op::Cr | Op::Print))
-    {
-        return Err("compiled output is not yet supported".into());
-    }
+        .any(|i| matches!(i.op, Op::Emit | Op::Cr | Op::Print));
     let mut source = String::from("#![allow(dead_code, unused_variables)]\n");
     if words
         .iter()
@@ -54,6 +51,15 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         .any(|i| matches!(i.op, Op::Divide { .. }))
     {
         source.push_str(include_str!("../runtime/division.rs"));
+    }
+    if output {
+        source.push_str(include_str!("../runtime/output.rs"));
+        source.push_str(
+            "thread_local! { static OUTPUT: std::cell::RefCell<Output> = Default::default(); }\n",
+        );
+        if target == Target::Wasm {
+            source.push_str(include_str!("output.rs"));
+        }
     }
     if uses_images(words) {
         source.push_str("mod image {\n");
@@ -71,11 +77,16 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
                 .position(|w| w.name.eq_ignore_ascii_case("main"))
                 .ok_or_else(|| format!("{} requires a private main ( -- i32 )", target.name()))?;
             let base = if words[main].needs_depth { "0" } else { "" };
-            writeln!(
-                source,
-                "\nfn main() {{ println!(\"{{}}\", word_{main}({base})); }}"
-            )
-            .unwrap();
+            if output {
+                source.push_str(include_str!("command.rs"));
+                writeln!(source, "\nfn main() {{ publish(word_{main}({base})); }}").unwrap();
+            } else {
+                writeln!(
+                    source,
+                    "\nfn main() {{ println!(\"{{}}\", word_{main}({base})); }}"
+                )
+                .unwrap();
+            }
             "[[bin]]\nname = \"program\""
         }
         Target::Wasm => {
@@ -83,7 +94,7 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
                 return Err("wasm requires at least one exported word".into());
             }
             for (index, word) in words.iter().enumerate().filter(|(_, w)| w.exported) {
-                emit_export(&mut source, index, word)?;
+                emit_export(&mut source, index, word, output)?;
             }
             "[lib]\ncrate-type = [\"cdylib\"]"
         }
@@ -236,7 +247,15 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
     for inst in &word.instructions {
         let args = &inst.inputs;
         let expr = match inst.op {
-            Op::Emit | Op::Cr | Op::Print => unreachable!("checked before lowering"),
+            Op::Emit | Op::Cr | Op::Print => {
+                let write = match inst.op {
+                    Op::Emit => format!("emit(v{})", args[0].id),
+                    Op::Print => format!("number(v{})", args[0].id),
+                    _ => "cr()".into(),
+                };
+                // Release the borrow before raising a possible Wasm trap.
+                format!("OUTPUT.with_borrow_mut(|out| out.{write}).expect(\"program output\")")
+            }
             Op::Begin { test } => {
                 let exit = &word.instructions[test];
                 let Op::LoopTest { after, .. } = exit.op else {
@@ -407,7 +426,12 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
     out.push_str("}\n");
 }
 
-fn emit_export(out: &mut String, index: usize, word: &Word<'_>) -> Result<(), String> {
+fn emit_export(
+    out: &mut String,
+    index: usize,
+    word: &Word<'_>,
+    output: bool,
+) -> Result<(), String> {
     // Checked names are unique ASCII words. Only this linker attribute uses
     // their spelling, so even Rust keywords cannot shadow generated functions.
     let name = word.name;
@@ -438,12 +462,12 @@ fn emit_export(out: &mut String, index: usize, word: &Word<'_>) -> Result<(), St
         signature(word, &HashSet::new(), false)
     )
     .unwrap();
-    writeln!(
-        out,
-        "    word_{index}({})\n}}",
-        arguments(&word.inputs, word.needs_depth.then(|| "0".into()))
-    )
-    .unwrap();
+    let args = arguments(&word.inputs, word.needs_depth.then(|| "0".into()));
+    if output {
+        writeln!(out, "    start_output();\n    let result = word_{index}({args});\n    finish_output();\n    result\n}}").unwrap();
+    } else {
+        writeln!(out, "    word_{index}({args})\n}}").unwrap();
+    }
     Ok(())
 }
 

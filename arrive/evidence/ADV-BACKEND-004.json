@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/backend/output.rs",
+    "quote": "    OUTPUT.take();",
+    "advance": "ADV-BACKEND-004",
+    "serves": {
+      "advance": "ADV-BACKEND-004",
+      "question": 3
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I deleted just this reset in a copy of the generated Wasm source. After `risky(0)` trapped, both modules reported zero published bytes. The next `quiet()` returned 9 in both but also published a leftover X in the modified module. Reading only immediately after the trap missed the error.",
+    "evidence": "Compile `tests/fixtures/output.kf` for Wasm. In generated `program.rs` remove the standalone `OUTPUT.take()` in `start_output`, rebuild the copy with rustc and compare `letter()`, `risky(0)`, `quiet()` in the same instance.",
+    "topic": "resilience"
+  },
+  {
+    "file": "tests/hosts.py",
+    "quote": "                        return new TextDecoder(\"utf-8\", {fatal:true, ignoreBOM:true}).decode(view);",
+    "advance": "ADV-BACKEND-004",
+    "serves": {
+      "advance": "ADV-BACKEND-004",
+      "question": 4
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I emitted 65279 as the first scalar. The default decoder returned a string of length zero for the three bytes EF BB BF. After forcing a page of memory growth, the original typed array also had length zero even though the output getter still reported three.",
+    "evidence": "With `tests/fixtures/output.kf` in Node, call `scalar(65279)`. Compare the default TextDecoder with `ignoreBOM: true`. Call `memory.grow(1)` and compare the original view's byteLength with `__kf_output_len()`.",
+    "topic": "data"
+  }
+]

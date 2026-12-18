@@ -181,6 +181,25 @@ kforth build examples/text.kf --target wasi
 
 Generate an entry wrapper calling the internal `main` for both command targets. Require at least one explicit export for the browser. Keep implementation symbols separate from exported names and diagnose collisions with generated or runtime symbols. For text, expect `4` plus newline on the command targets and `exports.message_size() === 4` in the browser.
 
+### Phase 6E output
+
+`EMIT`, `CR` and `.` use the same [UTF-8 formatting and 8 KiB limit](repl-contract.md#program-output) on every target. A call to the entry point owns one buffer shared by its nested calls. A failing program publishes no partial text. Commands report errors on stderr and exit unsuccessfully. Browser Wasm traps on invalid scalars, excessive output or other runtime errors.
+
+For native and WASI a successful command with no program text retains the original result line on stdout. With nonempty output, stdout holds exactly the program bytes and stderr receives `result: `, the signed integer and LF. Capture the streams separately and check process status. In the [fixture](../../tests/fixtures/output.kf), `letter` returns 7. Its command prints just `41 0a` in hexadecimal to stdout. The result line is `result: 7`.
+
+Compiled browser modules containing output retain the integer or void return types of their exports. They add two read-only getters and require no imports. Read the bytes after a successful call and before the next program call. Fetch a fresh memory view each time. `ignoreBOM: true` preserves U+FEFF when the program deliberately emits it.
+
+```js
+const result = exports.letter()
+const pointer = exports.__kf_output_ptr()
+const length = exports.__kf_output_len()
+const bytes = new Uint8Array(exports.memory.buffer, pointer, length)
+const text = new TextDecoder("utf-8", {fatal: true, ignoreBOM: true}).decode(bytes)
+// result === 7 and text === "A\n"
+```
+
+The module owns the bytes. Copy the view with `slice()` if it must survive another call or memory growth. A silent call or a trap leaves both getters at zero. The next call discards any interrupted write before it starts. Getters never run a program. Instances are independent. Modules without output instructions omit the getters. These functions describe the compiled ABI. The interactive playground uses the `output` field of its session reply.
+
 ## Acceptance cases
 
 Use the two complete programs above on all hosts. For the fragments below, check an initially empty stack and compare the exact resulting stack or first error. Run valid fragments inside matching definitions.

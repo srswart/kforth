@@ -194,7 +194,7 @@ def main():
             ("tests/fixtures/output.kf", ("A\n", 7), [
                 ("letter", [], 7, "A\n"), ("quiet", [], 9, ""),
                 ("number", [-2147483648], None, "-2147483648 \n"),
-                ("risky", [0], "trap", ""), ("risky", [2], 4, "X"),
+                ("risky", [0], "trap", ""), ("quiet", [], 9, ""), ("risky", [2], 4, "X"),
                 ("scalar", [0], 0, "\0"), ("scalar", [55296], "trap", ""),
                 ("scalar", [65279], 65279, "\ufeff"), ("scalar", [128578], 128578, "🙂"),
                 ("repeat-emoji", [2048], 0, "🙂" * 2048), ("repeat-emoji", [2049], "trap", ""),
