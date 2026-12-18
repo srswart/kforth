@@ -60,3 +60,11 @@ fn arithmetic_failures_allow_correction_in_the_same_terminal() {
             .contains("division by zero")
     );
 }
+
+#[test]
+fn the_console_keeps_a_mask_after_a_rejected_shift() {
+    let r = terminal("7 8 <\n32 lshift\n42 and\n");
+    assert!(r.status.success());
+    assert_eq!(r.stdout, b"[ -1 ]\n[ 42 ]\n");
+    assert!(String::from_utf8(r.stderr).unwrap().contains("shift count"));
+}

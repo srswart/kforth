@@ -362,3 +362,87 @@ fn integer_faults_discard_tentative_definitions_edits_and_results() {
     }
     assert_eq!(s.submit("& 0 0 red nip").unwrap(), "[ 99, 255 ]");
 }
+
+#[test]
+fn comparisons_return_full_cell_flags_even_at_signed_boundaries() {
+    let mut s = Session::default();
+    for (name, less, equal, greater) in [
+        ("=", 0, -1, 0),
+        ("<>", -1, 0, -1),
+        ("<", -1, 0, 0),
+        (">", 0, 0, -1),
+        ("<=", -1, -1, 0),
+        (">=", 0, -1, -1),
+    ] {
+        for (a, flag) in [(i32::MIN, less), (0, equal), (i32::MAX, greater)] {
+            for code in [format!("{a} 0 {name}"), format!("{a} 0{name}")] {
+                assert_eq!(s.run(&code).unwrap(), format!("[ {flag} ]"), "{code}");
+            }
+        }
+    }
+    assert_eq!(s.run("-1 3 U< -1 3 U> -1 3 <").unwrap(), "[ 0, -1, -1 ]");
+    assert_eq!(
+        s.run("42 true AND 42 FALSE or 12 5 xor").unwrap(),
+        "[ 42, 42, 9 ]"
+    );
+    assert_eq!(s.run("1 2 < 42 and 2 1 < 42 and").unwrap(), "[ 42, 0 ]");
+    assert_eq!(
+        s.run("5 5 8 within 8 5 8 within 5 5 5 within").unwrap(),
+        "[ -1, 0, 0 ]"
+    );
+    assert_eq!(
+        s.run("0 -2 2 within -1 -2 2 within -3 -2 2 within")
+            .unwrap(),
+        "[ -1, -1, 0 ]"
+    );
+}
+
+#[test]
+fn numeric_and_image_inversion_are_compatible_and_visible_once() {
+    let mut s = Session::default();
+    assert_eq!(
+        s.run("5 INVERT sample &mut invert & 0 0 red nip").unwrap(),
+        "[ -6, 0 ]"
+    );
+    assert_eq!(
+        s.run("sample & 0 invert drop width nip").unwrap(),
+        "[ 256 ]"
+    );
+    for bad in [
+        "sample invert",
+        "sample & invert",
+        r#""hi" string &mut invert"#,
+        "sample & 0=",
+        "sample 1 =",
+        r#""a" 1 and"#,
+    ] {
+        assert!(s.run(bad).unwrap_err().contains("expected"), "{bad}");
+    }
+    assert_eq!(s.words().filter(|w| w.name == "invert").count(), 1);
+    let info = s.submit("see INVERT").unwrap();
+    assert!(
+        info.contains("&mut Image --") && info.contains("i32 -- i32"),
+        "{info}"
+    );
+    assert_eq!(s.submit(".s").unwrap(), "[ 256 ]");
+}
+
+#[test]
+fn bit_shifts_are_logical_bounded_and_atomic() {
+    let mut s = Session::default();
+    assert_eq!(
+        s.run("-1 1 rshift 1 31 lshift -1 31 rshift -3 0 lshift")
+            .unwrap(),
+        "[ 2147483647, -2147483648, 1, -3 ]"
+    );
+    for code in ["-1 lshift", "32 rshift", "2147483647 lshift"] {
+        assert!(
+            s.submit(code).unwrap_err().contains("shift count"),
+            "{code}"
+        );
+    }
+    assert_eq!(
+        s.submit("1 rshift").unwrap(),
+        "[ 2147483647, -2147483648, 1, 2147483646 ]"
+    );
+}

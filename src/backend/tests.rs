@@ -125,3 +125,13 @@ fn stack_destruction_and_depth_stay_internal() {
     assert!(!lib.source.contains(".clone()"));
     assert!(generate(src, Target::Native).source.contains("fn main()"));
 }
+
+#[test]
+fn numeric_invert_and_masks_need_no_image_bindings() {
+    let p = generate(
+        "export : choose ( i32 i32 -- i32 ) < invert 42 and ;",
+        Target::Wasm,
+    );
+    assert!(!p.source.contains("mod image"));
+    assert!(p.source.contains("export_name = \"choose\""));
+}
