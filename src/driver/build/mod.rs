@@ -24,14 +24,18 @@ pub(super) fn run(
         .join(format!("{:016x}", hash.finish()))
         .join(target.name());
 
+    build(&dir, &package, target)
+}
+
+fn build(dir: &Path, package: &Package, target: Target) -> Result<PathBuf, String> {
     // Keep both the write and the build under one lock. Cargo's own lock alone
     // would allow a concurrent invocation to replace program.rs mid-build.
-    let _lock = prepare(&dir, &package).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let _lock = prepare(dir, package).map_err(|e| format!("{}: {e}", dir.display()))?;
     let output = Command::new(env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
         .args([
             "build",
             "--release",
-            "--offline",
+            "--frozen",
             "--message-format=json-render-diagnostics",
         ])
         .arg("--manifest-path")
@@ -62,6 +66,7 @@ fn prepare(dir: &Path, package: &Package) -> io::Result<fs::File> {
     lock.lock()?;
     for (name, contents) in [
         ("Cargo.toml", &package.manifest),
+        ("Cargo.lock", &package.lockfile),
         ("program.rs", &package.source),
     ] {
         let path = dir.join(name);
@@ -80,6 +85,19 @@ fn cargo_error(target: Target, stderr: &str) -> String {
         message.push_str(&format!(
             "\nInstall the target with `rustup target add {triple}`."
         ));
+    } else if [
+        "dependency",
+        "failed to download",
+        "no matching package",
+        "offline",
+        "lock file",
+        "lockfile",
+        "failed to select a version",
+    ]
+    .iter()
+    .any(|hint| stderr.contains(hint))
+    {
+        message.push_str("\nCheck the compiler and workspace versions match. Prepare dependencies with `cargo fetch --locked` in the kforth workspace, then retry the offline build.");
     }
     message
 }

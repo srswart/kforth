@@ -33,7 +33,7 @@ def standalone(module):
 
 def build():
     messages = subprocess.check_output([
-        "cargo", "build", "--locked", "--release", "--example", "kforth_web",
+        "cargo", "build", "--frozen", "--release", "--example", "kforth_web",
         "--target", "wasm32-unknown-unknown", "--message-format=json-render-diagnostics",
     ], cwd=WEB.parent, text=True)
     results = (json.loads(line) for line in messages.splitlines())

@@ -1,5 +1,6 @@
 //! Lower checked words to a self-contained Rust package. No files or processes here.
 
+mod dependencies;
 use crate::bindings::{ImageOp, Operation};
 use crate::checker::{Binary, CheckedModule, Comparison, Division, Op, Unary, Value, Word};
 use crate::syntax::{Declaration, Resource, Type};
@@ -31,10 +32,11 @@ impl Target {
     }
 }
 
-/// Write these files as Cargo.toml and program.rs in the same directory.
+/// Write these files as Cargo.toml, Cargo.lock and program.rs in the same directory.
 #[derive(Debug)]
 pub struct Package {
     pub manifest: String,
+    pub lockfile: String,
     pub source: String,
 }
 
@@ -97,7 +99,8 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
             source.push_str("thread_local! { static SAVED: std::cell::RefCell<Store> = std::cell::RefCell::new(initial()); }\n");
         }
     }
-    if uses_images(words) {
+    let dependencies = dependencies::Dependencies::collect(words);
+    if dependencies.images {
         source.push_str("mod image {\n");
         source.push_str(include_str!("../../crates/kforth-image/src/lib.rs"));
         source.push_str("\n}\n");
@@ -159,16 +162,10 @@ autobins = false
 path = "program.rs"
 "#
     );
-    Ok(Package { manifest, source })
-}
-
-fn uses_images(words: &[Word<'_>]) -> bool {
-    words.iter().any(|word| {
-        word.inputs.iter().any(|v| v.ty == Type::Image)
-            || word
-                .instructions
-                .iter()
-                .any(|i| matches!(i.op, Op::Binding(_)))
+    Ok(Package {
+        manifest,
+        lockfile: dependencies.lockfile().into(),
+        source,
     })
 }
 

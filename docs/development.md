@@ -2,10 +2,11 @@
 
 **Learning how the compiler works?** Start with [32 lessons and 64 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
-Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. The generated Rust packages have no third-party dependencies.
+Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
 ```sh
-cargo build --locked
+cargo fetch --locked
+cargo build --frozen
 cargo run -- --help
 cargo run -- check examples/math.kf
 cargo test --workspace --locked
