@@ -1,7 +1,7 @@
 [
   {
     "file": "arrive/systems/081-freecast-core/advances/ADV-SYNTAX-003.md",
-    "quote": "- [ ] Specify keyword reservation, case folding and migration for existing names in `docs/tech-direction/prototype-contract.md`.",
+    "quote": "- [x] Specify keyword reservation, case folding and migration for existing names in `docs/tech-direction/prototype-contract.md`.",
     "advance": "ADV-SYNTAX-003",
     "serves": {
       "advance": "ADV-SYNTAX-003",
