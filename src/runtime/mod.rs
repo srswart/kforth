@@ -3,7 +3,9 @@ mod division;
 
 use crate::{
     bindings::{Image, ImageOp},
-    checker::{Binary, Comparison, Division, Instruction, Op, Submission, Unary, Word},
+    checker::{
+        Binary, Comparison, Division, Instruction, Op, Submission, Unary, Value as Slot, Word,
+    },
     syntax::Type,
 };
 use std::rc::Rc;
@@ -72,6 +74,14 @@ fn store(slots: &mut Frame, id: usize, value: Value) {
     debug_assert!(id >= slots.len());
     slots.resize_with(id, || None);
     slots.push(Some(value));
+}
+
+fn transfer(slots: &mut Frame, inputs: &[Slot], outputs: &[Slot]) {
+    debug_assert_eq!(inputs.len(), outputs.len());
+    for (from, to) in inputs.iter().zip(outputs) {
+        let value = slots[from.id].take().unwrap();
+        store(slots, to.id, value);
+    }
 }
 
 struct Machine<'a> {
@@ -172,10 +182,7 @@ impl Machine<'_> {
                     continue;
                 }
                 Op::Else { .. } | Op::Then => {
-                    for (from, to) in inst.inputs.iter().zip(&inst.outputs) {
-                        let value = slots[from.id].take().unwrap();
-                        store(slots, to.id, value);
-                    }
+                    transfer(slots, &inst.inputs, &inst.outputs);
                     if let Op::Else { after } = inst.op {
                         pc = after;
                     }

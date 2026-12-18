@@ -206,6 +206,19 @@ fn binary(op: Binary, a: usize, b: usize) -> String {
     }
 }
 
+fn result_pattern(out: &mut String, results: &[Value], mutable: &HashSet<usize>) {
+    if !results.is_empty() {
+        out.push_str("let (");
+        for result in results {
+            if mutable.contains(&result.id) {
+                out.push_str("mut ");
+            }
+            write!(out, "v{},", result.id).unwrap();
+        }
+        out.push_str(") = ");
+    }
+}
+
 fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]) {
     let mutable = word
         .instructions
@@ -230,16 +243,7 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
                 // The instruction just before the false arm describes the join.
                 let results = &word.instructions[otherwise - 1].outputs;
                 out.push_str(&indent);
-                if !results.is_empty() {
-                    out.push_str("let (");
-                    for result in results {
-                        if mutable.contains(&result.id) {
-                            out.push_str("mut ");
-                        }
-                        write!(out, "v{},", result.id).unwrap();
-                    }
-                    out.push_str(") = ");
-                }
+                result_pattern(out, results, &mutable);
                 writeln!(out, "if v{} != 0 {{", args[0].id).unwrap();
                 indent.push_str("    ");
                 continue;

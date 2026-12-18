@@ -341,7 +341,7 @@ passes:
           - id: ADV-RUNTIME-005
             advance_id: ADV-RUNTIME-005
             title: "Execute loops with bounded interactive work and consistent Rust lowering"
-            status: planned
+            status: in_progress
             owner: 081-freecast
             dependencies: [ADV-SYNTAX-004]
             notes: "Compare zero, one and many iterations. Confirm that a finite loop longer than the call-depth limit succeeds within the instruction budget and does not grow storage per iteration."
