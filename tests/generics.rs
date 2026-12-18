@@ -60,6 +60,12 @@ fn repeated_parameters_agree_and_loans_cannot_escape() {
             .unwrap(),
         "[ 8, 7, 1 ]"
     );
+    assert_eq!(s.submit("7 3 first").unwrap(), "[ 8, 7, 1, 7 ]");
+    let info = s.submit("see first").unwrap();
+    assert!(
+        info.contains("i32 i32 -- i32") && info.contains("i32 String -- i32"),
+        "{info}"
+    );
     for (src, msg) in [
         ("1 \"a\" string 1 choose", "expected i32"),
         ("\"hi\" string & 1 first", "reference"),
@@ -89,6 +95,10 @@ fn generic_bodies_resolve_in_source_order_and_check_their_declared_result() {
             "expected String",
         ),
         ("generic: x ( T -- T ) ; [ 1 x ] constant n", "compile time"),
+        (
+            "generic: keep ( T -- T ) ; : wrap ( i32 -- i32 ) keep ; [ 1 wrap ] constant bad",
+            "compile time",
+        ),
     ] {
         let e = check(src).unwrap_err();
         assert!(e.message.contains(msg), "{src}: {e:?}");
