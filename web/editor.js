@@ -24,6 +24,14 @@ DEPTH`,
 125 60 /MOD    ( sec min )
 SWAP           ( min sec )
 DUP brightness ( min sec LED )`,
+  "Guarded division": `: share ( i32 -- i32 )
+    dup 0= IF
+        drop 0
+    ELSE
+        100 swap /
+    THEN ;
+
+0 share  4 share  -5 share`,
   "Image studio": `: negative ( Image -- Image )
     &mut invert ;
 

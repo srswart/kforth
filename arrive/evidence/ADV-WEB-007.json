@@ -1,0 +1,16 @@
+[
+  {
+    "file": "examples/guard.kf",
+    "quote": "export : share ( i32 -- i32 )",
+    "advance": "ADV-WEB-007",
+    "serves": {
+      "advance": "ADV-WEB-007",
+      "question": 2
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I tried keeping the mask pattern from the timer lesson. The masked version gave 25 and −20 for the nonzero probes, exactly matching the conditional. The zero probe reached division before the mask could suppress the result. Only the conditional can skip that operation.",
+    "evidence": "In the v0.4.2 terminal define `: masked-share ( i32 -- i32 ) 100 over / swap 0<> and ;`. Enter `4 masked-share -5 masked-share` then `0 masked-share`. The second submission reported division by zero and `.s` still showed `[ 25, -20 ]`.",
+    "topic": "change-safety"
+  }
+]

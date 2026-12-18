@@ -1,0 +1,10 @@
+\ Divide 100 by the input. Return zero when there is no divisor.
+export : share ( i32 -- i32 )
+    dup 0= IF
+        drop 0
+    ELSE
+        100 swap /
+    THEN ;
+
+: main ( -- i32 )
+    0 share 4 share + -5 share + ;

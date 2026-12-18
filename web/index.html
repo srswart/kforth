@@ -116,6 +116,10 @@
       <p>Choose <b>Examples → Numbers and flags</b>. For 125 seconds, <code>60 /mod</code> puts the remaining 5 seconds below the 2 whole minutes. The indicator lights up at the start of each minute. Try <code>9 brightness</code> and <code>10 brightness</code> in the console.</p>
       <p>True is −1 and false is 0. <code>0 10 within</code> tests whether a value is in the range 0 through 9. <code>255 and</code> keeps 255 for true and leaves 0 for false. On an integer, <code>invert</code> flips all 32 bits.</p>
       <p>Integer results wrap in 32 bits. <code>/</code> rounds toward zero. <code>2/</code> rounds down. Try <code>-7 3 /mod</code> to see the remainder and quotient. A zero divisor or shift count outside 0 through 31 leaves the previous session intact.</p>
+      <h3>Choose a branch</h3>
+      <p>Choose <b>Examples → Guarded division</b> and press <b>Run</b>. The word <code>share</code> divides 100 by its input. Zero takes a shortcut and returns 0. Try <code>4 share</code> for 25 or <code>see share</code> to read the definition.</p>
+      <p><code>IF</code> consumes an integer. Any nonzero value runs the first arm. Zero runs the optional <code>ELSE</code> arm. End with <code>THEN</code>. The checker verifies both paths, including their stack types and live borrows.</p>
+      <p>Try <code>0 IF</code> on one line and <code>1 0 / ELSE 7 THEN</code> on the next. Only the selected arm runs, so the result is 7. Use <code>reset</code> to cancel unfinished input and clear the session.</p>
       <h3>Edit an image</h3>
       <p>Choose <b>Examples → Image studio</b> and press <b>Run</b>. Enter <code>grayscale</code>, then <code>negative</code> in the console. Try <code>&amp; 0 0 red</code> to read the upper-left pixel. Use <code>drop</code> to remove the number before another filter.</p>
       <p><b>Open image</b> adds a local PNG or JPEG to the current stack. Files stay in this tab. Choose up to 8 MiB and 16 megapixels. The longest side is reduced to 1024 pixels if needed. Keep editing in the console because <b>Run</b> starts over.</p>
@@ -124,7 +128,7 @@
       <p>Enter <code>"Hi" string</code>, then <code>&amp;mut "!" push</code>, then <code>&amp; len</code>. The string stays on the stack under its UTF-8 byte length. Consume each borrow in the same submission. Use <code>clone</code> for an independent copy.</p>
       <h3>Inspect your session</h3>
       <p>Use <code>.s</code> to print the stack, <code>words</code> to list words and <code>see dup</code> to inspect one. Press <kbd>/</kbd> outside a text field to search. Click a dictionary entry for details.</p>
-      <p><code>clear</code> empties the stack. <code>reset</code> also removes user words and cancels a pending definition. The eraser clears console output only.</p>
+      <p><code>clear</code> empties the stack. <code>reset</code> also removes user words and cancels unfinished input. The eraser clears console output only.</p>
       <p>Everything runs in this tab. Download your source before leaving or switching examples.</p>
     </article>
   </dialog>
