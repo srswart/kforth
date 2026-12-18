@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 
 use crate::bindings::{self, Binding, ImageOp, Operation};
 use crate::syntax::{
-    Conditional, Declaration, Definition, Form, Loop, Resource, Spanned, Token, Type,
+    Capture, Conditional, Declaration, Definition, Form, Loop, Resource, Spanned, Token, Type,
 };
 use crate::{Diagnostic, Span};
 
@@ -102,7 +102,7 @@ pub enum Op<'a> {
     ReadByte,
     WriteByte,
     Store,
-    Parameter,
+    Parameter(usize),
     Integer(i32),
     Text(&'a str),
     Binding(&'static Binding),
@@ -283,7 +283,7 @@ pub(crate) const BUILTINS: &[Builtin] = &[
         "param",
         "-- i32",
         "Insert the captured integer inside a defining word.",
-        Op::Parameter,
+        Op::Parameter(0),
     ),
     (
         "take-buffer",
@@ -696,7 +696,7 @@ pub(crate) fn check_submission<'a>(
         &end,
         &names,
         module.linked_words(),
-        false,
+        None,
     )?;
     Ok(Submission {
         module,
@@ -832,13 +832,13 @@ fn check_definitions<'a>(
         }
         if let Form::Computed(argument) = &def.form {
             let n = captures
-                .resolve(argument, &names, &words)
+                .resolve(argument, 1, &names, &words)
                 .map_err(|mut error| {
                     error.expansion_span = Some(def.name.span.clone());
                     error
                 })?;
             def.declaration = Some(Spanned {
-                value: Declaration::Constant(n),
+                value: Declaration::Constant(n[0]),
                 span: argument.span.clone(),
             });
         }
@@ -957,7 +957,9 @@ fn take_inputs(
         Op::ReadByte => &[Type::Shared(Resource::Buffer), Type::I32],
         Op::WriteByte => &[Type::Exclusive(Resource::Buffer), Type::I32, Type::I32],
         Op::Store => &[Type::I32, Type::Cell],
-        Op::Integer(_) | Op::Parameter | Op::Text(_) | Op::Depth | Op::Cr => return Ok(Vec::new()),
+        Op::Integer(_) | Op::Parameter(_) | Op::Text(_) | Op::Depth | Op::Cr => {
+            return Ok(Vec::new());
+        }
         Op::Stack(rule) => return take(rule.arity()),
         Op::Dup | Op::Drop | Op::ToReturn => return take(1),
         Op::FromReturn | Op::PeekReturn => return Ok(Vec::new()),
@@ -1029,7 +1031,10 @@ fn check_word<'a>(
         .enumerate()
         .map(|(id, t)| Value { id, ty: t.value })
         .collect();
-    let template = matches!(def.form, Form::Template);
+    let template = match &def.form {
+        Form::Template(slots) => Some(slots.as_slice()),
+        _ => None,
+    };
     let (instructions, mut stack) = check_body(
         def.name.value,
         &inputs,
@@ -1039,14 +1044,22 @@ fn check_word<'a>(
         earlier,
         template,
     )?;
-    let origin = if template {
-        if !instructions.iter().any(|i| i.op == Op::Parameter) {
+    let origin = if let Form::Template(slots) = def.form {
+        if slots.is_empty() && !instructions.iter().any(|i| i.op == Op::Parameter(0)) {
             return Err(Diagnostic::new(
                 def.name.span,
                 "defining word must use param",
             ));
         }
-        Origin::Template(def.name.span)
+        for (id, slot) in slots.iter().enumerate() {
+            if !instructions.iter().any(|i| i.op == Op::Parameter(id)) {
+                return Err(Diagnostic::new(slot.name.span.clone(), "unused capture"));
+            }
+        }
+        Origin::Template(dictionary::Template {
+            site: def.name.span,
+            slots,
+        })
     } else {
         Origin::Source
     };
@@ -1104,7 +1117,7 @@ fn check_body<'a>(
     end: &Span,
     names: &HashMap<String, usize>,
     earlier: &[Word<'_>],
-    template: bool,
+    template: Option<&[Capture<'_>]>,
 ) -> Result<(Vec<Instruction<'a>>, Vec<Value>), Diagnostic> {
     let mut state = State {
         stack: inputs.to_vec(),
@@ -1195,7 +1208,7 @@ impl State {
 }
 
 struct Body<'a, 'ctx> {
-    template: bool,
+    template: Option<&'ctx [Capture<'ctx>]>,
     name: &'ctx str,
     names: &'ctx HashMap<String, usize>,
     earlier: &'ctx [Word<'ctx>],
@@ -1345,7 +1358,8 @@ impl<'a> Body<'a, '_> {
     }
 
     fn block(&mut self, body: &[Spanned<Token<'a>>], state: &mut State) -> Result<(), Diagnostic> {
-        for token in body {
+        let mut tokens = body.iter();
+        while let Some(token) = tokens.next() {
             if let Token::Loop(block) = &token.value {
                 self.loop_block(&token.span, block, state)?;
                 continue;
@@ -1359,12 +1373,28 @@ impl<'a> Body<'a, '_> {
                 saved,
                 loans,
             } = state;
-            let op = resolve(token, self.names, self.earlier, stack.last().map(|v| v.ty))?;
-            if op == Op::Parameter && !self.template {
-                return Err(Diagnostic::new(
-                    token.span.clone(),
-                    "param requires a defining word",
-                ));
+            let mut op = resolve(token, self.names, self.earlier, stack.last().map(|v| v.ty))?;
+            if let Op::Parameter(_) = op {
+                let slots = self.template.ok_or_else(|| {
+                    Diagnostic::new(token.span.clone(), "param requires a defining word")
+                })?;
+                if !slots.is_empty() {
+                    let Some(Spanned {
+                        value: Token::Word(name),
+                        span,
+                    }) = tokens.next()
+                    else {
+                        return Err(Diagnostic::new(
+                            token.span.clone(),
+                            "expected capture name after param",
+                        ));
+                    };
+                    let index = slots
+                        .iter()
+                        .position(|c| c.name.value.eq_ignore_ascii_case(name))
+                        .ok_or_else(|| Diagnostic::new(span.clone(), "unknown capture"))?;
+                    op = Op::Parameter(index);
+                }
             }
             let mut args = take_inputs(stack, op, self.earlier, self.name, &token.span)?;
             if matches!(op, Op::FromReturn | Op::PeekReturn) {
@@ -1403,7 +1433,7 @@ impl<'a> Body<'a, '_> {
                     result: Division::Both,
                     ..
                 } => vec![fresh(Type::I32), fresh(Type::I32)],
-                Op::Parameter
+                Op::Parameter(_)
                 | Op::Integer(_)
                 | Op::Depth
                 | Op::Add

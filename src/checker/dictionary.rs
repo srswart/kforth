@@ -2,16 +2,22 @@
 use super::{Diagnostic, HashMap, Op, Span, Spanned, Word};
 
 #[derive(Debug, Clone)]
+pub struct Template<'a> {
+    pub site: Span,
+    pub slots: Vec<crate::syntax::Capture<'a>>,
+}
+
+#[derive(Debug, Clone)]
 pub enum Origin<'a> {
     Source,
     Library,
-    Template(Span),
+    Template(Template<'a>),
     Generated {
         template: &'a str,
         definition: Span,
         invocation: Span,
         argument: Span,
-        value: i32,
+        values: Vec<(&'a str, i32)>,
     },
 }
 
@@ -38,7 +44,7 @@ impl Budget {
         let source = words
             .get(index)
             .ok_or_else(|| error("make requires an earlier defining word"))?;
-        let Origin::Template(site) = &source.origin else {
+        let Origin::Template(spec) = &source.origin else {
             return Err(error("make requires a defining word"));
         };
         self.entries += 1;
@@ -49,19 +55,24 @@ impl Budget {
         if self.instructions > 16384 {
             return Err(error("generated code exceeds 16384 instructions"));
         }
-        let value = captures.resolve(&argument, names, words)?;
+        let integers = captures.resolve(&argument, spec.slots.len().max(1), names, words)?;
+        let values = integers
+            .iter()
+            .enumerate()
+            .map(|(id, &n)| (spec.slots.get(id).map_or("", |c| c.name.value), n))
+            .collect();
         let mut word = source.clone();
         word.name = name.value;
         word.origin = Origin::Generated {
             template: source.name,
-            definition: site.clone(),
+            definition: spec.site.clone(),
             invocation: name.span,
             argument: argument.span.clone(),
-            value,
+            values,
         };
         for inst in &mut word.instructions {
-            if inst.op == Op::Parameter {
-                inst.op = Op::Integer(value);
+            if let Op::Parameter(id) = inst.op {
+                inst.op = Op::Integer(integers[id]);
                 inst.span = argument.span.clone();
             }
         }

@@ -7,7 +7,7 @@ use crate::syntax::Parameter;
 
 #[derive(Clone)]
 pub(crate) struct Captures {
-    values: HashMap<usize, i32>,
+    values: HashMap<usize, Vec<i32>>,
     pure: HashSet<usize>,
     remaining: usize,
 }
@@ -26,15 +26,27 @@ impl Captures {
     pub(super) fn resolve(
         &mut self,
         argument: &Spanned<Parameter<'_>>,
+        expected: usize,
         names: &HashMap<String, usize>,
         words: &[Word<'_>],
-    ) -> Result<i32, Diagnostic> {
+    ) -> Result<Vec<i32>, Diagnostic> {
+        let mismatch = || {
+            Diagnostic::new(
+                argument.span.clone(),
+                if expected == 1 {
+                    "staged expression must leave exactly one i32".to_owned()
+                } else {
+                    format!("expected {expected} i32 captures in declaration order")
+                },
+            )
+        };
         let body = match &argument.value {
-            Parameter::Literal(n) => return Ok(*n),
+            Parameter::Literal(n) if expected == 1 => return Ok(vec![*n]),
+            Parameter::Literal(_) => return Err(mismatch()),
             Parameter::Staged(body) => body,
         };
         if let Some(value) = self.values.get(&argument.span.start) {
-            return Ok(*value);
+            return Ok(value.clone());
         }
         let (code, results) = check_body(
             "staged expression",
@@ -43,17 +55,14 @@ impl Captures {
             &argument.span,
             names,
             words,
-            false,
+            None,
         )?;
         self.validate(&code, words)?;
-        if results.len() != 1 || results[0].ty != Type::I32 {
-            return Err(Diagnostic::new(
-                argument.span.clone(),
-                "staged expression must leave exactly one i32",
-            ));
+        if results.len() != expected || results.iter().any(|v| v.ty != Type::I32) {
+            return Err(mismatch());
         }
-        let value = crate::runtime::staged_integer(&code, words, results[0], &mut self.remaining)?;
-        self.values.insert(argument.span.start, value);
+        let value = crate::runtime::staged_integers(&code, words, &results, &mut self.remaining)?;
+        self.values.insert(argument.span.start, value.clone());
         Ok(value)
     }
 

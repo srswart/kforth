@@ -435,7 +435,7 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
             Op::Clone if args[0].ty == Type::Buffer => {
                 format!("state.copy_buffer(&v{})?", args[0].id)
             }
-            Op::Parameter => unreachable!("unspecialized parameter"),
+            Op::Parameter(_) => unreachable!("unspecialized parameter"),
             Op::Integer(n) => n.to_string(),
             Op::Text(text) => format!("\"{}\"", text.escape_default()),
             Op::MakeString => format!("String::from(v{})", args[0].id),

@@ -2,7 +2,7 @@
 
 use crate::{Diagnostic, Span};
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Spanned<T> {
     pub value: T,
     pub span: Span,
@@ -110,10 +110,15 @@ pub enum Parameter<'a> {
     Staged(Vec<Spanned<Token<'a>>>),
 }
 
+#[derive(Debug, Clone)]
+pub struct Capture<'a> {
+    pub name: Spanned<&'a str>,
+}
+
 #[derive(Debug)]
 pub enum Form<'a> {
     Plain,
-    Template,
+    Template(Vec<Capture<'a>>),
     Computed(Spanned<Parameter<'a>>),
     Make {
         template: Spanned<&'a str>,
@@ -158,9 +163,7 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
             });
         }
         if expression.is_empty() && first.value.eq_ignore_ascii_case("define:") {
-            let mut def = parser.definition(false)?;
-            def.form = Form::Template;
-            definitions.push(def);
+            definitions.push(parser.definition(false, true)?);
             continue;
         }
         if expression.is_empty() && first.value == "[" {
@@ -260,7 +263,7 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
         } else {
             first.expect(":")?;
         }
-        definitions.push(parser.definition(exported)?);
+        definitions.push(parser.definition(exported, false)?);
     }
 }
 
@@ -469,10 +472,47 @@ impl<'a> Parser<'a> {
         })
     }
 
-    fn definition(&mut self, exported: bool) -> Result<Definition<'a>, Diagnostic> {
+    fn captures(&mut self) -> Result<Vec<Capture<'a>>, Diagnostic> {
+        let mut slots = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        loop {
+            let saved = self.offset;
+            let next = self.next()?;
+            if next.value == ")" {
+                if slots.is_empty() {
+                    return Err(Diagnostic::new(next.span, "empty capture list"));
+                }
+                return Ok(slots);
+            }
+            self.offset = saved;
+            let name = self.name()?;
+            if !seen.insert(name.value.to_ascii_lowercase()) {
+                return Err(Diagnostic::new(name.span, "duplicate capture name"));
+            }
+            let kind = self.next()?;
+            if !kind.value.eq_ignore_ascii_case("i32") {
+                return Err(Diagnostic::new(kind.span, "expected i32 capture"));
+            }
+            slots.push(Capture { name });
+        }
+    }
+
+    fn definition(&mut self, exported: bool, template: bool) -> Result<Definition<'a>, Diagnostic> {
         let name = self.name()?;
-        // The first parenthesis after a name always opens its typed effect.
-        self.next_token(false)?.expect("(")?;
+        let mut open = self.next_token(false)?;
+        let form = if template {
+            let slots = if open.value.eq_ignore_ascii_case("captures(") {
+                let slots = self.captures()?;
+                open = self.next_token(false)?;
+                slots
+            } else {
+                Vec::new()
+            };
+            Form::Template(slots)
+        } else {
+            Form::Plain
+        };
+        open.expect("(")?;
         let mut inputs = Vec::new();
         loop {
             let input = self.next()?;
@@ -513,7 +553,7 @@ impl<'a> Parser<'a> {
             }
         };
         Ok(Definition {
-            form: Form::Plain,
+            form,
             declaration: None,
             exported,
             name,

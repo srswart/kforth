@@ -108,12 +108,12 @@ pub(crate) fn evaluate(
 }
 
 /// The checker has validated every reachable operation, including quotations.
-pub(crate) fn staged_integer(
+pub(crate) fn staged_integers(
     code: &[Instruction<'_>],
     words: &[Word<'_>],
-    result: Slot,
+    results: &[Slot],
     remaining: &mut usize,
-) -> Result<i32, crate::Diagnostic> {
+) -> Result<Vec<i32>, crate::Diagnostic> {
     let mut machine = Machine {
         storage: &mut Store::default(),
         output: output::Output::default(),
@@ -131,7 +131,10 @@ pub(crate) fn staged_integer(
         )
     })?;
     *remaining = machine.steps;
-    Ok(frame[result.id].as_ref().unwrap().integer())
+    Ok(results
+        .iter()
+        .map(|v| frame[v.id].as_ref().unwrap().integer())
+        .collect())
 }
 
 type Frame = Vec<Option<Value>>;
@@ -336,7 +339,7 @@ impl Machine<'_> {
                     self.storage.cells[*slot] = get(0).integer();
                     continue;
                 }
-                Op::Parameter => unreachable!("unspecialized parameter"),
+                Op::Parameter(_) => unreachable!("unspecialized parameter"),
                 Op::Integer(n) => Int(n),
                 Op::Text(s) => {
                     self.charge(s.len())?;

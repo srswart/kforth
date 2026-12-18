@@ -53,25 +53,38 @@ impl WordInfo {
         let (kind, detail) = match &word.origin {
             Origin::Source => ("word", definition.into()),
             Origin::Library => ("library", format!("\\ standard.kf\n{definition}")),
-            Origin::Template(site) => (
+            Origin::Template(spec) => (
                 "template",
-                format!("Template at {}\n{definition}", location(site)),
+                format!("Template at {}\n{definition}", location(&spec.site)),
             ),
             Origin::Generated {
                 template,
                 definition: site,
                 invocation,
-                value,
+                values,
                 ..
-            } => (
-                "generated",
-                format!(
-                    "Generated {} ( {effect} )\nFrom {template} at {}\nCaptured {value} at {}\n{definition}",
-                    word.name,
-                    location(site),
-                    location(invocation)
-                ),
-            ),
+            } => {
+                let value = values
+                    .iter()
+                    .map(|(name, n)| {
+                        if name.is_empty() {
+                            n.to_string()
+                        } else {
+                            format!("{name}={n}")
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                (
+                    "generated",
+                    format!(
+                        "Generated {} ( {effect} )\nFrom {template} at {}\nCaptured {value} at {}\n{definition}",
+                        word.name,
+                        location(site),
+                        location(invocation)
+                    ),
+                )
+            }
         };
         let library = matches!(word.origin, Origin::Library);
         Self {

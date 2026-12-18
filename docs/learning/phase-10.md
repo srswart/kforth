@@ -21,3 +21,24 @@ The first expression sees an empty stack. It leaves 0. The second goes from `[]`
 Try `[ 6 7 ] constant pair`. The definition needs one integer, so the checker rejects both values together. Check `.s` and `see pair`. Compare [the compiled example](../../tests/fixtures/computed.kf) and [the rollback tests](../../tests/metaprogramming.rs).
 
 </details>
+
+## 38. Which number is scale?
+
+```forth
+define: affine captures( scale i32 offset i32 ) ( i32 -- i32 )
+    param scale * param offset + ;
+[ 2 3 ] make affine f
+[ 3 2 ] make affine g
+4 f 4 g
+```
+
+Predict both results. Now find a caller input that makes the two generated words indistinguishable.
+
+<details>
+<summary>Check the order with two different inputs</summary>
+
+`[ 2 3 ]` binds scale to the lower cell 2 and offset to 3. The caller supplies 4, so `4 f` becomes `4 2 * 3 +` and gives 11. The second word gives 14. At input 1 both give 5. Try `see f` and `see g` to inspect the captures independently.
+
+`[ 2 ] make affine broken` is short one value. Each declared slot must be used at least once. Each use of `param scale` pushes the same captured integer. The [specializer](../../src/checker/dictionary.rs) inserts literal instructions. Compare [the two-transform fixture](../../tests/fixtures/affine.kf).
+
+</details>
