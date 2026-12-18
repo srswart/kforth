@@ -1,6 +1,6 @@
 //! Lower checked words to a self-contained Rust package. No files or processes here.
 
-use crate::bindings::ImageOp;
+use crate::bindings::{ImageOp, Operation};
 use crate::checker::{Binary, CheckedModule, Comparison, Division, Op, Unary, Value, Word};
 use crate::syntax::{Declaration, Resource, Type};
 use std::collections::HashSet;
@@ -168,7 +168,7 @@ fn uses_images(words: &[Word<'_>]) -> bool {
             || word
                 .instructions
                 .iter()
-                .any(|i| matches!(i.op, Op::Image(_)))
+                .any(|i| matches!(i.op, Op::Binding(_)))
     })
 }
 
@@ -402,19 +402,21 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
                 }
                 continue;
             }
-            Op::Image(binding) => match binding.op {
-                ImageOp::Sample => "image::Image::sample()".into(),
-                ImageOp::Grayscale => {
-                    format!("{{ let mut img = v{}; img.grayscale(); img }}", args[0].id)
-                }
-                ImageOp::Invert => format!("v{}.invert()", args[0].id),
-                ImageOp::Width => format!("v{}.width()", args[0].id),
-                ImageOp::Height => format!("v{}.height()", args[0].id),
-                ImageOp::Red => checked(
-                    format!("v{}.red(v{}, v{})", args[0].id, args[1].id, args[2].id),
-                    "pixel coordinates out of bounds",
-                    managed,
-                ),
+            Op::Binding(binding) => match binding.op {
+                Operation::Image(op) => match op {
+                    ImageOp::Sample => "image::Image::sample()".into(),
+                    ImageOp::Grayscale => {
+                        format!("{{ let mut img = v{}; img.grayscale(); img }}", args[0].id)
+                    }
+                    ImageOp::Invert => format!("v{}.invert()", args[0].id),
+                    ImageOp::Width => format!("v{}.width()", args[0].id),
+                    ImageOp::Height => format!("v{}.height()", args[0].id),
+                    ImageOp::Red => checked(
+                        format!("v{}.red(v{}, v{})", args[0].id, args[1].id, args[2].id),
+                        binding.failure.unwrap(),
+                        managed,
+                    ),
+                },
             },
             Op::Cell(i) | Op::BufferCell(i) => i.to_string(),
             Op::TakeBuffer => format!("state.take(v{})?", args[0].id),

@@ -6,7 +6,7 @@ use crate::syntax::Declaration;
 pub(crate) use storage::Store;
 
 use crate::{
-    bindings::{Image, ImageOp},
+    bindings::{Image, ImageOp, Operation, Work},
     checker::{
         Binary, Comparison, Division, Instruction, Op, Submission, Unary, Value as Slot, Word,
     },
@@ -182,10 +182,11 @@ impl Machine<'_> {
     fn image_op(
         &mut self,
         op: ImageOp,
+        work: Work,
         inst: &Instruction<'_>,
         slots: &mut Frame,
     ) -> Result<Option<Value>, &'static str> {
-        if op == ImageOp::Sample {
+        if work == Work::SamplePixels {
             self.charge_image(Image::SAMPLE_SIZE * Image::SAMPLE_SIZE * 4)?;
             return Ok(Some(Value::Image(Rc::new(Image::sample()))));
         }
@@ -194,7 +195,7 @@ impl Machine<'_> {
             Some(Value::Reference(i)) => i,
             _ => first,
         };
-        if matches!(op, ImageOp::Grayscale | ImageOp::Invert) {
+        if work == Work::ImagePixels {
             let Some(Value::Image(img)) = &mut slots[owner] else {
                 unreachable!()
             };
@@ -218,7 +219,7 @@ impl Machine<'_> {
             ImageOp::Width => img.width(),
             ImageOp::Height => img.height(),
             ImageOp::Red => img.red(coord(1), coord(2))?,
-            _ => unreachable!(),
+            ImageOp::Sample | ImageOp::Grayscale | ImageOp::Invert => unreachable!(),
         })))
     }
 
@@ -280,9 +281,11 @@ impl Machine<'_> {
                     }
                     continue;
                 }
-                Op::Image(binding) => match self.image_op(binding.op, inst, slots)? {
-                    Some(v) => v,
-                    None => continue,
+                Op::Binding(binding) => match binding.op {
+                    Operation::Image(op) => match self.image_op(op, binding.work, inst, slots)? {
+                        Some(v) => v,
+                        None => continue,
+                    },
                 },
                 Op::Emit => {
                     self.output.emit(get(0).integer())?;

@@ -81,7 +81,7 @@ impl Loans {
             Op::ReadByte | Op::WriteByte | Op::BufferLen | Op::Len | Op::Push | Op::Drop => {
                 self.release(args[0].id)
             }
-            Op::Image(_) => {
+            Op::Binding(_) => {
                 for arg in args {
                     self.release(arg.id);
                 }

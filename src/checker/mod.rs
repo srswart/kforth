@@ -9,7 +9,7 @@ pub(crate) use stage::Captures;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
-use crate::bindings::{Binding, IMAGES, ImageOp};
+use crate::bindings::{self, Binding, ImageOp, Operation};
 use crate::syntax::{
     Conditional, Declaration, Definition, Form, Loop, Resource, Spanned, Token, Type,
 };
@@ -105,7 +105,7 @@ pub enum Op<'a> {
     Parameter,
     Integer(i32),
     Text(&'a str),
-    Image(&'static Binding),
+    Binding(&'static Binding),
     MakeString,
     Append,
     Clone,
@@ -646,10 +646,9 @@ fn builtin(name: &str) -> Option<Op<'static>> {
         .find(|b| b.0.eq_ignore_ascii_case(name))
         .map(|b| b.3)
         .or_else(|| {
-            IMAGES
-                .iter()
+            bindings::all()
                 .find(|b| b.name.eq_ignore_ascii_case(name))
-                .map(Op::Image)
+                .map(Op::Binding)
         })
 }
 
@@ -959,7 +958,7 @@ fn take_inputs(
         }
         Op::Within | Op::Divide { scaled: true, .. } => &[Type::I32; 3],
         Op::MakeString => &[Type::Str],
-        Op::Image(binding) => binding.inputs,
+        Op::Binding(binding) => binding.inputs,
         Op::Clone | Op::Borrow | Op::BorrowMut => {
             let args = take(1)?;
             if args[0].ty.resource().is_none() {
@@ -1401,7 +1400,7 @@ impl<'a> Body<'a, '_> {
                 | Op::Binary(_)
                 | Op::Within
                 | Op::Divide { .. } => vec![fresh(Type::I32)],
-                Op::Image(binding) => binding.output.map(&mut fresh).into_iter().collect(),
+                Op::Binding(binding) => binding.output.map(&mut fresh).into_iter().collect(),
                 Op::Text(_) => vec![fresh(Type::Str)],
                 Op::MakeString | Op::Append => vec![fresh(Type::String)],
                 Op::Dup | Op::Clone => vec![args[0], fresh(args[0].ty)],
@@ -1509,8 +1508,8 @@ fn resolve<'a>(
         }
         // Only an integer selects the numeric overload. The image path still
         // requires an exclusive reference and consumes exactly that loan.
-        if let Op::Image(binding) = op
-            && binding.op == ImageOp::Invert
+        if let Op::Binding(binding) = op
+            && binding.op == Operation::Image(ImageOp::Invert)
             && top == Some(Type::I32)
         {
             return Ok(Op::Unary(Unary::Invert));

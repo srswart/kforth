@@ -1,6 +1,6 @@
 //! Stateful interactive checking and execution for both the CLI and WebAssembly.
 use crate::{
-    bindings::{IMAGES, Image, ImageOp},
+    bindings::{self, Image, ImageOp, Operation},
     checker::{self, BUILTINS},
     runtime::{self, Value},
     syntax::{self, Declaration, Token, Type},
@@ -319,9 +319,9 @@ impl Session {
                     kind: "builtin",
                 declaration: None,
             }))
-            .chain(IMAGES.iter().map(|b| WordInfo {
+            .chain(bindings::all().map(|b| WordInfo {
                 name: b.name.into(),
-                effect: if b.op == ImageOp::Invert {
+                effect: if b.op == Operation::Image(ImageOp::Invert) {
                     format!("i32 -- i32 | {}", b.effect())
                 } else {
                     b.effect()

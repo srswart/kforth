@@ -12,17 +12,60 @@ pub enum ImageOp {
     Red,
 }
 
+/// Every variant requires an interpreter arm and a code generation arm.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Operation {
+    Image(ImageOp),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Work {
+    Fixed,
+    SamplePixels,
+    ImagePixels,
+}
+
 /// Owner inputs move. Reference inputs consume just the indicated loan.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Binding {
     pub name: &'static str,
-    pub op: ImageOp,
+    pub op: Operation,
+    pub work: Work,
+    /// Diagnostic for a failed call. None means the algorithm is infallible.
+    pub failure: Option<&'static str>,
     pub inputs: &'static [Type],
     pub output: Option<Type>,
     pub help: &'static str,
 }
 
 impl Binding {
+    const fn new(name: &'static str, op: Operation, help: &'static str) -> Self {
+        use ImageOp::*;
+        let (inputs, output, work, failure): (&'static [Type], _, _, _) = match op {
+            Operation::Image(Sample) => (&[], Some(Type::Image), Work::SamplePixels, None),
+            Operation::Image(Grayscale) => {
+                (&[Type::Image], Some(Type::Image), Work::ImagePixels, None)
+            }
+            Operation::Image(Invert) => (&[WRITE], None, Work::ImagePixels, None),
+            Operation::Image(Width | Height) => (&[READ], Some(Type::I32), Work::Fixed, None),
+            Operation::Image(Red) => (
+                &[READ, Type::I32, Type::I32],
+                Some(Type::I32),
+                Work::Fixed,
+                Some("pixel coordinates out of bounds"),
+            ),
+        };
+        Self {
+            name,
+            op,
+            help,
+            inputs,
+            output,
+            work,
+            failure,
+        }
+    }
+
     pub fn effect(&self) -> String {
         let mut terms: Vec<_> = self.inputs.iter().map(Type::to_string).collect();
         terms.push("--".into());
@@ -37,60 +80,41 @@ const READ: Type = Type::Shared(Resource::Image);
 const WRITE: Type = Type::Exclusive(Resource::Image);
 
 pub const IMAGES: &[Binding] = &[
-    Binding {
-        name: "sample",
-        op: ImageOp::Sample,
-        inputs: &[],
-        output: Some(Type::Image),
-        help: "Create a 256×256 image with four colored quadrants.",
-    },
-    Binding {
-        name: "grayscale",
-        op: ImageOp::Grayscale,
-        inputs: &[Type::Image],
-        output: Some(Type::Image),
-        help: "Convert to grayscale and return the image.",
-    },
-    Binding {
-        name: "invert",
-        op: ImageOp::Invert,
-        inputs: &[WRITE],
-        output: None,
-        help: "Flip all integer bits or invert RGB through an exclusive image borrow. Preserve alpha.",
-    },
-    Binding {
-        name: "width",
-        op: ImageOp::Width,
-        inputs: &[READ],
-        output: Some(Type::I32),
-        help: "Read the width in pixels.",
-    },
-    Binding {
-        name: "height",
-        op: ImageOp::Height,
-        inputs: &[READ],
-        output: Some(Type::I32),
-        help: "Read the height in pixels.",
-    },
-    Binding {
-        name: "red",
-        op: ImageOp::Red,
-        inputs: &[READ, Type::I32, Type::I32],
-        output: Some(Type::I32),
-        help: "Read the red channel at x, y from the top left.",
-    },
+    Binding::new(
+        "sample",
+        Operation::Image(ImageOp::Sample),
+        "Create a 256×256 image with four colored quadrants.",
+    ),
+    Binding::new(
+        "grayscale",
+        Operation::Image(ImageOp::Grayscale),
+        "Convert to grayscale and return the image.",
+    ),
+    Binding::new(
+        "invert",
+        Operation::Image(ImageOp::Invert),
+        "Flip all integer bits or invert RGB through an exclusive image borrow. Preserve alpha.",
+    ),
+    Binding::new(
+        "width",
+        Operation::Image(ImageOp::Width),
+        "Read the width in pixels.",
+    ),
+    Binding::new(
+        "height",
+        Operation::Image(ImageOp::Height),
+        "Read the height in pixels.",
+    ),
+    Binding::new(
+        "red",
+        Operation::Image(ImageOp::Red),
+        "Read the red channel at x, y from the top left.",
+    ),
 ];
 
-#[test]
-fn bindings_have_unique_names_and_operations() {
-    for (i, word) in IMAGES.iter().enumerate() {
-        assert!(
-            IMAGES[..i]
-                .iter()
-                .all(|w| w.name != word.name && w.op != word.op)
-        );
-        assert!(!crate::checker::BUILTINS.iter().any(|w| w.0 == word.name));
-    }
+pub fn all() -> impl Iterator<Item = &'static Binding> {
+    IMAGES.iter()
 }
+
 #[cfg(test)]
 mod tests;

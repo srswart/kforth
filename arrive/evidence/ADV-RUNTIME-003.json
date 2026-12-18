@@ -15,7 +15,7 @@
   },
   {
     "file": "src/checker/mod.rs",
-    "quote": "            && binding.op == ImageOp::Invert",
+    "quote": "            && binding.op == Operation::Image(ImageOp::Invert)",
     "kind": "rejected",
     "basis": "reasoned",
     "body": "I considered giving the numeric meaning a second dictionary row. A name-only lookup would pick whichever row came first. In particular, an outstanding image loan farther down the stack says nothing about which operation the user wants at the top.",
