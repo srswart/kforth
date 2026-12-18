@@ -1,4 +1,4 @@
-# Practice answer key for kforth v0.3 through v0.4.3
+# Practice answer key for kforth v0.3 through v0.4.4
 
 Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for every task. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
 
@@ -78,9 +78,24 @@ For W3, `nip drop` returns the first argument and passes a test with three equal
 | W9 | `: copies ( i32 i32 -- i32 ) >R 0 BEGIN R@ 0> WHILE over + R> 1- >R REPEAT R> drop nip ;` | `7 0 copies` and `7 -2 copies` give 0. `77 -3 4 copies` gives `[ 77, -12 ]`. Replacing `over +` with `1+` gives 4 on top. |
 | W10 | `: bangs ( String i32 -- String ) >R BEGIN R@ 0> WHILE &mut "!" push R> 1- >R REPEAT R> drop ;` | `"é" string 3 bangs & len nip` gives 5 bytes. Counts 0 and −1 give 2. A shared `&` fails the type check at `push`. |
 
+## Phase 6E · v0.4.4
+
+Check the exact program bytes and the final stack separately. Quotes delimit text and `\n` stands for LF. The terminal command `.s` shows the stack after a printing line. Exclude the stack display and diagnostics when comparing output.
+
+| ID | Answer or one possible definition | Evidence and counterexample |
+| --- | --- | --- |
+| T11 | `"A  -7 \n"` and `[ 19 ]` | Two spaces separate A and the minus sign. The number word adds a third space after 7. Changing the count to 1 keeps the stack and changes the bytes. |
+| T12 | `"éé\n"`, five bytes and `[ 8 ]` | `spaces` drops its zero count on exit. Each é takes two bytes. Changing 233 to 65 gives three bytes for the same number of scalar values. |
+| D11 | At runtime `EMIT` rejects the surrogate value. No program bytes appear and `.s` shows `[ 99 ]`. | `65 emit 233 emit` prints `"Aé"`. Replacing 55296 with 57343 still selects a surrogate. |
+| D12 | The character needs two bytes. At most 8,190 spaces fit. Failure publishes zero bytes. | `8190 spaces 233 emit` uses exactly 8,192 bytes. The same count plus one space and an ASCII character fits, which can hide counting characters instead of bytes. |
+| R11 | `: echo-n ( i32 -- i32 ) dup . cr ;` | `42 -7 echo-n` prints `"-7 \n"` and leaves `[ 42, -7 ]`. Zero produces `"0 \n"`. Omitting `dup` fails the return check. |
+| R12 | `: gapper ( i32 -- ) 65 emit spaces 66 emit cr ;` | Counts −1, 0 and 3 give `"AB\n"`, `"AB\n"` and `"A   B\n"`. The singular word leaves the count behind. |
+| W11 | `: dashes ( i32 -- ) BEGIN dup 0> WHILE 45 emit 1- REPEAT drop cr ;` | `77 3 dashes` prints `"---\n"` and leaves `[ 77 ]`. Zero and −2 both print just LF. A line feed inside the loop breaks both cases. |
+| W12 | `: indent ( i32 i32 -- i32 ) spaces dup . cr ;` | `99 -4 2 indent` prints `"  -4 \n"` and leaves `[ 99, -4 ]`. `7 -1 indent` prints `"7 \n"`. Swapping the inputs first can pass an equal-input probe such as `2 2 indent`. |
+
 ## A future small-model trial
 
 1. Freeze the language revision, model version, decoding settings and allowed reference material. Start each prompt with a clean context. For a first attempt, supply just the language version and the prompt. Score an attempt with compiler feedback separately.
-2. Report prediction, diagnosis, repair and writing separately. For code, record syntax and type acceptance, then behavior on multiple inputs. A valid signature alone earns no behavioral pass. Keep the response and first failing input so a human can explain the mistake.
+2. Report prediction, diagnosis, repair and writing separately. For code, record syntax and type acceptance, then behavior on multiple inputs. For printing words retain raw UTF-8 bytes, including trailing whitespace, and record the final stack independently. A valid signature alone earns no behavioral pass. Keep the response and first failing input so a human can explain the mistake.
 3. Treat this public set as practice. For an independent evaluation, create new tasks after freezing the teaching materials. Hold back whole compositions of words, their tests and answers from the model. Changing a literal in a worked solution provides weak evidence of transfer.
 4. For example, a learner who has seen individual stack shuffles and shared reads can be asked to combine them on an unfamiliar resource. Require the caller's extra stack value to survive. Keep that specific program and expected stack private until the run is complete.
