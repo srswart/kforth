@@ -107,6 +107,8 @@ An [execution token](tech-direction/prototype-contract.md#phase-8-execution-toke
 
 A [staged expression](../src/checker/stage.rs) goes through normal stack checking, then a separate inspection of every call and quotation. The interpreter evaluates approved instructions with empty stacks, private storage and a shared instruction allowance. In the browser the Wasm interpreter performs this step locally. The compiler emits only the captured integer in the specialized body. Successful captures remain valid while the retained source prefix is immutable. Replacing the dictionary discards both tokens and cached values.
 
+See [Extending compile-time programming](tech-direction/compile-time-programming.md) for proposed computed constants, named captures and checked quotations.
+
 ## Delivery and review
 
 The [roadmap](roadmap.md) links the objectives through Phase 9 to individual advances and their acceptance checks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.

@@ -74,6 +74,8 @@ Three observations from v0.4.1 supply regression cases. Each CFUNote links to a 
 3. [ADV-CORE-007](../arrive/systems/081-freecast-core/advances/ADV-CORE-007.md) · Evaluate bounded kforth expressions during compilation
 4. [ADV-WEB-010](../arrive/systems/081-freecast-core/advances/ADV-WEB-010.md) · Explain generated words and verify token dispatch on every host
 
+The [compile-time programming proposal](tech-direction/compile-time-programming.md) explores follow-up work outside the numbered phases.
+
 ## Phase 9
 
 **Expanded Rust crate integration.** Bind one additional reviewed crate, explain its ownership effects and compare results with an independent reference on all five paths. A CRC-32 checksum is a candidate example. Crate selection and version review belong to implementation.
