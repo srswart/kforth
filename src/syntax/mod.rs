@@ -98,7 +98,18 @@ pub enum Declaration {
 }
 
 #[derive(Debug)]
+pub enum Form<'a> {
+    Plain,
+    Template,
+    Make {
+        template: Spanned<&'a str>,
+        argument: Spanned<i32>,
+    },
+}
+
+#[derive(Debug)]
 pub struct Definition<'a> {
+    pub form: Form<'a>,
     pub declaration: Option<Spanned<Declaration>>,
     pub exported: bool,
     pub name: Spanned<&'a str>,
@@ -132,6 +143,12 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
                 expression,
             });
         }
+        if expression.is_empty() && first.value.eq_ignore_ascii_case("define:") {
+            let mut def = parser.definition(false)?;
+            def.form = Form::Template;
+            definitions.push(def);
+            continue;
+        }
         if expression.is_empty() && decimal(first.value) {
             let saved = parser.offset;
             let keyword = parser.next()?;
@@ -142,12 +159,23 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
                     "buffer:" => Some(Declaration::Buffer),
                     _ => None,
                 };
+            if keyword.value.eq_ignore_ascii_case("make") {
+                let value = first.value.parse().map_err(|_| {
+                    Diagnostic::new(first.span.clone(), "expected a signed 32-bit integer (i32)")
+                })?;
+                definitions.push(parser.make(Spanned {
+                    value,
+                    span: first.span,
+                })?);
+                continue;
+            }
             if let Some(make) = declaration {
                 let number = first.value.parse().map_err(|_| {
                     Diagnostic::new(first.span.clone(), "expected a signed 32-bit integer (i32)")
                 })?;
                 let name = parser.name()?;
                 definitions.push(Definition {
+                    form: Form::Plain,
                     declaration: Some(Spanned {
                         value: make(number),
                         span: first.span,
@@ -363,6 +391,21 @@ impl<'a> Parser<'a> {
         Ok(name)
     }
 
+    fn make(&mut self, argument: Spanned<i32>) -> Result<Definition<'a>, Diagnostic> {
+        let template = self.name()?;
+        let name = self.name()?;
+        Ok(Definition {
+            form: Form::Make { template, argument },
+            declaration: None,
+            exported: false,
+            end: name.span.clone(),
+            name,
+            inputs: Vec::new(),
+            output: None,
+            body: Vec::new(),
+        })
+    }
+
     fn definition(&mut self, exported: bool) -> Result<Definition<'a>, Diagnostic> {
         let name = self.name()?;
         // The first parenthesis after a name always opens its typed effect.
@@ -407,6 +450,7 @@ impl<'a> Parser<'a> {
             }
         };
         Ok(Definition {
+            form: Form::Plain,
             declaration: None,
             exported,
             name,

@@ -1,12 +1,16 @@
 //! Check each definition with a fresh virtual stack and resolve calls to earlier words.
 
+mod dictionary;
 mod loans;
+pub use dictionary::Origin;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use crate::bindings::{Binding, IMAGES, ImageOp};
-use crate::syntax::{Conditional, Declaration, Definition, Loop, Resource, Spanned, Token, Type};
+use crate::syntax::{
+    Conditional, Declaration, Definition, Form, Loop, Resource, Spanned, Token, Type,
+};
 use crate::{Diagnostic, Span};
 
 /// Only the checker constructs modules. Backends can inspect the words in source order.
@@ -44,6 +48,7 @@ impl<'a> CheckedModule<'a> {
 
 #[derive(Debug, Clone)]
 pub struct Word<'a> {
+    pub origin: Origin<'a>,
     pub declaration: Option<Declaration>,
     pub name: &'a str,
     pub exported: bool,
@@ -84,6 +89,7 @@ pub enum Op<'a> {
     ReadByte,
     WriteByte,
     Store,
+    Parameter,
     Integer(i32),
     Text(&'a str),
     Image(&'static Binding),
@@ -252,6 +258,12 @@ const fn zero_test(name: &'static str, cmp: Comparison, help: &'static str) -> B
 }
 
 pub(crate) const BUILTINS: &[Builtin] = &[
+    (
+        "param",
+        "-- i32",
+        "Insert the captured integer inside a defining word.",
+        Op::Parameter,
+    ),
     (
         "take-buffer",
         "Cell<Buffer> -- Buffer",
@@ -655,6 +667,7 @@ pub(crate) fn submission<'a>(
         &end,
         &names,
         module.linked_words(),
+        false,
     )?;
     Ok(Submission {
         module,
@@ -731,7 +744,7 @@ fn check_definitions<'a>(
         if builtin(&name).is_some()
             || matches!(
                 name.as_str(),
-                "export" | "image" | "str" | "i32" | "variable" | "constant" | "buffer:"
+                "export" | "image" | "str" | "i32" | "variable" | "constant" | "buffer:" | "make"
             )
         {
             return Err(Diagnostic::new(def.name.span.clone(), "reserved word name"));
@@ -747,11 +760,21 @@ fn check_definitions<'a>(
     }
 
     words.reserve(definitions.len());
+    let mut expansion = dictionary::Budget::default();
     let mut cells = 0;
     let mut buffers = 0;
     let mut remaining = crate::runtime::storage::RETAINED;
     for def in definitions {
-        if let Some(decl) = def.declaration {
+        if !matches!(def.form, Form::Plain) && def.name.value.eq_ignore_ascii_case("main") {
+            return Err(Diagnostic::new(
+                def.name.span,
+                "main must be an ordinary word",
+            ));
+        }
+        if let Form::Make { template, argument } = def.form {
+            let word = expansion.make(def.name, template, argument, &names, &words)?;
+            words.push(word);
+        } else if let Some(decl) = def.declaration {
             if def.name.value.eq_ignore_ascii_case("main") {
                 return Err(Diagnostic::new(def.name.span, "main must be a word"));
             }
@@ -774,6 +797,7 @@ fn check_definitions<'a>(
             let value = Value { id: 0, ty };
             words.push(Word {
                 name: def.name.value,
+                origin: Origin::Source,
                 declaration: Some(decl.value),
                 exported: false,
                 inputs: vec![],
@@ -855,7 +879,7 @@ fn take_inputs(
         Op::ReadByte => &[Type::Shared(Resource::Buffer), Type::I32],
         Op::WriteByte => &[Type::Exclusive(Resource::Buffer), Type::I32, Type::I32],
         Op::Store => &[Type::I32, Type::Cell],
-        Op::Integer(_) | Op::Text(_) | Op::Depth | Op::Cr => return Ok(Vec::new()),
+        Op::Integer(_) | Op::Parameter | Op::Text(_) | Op::Depth | Op::Cr => return Ok(Vec::new()),
         Op::Stack(rule) => return take(rule.arity()),
         Op::Dup | Op::Drop | Op::ToReturn => return take(1),
         Op::FromReturn | Op::PeekReturn => return Ok(Vec::new()),
@@ -883,6 +907,12 @@ fn take_inputs(
         Op::Len => &[Type::Shared(Resource::String)],
         Op::Append => &[Type::String, Type::Str],
         Op::Call(index) => {
+            if matches!(earlier[index].origin, Origin::Template(_)) {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    "use make to specialize a defining word",
+                ));
+            }
             let parameters = &earlier[index].inputs;
             let args = take(parameters.len())?;
             for (&arg, param) in args.iter().zip(parameters) {
@@ -910,8 +940,27 @@ fn check_word<'a>(
         .enumerate()
         .map(|(id, t)| Value { id, ty: t.value })
         .collect();
-    let (instructions, mut stack) =
-        check_body(def.name.value, &inputs, &def.body, &def.end, names, earlier)?;
+    let template = matches!(def.form, Form::Template);
+    let (instructions, mut stack) = check_body(
+        def.name.value,
+        &inputs,
+        &def.body,
+        &def.end,
+        names,
+        earlier,
+        template,
+    )?;
+    let origin = if template {
+        if !instructions.iter().any(|i| i.op == Op::Parameter) {
+            return Err(Diagnostic::new(
+                def.name.span,
+                "defining word must use param",
+            ));
+        }
+        Origin::Template(def.name.span)
+    } else {
+        Origin::Source
+    };
     let expected = usize::from(def.output.is_some());
     if stack.len() != expected {
         return Err(Diagnostic::new(
@@ -933,6 +982,7 @@ fn check_word<'a>(
         _ => false,
     });
     Ok(Word {
+        origin,
         declaration: None,
         needs_depth,
         name: def.name.value,
@@ -965,6 +1015,7 @@ fn check_body<'a>(
     end: &Span,
     names: &HashMap<String, usize>,
     earlier: &[Word<'_>],
+    template: bool,
 ) -> Result<(Vec<Instruction<'a>>, Vec<Value>), Diagnostic> {
     let mut state = State {
         stack: inputs.to_vec(),
@@ -972,6 +1023,7 @@ fn check_body<'a>(
         loans: loans::Loans::default(),
     };
     let mut checker = Body {
+        template,
         name,
         names,
         earlier,
@@ -1048,6 +1100,7 @@ impl State {
 }
 
 struct Body<'a, 'ctx> {
+    template: bool,
     name: &'ctx str,
     names: &'ctx HashMap<String, usize>,
     earlier: &'ctx [Word<'ctx>],
@@ -1217,6 +1270,12 @@ impl<'a> Body<'a, '_> {
                 self.earlier.len(),
                 stack.last().map(|v| v.ty),
             )?;
+            if op == Op::Parameter && !self.template {
+                return Err(Diagnostic::new(
+                    token.span.clone(),
+                    "param requires a defining word",
+                ));
+            }
             let mut args = take_inputs(stack, op, self.earlier, self.name, &token.span)?;
             if matches!(op, Op::FromReturn | Op::PeekReturn) {
                 let value = saved.last().copied().ok_or_else(|| {
@@ -1254,7 +1313,8 @@ impl<'a> Body<'a, '_> {
                     result: Division::Both,
                     ..
                 } => vec![fresh(Type::I32), fresh(Type::I32)],
-                Op::Integer(_)
+                Op::Parameter
+                | Op::Integer(_)
                 | Op::Depth
                 | Op::Add
                 | Op::Multiply

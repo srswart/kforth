@@ -177,6 +177,19 @@ See the [storage contract](storage.md) for declarations, effects, budgets, migra
 
 `4 buffer` pushes a new owner. `4 buffer: data` declares an occupied slot. `data take-buffer &mut 3 42 b! & 3 b@ swap data !` leaves 42 and restores the owner. `len` also accepts `&Buffer`. A write consumes an exclusive loan, a zero-based index and a byte from 0 to 255. A read consumes a shared loan and an index. Bounds, byte values and slot occupancy are runtime checks.
 
+### Phase 8 defining words
+
+```forth
+define: adder ( i32 -- i32 ) param + ;
+2 make adder add-two
+10 make adder add-ten
+: main ( -- i32 ) 5 add-two add-ten ;
+```
+
+`define:` checks a template immediately. Its effect belongs to each new word. Each `param` stands for the same captured integer, supplied separately before `make`. A template must use `param` at least once. An ordinary word cannot use it. `make` names an earlier template, then a fresh private word. A literal is a signed decimal i32. The checker substitutes a literal instruction at every parameter site, including inside control flow. The example returns 17. Template bodies obey ordinary ownership, loan and source-order checks.
+
+Templates cannot run directly. Both kinds of entry share the dictionary with ordinary words. Use ordinary definitions for `main` and exports. Rename older definitions called `make` or `param`. The dictionary allows 256 generated entries and 16,384 generated instructions in total. The interactive source limit still applies. A failed submission publishes none of its definitions.
+
 ## Build and host contract
 
 ```sh

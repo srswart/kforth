@@ -103,7 +103,9 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         source.push_str("\n}\n");
     }
     for (index, word) in words.iter().enumerate() {
-        emit_word(&mut source, index, word, words, managed);
+        if !matches!(word.origin, crate::checker::Origin::Template(_)) {
+            emit_word(&mut source, index, word, words, managed);
+        }
     }
 
     let kind = match target {
@@ -429,6 +431,7 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
             Op::Clone if args[0].ty == Type::Buffer => {
                 format!("state.copy_buffer(&v{})?", args[0].id)
             }
+            Op::Parameter => unreachable!("unspecialized parameter"),
             Op::Integer(n) => n.to_string(),
             Op::Text(text) => format!("\"{}\"", text.escape_default()),
             Op::MakeString => format!("String::from(v{})", args[0].id),
