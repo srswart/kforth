@@ -105,3 +105,94 @@ fn limits_reject_candidates_and_allow_the_next_command() {
     }
     assert_eq!(s.submit("7 *").unwrap(), "[ 42 ]");
 }
+
+#[test]
+fn image_edits_are_atomic_across_submissions() {
+    let mut s = Session::default();
+    let summary = "[ Image(256×256, RGBA8) ]";
+    assert_eq!(
+        s.run(": negative ( Image -- Image ) &mut invert ; sample")
+            .unwrap(),
+        summary
+    );
+    assert_eq!(s.submit("grayscale").unwrap(), summary);
+    assert_eq!(
+        s.submit("& 0 0 red").unwrap(),
+        "[ Image(256×256, RGBA8), 77 ]"
+    );
+    assert_eq!(s.preview().unwrap().red(0, 0), Ok(77));
+    s.submit("drop negative").unwrap();
+    let saved = s.preview().unwrap().clone();
+    assert_eq!(saved.red(0, 0), Ok(178));
+    assert!(s.submit("dup").unwrap_err().contains("clone"));
+    assert!(
+        s.submit(": fresh ( -- i32 ) 1 ; &mut invert & -1 0 red")
+            .unwrap_err()
+            .contains("bounds")
+    );
+    assert!(s.submit("see fresh").is_err());
+    assert!(s.run("sample & 256 0 red").is_err());
+    assert_eq!(s.submit(".s").unwrap(), summary);
+    assert_eq!(s.preview(), Some(&saved));
+    s.submit("clone negative").unwrap();
+    assert_eq!(s.preview().unwrap().red(0, 0), Ok(77));
+    s.submit("drop").unwrap();
+    assert_eq!(s.preview(), Some(&saved));
+    s.run("42").unwrap();
+    assert!(s.preview().is_none());
+}
+
+#[test]
+fn host_pixels_stay_local_and_obey_session_boundaries() {
+    let mut s = Session::default();
+    s.push_image(2, 1, vec![1, 2, 3, 4, 5, 6, 7, 8]).unwrap();
+    assert!(Session::default().preview().is_none());
+    assert_eq!(
+        s.submit("&mut invert & width swap & height").unwrap(),
+        "[ 2, Image(2×1, RGBA8), 1 ]"
+    );
+    for (w, h, len) in [(0, 1, 0), (usize::MAX, 1, 4), (1, 1, 3), (1025, 1, 4100)] {
+        assert!(s.push_image(w, h, vec![0; len]).is_err());
+    }
+    s.feed(": foo ( -- )").unwrap();
+    assert!(s.push_image(1, 1, vec![0; 4]).is_err());
+    assert!(s.continuing());
+    s.feed(";").unwrap();
+    assert_eq!(
+        s.preview().unwrap().pixels(),
+        [254, 253, 252, 4, 250, 249, 248, 8]
+    );
+    s.submit("clear").unwrap();
+    assert!(s.preview().is_none());
+    s.submit(&"1 ".repeat(1024)).unwrap();
+    assert!(s.push_image(1, 1, vec![0; 4]).is_err());
+    s.run("sample").unwrap();
+    s.submit("reset").unwrap();
+    assert!(s.preview().is_none());
+}
+
+#[test]
+fn retained_pixels_and_work_are_separate_limits() {
+    let mut s = Session::default();
+    s.push_image(1024, 1024, vec![100; 4 * 1024 * 1024])
+        .unwrap();
+    assert!(
+        s.submit("&mut invert grayscale grayscale grayscale")
+            .unwrap_err()
+            .contains("work budget")
+    );
+    assert_eq!(s.preview().unwrap().red(0, 0), Ok(100));
+    s.submit("&mut invert grayscale grayscale").unwrap();
+    for _ in 0..3 {
+        s.submit("clone").unwrap();
+        assert!(s.push_image(1, 1, vec![0; 4]).is_err());
+        assert!(
+            s.submit(": fresh ( -- ) ; clone")
+                .unwrap_err()
+                .contains("8 MiB")
+        );
+        assert!(s.submit("see fresh").is_err());
+        assert_eq!(s.stack().count(), 2);
+        s.submit("drop").unwrap();
+    }
+}

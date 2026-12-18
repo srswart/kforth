@@ -35,3 +35,16 @@ fn unfinished_definition_at_eof_is_an_error() {
     assert!(!result.status.success());
     assert!(String::from_utf8_lossy(&result.stderr).contains("incomplete"));
 }
+
+#[test]
+fn image_demo_survives_a_bad_edit() {
+    let result = terminal(
+        ": negative ( Image -- Image ) &mut invert ; sample\ngrayscale\n& 0 0 red\ndrop negative\n: fresh ( -- i32 ) 1 ; &mut invert & -1 0 red\nsee fresh\n& 0 0 red\n",
+    );
+    assert!(result.status.success());
+    let out = String::from_utf8(result.stdout).unwrap();
+    assert!(out.contains("[ Image(256×256, RGBA8), 77 ]"));
+    assert!(out.ends_with("[ Image(256×256, RGBA8), 178 ]\n"));
+    let errors = String::from_utf8(result.stderr).unwrap();
+    assert!(errors.contains("bounds") && errors.contains("unknown word"));
+}
