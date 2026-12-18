@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-18T06:11:12Z'
+  updated_at: '2026-12-18T06:13:29Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -320,3 +320,35 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-RUNTIME-004, ADV-BACKEND-003]
             notes: "Run the proposed body `dup 0= IF drop 0 ELSE 100 swap / THEN` on 0, 4 and −5. Require 0, 25 and −20 respectively on all five paths."
+      - id: phase-006d
+        title: Phase 6D · Structured loops and checked return-stack operations
+        order: 9
+        items:
+          - id: ADV-CHECKER-009
+            advance_id: ADV-CHECKER-009
+            title: "Move typed values through a checked return stack"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-WEB-007]
+            notes: "Check `9 >R 4 R> -` gives −5 and `9 >R R@ R> +` gives 18. Verify `sample >R R> & width nip` returns 256 without a clone."
+          - id: ADV-SYNTAX-004
+            advance_id: ADV-SYNTAX-004
+            title: "Parse structured loops and check both stacks on every path"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CHECKER-009]
+            notes: "Check `3 BEGIN dup 0> WHILE 1- REPEAT` and `1 BEGIN 1- dup 0= UNTIL`. Verify the test consumes only the flag."
+          - id: ADV-RUNTIME-005
+            advance_id: ADV-RUNTIME-005
+            title: "Execute loops with bounded interactive work and consistent Rust lowering"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-SYNTAX-004]
+            notes: "Compare zero, one and many iterations. Confirm that a finite loop longer than the call-depth limit succeeds within the instruction budget and does not grow storage per iteration."
+          - id: ADV-WEB-008
+            advance_id: ADV-WEB-008
+            title: "Teach loops with a countdown and a saved accumulator"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-RUNTIME-005]
+            notes: "Sum integers from 1 through n for 0, 1 and 4 on all five paths. Require 0, 1 and 10, and preserve a caller prefix in both REPLs."

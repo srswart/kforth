@@ -21,6 +21,8 @@ When a flag selects one of two branches and the paths meet again, what can the c
 
 ### 6D · Structured loops and checked return-stack operations
 
+[Planned advances for 6D](../roadmap.md#phase-6d)
+
 Which stack types and loans must agree when a loop repeats or exits? If a word moves an owner to the return stack, how will the checker track references to it on the data stack?
 
 ### 6E · Console output and a standard library written in kforth

@@ -32,3 +32,12 @@ Each phase ends with a program checked on native, WASI, compiled browser Wasm, t
 3. [ADV-RUNTIME-004](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-004.md) · Interpret only the chosen branch and preserve session state
 4. [ADV-BACKEND-003](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-003.md) · Lower checked branches to safe Rust on all compiler targets
 5. [ADV-WEB-007](../arrive/systems/081-freecast-core/advances/ADV-WEB-007.md) · Demonstrate guarded division and branch diagnostics in the playground
+
+## Phase 6D
+
+**Structured loops and checked return-stack operations.** Count down without growing the stack. Preserve an owned value across iterations and reject any path that loses it or leaves a loan live.
+
+1. [ADV-CHECKER-009](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-009.md) · Move typed values through a checked return stack
+2. [ADV-SYNTAX-004](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-004.md) · Parse structured loops and check both stacks on every path
+3. [ADV-RUNTIME-005](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-005.md) · Execute loops with bounded interactive work and consistent Rust lowering
+4. [ADV-WEB-008](../arrive/systems/081-freecast-core/advances/ADV-WEB-008.md) · Teach loops with a countdown and a saved accumulator
