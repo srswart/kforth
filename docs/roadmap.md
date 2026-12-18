@@ -1,6 +1,6 @@
 # kforth roadmap
 
-The prototype implements the language through **Phase 10** in v0.8.0.
+The v0.8.0 prototype implements the language through **Phase 10**. Next is [Phase 11](#phase-11), user-defined types and generic words.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -13,6 +13,7 @@ The prototype implements the language through **Phase 10** in v0.8.0.
 | 8 | Dictionary extension, execution tokens and compile-time programming | Complete |
 | 9 | Expanded Rust crate integration | Complete |
 | 10 | Advanced compile-time programming | Complete |
+| 11 | User-defined types and generic words | Planned |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
@@ -22,7 +23,9 @@ Each link below opens an ARRIVE advance with an objective, acceptance checks and
 
 For each new concept, add a worked trace, a counterexample and a runnable exercise to the [learning guide](learning/README.md). Keep [practice prompts](learning/practice.jsonl) separate from the [answers](learning/checks.md) and from any held-out model evaluation. Record qualifying experiments with [CFUNote](development.md#cfunote) as implementation proceeds.
 
-Each phase ends with a program checked on native, WASI, compiled browser Wasm, the terminal REPL and the browser REPL. Use `python3 tests/hosts.py` and `python3 tests/browser.py` alongside the Rust tests. Check rejected inputs and the state left after failure as well as successful results.
+The examples and acceptance checks for planned work are proposals. The dependency order preserves the roadmap sequence. It does not imply that every phase needs features from every earlier one.
+
+For portable language changes, check a complete program on native, WASI, compiled browser Wasm, the terminal REPL and the browser REPL. Use `python3 tests/hosts.py` and `python3 tests/browser.py` alongside the Rust tests. Check rejected inputs and the state left after failure as well as successful results. Test browser-specific behavior in the browser. For evaluation and performance work, record the inputs, environment and limitations alongside the results.
 
 Three observations from v0.4.1 supply regression cases. Each CFUNote links to a question in its advance.
 
@@ -95,3 +98,10 @@ The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this mo
 3. [ADV-CORE-009](../arrive/systems/081-freecast-core/advances/ADV-CORE-009.md) · Splice typed quotations through private helpers
 4. [ADV-CHECKER-013](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-013.md) · Emit bounded instruction sequences from compiler words
 5. [ADV-WEB-011](../arrive/systems/081-freecast-core/advances/ADV-WEB-011.md) · Teach and verify compile-time programming on five paths
+
+## Phase 11
+
+**User-defined types and generic words.** Start with a named record that owns its fields. Then write one word that works on both an integer and a record without losing track of ownership. A record containing a string must retain the string’s move restrictions.
+
+1. [ADV-CHECKER-014](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-014.md) · Define named records and check ownership of their fields
+2. [ADV-CHECKER-015](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-015.md) · Check generic words against concrete stack types
