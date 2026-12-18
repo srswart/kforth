@@ -322,3 +322,32 @@ fn unused_recipes_do_not_change_wasm_imports_output_or_dependencies() {
     assert!(!p.manifest.contains("crc"));
     assert!(!p.source.contains("fn word_0("));
 }
+
+#[test]
+fn inspect_expansions_and_recover_in_both_interactive_engines() {
+    let mut s = Session::default();
+    assert_eq!(
+        s.run(include_str!("../examples/metaprogramming.kf"))
+            .unwrap(),
+        "[ 42 ]"
+    );
+    assert!(s.submit("words").unwrap().contains("double! [compiler]"));
+    for (word, hint) in [
+        ("compiler:", "postpone"),
+        ("captures(", "declaration order"),
+        ("code(", "splice"),
+        ("lift", "n=20"),
+        ("lift", "step=code"),
+        ("base", "20"),
+    ] {
+        let doc = s.submit(&format!("see {word}")).unwrap();
+        assert!(doc.contains(hint), "{doc}");
+    }
+    s.submit("1 ' lift").unwrap();
+    assert!(
+        s.submit("[ 3 { drop } ] make boost bad")
+            .unwrap_err()
+            .contains("generating `bad`")
+    );
+    assert_eq!(s.submit("execute").unwrap(), "[ 42, 42 ]");
+}

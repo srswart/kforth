@@ -204,7 +204,7 @@ def check_parity(page):
         assert "exclusive borrow" in result.stderr and result.stdout.endswith("[ 891568578 ]\n"), result
         print("PASS terminal checksum conflict and recovery")
 
-        for name in ["bad-crc", "bad-stage", "bad-token", "bad-buffer", "bad-cell", "bad-library", "bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
+        for name in ["bad-splice", "bad-crc", "bad-stage", "bad-token", "bad-buffer", "bad-cell", "bad-library", "bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
             path = ROOT / "tests" / "fixtures" / f"{name}.kf"
             error = subprocess.run([compiler, "check", path], cwd=work, text=True,
                                    capture_output=True, timeout=10)
@@ -337,6 +337,41 @@ def check_conditionals(page, touch=False):
     assert not stack.count() and page.locator("#prefix").inner_text() != "..."
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     print("PASS conditional selection, continuation, joins and nesting", "touch" if touch else "desktop")
+
+
+def check_metaprogramming(page, touch=False):
+    def press(selector):
+        button = page.locator(selector)
+        button.tap() if touch else button.click()
+
+    def submit(line):
+        page.locator("#command").fill(line)
+        press("#prompt button")
+        return page.locator("#log pre").last.text_content()
+
+    page.wait_for_selector('#status[data-state="ready"]')
+    press("#reset")
+    press("#examples")
+    press('#choices button:text-is("Compile-time code")')
+    press("#run")
+    assert page.locator("#stack .value").all_text_contents() == ["42"]
+    assert page.locator("#source").evaluate("e => e.scrollWidth <= e.clientWidth")
+    assert {"compiler:", "postpone", "splice", "captures(", "code(", "{", "}"} <= set(
+        page.locator("#highlight .keyword").all_text_contents())
+    assert not page.locator("#highlight .comment").count()
+    assert "n=20" in submit("see lift") and "step=code" in submit("see lift")
+    page.locator("#search").fill("double!")
+    assert "Compiler" in page.locator("#words summary").inner_text()
+    press("#words summary")
+    assert "postpone dup" in page.locator("#words pre").text_content()
+    assert "compiler word" in submit("1 double!")
+    submit("1 ' lift")
+    assert "generating `bad`" in submit("[ 3 { drop } ] make boost bad")
+    assert submit("execute") == "[ 42, 42 ]"
+    assert "unknown" in submit("see bad")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    press("#reset")
+    print("PASS compile-time code, syntax, inspection and rollback", "touch" if touch else "desktop")
 
 
 def check_checksum(page, touch=False):
@@ -794,6 +829,7 @@ def main():
                 return WebAssembly.Module.imports(await WebAssembly.compile(bytes));
             }""")
             assert imports == [], imports
+            check_metaprogramming(page)
             check_checksum(page)
             check_dictionary(page)
             check_storage(page)
@@ -825,6 +861,7 @@ def main():
             page.set_default_timeout(5000)
             page.set_content(standalone)
             page.wait_for_selector('#status[data-state="ready"]')
+            check_metaprogramming(page, touch=True)
             check_checksum(page, touch=True)
             check_dictionary(page, touch=True)
             check_storage(page, touch=True)

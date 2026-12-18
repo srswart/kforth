@@ -1,0 +1,11 @@
+[ 4 5 * ] constant base
+compiler: double! ( i32 -- i32 )
+    postpone dup postpone + ;
+
+define: boost captures( n i32 step code( i32 -- i32 ) )
+    ( i32 -- i32 )
+    param n + splice step ;
+
+[ base { double! } ] make boost lift
+export : calculate ( i32 -- i32 ) lift ;
+: main ( -- i32 ) 1 calculate ;

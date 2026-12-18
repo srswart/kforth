@@ -26,6 +26,17 @@ CRC_CALLS = [("ascii", [], ASCII), ("empty", [], signed_crc(b"")),
 
 # Each case gives a source, command result and browser calls with independent answers.
 CASES = [
+    ("examples/metaprogramming.kf", 42, [
+        ("calculate", [x], (x + 20) * 2) for x in (1, -20, 4, -23)
+    ]),
+    ("tests/fixtures/computed.kf", 43, [("computed", [], 43)]),
+    ("tests/fixtures/affine.kf", -32, [
+        ("transform", [x], -3 * (2 * x + 3) + 1) for x in (4, -2, 0)
+    ]),
+    ("tests/fixtures/quotation.kf", 42, [
+        ("result", [], 42), ("branch", [-3], 6), ("branch", [3], 12),
+    ]),
+    ("tests/fixtures/recipe.kf", 42, [("recipe", [x], x * x + 6) for x in (6, -2, 0)]),
     (CHECKSUM, ASCII, CRC_CALLS),
     ("examples/dispatch.kf", 43, [
         ("dispatch", [1], 43), ("dispatch", [0], 3), ("dispatch", [-1], 43),
