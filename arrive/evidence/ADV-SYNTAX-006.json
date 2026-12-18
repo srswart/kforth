@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/checker/mod.rs",
+    "quote": "        if let Form::Computed(argument) = &def.form {",
+    "advance": "ADV-SYNTAX-006",
+    "serves": {
+      "advance": "ADV-SYNTAX-006",
+      "question": 2
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "An early design evaluated brackets during parsing. That would force the syntax pass to reconstruct which older definitions are pure and whether a cached call still has budget. A source offset alone cannot answer either question.",
+    "evidence": "The same bracketed name can refer to a constant in one session and to a variable in another. Parsing either source produces the same word token.",
+    "topic": "architecture"
+  },
+  {
+    "file": "tests/metaprogramming.rs",
+    "quote": "fn computed_failures_are_located_and_atomic() {",
+    "advance": "ADV-SYNTAX-006",
+    "serves": {
+      "advance": "ADV-SYNTAX-006",
+      "question": 4
+    },
+    "kind": "keep",
+    "basis": "reasoned",
+    "body": "A failed expression alone would never populate the value cache. I picked a later runtime fault and two equal-width declarations so a stale value keyed by the opening bracket would be visible on retry.",
+    "evidence": "The first evaluation computes 5 successfully before division traps. At the same source position the next input must install 9.",
+    "topic": "change-safety"
+  }
+]
