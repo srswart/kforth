@@ -1,4 +1,4 @@
-# Practice answer key for kforth v0.3 through v0.4.4
+# Practice answer key for kforth v0.3 through v0.5.0
 
 Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for every task. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
 
@@ -92,6 +92,21 @@ Check the exact program bytes and the final stack separately. Quotes delimit tex
 | R12 | `: gapper ( i32 -- ) 65 emit spaces 66 emit cr ;` | Counts −1, 0 and 3 give `"AB\n"`, `"AB\n"` and `"A   B\n"`. The singular word leaves the count behind. |
 | W11 | `: dashes ( i32 -- ) BEGIN dup 0> WHILE 45 emit 1- REPEAT drop cr ;` | `77 3 dashes` prints `"---\n"` and leaves `[ 77 ]`. Zero and −2 both print just LF. A line feed inside the loop breaks both cases. |
 | W12 | `: indent ( i32 i32 -- i32 ) spaces dup . cr ;` | `99 -4 2 indent` prints `"  -4 \n"` and leaves `[ 99, -4 ]`. `7 -1 indent` prints `"7 \n"`. Swapping the inputs first can pass an equal-input probe such as `2 2 indent`. |
+
+## Phase 7 · v0.5.0
+
+Use consecutive submissions for stateful probes. `clear` removes stack results while preserving named values. `reset` starts a new trial.
+
+| ID | Answer or one possible solution | Probes and counterexamples |
+| --- | --- | --- |
+| T13 | `[ 3, 8 ]` and hits holds 8. | Both locations identify hits. Fetching before duplicating gives two numbers and fails at the store. |
+| T14 | `[ 4, 9 ]` | The second read sees the original. A shared edit would incorrectly give 4 twice. Change the first write to index 1 and expect 4 then 0. |
+| D13 | `2 buffer & >R R> drop &mut 1 7 b!` | The checker rejects `&mut` because the loan made by `&` is still on the return stack. Restoring it without dropping it leaves a reference on top. Follow the repair with `& 1 b@ nip` for 7. |
+| D14 | `bytes take-buffer & 0 b@ swap bytes !` | The runtime rejects index 2. The probe reads 8. Replacing 2 with 1 in the failed submission makes the probe read 3. |
+| R13 | `0 variable tally : add-to ( i32 -- ) tally @ + tally ! ;` | `7 add-to -3 add-to tally @` → 4. Without the fetch, addition receives a location. |
+| R14 | `: last-byte ( Buffer -- i32 ) & len >R & R> 1- b@ nip ;` | `2 buffer &mut 1 42 b! last-byte` → 42. A one-byte zeroed buffer gives 0. Omitting `1-` indexes past the end. An empty buffer fails at −1. |
+| W13 | `0 variable high : record ( i32 -- i32 ) high @ max dup high ! ;` | `77 -5 record 9 record 2 record` → 77, 0, 9, 9. Without storing the maximum the last result would be 2. |
+| W14 | `2 buffer: pair : put-first ( i32 -- i32 ) >R pair take-buffer &mut 0 R> b! & 0 b@ swap pair ! ;` | Set index 1 to 7. Inputs 0 and 255 return themselves. A separate 256 fails and the bytes remain 255 and 7. Reversing the write and read indices can hide an unwanted change to byte 1. |
 
 ## A future small-model trial
 
