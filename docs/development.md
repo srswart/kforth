@@ -1,6 +1,6 @@
 # Working on kforth
 
-**Learning how the compiler works?** Start with [eight lessons and 16 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [12 lessons and 24 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. The generated Rust packages have no third-party dependencies.
 
@@ -52,6 +52,12 @@ Each successful editor run starts a fresh session. The console continues that se
 ### Try the stack words
 
 Choose **Examples → Stack words** and press **Run**. Type `.s` in the console. Expect `[ 3, 4, 12, 3 ]`, with the count 3 on top. Enter `2drop` to leave `[ 3, 4 ]` and then `tuck` to get `[ 4, 3, 4 ]`. Enter `see 2over` to read its stack effect. Try the [worked traces](learning/phase-6a.md) or build [stack.kf](../examples/stack.kf) like the math example below. Its `MAIN` and `Stack-Probe` both return 13726.
+
+### Try numbers and flags
+
+Choose **Examples → Numbers and flags** and press **Run**. Expect `[ 2, 5, 255 ]`, representing minutes, seconds and brightness. Enter `9 brightness 10 brightness` to see the light switch off at ten seconds. Try `0 /`, then `.s` to see how a failed division preserves the stack.
+
+The [compiled example](../examples/numbers.kf) packs the three values into 205255. Use `cargo run --locked -- build examples/numbers.kf` and run the printed path. Read the [word table](tech-direction/prototype-contract.md#phase-6b-integers-and-flags) or follow the [worked traces](learning/phase-6b.md).
 
 ### Try an image
 
@@ -156,7 +162,7 @@ python3 tests/hosts.py
 python3 tests/browser.py
 ```
 
-Set `CHROMIUM` or `WASMTIME` to an executable path to use an existing installation. The [suite](../tests/hosts.py) builds fresh artifacts in a temporary directory for math, owned strings, text, borrowing, images and a separate bounds failure. It checks exact native and WASI output and calls each fixture's exports in a fresh browser page. Browser imports, missing runners, timeouts, failed builds, unexpected traps and incorrect answers fail the run. Host prerequisites are separate from the ordinary Rust tests.
+Set `CHROMIUM` or `WASMTIME` to an executable path to use an existing installation. The [suite](../tests/hosts.py) builds fresh artifacts in a temporary directory for math, owned strings, text, borrowing, images, stack operations and the timer. Failure cases cover image bounds, zero divisors and invalid shift counts. It checks exact native and WASI output and calls each fixture's exports in a fresh browser page. Browser imports, missing runners, timeouts, failed builds, unexpected traps and incorrect answers fail the run. Host prerequisites are separate from the ordinary Rust tests.
 
 The [interactive suite](../tests/browser.py) builds the actual site, opens a temporary loopback server, compares both REPLs with the compiled examples, and exercises the standalone document offline. It logs median edit times and Wasm memory capacity for the [image trial](tech-direction/image-resources.md#local-trial-results).
 
@@ -186,3 +192,5 @@ Phase 5 records [the picker network check and device coverage](../arrive/evidenc
 The [learning advance](../arrive/systems/081-freecast-core/advances/ADV-CORE-004.md) links questions to [observations from compiler experiments](../arrive/evidence/ADV-CORE-004.json). Three notes target compiler and terminal code from `8fdbc1c`. The fourth explains a probe in the new answer key.
 
 Phase 6A links [syntax experiments](../arrive/evidence/ADV-SYNTAX-002.json), [copy and depth checks](../arrive/evidence/ADV-CHECKER-006.json) and [playground observations](../arrive/evidence/ADV-WEB-005.json) to the questions in each advance.
+
+Phase 6B records [signed division experiments](../arrive/evidence/ADV-CHECKER-007.json), [mask and inversion choices](../arrive/evidence/ADV-RUNTIME-003.json), and [playground and timer checks](../arrive/evidence/ADV-WEB-006.json).

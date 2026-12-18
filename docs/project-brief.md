@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.4 prototype · **Status** Implemented and tested locally through Phase 6A
+**Working name** kforth · **Version** v0.4.1 prototype · **Status** Implemented and tested locally through Phase 6B
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -42,6 +42,10 @@ The [image probe](../examples/image.kf) returned 178 on all five paths. Its filt
 ## Phase 6A results
 
 The [Forth vocabulary](tech-direction/prototype-contract.md#phase-6a-names-and-comments) adds case-insensitive lookup, punctuation in names, comments and ten stack words. The checker lets a program rearrange an owned image while preventing an accidental copy. The [stack example](../examples/stack.kf) returns 13726 on all five paths. [Four new lessons](learning/phase-6a.md) trace how these rules work through the parser, checker, interpreter and Rust generator.
+
+## Phase 6B results
+
+The [timer](../examples/numbers.kf) turns 125 seconds into 2 minutes, 5 seconds and an indicator at brightness 255. Its packed result is 205255 on all five execution paths. Division by zero and invalid shifts preserve an interactive session and trap in compiled Wasm. The [Phase 6 record](tech-direction/phase-6.md) tracks the vocabulary and [lessons 9–12](learning/phase-6b.md) trace the new calculations.
 
 ## Where to start
 

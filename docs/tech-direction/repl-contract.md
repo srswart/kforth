@@ -1,4 +1,4 @@
-# kforth v0.4 interactive sessions
+# kforth v0.4.1 interactive sessions
 
 [Run the playground or terminal](../development.md#start-a-repl) · [Language rules](prototype-contract.md#source-and-stack-rules)
 
@@ -41,6 +41,8 @@ Commands are recognized as whole console submissions and ignore ASCII case. Word
 Try `1 2 3 4 2SWAP`, then `DEPTH`. The result is `[ 3, 4, 1, 2, 4 ]`. Inside a word, `depth` includes the live stack below that word’s inputs. Only the declared inputs are accessible. A rejected submission such as `sample 7 over` preserves the previous five values. See [the copy and drop rules](prototype-contract.md#source-and-stack-rules).
 
 Avoid command names for words intended for direct use at the prompt. The editor treats its input as source code. **Run** evaluates in an empty candidate session. With definitions alone it calls `main` once if present. With an explicit expression it evaluates that expression. Success replaces the session and the console can call the new words. A diagnostic preserves the last successful stack and dictionary. Editor text and console history are separate from language state.
+
+The [v0.4.1 number words](prototype-contract.md#phase-6b-integers-and-flags) use signed 32-bit cells. For example, enter `-17`, then `0 /mod`. The zero divisor leaves `[ -17 ]` intact, so entering `5 /mod` next produces `[ -2, -3 ]`. A shift outside 0 through 31 follows the same rollback rule.
 
 ## Execution and rollback
 

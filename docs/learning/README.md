@@ -1,6 +1,6 @@
 # Learn how kforth works
 
-Start here with lessons 1–4, introduced in v0.3. Continue with [lessons 5–8 on Forth words in v0.4](phase-6a.md). Each starts with a prediction. Write down the stack after each token, run the example, then open the explanation. The rightmost value is on top. Start a fresh terminal for each lesson with `cargo run --locked -- repl`, or use **Reset session** in the [playground](../development.md#browser-playground) and enter each line in the console.
+Start here with lessons 1–4, introduced in v0.3. Continue with [lessons 5–8 on Forth words in v0.4](phase-6a.md) and [lessons 9–12 on numbers and flags](phase-6b.md). Each starts with a prediction. Write down the stack after each token, run the example, then open the explanation. The rightmost value is on top. Start a fresh terminal for each lesson with `cargo run --locked -- repl`, or use **Reset session** in the [playground](../development.md#browser-playground) and enter each line in the console.
 
 ## 1. From source text to a checked word
 
@@ -103,6 +103,6 @@ With x set to zero, the second line leaves the image and 178. `see fresh` now sh
 
 ## Continue studying
 
-- Attempt the [16 practice prompts](practice.jsonl) before opening the [answer key and model evaluation guidance](checks.md). The same questions work for a human or a model.
+- Attempt the [24 practice prompts](practice.jsonl) before opening the [answer key and model evaluation guidance](checks.md). The same questions work for a human or a model.
 - Read the [advance questions](../../arrive/systems/081-freecast-core/advances/ADV-CORE-004.md#check-for-understanding). Find their linked experiments with `cfunote list src/runtime/mod.rs` or read the [saved annotations](../../arrive/evidence/ADV-CORE-004.json) in any checkout.
 - For a new concept, start with a minimal program, change one token, predict the failure and trace the responsible path. Record the explanation here and the observed decision or failed attempt at its source anchor. Link the relevant advance and test. Keep proposed words out of executable examples until they work.

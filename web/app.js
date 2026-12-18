@@ -1,5 +1,5 @@
 import "./icons.js";
-import {setupEditor} from "./editor.js";
+import {setupEditor, setBuiltins} from "./editor.js";
 import {setupImages} from "./images.js";
 import {connect} from "./engine.js";
 
@@ -140,6 +140,7 @@ try {
   engine = await connect();
   const initial = engine.inspect();
   $("#version").textContent = "v" + initial.version;
+  setBuiltins(initial.words);
   render(initial);
   for (const snippet of document.querySelectorAll(".snippets button")) {
     snippet.disabled = false;

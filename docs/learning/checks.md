@@ -1,4 +1,4 @@
-# Practice answer key for kforth v0.3 and v0.4
+# Practice answer key for kforth v0.3 through v0.4.1
 
 Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for every task. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
 
@@ -38,6 +38,19 @@ For definitions, also run `kforth check` on the submitted source alone. For succ
 | W4 | `: adjust! ( Image -- Image ) & width drop &mut invert ;` | `sample adjust! & 0 0 red nip` → 0. `sample grayscale adjust! & 0 0 red nip` → 178. Inspect the definition for the shared read and absence of cloning. |
 
 For W3, `nip drop` returns the first argument and passes a test with three equal numbers. For W4, a word that only inverts also passes the pixel checks. Inspect the required sequence as well as the result.
+
+## Phase 6B · v0.4.1
+
+| ID | Example answer | Check |
+| --- | --- | --- |
+| T5 | `[ 40, 5, 2 ]` | Remainder 2 keeps the dividend’s sign. The quotient is −3, so the difference is 5. Two values precede the count. |
+| T6 | `[ 0, 42, -6 ]` | Unsigned −1 is the maximum. Signed −1 is below zero. The true mask preserves 42. The last integer is the bitwise complement of 5. |
+| D5 | Runtime division by zero at `mod`. The final stack is `[ 255 ]`. | The tentative edit rolls back. Change 0 to 1 and drop the remainder before reading the pixel to get 0. |
+| D6 | `sample & width 0= nip` | The original `0=` expected an integer and received `&Image`. Width consumes the loan and returns 256. The test leaves 0 and `nip` drops the owner. |
+| R5 | `: half-down ( i32 -- i32 ) 2/ ;` | `-7 half-down` → −4, `8 half-down` → 4. Dividing by 2 passes the even case but returns −3 for −7. |
+| R6 | `: high-byte ( i32 -- i32 ) 24 rshift ;` | `-1 high-byte` → 255, `-2147483648 high-byte` → 128, `1 high-byte` → 0. Shifting left fails all three. |
+| W5 | `: percent ( i32 i32 -- i32 ) 100 swap */ ;` | `3 4 percent` → 75, `-1 3 percent` → −33, `30000000 40000000 percent` → 75. Ordinary multiplication before division overflows on the last case. |
+| W6 | `: in-band ( i32 -- i32 ) dup 10 20 within and ;` | For inputs 9, 10, 19, 20 and −1 expect 0, 10, 19, 0 and 0. Check `42 19 in-band` → `[ 42, 19 ]`. An inclusive upper end fails at 20. |
 
 ## A future small-model trial
 

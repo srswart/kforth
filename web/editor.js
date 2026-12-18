@@ -17,6 +17,13 @@ const samples = {
 2SWAP       ( 3 4 1 2 )
 pack-pair   ( 3 4 12 )
 DEPTH`,
+  "Numbers and flags": `\\ Light up for the first 10s
+: brightness ( i32 -- i32 )
+    0 10 WITHIN 255 AND ;
+
+125 60 /MOD    ( sec min )
+SWAP           ( min sec )
+DUP brightness ( min sec LED )`,
   "Image studio": `: negative ( Image -- Image )
     &mut invert ;
 
@@ -70,6 +77,15 @@ function cursor() {
   }
 }
 
+const keywords = new Set([":", ";", "export"]);
+
+export function setBuiltins(words) {
+  for (const {name, user} of words) {
+    if (!user) keywords.add(name.toLowerCase());
+  }
+  highlight();
+}
+
 function highlight() {
   paint.replaceChildren();
   numbers.replaceChildren();
@@ -106,7 +122,7 @@ function highlight() {
         else if (name) span.className = "name";
         else if (token.startsWith('"')) span.className = "string";
         else if (/^[+-]?\d+$/.test(token)) span.className = "number";
-        else if ([":", ";", "export", "&", "&mut", "*", "+"].includes(token.toLowerCase())) span.className = "keyword";
+        else if (keywords.has(token.toLowerCase())) span.className = "keyword";
         if (token === ")") signature = false;
         expectSignature = name;
         name = token === ":";

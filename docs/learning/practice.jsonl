@@ -14,3 +14,11 @@
 {"id":"R4","version":"0.4","kind":"repair","prompt":"Repair : size-of ( a byte count ) ( String -- i32 ) & len nip ; by moving the prose comment. Keep both parenthesized sections and return only the corrected definition."}
 {"id":"W3","version":"0.4","kind":"write","prompt":"Define pick-mid ( i32 i32 i32 -- i32 ) using stack words. Keep only the middle input. Return just the definition."}
 {"id":"W4","version":"0.4","kind":"write","prompt":"Define adjust! ( Image -- Image ) using a shared borrow that reads width, discards the number, and then an exclusive borrow that inverts the original. No cloning. Return only the definition."}
+{"id":"T5","version":"0.4.1","kind":"trace","prompt":"Predict the stack after 40 17 -5 /mod - depth. Give bottom to top and explain the sign of the remainder."}
+{"id":"T6","version":"0.4.1","kind":"trace","prompt":"Predict the full stack after -1 0 u< -1 0 < 42 and 5 invert. Explain which values are masks."}
+{"id":"D5","version":"0.4.1","kind":"diagnose","prompt":"Enter sample, then &mut invert 2 0 mod, then & 0 0 red nip on separate lines. Identify the failure stage and predict the last stack."}
+{"id":"D6","version":"0.4.1","kind":"diagnose","prompt":"Diagnose sample & 0= at the checker. Replace 0= with a sequence that tests whether the image width is zero and leaves only a flag."}
+{"id":"R5","version":"0.4.1","kind":"repair","prompt":"Repair : half-down ( i32 -- i32 ) 2 / ; so negative odd inputs round down. Use one primitive in the body. Return just the definition."}
+{"id":"R6","version":"0.4.1","kind":"repair","prompt":"Fix : high-byte ( i32 -- i32 ) 24 lshift ; to return the upper eight bits as a number from 0 through 255. Replace one word. Return just the definition."}
+{"id":"W5","version":"0.4.1","kind":"write","prompt":"Define percent ( i32 i32 -- i32 ). Given part below a nonzero total, compute 100 times part divided by total, truncating toward zero. Avoid intermediate overflow. Return just the definition."}
+{"id":"W6","version":"0.4.1","kind":"write","prompt":"Define in-band ( i32 -- i32 ) to retain its argument when 10 <= x < 20 and return zero otherwise. Use a range test and a bit mask. Return just the definition."}

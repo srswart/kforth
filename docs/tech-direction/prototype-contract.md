@@ -1,8 +1,8 @@
-# kforth v0.4 prototype contract
+# kforth v0.4.1 prototype contract
 
 The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
 
-The [stack example](../../examples/stack.kf) demonstrates the Phase 6A vocabulary. The [image contract](image-resources.md) adds the image example, six image words and their release notes. The [REPL contract](repl-contract.md) describes interactive expressions.
+The [numbers example](../../examples/numbers.kf) shows how division and flags work together. The [stack example](../../examples/stack.kf) demonstrates the Phase 6A vocabulary. The [image contract](image-resources.md) adds the image example, six image words and their release notes. The [REPL contract](repl-contract.md) describes interactive expressions.
 
 ## First milestone · math.kf
 

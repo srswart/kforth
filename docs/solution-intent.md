@@ -1,6 +1,6 @@
 # kforth solution intent
 
-**v0.4 prototype design** · [Project brief](project-brief.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
+**v0.4.1 prototype design** · [Project brief](project-brief.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
 
 Treat the data stack as a compiler model of who owns each value. A word consumes its inputs and leaves only its declared outputs. Most operations on a resource take the owner and return it. A word that needs temporary access can consume a reference instead.
 
@@ -63,9 +63,15 @@ Each new shuffle tells the [checker](../src/checker/mod.rs) which input IDs to k
 
 `depth` counts the whole live data stack. The interpreter and generated Rust use the number of values below a call's inputs plus the height in the current word. The checker propagates `needs_depth` through calls to earlier words. Only affected internal Rust functions receive a hidden height argument. Host entry points start at zero and keep their declared integer signatures.
 
+## Phase 6B · Integer arithmetic and flags
+
+The [Phase 6 record](tech-direction/phase-6.md) links the language contract, advances and lessons. Each numeric primitive has checked integer inputs and a fixed output count. `/mod` and `*/mod` allocate two result IDs. Both the interpreter and generated Rust use [the same division routine](../src/runtime/division.rs) to compute remainder and quotient in that order. The generator embeds this helper only in programs that need division.
+
+Comparisons yield 32-bit Forth masks. This preserves the scalar Wasm interface and lets users combine predicates with ordinary bit operations. The checker resolves `invert` using the top type so integer programs avoid linking the image library. The existing image binding still requires an exclusive loan.
+
 ## Delivery and review
 
-The [implementation plan](../arrive/implementation-plan.yaml) includes eight v0.1 compiler and host advances, seven v0.2 interactive advances and a [CFUNote enablement advance](../arrive/systems/081-freecast-core/advances/ADV-CORE-003.md). Phase 5 adds eight image advances, followed by the [learning advance](../arrive/systems/081-freecast-core/advances/ADV-CORE-004.md) and three Phase 6A advances. Each phase ends with a result a reviewer can reproduce.
+The [implementation plan](../arrive/implementation-plan.yaml) includes eight v0.1 compiler and host advances, seven v0.2 interactive advances and a [CFUNote enablement advance](../arrive/systems/081-freecast-core/advances/ADV-CORE-003.md). Phase 5 adds eight image advances, followed by the [learning advance](../arrive/systems/081-freecast-core/advances/ADV-CORE-004.md) and three advances each for 6A and 6B. Each phase ends with a result a reviewer can reproduce.
 
 | Phase | Advances in order | Exit condition |
 | --- | --- | --- |
@@ -75,6 +81,7 @@ The [implementation plan](../arrive/implementation-plan.yaml) includes eight v0.
 | Interact with a session | [Prompt checks](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-004.md) → [Interpreter](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-001.md) → [Session](../arrive/systems/081-freecast-core/advances/ADV-REPL-001.md) → [Terminal](../arrive/systems/081-freecast-core/advances/ADV-REPL-002.md) and [Wasm bridge](../arrive/systems/081-freecast-core/advances/ADV-WEB-001.md) → [Playground](../arrive/systems/081-freecast-core/advances/ADV-WEB-002.md) → [Parity](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-002.md) | Both REPLs reproduce the compiled examples and preserve state after a rejected submission. |
 | Edit an image | [Library, checker, execution paths, preview and verification](tech-direction/image-resources.md#delivery-order) | Return 178 on all five paths and keep the prior picture after a failed edit. |
 | Use Forth stack words | [Syntax](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-002.md) → [Checked operations](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-006.md) → [Playground and lessons](../arrive/systems/081-freecast-core/advances/ADV-WEB-005.md) | Return 13726 on all five paths, verify each export and reject a borrowed owner dropped before its reference. |
+| Compute with Forth cells | [Arithmetic](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-007.md) → [Flags](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-003.md) → [Playground and lessons](../arrive/systems/081-freecast-core/advances/ADV-WEB-006.md) | Return 205255 on all five paths, check boundary values and exercise runtime errors. |
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
 

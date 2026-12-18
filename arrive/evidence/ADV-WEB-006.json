@@ -1,0 +1,30 @@
+[
+  {
+    "file": "web/editor.js",
+    "quote": "export function setBuiltins(words) {",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "My first pass kept a separate JavaScript list for number words. The offline page colored WITHIN, AND and /MOD but missed SWAP and DUP from the previous phase. All three results were still right, so a stack assertion alone missed the drift.",
+    "topic": "change-safety",
+    "advance": "ADV-WEB-006",
+    "serves": {
+      "advance": "ADV-WEB-006",
+      "question": 1
+    },
+    "evidence": "In the timer example in Chromium, reading #highlight .keyword returned only the colon, WITHIN, AND, the semicolon and /MOD before using the initial Wasm dictionary."
+  },
+  {
+    "file": "tests/hosts.py",
+    "quote": "        (\"brightness\", [9], 255), (\"brightness\", [10], 0), (\"brightness\", [-1], 0),",
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I changed the high bound from 10 to 11 in a scratch copy. The main result stayed 205255, and second 9 still lit the indicator. The first excluded second produced 255 and the 70-second timer changed to 110255.",
+    "topic": "change-safety",
+    "advance": "ADV-WEB-006",
+    "serves": {
+      "advance": "ADV-WEB-006",
+      "question": 2
+    },
+    "evidence": "Load examples/numbers.kf with `0 11 within` and evaluate `125 timer`, `9 brightness`, `10 brightness` and `70 timer` separately in the terminal."
+  }
+]
