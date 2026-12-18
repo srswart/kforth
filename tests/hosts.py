@@ -14,6 +14,10 @@ CASES = [
     ("examples/math.kf", 49, [("square", [12], 144), ("calculate", [3, 4], 49)]),
     ("tests/fixtures/owned.kf", 7, [("ownership", [], 7)]),
     ("examples/image.kf", 178, [("image_probe", [], 178)]),
+    ("examples/stack.kf", 13726, [
+        ("Copy-Pairs", [], 3412), ("Turn", [], 1423), ("Pair!", [], 6767),
+        ("Weave", [], 2121), ("Caller-Depth", [5], 2)
+    ]),
     ("examples/text.kf", 4, [("message_size", [], 4)]),
     ("tests/fixtures/borrowed.kf", 10, [
         ("utf8", [], 2), ("reuse", [], 2), ("twice", [], 6), ("wrapped", [], -2147483648)

@@ -176,7 +176,7 @@ def check_parity(page):
             assert results == expected, (name, results, expected)
             print(f"PASS compiled program and both REPLs agree for {name}: {results}")
 
-        for name in ["loan-error", "image-loan-error", "duplicate-owner", "underflow", "syntax-error"]:
+        for name in ["loan-error", "image-loan-error", "stack-loan-error", "duplicate-owner", "underflow", "syntax-error"]:
             path = ROOT / "tests" / "fixtures" / f"{name}.kf"
             error = subprocess.run([compiler, "check", path], cwd=work, text=True,
                                    capture_output=True, timeout=10)
@@ -193,6 +193,36 @@ def check_parity(page):
             assert reply["error"] and reply["text"] == error.stderr.strip().replace(str(path), "editor")
             assert reply["stack"] == [{"type": "i32", "value": "42"}]
             print(f"PASS compiler, terminal and browser diagnostics for {name}")
+
+
+def check_stack_words(page, touch=False):
+    def press(selector):
+        button = page.locator(selector)
+        button.tap() if touch else button.click()
+
+    page.wait_for_selector('#status[data-state="ready"]')
+    press("#examples")
+    press('#choices button:text-is("Stack words")')
+    press("#run")
+    assert page.locator("#stack .value").all_inner_texts() == ["3", "12", "4", "3"]
+    assert page.locator("#highlight .comment").count() >= 2
+    assert page.locator("#highlight .signature").first.inner_text() == "("
+    page.locator("#search").fill("PACK-PAIR")
+    assert page.locator("#words summary").count() == 1
+    page.locator("#command").fill("ReSeT")
+    press("#prompt button")
+    assert not page.locator("#search").input_value()
+    assert "Pack-Pair" not in page.locator("#words").inner_text()
+    editor = page.locator("#source")
+    source = '( skip " ;\nthis too ) "X ( ) \\ Y" \\ skip\n  1 2 OVER'
+    editor.fill(source)
+    assert page.locator("#highlight .string").inner_text() == '"X ( ) \\ Y"'
+    assert page.locator("#highlight .line").all_text_contents() == source.splitlines()
+    press("#run")
+    assert page.locator("#stack .value").all_inner_texts() == ["1", "2", "1", '"X ( ) \\ Y"']
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    press("#reset")
+    print("PASS Phase 6A stack words, colors, names and reset", "touch" if touch else "desktop")
 
 
 def check_playground(page):
@@ -369,6 +399,7 @@ def main():
             page = browser.new_page()
             page.set_default_timeout(5000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
+            check_stack_words(page)
             check_image_ui(page)
             check_picker(page)
             page.reload()
@@ -390,6 +421,7 @@ def main():
             page.set_default_timeout(5000)
             page.set_content(standalone)
             page.wait_for_selector('#status[data-state="ready"]')
+            check_stack_words(page, touch=True)
             check_image_ui(page, touch=True)
             check_picker(page)
             page.locator("#upload").set_input_files(ROOT / "examples" / "text.kf")

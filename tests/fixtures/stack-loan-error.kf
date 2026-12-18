@@ -1,0 +1,3 @@
+: broken ( -- )
+    sample &MUT  \ the borrow survives a shuffle
+    SWAP 2DROP ;

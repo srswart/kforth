@@ -1,0 +1,28 @@
+\ Pack decimal digits so a change in stack order changes the result.
+: pack-2 ( i32 i32 -- i32 ) SWAP 10 * + ;
+
+: pack-4 ( i32 i32 i32 i32 -- i32 )
+    pack-2 -ROT pack-2 100 * + ;
+
+EXPORT : Copy-Pairs ( -- i32 )
+    1 2 3 4 2OVER  ( 1 2 3 4 1 2 )
+    pack-4 NIP NIP ;
+
+export : Turn ( -- i32 )
+    1 2 3 ROT 4 2SWAP pack-4 ;
+
+export : Pair! ( -- i32 )
+    6 7 2DUP pack-4 ;
+
+export : Weave ( -- i32 )
+    1 2 TUCK OVER pack-4 ;
+
+: level ( -- i32 ) DEPTH ;
+
+export : Caller-Depth ( i32 -- i32 )
+    sample & 2DROP   \ release the reference before the owner
+    9 level NIP NIP ;
+
+: MAIN ( -- i32 )
+    copy-pairs turn + pair! + weave +
+    0 caller-depth + ;
