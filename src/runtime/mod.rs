@@ -282,6 +282,16 @@ impl Machine<'_> {
                     continue;
                 }
                 Op::Binding(binding) => match binding.op {
+                    Operation::Crc32 => {
+                        let Reference(owner) = get(0) else {
+                            unreachable!()
+                        };
+                        let Some(Owned(text)) = &slots[*owner] else {
+                            unreachable!()
+                        };
+                        self.charge(text.len())?;
+                        Int(crate::bindings::checksum(text))
+                    }
                     Operation::Image(op) => match self.image_op(op, binding.work, inst, slots)? {
                         Some(v) => v,
                         None => continue,

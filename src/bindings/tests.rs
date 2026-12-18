@@ -28,7 +28,11 @@ fn validate(words: &[Binding], wrappers: &[Operation]) -> Result<(), &'static st
 #[test]
 fn closed_registry_checks_both_effects_and_coverage() {
     use ImageOp::*;
-    let wrappers = [Sample, Grayscale, Invert, Width, Height, Red].map(Operation::Image);
+    let wrappers = [Sample, Grayscale, Invert, Width, Height, Red]
+        .map(Operation::Image)
+        .into_iter()
+        .chain([Operation::Crc32])
+        .collect::<Vec<_>>();
     let words: Vec<_> = all().copied().collect();
     assert_eq!(validate(&words, &wrappers), Ok(()));
     assert_eq!(words.len(), wrappers.len());

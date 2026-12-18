@@ -1,5 +1,7 @@
 //! The closed set of Rust calls available to kforth programs.
+mod crc32;
 use crate::syntax::{Resource, Type};
+pub(crate) use crc32::checksum;
 pub use kforth_image::Image;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -16,6 +18,7 @@ pub enum ImageOp {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Operation {
     Image(ImageOp),
+    Crc32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,6 +26,7 @@ pub enum Work {
     Fixed,
     SamplePixels,
     ImagePixels,
+    TextBytes,
 }
 
 /// Owner inputs move. Reference inputs consume just the indicated loan.
@@ -42,6 +46,12 @@ impl Binding {
     const fn new(name: &'static str, op: Operation, help: &'static str) -> Self {
         use ImageOp::*;
         let (inputs, output, work, failure): (&'static [Type], _, _, _) = match op {
+            Operation::Crc32 => (
+                &[Type::Shared(Resource::String)],
+                Some(Type::I32),
+                Work::TextBytes,
+                None,
+            ),
             Operation::Image(Sample) => (&[], Some(Type::Image), Work::SamplePixels, None),
             Operation::Image(Grayscale) => {
                 (&[Type::Image], Some(Type::Image), Work::ImagePixels, None)
@@ -113,7 +123,12 @@ pub const IMAGES: &[Binding] = &[
 ];
 
 pub fn all() -> impl Iterator<Item = &'static Binding> {
-    IMAGES.iter()
+    static CRC32: Binding = Binding::new(
+        "crc32",
+        Operation::Crc32,
+        "Compute CRC-32/ISO-HDLC over UTF-8 bytes. Keep the owner and return the bits as a signed cell.",
+    );
+    IMAGES.iter().chain([&CRC32])
 }
 
 #[cfg(test)]

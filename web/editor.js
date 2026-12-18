@@ -41,6 +41,10 @@ DUP brightness ( min sec LED )`,
     drop R> ;
 
 0 sum-to 1 sum-to 4 sum-to`,
+  "Checksums": `\\ Read the same text twice
+"123456789" string
+& crc32
+swap & len`,
   "Defining words": `define: adder ( i32 -- i32 )
   param + ;
 [ 6 7 * ] make adder add-42

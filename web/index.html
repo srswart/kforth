@@ -140,6 +140,7 @@
       <p><b>Open image</b> adds a local PNG or JPEG to the current stack. Files stay in this tab. Choose up to 8 MiB and 16 megapixels. The longest side is reduced to 1024 pixels if needed. Keep editing in the console because <b>Run</b> starts over.</p>
       <p>The canvas shows the highest image. Use <code>clone</code> and <code>&amp;mut invert</code> to change a copy, then <code>drop</code> to reveal the original. A session holds 8 MiB of pixels. Clear unused images to make space.</p>
       <h3>Borrow a string</h3>
+      <p>Try <code>"123456789" string &amp; crc32</code>. The shared read leaves the text and <code>-873187034</code>, the signed CRC-32 of its UTF-8 bytes. Enter <code>drop &amp; len</code> to read the same text again.</p>
       <p>Enter <code>"Hi" string</code>, then <code>&amp;mut "!" push</code>, then <code>&amp; len</code>. The string stays on the stack under its UTF-8 byte length. Consume each borrow in the same submission. Use <code>clone</code> for an independent copy.</p>
       <h3>Inspect your session</h3>
       <p>Use <code>.s</code> to print the stack, <code>words</code> to list words and <code>see dup</code> to inspect one. Press <kbd>/</kbd> outside a text field to search. Click a dictionary entry for details.</p>

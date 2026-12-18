@@ -100,6 +100,9 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         }
     }
     let dependencies = dependencies::Dependencies::collect(words);
+    if dependencies.crc32 {
+        source.push_str(include_str!("../bindings/crc32.rs"));
+    }
     if dependencies.images {
         source.push_str("mod image {\n");
         source.push_str(include_str!("../../crates/kforth-image/src/lib.rs"));
@@ -147,6 +150,7 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
             "[lib]\ncrate-type = [\"cdylib\"]"
         }
     };
+    let crates = dependencies.manifest();
     let manifest = format!(
         r#"[workspace]
 
@@ -160,7 +164,7 @@ autobins = false
 
 {kind}
 path = "program.rs"
-"#
+{crates}"#
     );
     Ok(Package {
         manifest,
@@ -400,6 +404,7 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
                 continue;
             }
             Op::Binding(binding) => match binding.op {
+                Operation::Crc32 => format!("checksum(v{})", args[0].id),
                 Operation::Image(op) => match op {
                     ImageOp::Sample => "image::Image::sample()".into(),
                     ImageOp::Grayscale => {

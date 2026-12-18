@@ -32,12 +32,13 @@ fn invalid_inputs_cannot_change_the_stack_or_install_a_word() {
         ("crc32", "&String"),
         ("&mut crc32", "&String"),
         ("&mut swap & crc32", "borrow"),
-        ("& crc::Crc", "unknown"),
+        ("& crc::Crc", "expected a word"),
+        ("& crc32c", "unknown"),
         (": CRC32 ( -- ) ;", "reserved"),
         (include_str!("fixtures/bad-crc.kf"), "&String"),
         (
             ": hash ( -- i32 ) \"a\" string & crc32 nip ; define: t ( -- i32 ) param ; [ ' hash execute ] make t bad",
-            "staged",
+            "not allowed at compile time",
         ),
         ("hash", "unknown"),
     ] {
@@ -52,7 +53,9 @@ fn repeated_reads_spend_the_text_budget() {
     let mut repl = Session::default();
     repl.feed(&format!("\"{}\" string", "a".repeat(8192)))
         .unwrap();
-    let err = repl.feed("513 0 do & crc32 drop loop").unwrap_err();
+    let err = repl
+        .feed("513 begin dup while >r & crc32 drop r> 1- repeat drop")
+        .unwrap_err();
     assert!(err.contains("text budget"), "{err}");
     assert_eq!(repl.feed("& len nip").unwrap().unwrap(), "[ 8192 ]");
 }
