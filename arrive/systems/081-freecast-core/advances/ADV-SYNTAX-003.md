@@ -6,21 +6,27 @@ advance:
   primary_component: "syntax"
   components: ["syntax", "repl", "checker", "core", "hosts"]
   started_at: "2026-12-18T06:08:14.098103344+00:00"
-  implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  implementation_completed_at: 2026-12-18T07:34:04.864380175Z
+  review_time_estimate_minutes: 35
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
-  risk_flags: []
-  evidence: []
+  reviewability_score: 15
+  risk_flags: [public_api]
+  evidence: [tdd:red-green, tests:unit, tests:integration, tests:e2e, docs:updated]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: in_progress
+  practices:
+    tidy_first:
+      status: not_applicable
+      rationale: "No preparatory refactor needed for this change."
+    tdd:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -35,14 +41,14 @@ The parser groups nested arms in files and expressions. An unfinished conditiona
 
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch for ADV-SYNTAX-003.
-- [ ] Specify keyword reservation, case folding and migration for existing names in `docs/tech-direction/prototype-contract.md`.
-- [ ] Extend `src/syntax` with nested blocks, exact delimiter spans and a bounded nesting policy. Keep signature parsing separate.
-- [ ] Teach `src/repl` when to wait, cancel or fail. Until lowering exists, report an unsupported construct instead of silently executing a partial block.
+- [x] Confirm the working branch for ADV-SYNTAX-003.
+- [x] Specify keyword reservation, case folding and migration for existing names in `docs/tech-direction/prototype-contract.md`.
+- [x] Extend `src/syntax` with nested blocks, exact delimiter spans and a bounded nesting policy. Keep signature parsing separate.
+- [x] Teach `src/repl` when to wait, cancel or fail. Until lowering exists, report an unsupported construct instead of silently executing a partial block.
 
 ## Bug Fixes
 
-None recorded at planning time.
+None recorded.
 
 ## Risk + Rollback
 
@@ -50,22 +56,27 @@ An unmatched marker could absorb a later definition or turn a prompt into an end
 
 ## Evidence
 
-- [ ] Keep any preparatory refactor separate. Record the failing test and passing rerun.
-- [ ] Parse a nested conditional with a quoted `"THEN"` and a comment containing `ELSE`. Check which opening token each closer belongs to.
-- [ ] Exercise mixed case, duplicate `ELSE`, stray `THEN`, missing closer at file end, continuation and reset in `tests/terminal.rs`.
-- [ ] Compare an existing definition named `IF` with the new keyword rule and document the diagnostic or compatibility path.
+- [x] Keep any preparatory refactor separate. Record the failing test and passing rerun.
+- [x] Parse a nested conditional with a quoted `"THEN"` and a comment containing `ELSE`. Check which opening token each closer belongs to.
+- [x] Exercise mixed case, duplicate `ELSE`, stray `THEN`, missing closer at file end, continuation and reset in `tests/terminal.rs`.
+- [x] Compare an existing definition named `IF` with the new keyword rule and document the diagnostic or compatibility path.
 
 ## CI Evidence Notes
 
-Record local checks and link the CI run when available.
+Verified locally. No remote CI run recorded.
 
 ## Changes Made
 
-Planned. Implementation has not started.
+### 2026-12-18
+
+- The parser and terminal tests failed first at `2aa8221`. The full `cargo test --locked` suite then passed, including the 32/33 nesting boundary and exact UTF-8 spans.
+- `see IF` returned help. A definition named IF failed at the name. A complete conditional was held at the checker until ADV-CHECKER-008.
+- The [migration experiment](../../../evidence/ADV-SYNTAX-003.json) records how the previous terminal treated all three names.
 
 ## Check for Understanding
 
-1. Where should `src/syntax` attach the first `ELSE` in `IF IF 1 ELSE 2 THEN ELSE 3 THEN`?
-2. Why must `"THEN"` stay on the data stack when it occurs in a selected arm?
-3. Which incomplete inputs should `src/repl` retain, and which should fail immediately?
-4. What happens to a previously legal word called `if` when case-insensitive control markers are introduced?
+1. In `1 IF 0 IF "THEN" ELSE 2 THEN ELSE 3 THEN`, which tokens end each arm and which one is data?
+2. Why does `Parser::instruction` call `next` instead of searching for the next occurrence of THEN in the original string?
+3. Why does `Session::feed` retain `1 IF` but immediately reject `: x ( -- ) IF ;`?
+4. What could a v0.4.1 program named `If` do that now fails, and how would you migrate the definition and each call?
+5. How does the syntax layer let `see ELSE` inspect a marker without treating it as an unmatched delimiter?

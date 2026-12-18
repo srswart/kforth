@@ -27,7 +27,7 @@ pub(super) fn run() -> io::Result<()> {
             if session.continuing() {
                 return Err(io::Error::new(
                     io::ErrorKind::UnexpectedEof,
-                    "incomplete definition at end of input",
+                    "incomplete input at end of file",
                 ));
             }
             return Ok(());

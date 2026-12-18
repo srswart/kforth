@@ -121,6 +121,20 @@ fn conditional_grammar_preserves_delimiters_and_rejects_unbalanced_blocks() {
     let src = ": w ( -- ) 1 iF 0 IF \"THEN\" ( ELSE ) eLsE 2 THEN \\ THEN\n ELSE 3 ThEn ;";
     let words = parse(src).unwrap();
     assert_eq!(words[0].body.len(), 2);
+    let outer = &words[0].body[1];
+    assert_eq!(&src[outer.span.clone()], "iF");
+    let Token::If(block) = &outer.value else {
+        panic!()
+    };
+    let Token::If(inner) = &block.when_true[1].value else {
+        panic!()
+    };
+    assert_eq!(inner.when_true[0].value, Token::Text("THEN"));
+    assert_eq!(&src[inner.otherwise.clone().unwrap()], "eLsE");
+    assert_eq!(&src[inner.end.clone()], "THEN");
+    assert_eq!(&src[block.otherwise.clone().unwrap()], "ELSE");
+    assert_eq!(&src[block.end.clone()], "ThEn");
+    assert_eq!(block.when_false[0].value, Token::Integer(3));
     for (s, problem, location) in [
         (": w ( -- ) THEN ;", "without IF", "THEN"),
         (": w ( -- ) else ;", "without IF", "else"),
@@ -131,11 +145,7 @@ fn conditional_grammar_preserves_delimiters_and_rejects_unbalanced_blocks() {
     ] {
         let e = parse(s).unwrap_err();
         assert_eq!(&s[e.span], location);
-        assert!(
-            e.message.contains(problem),
-            "{e_message}",
-            e_message = e.message
-        );
+        assert!(e.message.contains(problem), "{}", e.message);
     }
     for name in ["If", "ELSE", "then"] {
         assert!(

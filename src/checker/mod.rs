@@ -795,6 +795,7 @@ fn resolve<'a>(
         Token::Integer(n) => return Ok(Op::Integer(n)),
         Token::Text(text) => return Ok(Op::Text(text)),
         Token::Word(name) => name,
+        Token::If(_) => return Err(error("conditional checking is not available yet")),
     };
     if let Some(op) = builtin(name) {
         // Only an integer selects the numeric overload. The image path still

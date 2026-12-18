@@ -54,6 +54,12 @@ One UTF-8 file contains definitions of the form `[export] : name ( inputs -- out
 - At a token boundary, `\` skips the rest of the line. A parenthesized comment ends at the first `)`, may span lines and does not nest. Inside a string both markers are literal. The first `(` after a definition name opens its mandatory checked signature. Put explanatory comments before the definition or after the signature.
 - **Upgrade from v0.3** — Rename words that differ only by case or collide with new built-ins. Mixed tokens like `2abc` are now names. An unknown one fails lookup. An overflowing decimal still fails parsing.
 
+### Phase 6C conditionals
+
+`IF … ELSE … THEN` groups instructions inside definitions and prompt expressions. `ELSE` is optional. Each marker belongs to the innermost open conditional. Empty arms are valid. The parser accepts up to 32 nested conditionals in a body. Text and comments can contain any marker.
+
+**Upgrade from v0.4.1** — The three marker names are now reserved in every ASCII case. Rename any earlier user definitions and calls, for example to `my-if`. The console still accepts `see IF`, `see ELSE` and `see THEN`.
+
 User signatures permit `i32`, `String` and `Image`, with zero or one output. Exported inputs and outputs must be `i32` when present. The literal type `str` denotes static text. Reference types occur only in built-in effects. The letters below denote types in the table, with each occurrence of a letter representing the same type. `R` denotes an owned `String` or `Image`.
 
 | Word | Consumed → produced | Rule |

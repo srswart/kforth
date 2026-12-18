@@ -62,7 +62,7 @@ impl Session {
         size: usize,
     ) -> Result<(), &'static str> {
         if self.continuing() {
-            return Err("finish the pending definition before importing an image");
+            return Err("finish the pending definition or expression before importing an image");
         }
         if self.stack.len() >= STACK_LIMIT {
             return Err("stack exceeds 1024 values");
@@ -124,6 +124,28 @@ impl Session {
         self.words
             .iter()
             .cloned()
+            .chain(
+                [
+                    (
+                        "if",
+                        "i32 --",
+                        "Run the first arm for a nonzero flag. Close with THEN.",
+                    ),
+                    ("else", "--", "Begin the optional arm for a zero flag."),
+                    (
+                        "then",
+                        "--",
+                        "End IF. Both paths must agree on stack types and live loans.",
+                    ),
+                ]
+                .into_iter()
+                .map(|(name, effect, detail)| WordInfo {
+                    name: name.into(),
+                    effect: effect.into(),
+                    detail: detail.into(),
+                    user: false,
+                }),
+            )
             .chain(BUILTINS.iter().map(|&(name, effect, detail, _)| WordInfo {
                 name: name.into(),
                 effect: effect.into(),
@@ -146,7 +168,7 @@ impl Session {
         !self.pending.is_empty()
     }
 
-    /// Accumulate a definition until the parser sees the terminating delimiter.
+    /// EOF inside a definition, conditional or comment requests another line.
     pub fn feed(&mut self, line: &str) -> Result<Option<String>, String> {
         if line.trim().eq_ignore_ascii_case("reset") {
             self.pending.clear();

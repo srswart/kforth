@@ -2,7 +2,7 @@
 
 use crate::{Diagnostic, Span};
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Spanned<T> {
     pub value: T,
     pub span: Span,
@@ -59,6 +59,16 @@ pub enum Token<'a> {
     Integer(i32),
     Text(&'a str),
     Word(&'a str),
+    /// The enclosing token carries the span of IF itself.
+    If(Box<Conditional<'a>>),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Conditional<'a> {
+    pub when_true: Vec<Spanned<Token<'a>>>,
+    pub otherwise: Option<Span>,
+    pub when_false: Vec<Spanned<Token<'a>>>,
+    pub end: Span,
 }
 
 #[derive(Debug)]
@@ -97,7 +107,14 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
         }
         let exported = first.value.eq_ignore_ascii_case("export");
         if interactive && (!expression.is_empty() || (!exported && first.value != ":")) {
-            expression.push(first.instruction()?);
+            // In `see IF` the second token is a name, not the start of a block.
+            let inspecting = definitions.is_empty()
+                && matches!(expression.as_slice(), [Spanned { value: Token::Word(cmd), .. }] if cmd.eq_ignore_ascii_case("see"));
+            expression.push(if inspecting {
+                first.instruction()?
+            } else {
+                parser.instruction(first, 0)?
+            });
             continue;
         }
         if exported {
@@ -165,8 +182,64 @@ impl<'a> Parser<'a> {
         })
     }
 
+    fn instruction(
+        &mut self,
+        token: Spanned<&'a str>,
+        depth: usize,
+    ) -> Result<Spanned<Token<'a>>, Diagnostic> {
+        if token.value.eq_ignore_ascii_case("else") || token.value.eq_ignore_ascii_case("then") {
+            return Err(Diagnostic::new(token.span, "control delimiter without IF"));
+        }
+        if !token.value.eq_ignore_ascii_case("if") {
+            return token.instruction();
+        }
+        if depth >= 32 {
+            return Err(Diagnostic::new(token.span, "IF nesting exceeds 32 levels"));
+        }
+        let mut when_true = Vec::new();
+        let mut when_false = Vec::new();
+        let mut otherwise = None;
+        let end = loop {
+            let next = self.next()?;
+            if next.value.eq_ignore_ascii_case("then") {
+                break next.span;
+            }
+            if next.value.eq_ignore_ascii_case("else") {
+                if otherwise.is_some() {
+                    return Err(Diagnostic::new(next.span, "duplicate ELSE in IF"));
+                }
+                otherwise = Some(next.span);
+                continue;
+            }
+            if matches!(next.value, "" | ";" | ":") {
+                return Err(Diagnostic::new(next.span, "expected `THEN` to close IF"));
+            }
+            let arm = if otherwise.is_some() {
+                &mut when_false
+            } else {
+                &mut when_true
+            };
+            arm.push(self.instruction(next, depth + 1)?);
+        };
+        Ok(Spanned {
+            span: token.span,
+            value: Token::If(Box::new(Conditional {
+                when_true,
+                otherwise,
+                when_false,
+                end,
+            })),
+        })
+    }
+
     fn definition(&mut self, exported: bool) -> Result<Definition<'a>, Diagnostic> {
         let name = self.next()?;
+        if ["if", "else", "then"]
+            .iter()
+            .any(|w| name.value.eq_ignore_ascii_case(w))
+        {
+            return Err(Diagnostic::new(name.span, "reserved control word name"));
+        }
         if !identifier(name.value) {
             return Err(Diagnostic::new(name.span, "expected a word name"));
         }
@@ -208,7 +281,7 @@ impl<'a> Parser<'a> {
                         "unexpected delimiter in word body",
                     ));
                 }
-                _ => body.push(token.instruction()?),
+                _ => body.push(self.instruction(token, 0)?),
             }
         };
         Ok(Definition {
