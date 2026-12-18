@@ -5,7 +5,7 @@ mod loans;
 use std::collections::HashMap;
 
 use crate::bindings::{Binding, IMAGES, ImageOp};
-use crate::syntax::{Definition, Resource, Spanned, Token, Type};
+use crate::syntax::{Conditional, Definition, Resource, Spanned, Token, Type};
 use crate::{Diagnostic, Span};
 
 /// Only the checker constructs modules. Backends can inspect the words in source order.
@@ -75,6 +75,16 @@ pub enum Op<'a> {
         scaled: bool,
         result: Division,
     },
+    /// On zero, continue immediately after the matching Else.
+    If {
+        otherwise: usize,
+    },
+    /// End of the true arm. Transfer inputs to join outputs and skip the false arm.
+    Else {
+        after: usize,
+    },
+    /// End of the false arm. Transfer inputs to the same join outputs.
+    Then,
     /// Index into the module's word list.
     Call(usize),
 }
@@ -613,7 +623,8 @@ fn take_inputs(
         Op::Stack(rule) => return take(rule.arity()),
         Op::Dup | Op::Drop => return take(1),
         Op::Swap => return take(2),
-        Op::Unary(_) => &[Type::I32],
+        Op::If { .. } | Op::Unary(_) => &[Type::I32],
+        Op::Else { .. } | Op::Then => unreachable!("generated branch exits"),
         Op::Add | Op::Multiply | Op::Binary(_) | Op::Divide { scaled: false, .. } => {
             &[Type::I32, Type::I32]
         }
@@ -739,6 +750,92 @@ struct Body<'a, 'ctx> {
 }
 
 impl<'a> Body<'a, '_> {
+    fn conditional(
+        &mut self,
+        start: &Span,
+        branch: &Conditional<'a>,
+        stack: &mut Vec<Value>,
+        loans: &mut loans::Loans,
+    ) -> Result<(), Diagnostic> {
+        let op = Op::If { otherwise: 0 };
+        let flag = take_inputs(stack, op, self.earlier, self.name, start)?;
+        let head = self.instructions.len();
+        self.instructions.push(Instruction {
+            op,
+            inputs: flag,
+            outputs: vec![],
+            prefix_len: stack.len(),
+            span: start.clone(),
+        });
+
+        // Fork only the virtual stack and loans. IDs and the instruction stream
+        // belong to the entire word, so the two arms cannot accidentally alias.
+        let mut taken = stack.clone();
+        let mut taken_loans = loans.clone();
+        self.block(&branch.when_true, &mut taken, &mut taken_loans)?;
+        let split = self.instructions.len();
+        self.instructions[head].op = Op::If {
+            otherwise: split + 1,
+        };
+        self.instructions.push(Instruction {
+            op: Op::Else { after: 0 },
+            inputs: vec![],
+            outputs: vec![],
+            prefix_len: taken.len(),
+            span: branch.otherwise.as_ref().unwrap_or(&branch.end).clone(),
+        });
+        self.block(&branch.when_false, stack, loans)?;
+
+        let end = &branch.end;
+        taken_loans.check_join(loans, &taken, stack, end)?;
+        if taken.len() != stack.len() {
+            return Err(Diagnostic::new(
+                end.clone(),
+                format!(
+                    "IF stack height mismatch: true arm leaves {}, false arm leaves {}",
+                    taken.len(),
+                    stack.len()
+                ),
+            ));
+        }
+        let after = self.instructions.len() + 1;
+        let yes = &mut self.instructions[split];
+        yes.op = Op::Else { after };
+        let mut no = Instruction {
+            op: Op::Then,
+            inputs: vec![],
+            outputs: vec![],
+            prefix_len: stack.len(),
+            span: end.clone(),
+        };
+        for (i, (left, right)) in taken.into_iter().zip(stack).enumerate() {
+            if left.ty != right.ty {
+                return Err(Diagnostic::new(
+                    end.clone(),
+                    format!(
+                        "IF type mismatch at stack position {}: true arm leaves {}, false arm leaves {}",
+                        i + 1,
+                        left.ty,
+                        right.ty
+                    ),
+                ));
+            }
+            if left != *right {
+                yes.inputs.push(left);
+                no.inputs.push(*right);
+                *right = Value {
+                    id: self.next_id,
+                    ty: left.ty,
+                };
+                self.next_id += 1;
+                yes.outputs.push(*right);
+                no.outputs.push(*right);
+            }
+        }
+        self.instructions.push(no);
+        Ok(())
+    }
+
     fn block(
         &mut self,
         body: &[Spanned<Token<'a>>],
@@ -746,6 +843,10 @@ impl<'a> Body<'a, '_> {
         loans: &mut loans::Loans,
     ) -> Result<(), Diagnostic> {
         for token in body {
+            if let Token::If(branch) = &token.value {
+                self.conditional(&token.span, branch, stack, loans)?;
+                continue;
+            }
             let op = resolve(
                 token,
                 self.names,
@@ -767,6 +868,7 @@ impl<'a> Body<'a, '_> {
                 Value { id, ty }
             };
             let outputs = match op {
+                Op::If { .. } | Op::Else { .. } | Op::Then => unreachable!("handled as a block"),
                 Op::Stack(rule) => rule.apply(&args, loans, &token.span, &mut fresh)?,
                 Op::Divide {
                     result: Division::Both,
@@ -823,7 +925,7 @@ fn resolve<'a>(
         Token::Integer(n) => return Ok(Op::Integer(n)),
         Token::Text(text) => return Ok(Op::Text(text)),
         Token::Word(name) => name,
-        Token::If(_) => return Err(error("conditional checking is not available yet")),
+        Token::If(_) => unreachable!("handled as a block"),
     };
     if let Some(op) = builtin(name) {
         // Only an integer selects the numeric overload. The image path still

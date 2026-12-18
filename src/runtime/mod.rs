@@ -152,6 +152,9 @@ impl Machine<'_> {
             let id = |n: usize| inst.inputs[n].id;
             let get = |n| slots[id(n)].as_ref().unwrap();
             let value = match inst.op {
+                Op::If { .. } | Op::Else { .. } | Op::Then => {
+                    return Err("conditional execution is not available yet");
+                }
                 Op::Image(binding) => match self.image_op(binding.op, inst, slots)? {
                     Some(v) => v,
                     None => continue,

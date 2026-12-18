@@ -40,6 +40,13 @@ pub struct Package {
 
 pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
     let words = module.words();
+    if words
+        .iter()
+        .flat_map(|w| &w.instructions)
+        .any(|i| matches!(i.op, Op::If { .. }))
+    {
+        return Err("conditional code generation is not available yet".into());
+    }
     let mut source = String::from("#![allow(dead_code, unused_variables)]\n");
     if words
         .iter()
@@ -215,6 +222,7 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
     for inst in &word.instructions {
         let args = &inst.inputs;
         let expr = match inst.op {
+            Op::If { .. } | Op::Else { .. } | Op::Then => unreachable!("rejected before emission"),
             Op::Image(binding) => match binding.op {
                 ImageOp::Sample => "image::Image::sample()".into(),
                 ImageOp::Grayscale => {

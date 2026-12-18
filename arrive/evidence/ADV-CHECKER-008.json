@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/checker/loans.rs",
+    "quote": "                if !b.active.contains_key(key) {",
+    "advance": "ADV-CHECKER-008",
+    "serves": {
+      "advance": "ADV-CHECKER-008",
+      "question": 3
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered merging newly created shared loans whenever they name the same owner. In a stack holding two shared references to one image, that shortcut would also need a one-to-one pairing of the outstanding uses and a choice of which source site to cite on a later conflict. Keeping the earlier loan or consuming both before the join avoids inventing that pairing.",
+    "evidence": "With `: probe ( Image i32 -- i32 ) IF & ELSE & THEN width nip ;` the terminal identified THEN at column 42 and the true arm borrow at column 33. Moving the read inside each arm allowed the definition.",
+    "topic": "change-safety"
+  }
+]

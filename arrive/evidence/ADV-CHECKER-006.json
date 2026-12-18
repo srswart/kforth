@@ -1,7 +1,7 @@
 [
   {
     "file": "src/checker/mod.rs",
-    "quote": "        if !matches!(op, Op::Stack(_)) {",
+    "quote": "            if !matches!(op, Op::Stack(_)) {",
     "kind": "rejected",
     "basis": "reasoned",
     "body": "I considered passing the entire input slice to the existing loan checker first. That would flag a move of the borrowed image in `sample & swap 1 tuck` even though tuck copies only the integer. The owner and its loan can still be reunited after the shuffle.",

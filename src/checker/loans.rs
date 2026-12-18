@@ -4,6 +4,7 @@ use super::{Op, Value};
 use crate::{Diagnostic, Span};
 use std::collections::{BTreeMap, HashMap};
 
+#[derive(Clone)]
 struct Loan {
     exclusive: bool,
     site: Span,
@@ -17,7 +18,7 @@ impl Loan {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Loans {
     // (owner ID, reference ID) groups each owner's loans in creation order.
     active: BTreeMap<(usize, usize), Loan>,
@@ -91,6 +92,40 @@ impl Loans {
         if let Some(owner) = self.owner_of.remove(&reference) {
             self.active.remove(&(owner, reference));
         }
+    }
+
+    /// An existing reference can cross a join only with its original owner.
+    /// Moving either to a new result ID would invalidate the frame slot it names.
+    pub(super) fn check_join(
+        &self,
+        other: &Self,
+        left: &[Value],
+        right: &[Value],
+        end: &Span,
+    ) -> Result<(), Diagnostic> {
+        for (a, b) in [(self, other), (other, self)] {
+            for (key, loan) in &a.active {
+                if !b.active.contains_key(key) {
+                    return Err(loan.conflict(end, "IF arms leave different live loans"));
+                }
+            }
+        }
+        for (a, b) in left.iter().zip(right) {
+            if a == b {
+                continue;
+            }
+            for v in [a, b] {
+                let owner = self.owner_of.get(&v.id).copied().unwrap_or(v.id);
+                if let Some((_, loan)) = self.active.range((owner, 0)..=(owner, usize::MAX)).next()
+                {
+                    return Err(loan.conflict(
+                        end,
+                        "IF arms disagree on the position of a live loan or its owner",
+                    ));
+                }
+            }
+        }
+        Ok(())
     }
 
     pub(super) fn finish(&self, end: &Span) -> Result<(), Diagnostic> {

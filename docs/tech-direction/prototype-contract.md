@@ -58,6 +58,10 @@ One UTF-8 file contains definitions of the form `[export] : name ( inputs -- out
 
 `IF … ELSE … THEN` groups instructions inside definitions and prompt expressions. `ELSE` is optional. Each marker belongs to the innermost open conditional. Empty arms are valid. The parser accepts up to 32 nested conditionals in a body. Text and comments can contain any marker.
 
+`IF` consumes one `i32`. Zero selects the false arm. Every other flag selects the true arm. The checker verifies both paths from the stack after the flag is removed, even for a literal flag. An omitted false arm performs no operations. For instance, `5 1 IF 1+ THEN` leaves 6, while `5 0 IF 1+ THEN` leaves 5.
+
+At `THEN`, both stacks must have the same height and corresponding types. Unchanged values keep their IDs. Each position with differing IDs receives a fresh ID and the selected value moves into it. This permits different unborrowed owners on the two paths. A live loan must have the same reference ID and owner ID in both arms, in matching positions. A borrow created inside one arm must end there. Even two independent borrows of the same owner cannot merge. Move a common borrow after `THEN` instead.
+
 **Upgrade from v0.4.1** — The three marker names are now reserved in every ASCII case. Rename any earlier user definitions and calls, for example to `my-if`. The console still accepts `see IF`, `see ELSE` and `see THEN`.
 
 User signatures permit `i32`, `String` and `Image`, with zero or one output. Exported inputs and outputs must be `i32` when present. The literal type `str` denotes static text. Reference types occur only in built-in effects. The letters below denote types in the table, with each occurrence of a letter representing the same type. `R` denotes an owned `String` or `Image`.
