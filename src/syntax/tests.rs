@@ -42,7 +42,7 @@ fn rejects_malformed_definitions_and_literals() {
     for (src, problem) in [
         ("", "definition"),
         ("export name", "expected `:`"),
-        (": 4bad ( -- ) ;", "word name"),
+        (": 42 ( -- ) ;", "word name"),
         (": word -- ) ;", "expected `(`"),
         (": word ( i32 ) ;", "expected `--`"),
         (": word ( bad -- ) ;", "type"),
@@ -50,7 +50,7 @@ fn rejects_malformed_definitions_and_literals() {
         (": word ( -- ) : next ( -- ) ;", "delimiter"),
         (": word ( -- ) -2147483649 ;", "i32"),
         (": word ( -- ) 2147483648 ;", "i32"),
-        (": word ( -- ) 2abc ;", "integer"),
+        (": word ( -- ) +2147483648 ;", "integer"),
         (": word ( -- ) \"x\"dup ;", "whitespace"),
         (": word ( -- ) \"x\ny\" ;", "unterminated"),
         (": word ( -- ) \"x", "unterminated"),
@@ -66,4 +66,52 @@ fn missing_terminator_points_to_eof() {
     let err = parse(source).unwrap_err();
     assert_eq!(err.span, source.len()..source.len());
     assert!(err.message.contains("expected `;`"));
+}
+
+#[test]
+fn forth_names_and_numbers_are_disjoint() {
+    for name in [
+        "Double-It",
+        "ready?",
+        "addr!",
+        "@+",
+        "-rot",
+        "2*",
+        "2abc",
+        "0<>",
+    ] {
+        let src = format!(": {name} ( -- ) {name} ;");
+        let program = parse(&src).unwrap();
+        assert_eq!(program[0].name.value, name);
+        assert_eq!(program[0].body[0].value, Token::Word(name));
+    }
+    for name in [
+        "0",
+        "-1",
+        "+23",
+        "2147483648",
+        "--",
+        "na:me",
+        "bad;",
+        "café",
+    ] {
+        assert!(parse(&format!(": {name} ( -- ) ;")).is_err(), "{name}");
+    }
+}
+
+#[test]
+fn comments_skip_raw_text_and_preserve_original_utf8_spans() {
+    let src =
+        "( intro \" ; )\r\nExPorT : t ( I32 -- i32 ) \\ ; ( \" 🌻\r\n( ;\n next ) -5 + ; \\ end";
+    let program = parse(src).unwrap();
+    assert!(program[0].exported);
+    assert_eq!(program[0].body.len(), 2);
+    assert_eq!(&src[program[0].body[0].span.clone()], "-5");
+    let input = parse_input(r#""A ( text ) \ B" ( ignored ) 3"#, true).unwrap();
+    assert_eq!(input.expression[0].value, Token::Text(r#"A ( text ) \ B"#));
+    let bad = ": fail ( -- ) ( unfinished ;";
+    let err = parse(bad).unwrap_err();
+    assert_eq!(err.span, bad.len()..bad.len());
+    assert!(err.message.contains("comment"));
+    assert!(parse(": no ( just a comment ) ;").is_err());
 }

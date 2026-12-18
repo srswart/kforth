@@ -196,3 +196,35 @@ fn retained_pixels_and_work_are_separate_limits() {
         s.submit("drop").unwrap();
     }
 }
+
+#[test]
+fn comments_and_mixed_case_survive_rechecking() {
+    let mut s = Session::default();
+    assert_eq!(
+        s.feed("( a doc comment ) : Two-Times ( I32 -- i32 ) ( ;")
+            .unwrap(),
+        None
+    );
+    assert_eq!(
+        s.feed("still ignored ) DUP + ; \\ foo").unwrap().unwrap(),
+        "ok"
+    );
+    assert_eq!(s.words().next().unwrap().effect, "i32 -- i32");
+    assert!(s.submit("SEE two-times").unwrap().contains("Two-Times"));
+    assert_eq!(s.submit("5 TWO-TIMES \\ 3").unwrap(), "[ 10 ]");
+    assert_eq!(s.submit(".S").unwrap(), "[ 10 ]");
+    assert_eq!(s.feed("( comment").unwrap(), None);
+    assert_eq!(s.feed("ReSeT").unwrap().unwrap(), "Session reset");
+    assert!(s.submit("two-times").is_err());
+    assert_eq!(s.run(": MAIN ( -- I32 ) 6 ; \\ note").unwrap(), "[ 6 ]");
+    let err = s
+        .submit("( é ) SAMPLE &MUT \\ ignore\r\nSWAP DROP")
+        .unwrap_err();
+    assert!(
+        err.contains("2:6: error") && err.contains("1:14: note: exclusive"),
+        "{err}"
+    );
+    assert_eq!(s.submit(".s").unwrap(), "[ 6 ]");
+    assert!(s.run("( unfinished").unwrap_err().contains("comment"));
+    assert_eq!(s.submit("7 +").unwrap(), "[ 13 ]");
+}

@@ -104,3 +104,14 @@ fn image_module_is_private_and_only_explicit_clones_copy_pixels() {
     assert_eq!(copy.source.matches(".clone()").count(), 1);
     assert!(copy.source.contains(".width()") && copy.source.contains(".height()"));
 }
+
+#[test]
+fn mixed_case_main_and_punctuation_reach_the_correct_hosts() {
+    let src = "EXPORT : 2-Times? ( i32 -- i32 ) DUP + ; : Main ( -- i32 ) 3 2-times? ;";
+    assert!(
+        generate(src, Target::Wasm)
+            .source
+            .contains("export_name = \"2-Times?\"")
+    );
+    assert!(generate(src, Target::Native).source.contains("word_1()"));
+}

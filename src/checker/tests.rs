@@ -280,3 +280,18 @@ fn image_reads_release_one_loan_and_allow_reuse() {
     assert_eq!(s.outputs[1].ty, Type::I32);
     assert!(check(": mixed ( Image String -- Image ) &mut \"b\" push drop &mut invert ;").is_ok());
 }
+
+#[test]
+fn lookup_folds_case_and_preserves_diagnostic_spelling() {
+    check(
+        ": To-Size ( STRING -- I32 ) & LEN SWAP DROP ; : Main ( -- I32 ) \"Hi\" STRING to-SIZE ;",
+    )
+    .unwrap();
+    for name in ["DuP", "RED", "eXport", "iMaGe", "sTr", "&MuT"] {
+        rejects(&format!(": {name} ( -- ) ;"), name, "reserved");
+    }
+    rejects(": X? ( -- ) ; : x? ( -- ) ;", "x?", "duplicate");
+    rejects(": Recur ( -- ) rECUR ;", "rECUR", "recursive");
+    rejects(": a ( -- ) B ; : b ( -- ) ;", "B", "forward");
+    rejects(": MAIN ( -- ) ;", "MAIN", "private");
+}
