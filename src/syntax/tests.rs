@@ -215,3 +215,16 @@ fn loop_markers_nest_with_conditionals_and_ignore_literal_text() {
             .contains("nesting")
     );
 }
+
+#[test]
+fn integer_declarations_keep_the_name_and_initializer_spans() {
+    let source = "-7 ( offset ) CONSTANT Base\n3 variable sum";
+    let defs = parse(source).unwrap();
+    assert_eq!(defs.len(), 2);
+    assert_eq!(&source[defs[0].name.span.clone()], "Base");
+    assert_eq!(&source[defs[1].name.span.clone()], "sum");
+    assert_eq!(defs[1].end.end, source.len());
+    assert!(parse("2147483648 variable x").is_err());
+    assert!(parse("7 constant 88").is_err());
+    assert!(parse("7 constant").is_err());
+}

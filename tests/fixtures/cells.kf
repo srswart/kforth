@@ -1,0 +1,7 @@
+7 constant bonus
+3 variable total
+export : current ( -- i32 ) total @ ;
+export : add-bonus ( -- i32 )
+    current bonus + total ! current ;
+export : fixed ( -- i32 ) bonus ;
+: main ( -- i32 ) add-bonus ;
