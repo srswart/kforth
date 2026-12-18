@@ -67,13 +67,14 @@ impl Loans {
                     },
                 );
             }
-            Op::Len | Op::Push | Op::Drop => {
-                let reference = args[0].id;
-                if let Some(owner) = self.owner_of.remove(&reference) {
-                    self.active.remove(&(owner, reference));
-                }
-            }
+            Op::Len | Op::Push | Op::Drop => self.release(args[0].id),
             _ => {}
+        }
+    }
+
+    fn release(&mut self, reference: usize) {
+        if let Some(owner) = self.owner_of.remove(&reference) {
+            self.active.remove(&(owner, reference));
         }
     }
 
