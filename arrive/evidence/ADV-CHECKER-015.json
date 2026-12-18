@@ -1,0 +1,56 @@
+[
+  {
+    "file": "src/checker/generic.rs",
+    "quote": "        let same = |w: &Word<'_>| {",
+    "advance": "ADV-CHECKER-015",
+    "serves": {
+      "advance": "ADV-CHECKER-015",
+      "question": 2
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered identifying a specialization by its result and the type that supplies it. For `first ( T U -- T )` that loses U. A call that discards an owned string would reuse a Rust function whose second argument is an integer.",
+    "evidence": "After `2 3 first 2 \"s\" string first` the two visible results are identical. The terminal command `see first` reveals the two distinct input signatures.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "tests/generics.rs",
+    "quote": "        \"generic: probe-depth ( T -- i32 ) depth nip ; generic: count ( T -- i32 ) probe-depth ;\",",
+    "advance": "ADV-CHECKER-015",
+    "serves": {
+      "advance": "ADV-CHECKER-015",
+      "question": 3
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I initially named the helper height. The test failed before binding a single type parameter, even though the program used no images. The name belongs to the built-in image vocabulary in every session.",
+    "evidence": "The test reported a reserved word at column 10. In a fresh terminal `see height` printed `height ( &Image -- i32 )`."
+  },
+  {
+    "file": "src/checker/stage.rs",
+    "quote": "                        if words.get(id).is_some_and(|w| {",
+    "advance": "ADV-CHECKER-015",
+    "serves": {
+      "advance": "ADV-CHECKER-015",
+      "question": 4
+    },
+    "kind": "keep",
+    "basis": "reasoned",
+    "body": "A checked call can already have a valid ID while its specialized body still waits for the rest of the source dictionary to finish. Direct indexing here would panic when the purity walk follows a concrete wrapper to that pending ID. The direct generic call is rejected earlier and misses this path.",
+    "evidence": "I checked `[ 1 wrap ] constant bad` with a wrapper around generic keep. The error points to keep inside wrap, and the note names bad.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/checker/dictionary.rs",
+    "quote": "        if self.depth >= 32 {",
+    "advance": "ADV-CHECKER-015",
+    "serves": {
+      "advance": "ADV-CHECKER-015",
+      "question": 5
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I tried independent limits of 32 on generic specialization and control nesting. A chain of 28 generic calls, each inside 32 conditionals, exhausted a 2 MiB debug stack. A chain of 10 calls with 10 conditionals passed. Separate tests of either limit missed the failure.",
+    "evidence": "I ran the debug CLI with `ulimit -s 2048`. Before the fix the process aborted on the longer chain. Repeating with 31 calls and 32 conditionals after the fix produced a diagnostic at the innermost IF in the first word."
+  }
+]
