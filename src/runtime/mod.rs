@@ -187,7 +187,8 @@ impl Machine<'_> {
                     self.charge(s.len())?;
                     Text(s.into())
                 }
-                Op::Dup => get(0).clone(),
+                Op::Dup | Op::PeekReturn => get(0).clone(),
+                Op::ToReturn | Op::FromReturn => continue,
                 Op::Swap => continue,
                 Op::Depth => {
                     let height = base + inst.prefix_len;

@@ -129,6 +129,18 @@ At `THEN`, both stacks must have the same height and corresponding types. Unchan
 
 The [guarded division example](../../examples/guard.kf) exports `share`. A browser can call `exports.share(0)`, `exports.share(4)` and `exports.share(-5)` to get 0, 25 and −20. The command targets print their sum, 5. Try the [worked traces](../learning/phase-6c.md).
 
+### Phase 6D return stack
+
+Each definition and each complete prompt expression starts with a private, empty return stack and must leave it empty. Each frame can save up to 1,024 values. The caller’s saved values and machine return addresses are inaccessible. `depth` counts only data values, including the caller’s data prefix. The two stacks are checked separately at `THEN`.
+
+| Word | Data stack | Return stack | Effect |
+| --- | --- | --- | --- |
+| `>R` | `x →` | `→ x` | Save the top data value. |
+| `R>` | `→ x` | `x →` | Restore the most recently saved value. |
+| `R@` | `→ x′` | `x → x` | Copy a saved integer or static text. |
+
+Transfers change the position of a value while keeping its identity. An owner and a reference to it may occupy different stacks. Saving the reference keeps its loan active. `sample & >R drop` fails at `drop`. Saving the owner instead with `sample & swap >R width R> drop` leaves 256. Neither transfer requires a clone.
+
 ## Build and host contract
 
 ```sh

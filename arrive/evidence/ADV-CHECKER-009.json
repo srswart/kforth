@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/checker/mod.rs",
+    "quote": "        Op::ToReturn,",
+    "advance": "ADV-CHECKER-009",
+    "serves": {
+      "advance": "ADV-CHECKER-009",
+      "question": 5
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "Before introducing these words I checked the shipped examples and found no collisions. The v0.4.2 console still accepted all three names as user definitions in one session. A clean example suite alone would miss this source incompatibility.",
+    "evidence": "At 66feb79 enter `: >R ( -- i32 ) 3 ;`, `: R@ ( -- i32 ) 7 ;` and `: R> ( -- i32 ) 9 ;`. The lowercase expression `>r r@ r>` produced `[ 3, 7, 9 ]`.",
+    "topic": "change-safety"
+  }
+]

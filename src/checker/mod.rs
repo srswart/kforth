@@ -38,7 +38,7 @@ pub struct Value {
     pub ty: Type,
 }
 
-/// Only the stack suffix touched by an operation appears in its inputs and outputs.
+/// Operands and results name slots in the current frame, including saved values.
 #[derive(Debug)]
 pub struct Instruction<'a> {
     pub op: Op<'a>,
@@ -63,6 +63,9 @@ pub enum Op<'a> {
     Len,
     Dup,
     Swap,
+    ToReturn,
+    FromReturn,
+    PeekReturn,
     Stack(StackWord),
     Depth,
     Drop,
@@ -199,6 +202,24 @@ const fn zero_test(name: &'static str, cmp: Comparison, help: &'static str) -> B
 }
 
 pub(crate) const BUILTINS: &[Builtin] = &[
+    (
+        ">r",
+        "T --",
+        "Move the top value to this word's return stack.",
+        Op::ToReturn,
+    ),
+    (
+        "r>",
+        "-- T",
+        "Restore the top saved value to the data stack.",
+        Op::FromReturn,
+    ),
+    (
+        "r@",
+        "-- T",
+        "Copy a saved integer or static text without removing it.",
+        Op::PeekReturn,
+    ),
     (
         "dup",
         "T -- T T",
@@ -621,7 +642,8 @@ fn take_inputs(
     let expected: &[Type] = match op {
         Op::Integer(_) | Op::Text(_) | Op::Depth => return Ok(Vec::new()),
         Op::Stack(rule) => return take(rule.arity()),
-        Op::Dup | Op::Drop => return take(1),
+        Op::Dup | Op::Drop | Op::ToReturn => return take(1),
+        Op::FromReturn | Op::PeekReturn => return Ok(Vec::new()),
         Op::Swap => return take(2),
         Op::If { .. } | Op::Unary(_) => &[Type::I32],
         Op::Else { .. } | Op::Then => unreachable!("generated branch exits"),
@@ -729,6 +751,7 @@ fn check_body<'a>(
 ) -> Result<(Vec<Instruction<'a>>, Vec<Value>), Diagnostic> {
     let mut state = State {
         stack: inputs.to_vec(),
+        saved: Vec::new(),
         loans: loans::Loans::default(),
     };
     let mut checker = Body {
@@ -739,6 +762,15 @@ fn check_body<'a>(
         instructions: Vec::with_capacity(body.len()),
     };
     checker.block(body, &mut state)?;
+    if !state.saved.is_empty() {
+        return Err(Diagnostic::new(
+            end.clone(),
+            format!(
+                "unbalanced return stack in `{name}`: {} saved, restore with R>",
+                state.saved.len()
+            ),
+        ));
+    }
     state.loans.finish(end)?;
     Ok((checker.instructions, state.stack))
 }
@@ -746,7 +778,56 @@ fn check_body<'a>(
 #[derive(Clone)]
 struct State {
     stack: Vec<Value>,
+    saved: Vec<Value>,
     loans: loans::Loans,
+}
+
+impl State {
+    fn values(&self) -> impl Iterator<Item = Value> + '_ {
+        self.stack.iter().chain(&self.saved).copied()
+    }
+
+    fn values_mut(&mut self) -> impl Iterator<Item = &mut Value> {
+        self.stack.iter_mut().chain(&mut self.saved)
+    }
+
+    fn check_join(&self, other: &Self, end: &Span, context: &str) -> Result<(), Diagnostic> {
+        let pairs = self
+            .stack
+            .iter()
+            .zip(&other.stack)
+            .chain(self.saved.iter().zip(&other.saved));
+        self.loans.check_join(&other.loans, pairs, end, context)?;
+        for (name, a, b) in [
+            ("data", &self.stack, &other.stack),
+            ("return", &self.saved, &other.saved),
+        ] {
+            if a.len() != b.len() {
+                return Err(Diagnostic::new(
+                    end.clone(),
+                    format!(
+                        "{context}: {name} stack height mismatch ({} vs {})",
+                        a.len(),
+                        b.len()
+                    ),
+                ));
+            }
+            for (i, (left, right)) in a.iter().zip(b).enumerate() {
+                if left.ty != right.ty {
+                    return Err(Diagnostic::new(
+                        end.clone(),
+                        format!(
+                            "{context}: {name} stack type mismatch at position {} ({} vs {})",
+                            i + 1,
+                            left.ty,
+                            right.ty
+                        ),
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 struct Body<'a, 'ctx> {
@@ -791,24 +872,8 @@ impl<'a> Body<'a, '_> {
             span: branch.otherwise.as_ref().unwrap_or(&branch.end).clone(),
         });
         self.block(&branch.when_false, state)?;
-        let State {
-            stack: taken,
-            loans: taken_loans,
-        } = taken;
-        let State { stack, loans } = state;
-
         let end = &branch.end;
-        taken_loans.check_join(loans, &taken, stack, end)?;
-        if taken.len() != stack.len() {
-            return Err(Diagnostic::new(
-                end.clone(),
-                format!(
-                    "IF stack height mismatch: true arm leaves {}, false arm leaves {}",
-                    taken.len(),
-                    stack.len()
-                ),
-            ));
-        }
+        taken.check_join(state, end, "IF arms")?;
         let after = self.instructions.len() + 1;
         let yes = &mut self.instructions[split];
         yes.op = Op::Else { after };
@@ -816,21 +881,10 @@ impl<'a> Body<'a, '_> {
             op: Op::Then,
             inputs: vec![],
             outputs: vec![],
-            prefix_len: stack.len(),
+            prefix_len: state.stack.len(),
             span: end.clone(),
         };
-        for (i, (left, right)) in taken.into_iter().zip(stack).enumerate() {
-            if left.ty != right.ty {
-                return Err(Diagnostic::new(
-                    end.clone(),
-                    format!(
-                        "IF type mismatch at stack position {}: true arm leaves {}, false arm leaves {}",
-                        i + 1,
-                        left.ty,
-                        right.ty
-                    ),
-                ));
-            }
+        for (left, right) in taken.values().zip(state.values_mut()) {
             if left != *right {
                 yes.inputs.push(left);
                 no.inputs.push(*right);
@@ -853,14 +907,29 @@ impl<'a> Body<'a, '_> {
                 self.conditional(&token.span, branch, state)?;
                 continue;
             }
-            let State { stack, loans } = state;
+            let State {
+                stack,
+                saved,
+                loans,
+            } = state;
             let op = resolve(
                 token,
                 self.names,
                 self.earlier.len(),
                 stack.last().map(|v| v.ty),
             )?;
-            let args = take_inputs(stack, op, self.earlier, self.name, &token.span)?;
+            let mut args = take_inputs(stack, op, self.earlier, self.name, &token.span)?;
+            if matches!(op, Op::FromReturn | Op::PeekReturn) {
+                let value = saved.last().copied().ok_or_else(|| {
+                    Diagnostic::new(token.span.clone(), "return stack underflow in this frame")
+                })?;
+                if op == Op::PeekReturn {
+                    check_copy(value, "copy", &token.span)?;
+                } else {
+                    saved.pop();
+                }
+                args.push(value);
+            }
             let prefix_len = stack.len();
             // Multi-value words check only their actual copies and drops.
             if !matches!(op, Op::Stack(_)) {
@@ -893,6 +962,18 @@ impl<'a> Body<'a, '_> {
                 Op::Text(_) => vec![fresh(Type::Str)],
                 Op::MakeString | Op::Append => vec![fresh(Type::String)],
                 Op::Dup | Op::Clone => vec![args[0], fresh(args[0].ty)],
+                Op::ToReturn => {
+                    if saved.len() == 1024 {
+                        return Err(Diagnostic::new(
+                            token.span.clone(),
+                            "return stack exceeds 1024 values",
+                        ));
+                    }
+                    saved.push(args[0]);
+                    vec![]
+                }
+                Op::FromReturn => vec![args[0]],
+                Op::PeekReturn => vec![fresh(args[0].ty)],
                 Op::Swap => vec![args[1], args[0]],
                 Op::Borrow => vec![args[0], fresh(Type::Shared(args[0].ty.resource().unwrap()))],
                 Op::BorrowMut => vec![

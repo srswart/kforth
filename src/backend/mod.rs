@@ -331,8 +331,8 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
                 }
                 continue;
             }
-            Op::Dup => format!("v{}", args[0].id),
-            Op::Swap | Op::Drop => continue,
+            Op::Dup | Op::PeekReturn => format!("v{}", args[0].id),
+            Op::Swap | Op::Drop | Op::ToReturn | Op::FromReturn => continue,
         };
         // When two values remain, only the last one needs a new binding.
         if let Some(value) = inst.outputs.last() {

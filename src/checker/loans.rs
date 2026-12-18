@@ -32,7 +32,7 @@ impl Loans {
         args: &[Value],
         span: &Span,
     ) -> Result<(), Diagnostic> {
-        if op == Op::Swap {
+        if matches!(op, Op::Swap | Op::ToReturn | Op::FromReturn) {
             return Ok(());
         }
         for owner in args.iter().filter(|arg| arg.ty.resource().is_some()) {
@@ -96,21 +96,23 @@ impl Loans {
 
     /// An existing reference can cross a join only with its original owner.
     /// Moving either to a new result ID would invalidate the frame slot it names.
-    pub(super) fn check_join(
+    pub(super) fn check_join<'a>(
         &self,
         other: &Self,
-        left: &[Value],
-        right: &[Value],
+        pairs: impl Iterator<Item = (&'a Value, &'a Value)>,
         end: &Span,
+        context: &str,
     ) -> Result<(), Diagnostic> {
         for (a, b) in [(self, other), (other, self)] {
             for (key, loan) in &a.active {
                 if !b.active.contains_key(key) {
-                    return Err(loan.conflict(end, "IF arms leave different live loans"));
+                    return Err(
+                        loan.conflict(end, &format!("{context} leave different live loans"))
+                    );
                 }
             }
         }
-        for (a, b) in left.iter().zip(right) {
+        for (a, b) in pairs {
             if a == b {
                 continue;
             }
@@ -120,7 +122,7 @@ impl Loans {
                 {
                     return Err(loan.conflict(
                         end,
-                        "IF arms disagree on the position of a live loan or its owner",
+                        &format!("{context} disagree on the position of a live loan or its owner"),
                     ));
                 }
             }
