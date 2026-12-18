@@ -229,3 +229,96 @@ fn hidden_dependencies_and_runtime_output_follow_the_fragment() {
     s.submit(src).unwrap();
     assert_eq!(s.submit("read").unwrap(), "[ 891568578 ]");
 }
+
+#[test]
+fn compiler_words_expand_in_place_with_fresh_ids_and_no_runtime_call() {
+    let src = include_str!("fixtures/recipe.kf");
+    let m = check(src).unwrap();
+    let code = &m.words()[3].instructions;
+    assert_eq!(
+        code.iter().map(|i| i.op).collect::<Vec<_>>(),
+        [
+            Op::Dup,
+            Op::Multiply,
+            Op::Integer(5),
+            Op::Add,
+            Op::Quote(0),
+            Op::Execute
+        ]
+    );
+    let mut s = Session::default();
+    assert_eq!(s.run(src).unwrap(), "[ 42 ]");
+    s.submit(": twice-finished ( i32 -- i32 ) finish! finish! ;")
+        .unwrap();
+    assert_eq!(s.submit("1 twice-finished").unwrap(), "[ 42, 55 ]");
+    assert!(s.submit("see finish!").unwrap().contains("Compiler"));
+    s.submit(
+        "compiler: size! ( i32 -- i32 ) postpone depth postpone + ; : apply ( i32 -- i32 ) size! ;",
+    )
+    .unwrap();
+    assert_eq!(s.submit("2 apply").unwrap(), "[ 42, 55, 5 ]");
+    s.submit("compiler: push! ( String -- i32 ) postpone & postpone len postpone nip ; : bytes ( String -- i32 ) push! ;").unwrap();
+    assert_eq!(s.submit("\"é\" string bytes").unwrap(), "[ 42, 55, 5, 2 ]");
+    assert!(
+        s.submit(": bad ( String -- ) & swap push! drop drop ;")
+            .unwrap_err()
+            .contains("borrowed")
+    );
+}
+
+#[test]
+fn compiler_words_are_closed_bounded_and_transactional() {
+    let mut s = Session::default();
+    s.submit(include_str!("fixtures/recipe.kf")).unwrap();
+    for (bad, why) in [
+        ("3 square!", "compiler word"),
+        ("' square!", "user word"),
+        ("[ 3 square! ] constant bad", "compiler word"),
+        ("compiler: bad ( -- i32 ) 3 ;", "literal"),
+        ("compiler: bad ( -- i32 ) literal dup ;", "integer"),
+        ("compiler: bad ( -- i32 ) postpone bad ;", "recursive"),
+        (
+            "compiler: bad ( -- i32 ) postpone late ; : late ( -- i32 ) 3 ;",
+            "forward",
+        ),
+        ("compiler: bad ( -- i32 ) postpone if ;", "control"),
+        ("compiler: bad ( -- i32 ) postpone unknown ;", "unknown"),
+        (
+            "compiler: bad ( -- ) postpone r> postpone drop ;",
+            "underflow",
+        ),
+        (": bad ( -- i32 ) square! ;", "underflow"),
+        ("compiler: bad ( i32 -- ) postpone dup ;", "stack effect"),
+    ] {
+        let err = s.submit(bad).unwrap_err();
+        assert!(err.contains(why), "{bad}: {err}");
+        assert!(s.submit("see bad").is_err());
+    }
+    for double in [false, true] {
+        let mut definitions = String::from("compiler: e0 ( i32 -- i32 ) postpone 1+ ; ");
+        for i in 1..34 {
+            let call = format!("postpone e{} ", i - 1);
+            definitions += &format!(
+                "compiler: e{i} ( i32 -- i32 ) {} ; ",
+                call.repeat(if double { 2 } else { 1 })
+            );
+        }
+        let err = s.submit(&definitions).unwrap_err();
+        assert!(
+            err.contains(if double { "16384" } else { "expansion depth" }),
+            "{err}"
+        );
+        assert!(s.submit("see e0").is_err());
+    }
+    assert_eq!(s.submit("6 recipe").unwrap(), "[ 42 ]");
+}
+
+#[test]
+fn unused_recipes_do_not_change_wasm_imports_output_or_dependencies() {
+    use kforth::backend::{Target, emit};
+    let src = "compiler: unused ( String -- ) postpone & postpone crc32 postpone . postpone drop ; export : zero ( -- i32 ) 0 ;";
+    let p = emit(&check(src).unwrap(), Target::Wasm).unwrap();
+    assert!(!p.source.contains("__kf_output_ptr"));
+    assert!(!p.manifest.contains("crc"));
+    assert!(!p.source.contains("fn word_0("));
+}

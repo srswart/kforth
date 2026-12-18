@@ -1,0 +1,8 @@
+: inc ( i32 -- i32 ) 1+ ;
+compiler: square! ( i32 -- i32 )
+    postpone dup postpone * ;
+compiler: finish! ( i32 -- i32 )
+    postpone square! literal 5 postpone +
+    postpone ' inc postpone execute ;
+export : recipe ( i32 -- i32 ) finish! ;
+: main ( -- i32 ) 6 recipe ;
