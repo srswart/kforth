@@ -1,0 +1,1 @@
+generic: twice ( T -- T ) dup drop ; : bad ( String -- String ) twice ;

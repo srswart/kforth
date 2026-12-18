@@ -204,7 +204,7 @@ def check_parity(page):
         assert "exclusive borrow" in result.stderr and result.stdout.endswith("[ 891568578 ]\n"), result
         print("PASS terminal checksum conflict and recovery")
 
-        for name in ["bad-record", "bad-splice", "bad-crc", "bad-stage", "bad-token", "bad-buffer", "bad-cell", "bad-library", "bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
+        for name in ["bad-generic", "bad-record", "bad-splice", "bad-crc", "bad-stage", "bad-token", "bad-buffer", "bad-cell", "bad-library", "bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
             path = ROOT / "tests" / "fixtures" / f"{name}.kf"
             error = subprocess.run([compiler, "check", path], cwd=work, text=True,
                                    capture_output=True, timeout=10)

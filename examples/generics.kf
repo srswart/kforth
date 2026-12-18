@@ -1,0 +1,9 @@
+record: Label ( text String ) ;
+generic: keep ( T -- T ) ;
+
+export : measure ( i32 -- i32 )
+    keep
+    "café" string Label keep
+    Label.text & len nip + ;
+
+: main ( -- i32 ) 37 measure ;
