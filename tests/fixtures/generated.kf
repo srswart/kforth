@@ -1,0 +1,6 @@
+define: adder ( i32 -- i32 ) param + ;
+2 make adder add-two
+10 make adder add-ten
+: handwritten ( i32 -- i32 ) 2 + ;
+export : both ( i32 -- i32 ) add-two add-ten ;
+: main ( -- i32 ) 5 both ;
