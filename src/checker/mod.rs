@@ -68,8 +68,37 @@ pub enum Op<'a> {
     Drop,
     Add,
     Multiply,
+    Unary(Unary),
+    Binary(Binary),
+    Divide {
+        scaled: bool,
+        result: Division,
+    },
     /// Index into the module's word list.
     Call(usize),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unary {
+    Offset(i32),
+    Negate,
+    Abs,
+    Double,
+    Half,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Binary {
+    Subtract,
+    Min,
+    Max,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Division {
+    Quotient,
+    Remainder,
+    Both,
 }
 
 /// Indices count from the bottom of the input suffix. Each input must
@@ -120,7 +149,17 @@ const fn stack_word(
 }
 
 // Name, stack effect and help text shared by resolution and both dictionaries.
-pub(crate) const BUILTINS: &[(&str, &str, &str, Op<'static>)] = &[
+type Builtin = (&'static str, &'static str, &'static str, Op<'static>);
+
+const fn unary(name: &'static str, op: Unary, help: &'static str) -> Builtin {
+    (name, "i32 -- i32", help, Op::Unary(op))
+}
+
+const fn binary(name: &'static str, op: Binary, help: &'static str) -> Builtin {
+    (name, "i32 i32 -- i32", help, Op::Binary(op))
+}
+
+pub(crate) const BUILTINS: &[Builtin] = &[
     (
         "dup",
         "T -- T T",
@@ -205,6 +244,74 @@ pub(crate) const BUILTINS: &[(&str, &str, &str, Op<'static>)] = &[
         "i32 i32 -- i32",
         "Multiply two integers with wrapping.",
         Op::Multiply,
+    ),
+    binary(
+        "-",
+        Binary::Subtract,
+        "Subtract the top value from the one below, wrapping in 32 bits.",
+    ),
+    unary("1+", Unary::Offset(1), "Add one with wrapping."),
+    unary("1-", Unary::Offset(-1), "Subtract one with wrapping."),
+    unary("2+", Unary::Offset(2), "Add two with wrapping."),
+    unary("2-", Unary::Offset(-2), "Subtract two with wrapping."),
+    unary("negate", Unary::Negate, "Reverse the sign with wrapping."),
+    unary(
+        "abs",
+        Unary::Abs,
+        "Absolute value with wrapping at the most negative integer.",
+    ),
+    unary("2*", Unary::Double, "Double with wrapping."),
+    unary(
+        "2/",
+        Unary::Half,
+        "Arithmetic right shift by one. Round down.",
+    ),
+    binary("min", Binary::Min, "Keep the smaller signed value."),
+    binary("max", Binary::Max, "Keep the larger signed value."),
+    (
+        "/",
+        "i32 i32 -- i32",
+        "Divide by the top value, truncating toward zero.",
+        Op::Divide {
+            scaled: false,
+            result: Division::Quotient,
+        },
+    ),
+    (
+        "mod",
+        "i32 i32 -- i32",
+        "Remainder after division toward zero. Takes the dividend's sign.",
+        Op::Divide {
+            scaled: false,
+            result: Division::Remainder,
+        },
+    ),
+    (
+        "/mod",
+        "i32 i32 -- i32 i32",
+        "Push the remainder, then the quotient truncated toward zero.",
+        Op::Divide {
+            scaled: false,
+            result: Division::Both,
+        },
+    ),
+    (
+        "*/",
+        "i32 i32 i32 -- i32",
+        "Multiply the first two in 64 bits, then divide by the top value.",
+        Op::Divide {
+            scaled: true,
+            result: Division::Quotient,
+        },
+    ),
+    (
+        "*/mod",
+        "i32 i32 i32 -- i32 i32",
+        "Multiply in 64 bits and divide. Push remainder then quotient.",
+        Op::Divide {
+            scaled: true,
+            result: Division::Both,
+        },
     ),
     (
         "string",
@@ -386,7 +493,11 @@ fn take_inputs(
         Op::Stack(rule) => return take(rule.arity()),
         Op::Dup | Op::Drop => return take(1),
         Op::Swap => return take(2),
-        Op::Add | Op::Multiply => &[Type::I32, Type::I32],
+        Op::Unary(_) => &[Type::I32],
+        Op::Add | Op::Multiply | Op::Binary(_) | Op::Divide { scaled: false, .. } => {
+            &[Type::I32, Type::I32]
+        }
+        Op::Divide { scaled: true, .. } => &[Type::I32; 3],
         Op::MakeString => &[Type::Str],
         Op::Image(binding) => binding.inputs,
         Op::Clone | Op::Borrow | Op::BorrowMut => {
@@ -508,7 +619,17 @@ fn check_body<'a>(
         }
         let outputs = match op {
             Op::Stack(rule) => rule.apply(&args, &mut loans, &token.span, &mut fresh)?,
-            Op::Integer(_) | Op::Depth | Op::Add | Op::Multiply => vec![fresh(Type::I32)],
+            Op::Divide {
+                result: Division::Both,
+                ..
+            } => vec![fresh(Type::I32), fresh(Type::I32)],
+            Op::Integer(_)
+            | Op::Depth
+            | Op::Add
+            | Op::Multiply
+            | Op::Unary(_)
+            | Op::Binary(_)
+            | Op::Divide { .. } => vec![fresh(Type::I32)],
             Op::Image(binding) => binding.output.map(&mut fresh).into_iter().collect(),
             Op::Text(_) => vec![fresh(Type::Str)],
             Op::MakeString | Op::Append => vec![fresh(Type::String)],

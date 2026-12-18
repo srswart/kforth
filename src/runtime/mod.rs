@@ -1,7 +1,9 @@
 //! Execute the same checked value IDs that the Rust backend lowers to locals.
+mod division;
+
 use crate::{
     bindings::{Image, ImageOp},
-    checker::{Instruction, Op, Submission, Word},
+    checker::{Binary, Division, Instruction, Op, Submission, Unary, Word},
     syntax::Type,
 };
 use std::rc::Rc;
@@ -181,6 +183,37 @@ impl Machine<'_> {
                 }
                 Op::Add => Int(get(0).integer().wrapping_add(get(1).integer())),
                 Op::Multiply => Int(get(0).integer().wrapping_mul(get(1).integer())),
+                Op::Unary(op) => {
+                    let a = get(0).integer();
+                    Int(match op {
+                        Unary::Offset(n) => a.wrapping_add(n),
+                        Unary::Negate => a.wrapping_neg(),
+                        Unary::Abs => a.wrapping_abs(),
+                        Unary::Double => a << 1,
+                        Unary::Half => a >> 1,
+                    })
+                }
+                Op::Binary(op) => {
+                    let (a, b) = (get(0).integer(), get(1).integer());
+                    Int(match op {
+                        Binary::Subtract => a.wrapping_sub(b),
+                        Binary::Min => a.min(b),
+                        Binary::Max => a.max(b),
+                    })
+                }
+                Op::Divide { scaled, result } => {
+                    let factor = if scaled { get(1).integer() } else { 1 };
+                    let divisor = get(inst.inputs.len() - 1).integer();
+                    let (r, q) = division::divide(get(0).integer(), factor, divisor)?;
+                    match result {
+                        Division::Quotient => Int(q),
+                        Division::Remainder => Int(r),
+                        Division::Both => {
+                            slots.push(Some(Int(r)));
+                            Int(q)
+                        }
+                    }
+                }
                 Op::MakeString => {
                     let Text(s) = get(0) else { unreachable!() };
                     self.charge(s.len())?;

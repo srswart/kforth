@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/runtime/division.rs",
+    "quote": "    let dividend = i64::from(a) * i64::from(factor);",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I compiled a variant that widened only after a wrapping multiply. Its subtraction probe printed 1793052 instead of -2497004. The bad product even changed the sign of the remainder, from 498 to -122.",
+    "topic": "data",
+    "advance": "ADV-CHECKER-007",
+    "serves": {
+      "advance": "ADV-CHECKER-007",
+      "question": 1
+    },
+    "evidence": "Build `: main ( -- i32 ) 50000 50000 1001 */mod - ;` and substitute i64::from(a.wrapping_mul(factor)) in the emitted Rust. Compare `50000 50000 * 1001 /mod` in the console."
+  },
+  {
+    "file": "src/backend/mod.rs",
+    "quote": "                        writeln!(out, \"    let (v{r}, v{q}) = {call};\").unwrap();",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "Rust accepted a generated program with the two result bindings reversed. It printed positive 2497004 where the original printed negative 2497004. Neither local type reveals whether that slot represents a quotient.",
+    "topic": "change-safety",
+    "advance": "ADV-CHECKER-007",
+    "serves": {
+      "advance": "ADV-CHECKER-007",
+      "question": 2
+    },
+    "evidence": "Build `: main ( -- i32 ) 50000 50000 1001 */mod - ;` and swap v3 and v4 only on the left of the tuple assignment in program.rs. Compile with rustc --edition 2024."
+  }
+]

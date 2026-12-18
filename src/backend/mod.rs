@@ -1,7 +1,7 @@
 //! Lower checked words to a self-contained Rust package. No files or processes here.
 
 use crate::bindings::ImageOp;
-use crate::checker::{CheckedModule, Op, Value, Word};
+use crate::checker::{Binary, CheckedModule, Division, Op, Unary, Value, Word};
 use crate::syntax::{Resource, Type};
 use std::collections::HashSet;
 use std::fmt::Write;
@@ -41,6 +41,13 @@ pub struct Package {
 pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
     let words = module.words();
     let mut source = String::from("#![allow(dead_code, unused_variables)]\n");
+    if words
+        .iter()
+        .flat_map(|w| &w.instructions)
+        .any(|i| matches!(i.op, Op::Divide { .. }))
+    {
+        source.push_str(include_str!("../runtime/division.rs"));
+    }
     if uses_images(words) {
         source.push_str("mod image {\n");
         source.push_str(include_str!("../../crates/kforth-image/src/lib.rs"));
@@ -195,6 +202,41 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
             Op::Drop if args[0].ty.resource().is_some() => format!("drop(v{})", args[0].id),
             Op::Add => format!("v{}.wrapping_add(v{})", args[0].id, args[1].id),
             Op::Multiply => format!("v{}.wrapping_mul(v{})", args[0].id, args[1].id),
+            Op::Unary(op) => {
+                let a = args[0].id;
+                match op {
+                    Unary::Offset(n) => format!("v{a}.wrapping_add({n})"),
+                    Unary::Negate => format!("v{a}.wrapping_neg()"),
+                    Unary::Abs => format!("v{a}.wrapping_abs()"),
+                    Unary::Double => format!("v{a} << 1"),
+                    Unary::Half => format!("v{a} >> 1"),
+                }
+            }
+            Op::Binary(op) => {
+                let (a, b) = (args[0].id, args[1].id);
+                match op {
+                    Binary::Subtract => format!("v{a}.wrapping_sub(v{b})"),
+                    Binary::Min => format!("v{a}.min(v{b})"),
+                    Binary::Max => format!("v{a}.max(v{b})"),
+                }
+            }
+            Op::Divide { scaled, result } => {
+                let inputs = if scaled {
+                    arguments(args, None)
+                } else {
+                    format!("v{}, 1, v{}", args[0].id, args[1].id)
+                };
+                let call = format!("divide({inputs}).expect(\"division by zero\")");
+                match result {
+                    Division::Remainder => format!("{call}.0"),
+                    Division::Quotient => format!("{call}.1"),
+                    Division::Both => {
+                        let (r, q) = (inst.outputs[0].id, inst.outputs[1].id);
+                        writeln!(out, "    let (v{r}, v{q}) = {call};").unwrap();
+                        continue;
+                    }
+                }
+            }
             Op::Call(id) => {
                 let base = words[id]
                     .needs_depth
