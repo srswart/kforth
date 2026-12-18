@@ -17,6 +17,11 @@ pub(crate) enum Value {
 }
 
 impl Value {
+    fn integer(&self) -> i32 {
+        let Self::Int(n) = self else { unreachable!() };
+        *n
+    }
+
     pub fn ty(&self) -> Type {
         match self {
             Self::Int(_) => Type::I32,
@@ -117,10 +122,7 @@ impl Machine<'_> {
         let Some(Value::Image(img)) = &slots[owner] else {
             unreachable!()
         };
-        let coord = |n: usize| match slots[inst.inputs[n].id] {
-            Some(Value::Int(i)) => i,
-            _ => unreachable!(),
-        };
+        let coord = |n: usize| slots[inst.inputs[n].id].as_ref().unwrap().integer();
         Ok(Some(Value::Int(match op {
             ImageOp::Width => img.width(),
             ImageOp::Height => img.height(),
@@ -177,16 +179,8 @@ impl Machine<'_> {
                     slots[id(0)].take();
                     continue;
                 }
-                Op::Add | Op::Multiply => {
-                    let (Int(a), Int(b)) = (get(0), get(1)) else {
-                        unreachable!()
-                    };
-                    Int(if inst.op == Op::Add {
-                        a.wrapping_add(*b)
-                    } else {
-                        a.wrapping_mul(*b)
-                    })
-                }
+                Op::Add => Int(get(0).integer().wrapping_add(get(1).integer())),
+                Op::Multiply => Int(get(0).integer().wrapping_mul(get(1).integer())),
                 Op::MakeString => {
                     let Text(s) = get(0) else { unreachable!() };
                     self.charge(s.len())?;
