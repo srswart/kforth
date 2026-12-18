@@ -49,3 +49,12 @@ Each phase ends with a program checked on native, WASI, compiled browser Wasm, t
 1. [ADV-REPL-004](../arrive/systems/081-freecast-core/advances/ADV-REPL-004.md) · Separate committed program output from REPL feedback
 2. [ADV-BACKEND-004](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-004.md) · Carry program text across native, WASI and browser boundaries
 3. [ADV-CORE-006](../arrive/systems/081-freecast-core/advances/ADV-CORE-006.md) · Load and teach a portable standard library written in kforth
+
+## Phase 7
+
+**Typed variables, constants, buffers and managed memory.** Define a constant and a mutable cell, fill a managed byte buffer, and read it back. Verify bounds, ownership and rollback when a later operation fails.
+
+1. [ADV-CHECKER-010](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-010.md) · Declare typed constants and mutable cells
+2. [ADV-RUNTIME-006](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-006.md) · Add owned buffers with checked indexed reads and writes
+3. [ADV-REPL-005](../arrive/systems/081-freecast-core/advances/ADV-REPL-005.md) · Preserve named state and reclaim managed storage on every exit
+4. [ADV-WEB-009](../arrive/systems/081-freecast-core/advances/ADV-WEB-009.md) · Inspect typed storage and verify a portable buffer example

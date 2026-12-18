@@ -1,0 +1,16 @@
+[
+  {
+    "file": "arrive/systems/081-freecast-core/advances/ADV-REPL-005.md",
+    "quote": "- [ ] Account for retained bytes across named storage and stack roots. Specify how moves, snapshots, replacements and temporaries affect budgets and release.",
+    "advance": "ADV-REPL-005",
+    "serves": {
+      "advance": "ADV-REPL-005",
+      "question": 3
+    },
+    "topic": "resilience",
+    "kind": "keep",
+    "basis": "observed",
+    "body": "At v0.4.1 I filled an interactive session with 32 separate sample images. Entry 33 failed at 8 MiB while depth was still only 32. After clear, one new sample succeeded. This gives a baseline for detecting whether naming an owner makes its storage invisible to the cap.",
+    "evidence": "At 6952f9c send `sample` on 33 lines, then `depth`, `clear` and `sample depth` in one `kforth repl` session. The rejection was `stack images exceed 8 MiB` and the final count was 1."
+  }
+]

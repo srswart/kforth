@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-18T06:14:24Z'
+  updated_at: '2026-12-18T06:15:34Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -377,3 +377,39 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-BACKEND-004]
             notes: "Use `65 emit 3 spaces 66 emit cr` to produce A, three spaces, B and a newline on all five paths. Include zero spaces, a numeric output word, a fresh reset and an offline browser run."
+  - id: pass-005
+    title: kforth managed storage
+    order: 5
+    phases:
+      - id: phase-007
+        title: Phase 7 · Typed variables, constants, buffers and managed memory
+        order: 11
+        items:
+          - id: ADV-CHECKER-010
+            advance_id: ADV-CHECKER-010
+            title: "Declare typed constants and mutable cells"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CORE-006]
+            notes: "Initialize a constant to 7 and a cell to 3. Read both, add and store into the cell. The next read gives 10 and the constant stays 7."
+          - id: ADV-RUNTIME-006
+            advance_id: ADV-RUNTIME-006
+            title: "Add owned buffers with checked indexed reads and writes"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CHECKER-010]
+            notes: "Allocate four bytes, write 42 at index 3 and read 42. Test the empty buffer and reject −1, index 4, impossible sizes and a byte outside 0 through 255."
+          - id: ADV-REPL-005
+            advance_id: ADV-REPL-005
+            title: "Preserve named state and reclaim managed storage on every exit"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-RUNTIME-006]
+            notes: "Write a cell and change a buffer byte, then force a bounds error in the same submission. Probe both previous values and the next valid write. Compare fresh instances."
+          - id: ADV-WEB-009
+            advance_id: ADV-WEB-009
+            title: "Inspect typed storage and verify a portable buffer example"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-REPL-005]
+            notes: "Write 1, 2, 3 and 4 to a four-byte buffer. Verify sum 10 on all five paths. Probe the first and last byte separately to catch a reversal."
