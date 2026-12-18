@@ -11,9 +11,11 @@ The [kforth roadmap](../roadmap.md) sets the sequence through Phase 9. Phase 6 b
 
 ## Upcoming work
 
-These questions guide design. The current prototype still checks straight-line words with at most one declared output. A primitive may produce more than one intermediate value.
+Each section links to planned advances. The questions guide design. The current prototype still checks straight-line words with at most one declared output. A primitive may produce more than one intermediate value.
 
 ### 6C · Conditional execution with ownership checking
+
+[Planned advances for 6C](../roadmap.md#phase-6c)
 
 When a flag selects one of two branches and the paths meet again, what can the checker prove about the remaining values? For example, if one path drops an image and the other keeps it, can the next word safely read it? If both paths leave an image, which loans are still live?
 

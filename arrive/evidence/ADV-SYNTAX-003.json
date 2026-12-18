@@ -1,0 +1,16 @@
+[
+  {
+    "file": "arrive/systems/081-freecast-core/advances/ADV-SYNTAX-003.md",
+    "quote": "- [ ] Specify keyword reservation, case folding and migration for existing names in `docs/tech-direction/prototype-contract.md`.",
+    "advance": "ADV-SYNTAX-003",
+    "serves": {
+      "advance": "ADV-SYNTAX-003",
+      "question": 4
+    },
+    "topic": "change-safety",
+    "kind": "keep",
+    "basis": "observed",
+    "body": "The repository examples contained no conflicting names, yet the v0.4.1 console accepted definitions of all three control markers in one session. After declaring uppercase names I could call them in lowercase and get [ 4, 77, 88 ]. A clean run of the existing examples would miss the compatibility change.",
+    "evidence": "At 6952f9c enter `: IF ( i32 -- i32 ) 1+ ;`, `: ELSE ( -- i32 ) 77 ;` and `: THEN ( -- i32 ) 88 ;` in a fresh terminal. Then enter `3 if else then`."
+  }
+]

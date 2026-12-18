@@ -13,4 +13,22 @@ The prototype implements the language through **6B**. **6C is next**. It builds 
 | 8 | Dictionary extension, execution tokens and compile-time programming | Planned |
 | 9 | Expanded Rust crate integration | Planned |
 
-The [Phase 6 design record](tech-direction/phase-6.md) links the working examples and lessons and lists open design questions. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks individual advances as they are scheduled.
+The [Phase 6 design record](tech-direction/phase-6.md) links the working examples and lessons and lists open design questions. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
+
+## How to read the plan
+
+Each link below opens an ARRIVE advance with a proposed outcome, acceptance checks and learning questions. Word spellings, example results and design choices for 6C onward are proposals until their contracts and tests land. The first implementation step is [parsing conditionals](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-003.md).
+
+For each new concept, add a worked trace, a counterexample and a runnable exercise to the [learning guide](learning/README.md). Keep [practice prompts](learning/practice.jsonl) separate from the [answers](learning/checks.md) and from any held-out model evaluation. Record qualifying experiments with [CFUNote](development.md#cfunote) as implementation proceeds.
+
+Each phase ends with a program checked on native, WASI, compiled browser Wasm, the terminal REPL and the browser REPL. Use `python3 tests/hosts.py` and `python3 tests/browser.py` alongside the Rust tests. Check rejected inputs and the state left after failure as well as successful results.
+
+## Phase 6C
+
+**Conditional execution with ownership checking.** A guarded division should skip a zero divisor. The checker should still reject an invalid move in either arm, even when the flag is a literal.
+
+1. [ADV-SYNTAX-003](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-003.md) · Parse nested conditionals and continue incomplete input
+2. [ADV-CHECKER-008](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-008.md) · Check both arms and reconcile stack values and loans
+3. [ADV-RUNTIME-004](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-004.md) · Interpret only the chosen branch and preserve session state
+4. [ADV-BACKEND-003](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-003.md) · Lower checked branches to safe Rust on all compiler targets
+5. [ADV-WEB-007](../arrive/systems/081-freecast-core/advances/ADV-WEB-007.md) · Demonstrate guarded division and branch diagnostics in the playground
