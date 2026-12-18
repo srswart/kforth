@@ -1,0 +1,12 @@
+define: adder ( i32 -- i32 ) param + ;
+1 make adder inc
+: dec ( i32 -- i32 ) 1- ;
+: level ( i32 -- i32 ) depth + ;
+export : choose ( i32 i32 -- i32 ) IF ' inc ELSE ' dec THEN execute ;
+export : nested ( i32 -- i32 ) 8 swap ' level execute nip ;
+: zero ( -- i32 ) 0 ;
+: discard ( i32 -- ) drop ;
+export : no-args ( -- i32 ) 9 ' discard execute ' zero execute ;
+: size ( Buffer -- i32 ) & len nip ;
+export : owner ( -- i32 ) 4 buffer ' size execute ;
+: main ( -- i32 ) 41 1 choose 41 0 choose + ;

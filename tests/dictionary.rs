@@ -75,3 +75,66 @@ fn a_dictionary_has_a_bounded_number_of_specializations() {
     assert_eq!(s.submit("w255 w0").unwrap(), "[ 255, 0 ]");
     assert!(s.submit("see extra").is_err());
 }
+
+const TOKENS: &str = include_str!("fixtures/tokens.kf");
+
+#[test]
+fn execution_tokens_keep_their_effect_and_respect_the_caller_prefix() {
+    let mut s = Session::default();
+    assert_eq!(s.run(TOKENS).unwrap(), "[ 82 ]");
+    s.submit("clear").unwrap();
+    assert_eq!(
+        s.submit("7 41 -1 choose 41 0 choose").unwrap(),
+        "[ 7, 42, 40 ]"
+    );
+    s.submit("clear").unwrap();
+    assert_eq!(s.submit("10 nested no-args owner").unwrap(), "[ 12, 0, 4 ]");
+    s.submit("clear").unwrap();
+    s.submit("41 ' INC").unwrap();
+    s.submit(": later ( i32 -- i32 ) 9 + ;").unwrap();
+    assert!(s.run(": bad ( -- ) 42 execute ;").is_err());
+    assert_eq!(s.submit("dup >R execute R> execute").unwrap(), "[ 43 ]");
+    s.submit("' inc").unwrap();
+    s.submit("reset").unwrap();
+    s.submit(": inc ( -- i32 ) 100 ;").unwrap();
+    assert!(s.submit("execute").is_err());
+    s.submit("' inc").unwrap();
+    s.run(": inc ( -- i32 ) 999 ;").unwrap();
+    assert!(s.submit("execute").is_err());
+}
+
+#[test]
+fn token_checks_cover_both_paths_and_owner_loans() {
+    let mut s = Session::default();
+    s.run(TOKENS).unwrap();
+    for (code, why) in [
+        ("1 execute", "execution token"),
+        ("' bogus", "unknown"),
+        ("' dup", "user word"),
+        ("' space", "user word"),
+        ("' adder", "user word"),
+        ("0 variable x ' x", "user word"),
+        ("0 IF ' inc ELSE ' size THEN", "token effect"),
+        ("0 IF ' inc ELSE ' discard THEN", "token effect"),
+        ("0 IF ' inc ELSE ' zero THEN", "token effect"),
+        ("4 buffer & >R ' size execute R> drop", "borrowed Buffer"),
+        (
+            ": consume ( String -- ) drop ; \"x\" string & swap ' consume execute drop",
+            "borrowed String",
+        ),
+        ("4 buffer ' inc execute", "expected i32"),
+        (": early ( -- ) ' late drop ; : late ( -- ) ;", "forward"),
+        (": self ( -- ) ' self execute ;", "recursive"),
+        ("export : leak ( -- i32 ) ' inc ;", "expected i32"),
+        (": execute ( -- ) ;", "reserved"),
+        (": ' ( -- ) ;", "reserved"),
+    ] {
+        let err = s.submit(code).unwrap_err();
+        assert!(err.contains(why), "{code}: {err}");
+        assert_eq!(s.submit(".s").unwrap(), "[ 82 ]");
+    }
+    assert_eq!(
+        s.submit("4 buffer & >R R> drop ' size execute").unwrap(),
+        "[ 82, 4 ]"
+    );
+}
