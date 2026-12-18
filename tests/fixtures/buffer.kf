@@ -1,0 +1,10 @@
+: mark ( Buffer -- Buffer ) &mut 3 42 b! ;
+export : at ( i32 -- i32 )
+    >R 4 buffer mark & R> b@ nip ;
+export : count ( i32 -- i32 )
+    buffer & len nip ;
+export : write ( i32 -- i32 )
+    >R 1 buffer &mut 0 R> b! & 0 b@ nip ;
+export : independent ( -- i32 )
+    1 buffer clone &mut 0 7 b! drop & 0 b@ nip ;
+: main ( -- i32 ) 3 at 2 at + independent + ;

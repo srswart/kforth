@@ -191,7 +191,7 @@ def check_parity(page):
             assert results == expected, (name, results, expected)
             print(f"PASS compiled program and both REPLs agree for {name}: {results}")
 
-        for name in ["bad-cell", "bad-library", "bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
+        for name in ["bad-buffer", "bad-cell", "bad-library", "bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
             path = ROOT / "tests" / "fixtures" / f"{name}.kf"
             error = subprocess.run([compiler, "check", path], cwd=work, text=True,
                                    capture_output=True, timeout=10)

@@ -11,6 +11,10 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 # Each case gives a source, command result and browser calls with independent answers.
 CASES = [
+    ("tests/fixtures/buffer.kf", 42, [
+        ("at", [3], 42), ("at", [2], 0), ("write", [255], 255), ("count", [0], 0),
+        ("count", [1048576], 1048576), ("independent", [], 0),
+    ]),
     ("tests/fixtures/cells.kf", 10, [
         ("restart", [], 10), ("current", [], 10), ("fixed", [], 7), ("add-bonus", [], 17),
     ]),

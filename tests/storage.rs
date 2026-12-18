@@ -59,3 +59,75 @@ fn integer_cells_are_local_to_a_session_and_never_forged() {
     assert_eq!(s.submit("x >R 9 R> ! X @").unwrap(), "[ 2, 9 ]");
     assert_eq!(s.submit("7 8 +").unwrap(), "[ 2, 9, 15 ]");
 }
+
+#[test]
+fn checked_buffer_access_respects_ranges_copying_and_private_types() {
+    let mut s = Session::default();
+    assert_eq!(s.run(include_str!("fixtures/buffer.kf")).unwrap(), "[ 42 ]");
+    s.submit("clear").unwrap();
+    assert_eq!(
+        s.submit("0 count 3 at 2 at 255 write").unwrap(),
+        "[ 0, 42, 0, 255 ]"
+    );
+    for (source, reason) in [
+        ("-1 count", "buffer length"),
+        ("1048577 count", "buffer length"),
+        ("2147483647 count", "buffer length"),
+        ("-1 at", "buffer index"),
+        ("4 at", "buffer index"),
+        ("0 buffer & 0 b@", "buffer index"),
+        ("1 buffer &mut -1 42 b!", "buffer index"),
+        ("1 buffer &mut 1 42 b!", "buffer index"),
+        ("-1 write", "byte value"),
+        ("256 write", "byte value"),
+        ("1048576 buffer clone clone clone clone", "buffer work"),
+    ] {
+        let err = s.submit(source).unwrap_err();
+        assert!(err.contains(reason), "{source}: {err}");
+        assert_eq!(s.submit(".s").unwrap(), "[ 0, 42, 0, 255 ]");
+    }
+    assert_eq!(
+        s.submit("1048576 count").unwrap(),
+        "[ 0, 42, 0, 255, 1048576 ]"
+    );
+    assert!(
+        check("export : escape ( Buffer -- i32 ) & len nip ;")
+            .unwrap_err()
+            .message
+            .contains("export")
+    );
+}
+
+#[test]
+fn buffer_loans_guard_every_move_and_consume_each_access() {
+    let mut s = Session::default();
+    for (code, reason) in [
+        ("4 buffer dup", "owned Buffer"),
+        ("4 buffer >R R@ R>", "owned Buffer"),
+        ("4 buffer & 0 4 b!", "expected &mut Buffer"),
+        ("4 buffer &mut 0 b@", "expected &Buffer"),
+        ("4 buffer & >R drop", "borrowed Buffer"),
+        (
+            ": give ( Buffer -- Buffer ) ; 4 buffer & >R give",
+            "borrowed Buffer",
+        ),
+        ("4 buffer & >R &mut 0 42 b! R> drop", "borrow"),
+        ("4 buffer &mut >R & len R> drop", "borrow"),
+        ("4 buffer 0 IF & THEN", "loan"),
+        ("4 buffer BEGIN & >R 0 UNTIL", "loan"),
+    ] {
+        let err = s.submit(code).unwrap_err();
+        assert!(err.contains(reason), "{code}: {err}");
+    }
+    assert_eq!(
+        s.submit("4 buffer & >R R> 3 b@ drop &mut 3 42 b! & 3 b@ swap & 2 b@ nip")
+            .unwrap(),
+        "[ 42, 0 ]"
+    );
+    s.submit("clear").unwrap();
+    assert_eq!(
+        s.submit("1 buffer &mut 0 7 b! clone &mut 0 9 b! & 0 b@ nip swap & 0 b@ nip")
+            .unwrap(),
+        "[ 9, 7 ]"
+    );
+}

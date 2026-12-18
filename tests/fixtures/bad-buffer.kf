@@ -1,0 +1,2 @@
+: conflict ( Buffer -- Buffer )
+    & >R &mut 0 42 b! R> drop ;
