@@ -15,6 +15,8 @@ pub enum Captured {
 
 #[derive(Debug, Clone)]
 pub enum Origin<'a> {
+    Generic(Box<crate::syntax::Definition<'a>>),
+    Instance,
     Record(Vec<&'a str>),
     Source,
     Computed(i32),
@@ -32,13 +34,16 @@ pub enum Origin<'a> {
 }
 
 #[derive(Default)]
-pub(super) struct Budget {
+pub(super) struct Budget<'a> {
+    pub(super) instances: Vec<Word<'a>>,
+    pub(super) base: usize,
+    pub(super) depth: usize,
     entries: usize,
     instructions: usize,
 }
 
-impl Budget {
-    pub fn make<'a>(
+impl<'a> Budget<'a> {
+    pub fn make(
         &mut self,
         name: Spanned<&'a str>,
         template: Spanned<&'a str>,

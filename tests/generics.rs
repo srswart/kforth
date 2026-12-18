@@ -14,7 +14,8 @@ fn identity_checks_each_type_once_and_shows_the_concrete_effects() {
         "[ 42, 99, 2 ]"
     );
     assert!(s.submit("see keep").unwrap().contains("String -- String"));
-    let m = check(&format!("{src} : again ( i32 -- i32 ) keep keep ;")).unwrap();
+    let source = format!("{src} : again ( i32 -- i32 ) keep keep ;");
+    let m = check(&source).unwrap();
     assert_eq!(m.words().len(), 5);
     assert_eq!(
         m.linked_words()
@@ -97,8 +98,10 @@ fn generic_bodies_resolve_in_source_order_and_check_their_declared_result() {
 #[test]
 fn nested_generic_calls_preserve_depth_and_saved_execution_tokens() {
     let mut s = Session::default();
-    s.submit("generic: height ( T -- i32 ) depth nip ; generic: count ( T -- i32 ) height ;")
-        .unwrap();
+    s.submit(
+        "generic: probe-depth ( T -- i32 ) depth nip ; generic: count ( T -- i32 ) probe-depth ;",
+    )
+    .unwrap();
     s.submit(": next ( i32 -- i32 ) 1+ ; 9 ' next").unwrap();
     s.submit(": test ( String -- i32 ) count ;").unwrap();
     assert_eq!(s.submit("execute \"hi\" string test").unwrap(), "[ 10, 2 ]");

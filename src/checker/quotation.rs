@@ -33,7 +33,7 @@ pub(super) fn bind<'a>(
     names: &HashMap<String, usize>,
     words: &[Word<'a>],
     captures: &mut Captures,
-    budget: &mut Budget,
+    budget: &mut Budget<'a>,
 ) -> Result<Bound<'a>, Diagnostic> {
     let mut bound = Bound {
         values: vec![],

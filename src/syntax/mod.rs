@@ -21,6 +21,7 @@ pub enum Resource {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Type {
+    Parameter(u8),
     Record(RecordType),
     I32,
     Cell,
@@ -63,6 +64,7 @@ impl Type {
 impl std::fmt::Display for Type {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
+            Self::Parameter(i) => return write!(f, "{}", char::from(b'T' + i)),
             Self::Record(r) => r.name(),
             Self::Shared(Resource::Record(r)) => return write!(f, "&{}", r.name()),
             Self::Exclusive(Resource::Record(r)) => return write!(f, "&mut {}", r.name()),
@@ -84,7 +86,7 @@ impl std::fmt::Display for Type {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Token<'a> {
     Integer(i32),
     Text(&'a str),
@@ -97,14 +99,14 @@ pub enum Token<'a> {
     Loop(Box<Loop<'a>>),
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Loop<'a> {
     pub test: Vec<Spanned<Token<'a>>>,
     pub while_body: Option<Spanned<Vec<Spanned<Token<'a>>>>>,
     pub end: Span,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Conditional<'a> {
     pub when_true: Vec<Spanned<Token<'a>>>,
     pub otherwise: Option<Span>,
@@ -119,7 +121,7 @@ pub enum Declaration {
     Buffer(i32),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Parameter<'a> {
     Literal(i32),
     Staged(Vec<Spanned<Token<'a>>>),
@@ -137,10 +139,11 @@ pub struct Effect {
     pub output: Option<Spanned<Type>>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Form<'a> {
     Record(Vec<&'a str>),
     Plain,
+    Generic,
     Compiler,
     Template(Vec<Capture<'a>>),
     Computed(Spanned<Parameter<'a>>),
@@ -150,7 +153,7 @@ pub enum Form<'a> {
     },
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Definition<'a> {
     pub form: Form<'a>,
     pub declaration: Option<Spanned<Declaration>>,
@@ -198,6 +201,10 @@ pub(crate) fn parse_with_records<'a>(
                 expression,
             });
         }
+        if expression.is_empty() && first.value.eq_ignore_ascii_case("generic:") {
+            definitions.push(parser.definition(false, Form::Generic, &records)?);
+            continue;
+        }
         if expression.is_empty() && first.value.eq_ignore_ascii_case("record:") {
             definitions.push(parser.record(&mut records)?);
             continue;
@@ -207,7 +214,7 @@ pub(crate) fn parse_with_records<'a>(
             continue;
         }
         if expression.is_empty() && first.value.eq_ignore_ascii_case("define:") {
-            definitions.push(parser.definition(false, true, &records)?);
+            definitions.push(parser.definition(false, Form::Template(Vec::new()), &records)?);
             continue;
         }
         if expression.is_empty() && first.value == "[" {
@@ -311,7 +318,7 @@ pub(crate) fn parse_with_records<'a>(
         } else {
             first.expect(":")?;
         }
-        definitions.push(parser.definition(exported, false, &records)?);
+        definitions.push(parser.definition(exported, Form::Plain, &records)?);
     }
 }
 
@@ -562,7 +569,7 @@ impl<'a> Parser<'a> {
             }
             let kind = self.next()?;
             let code = if kind.value.eq_ignore_ascii_case("code(") {
-                Some(self.effect(records)?)
+                Some(self.effect(records, false)?)
             } else if kind.value.eq_ignore_ascii_case("i32") {
                 None
             } else {
@@ -575,7 +582,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn effect(&mut self, records: &Records) -> Result<Effect, Diagnostic> {
+    fn effect(&mut self, records: &Records, generic: bool) -> Result<Effect, Diagnostic> {
         let mut inputs = Vec::new();
         loop {
             let input = self.next()?;
@@ -584,14 +591,14 @@ impl<'a> Parser<'a> {
                 ")" | "" => {
                     return Err(Diagnostic::new(input.span, "expected `--` in stack effect"));
                 }
-                _ => inputs.push(input.ty(records)?),
+                _ => inputs.push(input.effect_type(records, generic)?),
             }
         }
         let output = self.next()?;
         let output = if output.value == ")" {
             None
         } else {
-            let ty = output.ty(records)?;
+            let ty = output.effect_type(records, generic)?;
             self.next()?.expect(")")?;
             Some(ty)
         };
@@ -603,7 +610,7 @@ impl<'a> Parser<'a> {
     fn compiler_word(&mut self, records: &Records) -> Result<Definition<'a>, Diagnostic> {
         let name = self.name()?;
         self.next_token(false)?.expect("(")?;
-        let Effect { inputs, output } = self.effect(records)?;
+        let Effect { inputs, output } = self.effect(records, false)?;
         let mut body = Vec::new();
         let end = loop {
             let action = self.next()?;
@@ -644,12 +651,12 @@ impl<'a> Parser<'a> {
     fn definition(
         &mut self,
         exported: bool,
-        template: bool,
+        mut form: Form<'a>,
         records: &Records,
     ) -> Result<Definition<'a>, Diagnostic> {
         let name = self.name()?;
         let mut open = self.next_token(false)?;
-        let form = if template {
+        if let Form::Template(ref mut captures) = form {
             let slots = if open.value.eq_ignore_ascii_case("captures(") {
                 let slots = self.captures(records)?;
                 open = self.next_token(false)?;
@@ -657,12 +664,10 @@ impl<'a> Parser<'a> {
             } else {
                 Vec::new()
             };
-            Form::Template(slots)
-        } else {
-            Form::Plain
-        };
+            *captures = slots;
+        }
         open.expect("(")?;
-        let Effect { inputs, output } = self.effect(records)?;
+        let Effect { inputs, output } = self.effect(records, matches!(form, Form::Generic))?;
         let mut body = Vec::new();
         let end = loop {
             let token = self.next()?;
@@ -722,6 +727,19 @@ impl<'a> Spanned<&'a str> {
             return Err(Diagnostic::new(self.span, format!("expected `{token}`")));
         }
         Ok(())
+    }
+
+    fn effect_type(self, records: &Records, generic: bool) -> Result<Spanned<Type>, Diagnostic> {
+        if generic
+            && let [letter] = self.value.as_bytes()
+            && let b'T'..=b'V' = letter.to_ascii_uppercase()
+        {
+            return Ok(Spanned {
+                value: Type::Parameter(letter.to_ascii_uppercase() - b'T'),
+                span: self.span,
+            });
+        }
+        self.ty(records)
     }
 
     fn ty(self, records: &Records) -> Result<Spanned<Type>, Diagnostic> {

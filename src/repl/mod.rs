@@ -38,22 +38,29 @@ pub struct WordInfo {
 }
 
 impl WordInfo {
-    fn definition(word: &checker::Word<'_>, definition: &str, source: &str) -> Self {
-        let effect = word
-            .inputs
+    fn effect(word: &checker::Word<'_>) -> String {
+        word.inputs
             .iter()
             .map(|v| v.ty.to_string())
             .chain(std::iter::once("--".into()))
             .chain(word.output.map(|v| v.ty.to_string()))
             .collect::<Vec<_>>()
-            .join(" ");
+            .join(" ")
+    }
+
+    fn definition(word: &checker::Word<'_>, definition: &str, source: &str) -> Self {
+        let effect = Self::effect(word);
         let location = |span: &crate::Span| {
             let (line, col) = crate::coordinates(source, span.start);
             format!("{line}:{col}")
         };
         use checker::Origin;
         let (kind, detail) = match &word.origin {
-            Origin::Quotation => unreachable!("private quotation in dictionary"),
+            Origin::Generic(_) => (
+                "generic",
+                format!("Generic {} ( {effect} )\n{definition}", word.name),
+            ),
+            Origin::Instance | Origin::Quotation => unreachable!("private quotation in dictionary"),
             Origin::Computed(n) => (
                 "constant",
                 format!("Computed constant {} = {n}\n{definition}", word.name),
@@ -305,6 +312,7 @@ impl Session {
             )
             .chain(
                 [
+                    ("generic:", "syntax", "Use T, U and V in a signature. Each call checks the body for its concrete input types."),
                     ("record:", "syntax", "Define named fields with record: Point ( x i32 y i32 ) ; then use Point, Point.x or Point.*."),
                     ("compiler:", "syntax", "Build a checked compiler word. Use literal N and postpone NAME to insert instructions in a definition."),
                     ("captures(", "syntax", "Bind named integers or code in declaration order. End the list with ) before the effect."),
@@ -457,7 +465,7 @@ impl Session {
             "words" if rest.is_empty() => Ok(self
                 .words()
                 .map(|w| match w.kind {
-                    "template" | "generated" | "compiler" | "record" => {
+                    "template" | "generated" | "compiler" | "record" | "generic" => {
                         format!("{} [{}]", w.name, w.kind)
                     }
                     _ => w.name,
@@ -570,6 +578,23 @@ impl Session {
             }
             self.words.push(info);
             start = stop;
+        }
+        // Only successful submissions publish concrete effects for SEE.
+        for instance in checked
+            .module
+            .linked_words()
+            .iter()
+            .filter(|w| matches!(w.origin, checker::Origin::Instance))
+        {
+            let info = self
+                .words
+                .iter_mut()
+                .find(|w| w.name == instance.name)
+                .unwrap();
+            let entry = format!("Checked ( {} )", WordInfo::effect(instance));
+            if !info.detail.lines().any(|l| l == entry) {
+                write!(info.detail, "\n{entry}").unwrap();
+            }
         }
         self.captures = captures;
         self.storage = storage;

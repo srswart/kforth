@@ -202,6 +202,7 @@ fn rust_type(ty: Type) -> String {
         Type::Record(r) => return format!("R_{}", r.name()),
         Type::Shared(Resource::Record(r)) => return format!("&R_{}", r.name()),
         Type::Exclusive(Resource::Record(r)) => return format!("&mut R_{}", r.name()),
+        Type::Parameter(_) => unreachable!("generic signature cannot reach emission"),
         Type::I32 => "i32",
         Type::Cell | Type::BufferCell | Type::Xt(_) => "usize",
         Type::Buffer => "Buffer",

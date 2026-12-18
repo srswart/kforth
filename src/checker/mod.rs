@@ -1,6 +1,7 @@
 //! Check each definition with a fresh virtual stack and resolve calls to earlier words.
 
 mod dictionary;
+mod generic;
 mod loans;
 mod quotation;
 mod records;
@@ -66,7 +67,10 @@ pub struct Word<'a> {
 
 impl Word<'_> {
     pub(crate) fn emitted(&self) -> bool {
-        !matches!(self.origin, Origin::Template(_) | Origin::Compiler(_))
+        !matches!(
+            self.origin,
+            Origin::Template(_) | Origin::Compiler(_) | Origin::Generic(_)
+        )
     }
 
     fn quotable(&self) -> bool {
@@ -695,12 +699,14 @@ pub(crate) fn check_submission<'a>(
 ) -> Result<Submission<'a>, Diagnostic> {
     let input = crate::syntax::parse_input(source, true)?;
     let definition_ends = input.definitions.iter().map(|d| d.end.end).collect();
-    let module = lower_with(input.definitions, captures)?;
+    let mut budget = dictionary::Budget::default();
+    let mut module = lower_with(input.definitions, captures, &mut budget)?;
+    budget.base = module.words.len();
     let names = module
         .words
         .iter()
         .enumerate()
-        .filter(|(_, w)| !matches!(w.origin, Origin::Quotation))
+        .filter(|(_, w)| !matches!(w.origin, Origin::Quotation | Origin::Instance))
         .map(|(i, w)| (w.name.to_ascii_lowercase(), i))
         .collect();
     let inputs: Vec<_> = types
@@ -716,8 +722,13 @@ pub(crate) fn check_submission<'a>(
         &end,
         &names,
         module.linked_words(),
-        None,
+        Some(DefinitionContext {
+            template: None,
+            budget: &mut budget,
+            prompt: true,
+        }),
     )?;
+    module.words.append(&mut budget.instances);
     Ok(Submission {
         module,
         definition_ends,
@@ -752,8 +763,13 @@ fn check_library(source: &str) -> Result<Library<'_>, String> {
         sources.push(source[start..def.end.end].trim());
         start = def.end.end;
     }
-    let mut words =
-        check_definitions(definitions, Vec::new(), &mut Captures::default()).map_err(render)?;
+    let mut words = check_definitions(
+        definitions,
+        Vec::new(),
+        &mut Captures::default(),
+        &mut dictionary::Budget::default(),
+    )
+    .map_err(render)?;
     for word in &mut words {
         word.origin = Origin::Library;
     }
@@ -765,21 +781,26 @@ pub(crate) fn library_words() -> impl Iterator<Item = (&'static Word<'static>, &
 }
 
 pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_>, Diagnostic> {
-    lower_with(definitions, &mut Captures::default())
+    lower_with(
+        definitions,
+        &mut Captures::default(),
+        &mut dictionary::Budget::default(),
+    )
 }
 
 fn lower_with<'a>(
     definitions: Vec<Definition<'a>>,
     captures: &mut Captures,
+    budget: &mut dictionary::Budget<'a>,
 ) -> Result<CheckedModule<'a>, Diagnostic> {
     let user_count = definitions.len();
-    let mut words = check_definitions(definitions, STANDARD.words.clone(), captures)?;
+    let mut words = check_definitions(definitions, STANDARD.words.clone(), captures, budget)?;
 
     // Public indices must survive an append even when it creates private helpers.
     let mut positions = vec![0; words.len()];
     let mut next = [0, user_count, words.len() - STANDARD.words.len()];
     let group = |w: &Word<'_>| match w.origin {
-        Origin::Quotation => 1,
+        Origin::Quotation | Origin::Instance => 1,
         Origin::Library => 2,
         _ => 0,
     };
@@ -807,6 +828,7 @@ fn check_definitions<'a>(
     definitions: Vec<Definition<'a>>,
     mut words: Vec<Word<'a>>,
     captures: &mut Captures,
+    expansion: &mut dictionary::Budget<'a>,
 ) -> Result<Vec<Word<'a>>, Diagnostic> {
     // Index names up front to distinguish unknown words from forbidden forward calls.
     let mut names = HashMap::new();
@@ -863,7 +885,7 @@ fn check_definitions<'a>(
         }
     }
     words.reserve(definitions.len());
-    let mut expansion = dictionary::Budget::default();
+    expansion.base = index;
     let mut cells = 0;
     let mut buffers = 0;
     let mut remaining = crate::runtime::storage::RETAINED;
@@ -873,6 +895,10 @@ fn check_definitions<'a>(
                 def.name.span,
                 "main must be an ordinary word",
             ));
+        }
+        if matches!(def.form, Form::Generic) {
+            words.push(generic::declare(def, &names, &words)?);
+            continue;
         }
         if matches!(def.form, Form::Record(_)) {
             words.push(records::constructor(def));
@@ -941,9 +967,11 @@ fn check_definitions<'a>(
                 needs_depth: false,
             });
         } else {
-            words.push(check_word(def, &names, &words, &mut expansion)?);
+            words.push(check_word(def, &names, &words, expansion)?);
         }
     }
+    debug_assert_eq!(words.len(), expansion.base);
+    words.append(&mut expansion.instances);
     Ok(words)
 }
 
@@ -979,6 +1007,18 @@ fn require_type(value: Value, expected: Type, span: &Span) -> Result<(), Diagnos
     Ok(())
 }
 
+// A pending specialization has a reserved index beyond the source dictionary.
+fn callee<'c, 'a>(
+    id: usize,
+    earlier: &'c [Word<'a>],
+    budget: Option<&'c dictionary::Budget<'a>>,
+) -> &'c Word<'a> {
+    earlier.get(id).unwrap_or_else(|| {
+        let b = budget.expect("pending instance in definition");
+        &b.instances[id - b.base]
+    })
+}
+
 fn take_inputs(
     stack: &mut Vec<Value>,
     op: Op<'_>,
@@ -986,6 +1026,7 @@ fn take_inputs(
     word: &str,
     span: &Span,
     slots: &[Capture<'_>],
+    budget: Option<&dictionary::Budget<'_>>,
 ) -> Result<Vec<Value>, Diagnostic> {
     let top = stack.last().map(|v| v.ty);
     let mut take = |arity| {
@@ -1071,16 +1112,19 @@ fn take_inputs(
                     ));
                 }
             };
-            if matches!(earlier[index].origin, Origin::Template(_)) {
+            let target = callee(index, earlier, budget);
+            if matches!(target.origin, Origin::Template(_)) {
                 return Err(Diagnostic::new(
                     span.clone(),
                     "use make to specialize a defining word",
                 ));
             }
-            let parameters = &earlier[index].inputs;
+            let parameters = &target.inputs;
             let args = take(parameters.len() + extra)?;
             for (&arg, param) in args.iter().zip(parameters) {
-                require_type(arg, param.ty, span)?;
+                if !matches!(param.ty, Type::Parameter(_)) {
+                    require_type(arg, param.ty, span)?;
+                }
             }
             return Ok(args);
         }
@@ -1096,7 +1140,7 @@ fn check_word<'a>(
     def: Definition<'a>,
     names: &HashMap<String, usize>,
     earlier: &[Word<'a>],
-    budget: &mut dictionary::Budget,
+    budget: &mut dictionary::Budget<'a>,
 ) -> Result<Word<'a>, Diagnostic> {
     check_signature(&def)?;
     let inputs: Vec<_> = def
@@ -1116,7 +1160,11 @@ fn check_word<'a>(
         &def.end,
         names,
         earlier,
-        Some(DefinitionContext { template, budget }),
+        Some(DefinitionContext {
+            template,
+            budget,
+            prompt: false,
+        }),
     )?;
     let origin = if let Form::Template(slots) = def.form {
         if slots.is_empty() && !instructions.iter().any(|i| i.op == Op::Parameter(0)) {
@@ -1174,7 +1222,7 @@ fn check_word<'a>(
     }
     let needs_depth = instructions.iter().any(|inst| match inst.op {
         Op::Depth | Op::Execute | Op::Splice(_) => true,
-        Op::Call(index) => earlier[index].needs_depth,
+        Op::Call(index) => callee(index, earlier, Some(budget)).needs_depth,
         _ => false,
     });
     Ok(Word {
@@ -1209,9 +1257,10 @@ fn check_copy(value: Value, action: &str, span: &Span) -> Result<(), Diagnostic>
     Err(Diagnostic::new(span.clone(), reason))
 }
 
-struct DefinitionContext<'c> {
+struct DefinitionContext<'a, 'c> {
+    prompt: bool,
     template: Option<&'c [Capture<'c>]>,
-    budget: &'c mut dictionary::Budget,
+    budget: &'c mut dictionary::Budget<'a>,
 }
 
 fn check_body<'a>(
@@ -1221,7 +1270,7 @@ fn check_body<'a>(
     end: &Span,
     names: &HashMap<String, usize>,
     earlier: &[Word<'a>],
-    context: Option<DefinitionContext<'_>>,
+    context: Option<DefinitionContext<'a, '_>>,
 ) -> Result<(Vec<Instruction<'a>>, Vec<Value>), Diagnostic> {
     let mut state = State {
         stack: inputs.to_vec(),
@@ -1230,6 +1279,7 @@ fn check_body<'a>(
     };
     let mut checker = Body {
         template: context.as_ref().and_then(|c| c.template),
+        prompt: context.as_ref().is_some_and(|c| c.prompt),
         budget: context.map(|c| c.budget),
         name,
         names,
@@ -1317,7 +1367,8 @@ struct Body<'a, 'ctx> {
     name: &'ctx str,
     names: &'ctx HashMap<String, usize>,
     earlier: &'ctx [Word<'a>],
-    budget: Option<&'ctx mut dictionary::Budget>,
+    prompt: bool,
+    budget: Option<&'ctx mut dictionary::Budget<'a>>,
     next_id: usize,
     instructions: Vec<Instruction<'a>>,
 }
@@ -1330,7 +1381,15 @@ impl<'a> Body<'a, '_> {
         state: &mut State,
     ) -> Result<(), Diagnostic> {
         let op = Op::If { otherwise: 0 };
-        let flag = take_inputs(&mut state.stack, op, self.earlier, self.name, start, &[])?;
+        let flag = take_inputs(
+            &mut state.stack,
+            op,
+            self.earlier,
+            self.name,
+            start,
+            &[],
+            None,
+        )?;
         let head = self.instructions.len();
         self.instructions.push(Instruction {
             op,
@@ -1408,7 +1467,15 @@ impl<'a> Body<'a, '_> {
             .as_ref()
             .map_or(&block.end, |body| &body.span);
         let op = Op::LoopTest { until, after: 0 };
-        let flag = take_inputs(&mut state.stack, op, self.earlier, self.name, marker, &[])?;
+        let flag = take_inputs(
+            &mut state.stack,
+            op,
+            self.earlier,
+            self.name,
+            marker,
+            &[],
+            None,
+        )?;
         let test = self.instructions.len();
         self.instructions[head].op = Op::Begin { test };
         self.instructions.push(Instruction {
@@ -1530,7 +1597,7 @@ impl<'a> Body<'a, '_> {
         Ok(())
     }
 
-    fn apply(&mut self, op: Op<'a>, span: &Span, state: &mut State) -> Result<(), Diagnostic> {
+    fn apply(&mut self, mut op: Op<'a>, span: &Span, state: &mut State) -> Result<(), Diagnostic> {
         let State {
             stack,
             saved,
@@ -1543,6 +1610,7 @@ impl<'a> Body<'a, '_> {
             self.name,
             span,
             self.template.unwrap_or_default(),
+            self.budget.as_deref(),
         )?;
         if matches!(op, Op::FromReturn | Op::PeekReturn) {
             let value = saved.last().copied().ok_or_else(|| {
@@ -1561,8 +1629,31 @@ impl<'a> Body<'a, '_> {
             loans.check_use(op, &args, span)?;
         }
         if let Op::Call(id) = op
-            && matches!(self.earlier[id].origin, Origin::Compiler(_))
+            && let Some(Word {
+                origin: Origin::Generic(def),
+                ..
+            }) = self.earlier.get(id)
         {
+            let budget = self.budget.as_deref_mut().ok_or_else(|| {
+                Diagnostic::new(
+                    span.clone(),
+                    "generic calls are not allowed at compile time",
+                )
+            })?;
+            op = Op::Call(budget.specialize(def, &args, span, self.names, self.earlier)?);
+        }
+        if let Op::Call(id) = op
+            && self
+                .earlier
+                .get(id)
+                .is_some_and(|w| matches!(w.origin, Origin::Compiler(_)))
+        {
+            if self.prompt {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    "compiler word requires a definition",
+                ));
+            }
             let recipe = &self.earlier[id].instructions;
             let budget = self.budget.as_deref_mut().ok_or_else(|| {
                 Diagnostic::new(span.clone(), "compiler word requires a definition")
@@ -1669,7 +1760,7 @@ impl<'a> Body<'a, '_> {
                     .into_iter()
                     .collect()
             }
-            Op::Call(index) => self.earlier[index]
+            Op::Call(index) => callee(index, self.earlier, self.budget.as_deref())
                 .output
                 .map(|v| fresh(v.ty))
                 .into_iter()

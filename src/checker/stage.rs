@@ -74,7 +74,9 @@ impl Captures {
             for inst in body {
                 match inst.op {
                     Op::Call(id) | Op::Quote(id)
-                        if !matches!(words[id].origin, Origin::Library) =>
+                        if words.get(id).is_some_and(|w| {
+                            !matches!(w.origin, Origin::Library | Origin::Instance)
+                        }) =>
                     {
                         if self.pure.insert(id) {
                             pending.push(&words[id].instructions);
