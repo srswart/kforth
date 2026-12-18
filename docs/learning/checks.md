@@ -1,4 +1,4 @@
-# Practice answer key for kforth v0.3 through v0.5.0
+# Practice answer key for kforth v0.3 through v0.6.0
 
 Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for every task. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
 
@@ -107,6 +107,21 @@ Use consecutive submissions for stateful probes. `clear` removes stack results w
 | R14 | `: last-byte ( Buffer -- i32 ) & len >R & R> 1- b@ nip ;` | `2 buffer &mut 1 42 b! last-byte` → 42. A one-byte zeroed buffer gives 0. Omitting `1-` indexes past the end. An empty buffer fails at −1. |
 | W13 | `0 variable high : record ( i32 -- i32 ) high @ max dup high ! ;` | `77 -5 record 9 record 2 record` → 77, 0, 9, 9. Without storing the maximum the last result would be 2. |
 | W14 | `2 buffer: pair : put-first ( i32 -- i32 ) >R pair take-buffer &mut 0 R> b! & 0 b@ swap pair ! ;` | Set index 1 to 7. Inputs 0 and 255 return themselves. A separate 256 fails and the bytes remain 255 and 7. Reversing the write and read indices can hide an unwanted change to byte 1. |
+
+## Phase 8 · v0.6.0
+
+Check generated values with direct calls before testing a selector. Restart the session for each exercise.
+
+| ID | Answer or one possible solution | Probes and counterexamples |
+| --- | --- | --- |
+| T15 | `[ 7, 3 ]` | Capture 12 and 5. The runtime subtracts 12 then 5 from 20. Sharing the last parameter would give 10. |
+| T16 | `[ 7, 5, ' dec ( i32 -- i32 ) ]` after THEN and `[ 7, 3 ]` at the end. | The return stack is empty at both points. It holds the copied token during the first call. Flag 1 gives 20 above 7. |
+| D15 | `4 buffer & >R R> drop ' size execute` | The checker rejects the move at execute while the shared loan is saved. Restoring and dropping it before dispatch gives 4. |
+| D16 | `[ quiet ] make lit answer` | The original fails at emit during checking. No output or new name appears. Both targets are checked for either flag. The repair captures 4. |
+| R15 | `define: scale ( i32 -- i32 ) param * ; [ 8 3 - ] make scale times-five` | Inputs −2, 0 and 4 give −10, 0 and 20. Leaving out subtraction produces two staged results. |
+| R16 | `: inc ( i32 -- i32 ) 1+ ; : keep ( i32 -- i32 ) ; : maybe ( i32 i32 -- i32 ) IF ' inc ELSE ' keep THEN execute ;` | `7 0 maybe` gives 7. `7 -1 maybe` gives 8. An integer cannot join a quoted word at THEN. |
+| W15 | `define: stretch ( i32 -- i32 ) param * param + ; [ 2 3 * ] make stretch stretch-six 2 make stretch stretch-two` | `4 stretch-six 4 stretch-two` gives 30 and 10. Input −1 gives zero for both. Omitting the second parameter and addition gives 24 and 8 for input 4. |
+| W16 | `: triple ( i32 -- i32 ) 3 * ; : half ( i32 -- i32 ) 2 / ; : select-op ( i32 i32 -- i32 ) IF ' triple ELSE ' half THEN execute ;` | `88 -7 0 select-op` gives 88 and −3. `88 5 -1 select-op` gives 88 and 15. Replacing `2 /` with `2/` would round −7 down to −4. |
 
 ## A future small-model trial
 
