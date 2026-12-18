@@ -1,23 +1,23 @@
 # kforth roadmap
 
-The prototype implements the language through **6C**. **6D is next**. It will extend the ownership checks at branch joins to loop boundaries and the return stack.
+The prototype implements the language through **6D**. **6E is next**. It will add console output and a standard library written in kforth.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
 | 6A | Traditional word naming, comments and stack manipulation | Complete |
 | 6B | Integer arithmetic, comparisons, flags and bitwise logic | Complete |
 | 6C | Conditional execution with ownership checking | Complete |
-| 6D | Structured loops and checked return-stack operations | Next |
-| 6E | Console output and a standard library written in kforth | Planned |
+| 6D | Structured loops and checked return-stack operations | Complete |
+| 6E | Console output and a standard library written in kforth | Next |
 | 7 | Typed variables, constants, buffers and managed memory | Planned |
 | 8 | Dictionary extension, execution tokens and compile-time programming | Planned |
 | 9 | Expanded Rust crate integration | Planned |
 
-The [completed work for 6A through 6C](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
+The [completed work for 6A through 6D](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
 ## How to read the plan
 
-Each link below opens an ARRIVE advance with an objective, acceptance checks and learning questions. Word spellings, example results and design choices for 6D onward are proposals until their contracts and tests land. The next implementation step is [a checked return stack](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-009.md).
+Each link below opens an ARRIVE advance with an objective, acceptance checks and learning questions. Word spellings, example results and design choices for 6E onward are proposals until their contracts and tests land. The next implementation step is [separating program output from REPL feedback](../arrive/systems/081-freecast-core/advances/ADV-REPL-004.md).
 
 For each new concept, add a worked trace, a counterexample and a runnable exercise to the [learning guide](learning/README.md). Keep [practice prompts](learning/practice.jsonl) separate from the [answers](learning/checks.md) and from any held-out model evaluation. Record qualifying experiments with [CFUNote](development.md#cfunote) as implementation proceeds.
 
@@ -41,7 +41,7 @@ Three observations from v0.4.1 supply regression cases. Each CFUNote links to a 
 
 ## Phase 6D
 
-**Structured loops and checked return-stack operations.** Count down without growing the stack. Preserve an owned value across iterations and reject any path that loses it or leaves a loan live.
+**Structured loops and checked return-stack operations.** Completed in v0.4.3. [Sum the integers](../examples/loops.kf) using a saved accumulator. Both stacks must agree with loop entry when repeating. Live loans can cross an iteration if the references and their owners keep their identities and positions. See [lessons 17–20](learning/phase-6d.md).
 
 1. [ADV-CHECKER-009](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-009.md) · Move typed values through a checked return stack
 2. [ADV-SYNTAX-004](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-004.md) · Parse structured loops and check both stacks on every path

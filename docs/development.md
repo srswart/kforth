@@ -1,6 +1,6 @@
 # Working on kforth
 
-**Learning how the compiler works?** Start with [16 lessons and 32 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [20 lessons and 40 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. The generated Rust packages have no third-party dependencies.
 
@@ -64,6 +64,12 @@ The [compiled example](../examples/numbers.kf) packs the three values into 20525
 Choose **Examples → Guarded division** and press **Run**. Expect `[ 0, 25, -20 ]`. Enter `see share` to read the code or `3 share` to try another divisor. In a fresh console, compare `0 IF 1 0 / ELSE 7 THEN` with `1 IF 1 0 / ELSE 7 THEN`. The first returns 7. The second reports division by zero and leaves the previous 7 intact.
 
 The [compiled example](../examples/guard.kf) adds the three results and returns 5. Run `cargo run --locked -- check examples/guard.kf`, then `cargo run --locked -- build examples/guard.kf` and execute the printed path. [Lessons 13–16](learning/phase-6c.md) cover the parser, ownership checks, instruction slots and generated Rust.
+
+### Try a loop
+
+Choose **Examples → Loops and sums** and press **Run**. Expect `[ 0, 1, 10 ]`. Enter `3 sum-to` for 6 or `see R@` for the rules on copying a saved value. Try `3 BEGIN` followed by `1- dup 0= UNTIL` on the next line. The console waits for the closing marker before running either line.
+
+The [compiled example](../examples/loops.kf) runs `4 sum-to`. Use `cargo run --locked -- build examples/loops.kf` and run the printed path for 10. Compiled loops have no REPL instruction budget. Keep runaway-loop experiments in the console. [Lessons 17–20](learning/phase-6d.md) trace both stacks, the exit path and a simultaneous move of two images.
 
 ### Try an image
 
@@ -202,3 +208,5 @@ Phase 6A links [syntax experiments](../arrive/evidence/ADV-SYNTAX-002.json), [co
 Phase 6B records [signed division experiments](../arrive/evidence/ADV-CHECKER-007.json), [mask and inversion choices](../arrive/evidence/ADV-RUNTIME-003.json), and [playground and timer checks](../arrive/evidence/ADV-WEB-006.json).
 
 Phase 6C covers [marker name migration](../arrive/evidence/ADV-SYNTAX-003.json), [loan identity](../arrive/evidence/ADV-CHECKER-008.json), [skipped work](../arrive/evidence/ADV-RUNTIME-004.json), [nested depth](../arrive/evidence/ADV-BACKEND-003.json) and [division guards](../arrive/evidence/ADV-WEB-007.json).
+
+Phase 6D records [return-stack name collisions](../arrive/evidence/ADV-CHECKER-009.json), [loans at loop exits](../arrive/evidence/ADV-SYNTAX-004.json), [budget and Rust move experiments](../arrive/evidence/ADV-RUNTIME-005.json) and [a counter that passed two sum probes](../arrive/evidence/ADV-WEB-008.json).

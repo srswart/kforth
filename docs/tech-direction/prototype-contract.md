@@ -1,4 +1,4 @@
-# kforth v0.4.2 prototype contract
+# kforth v0.4.3 prototype contract
 
 The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
 
@@ -155,6 +155,8 @@ The checker compares both stack heights and types at `BEGIN` with the point of r
 The continuation receives the stacks left at the test after consuming the flag. For example, `BEGIN 9 >R 5 0 WHILE drop R> drop REPEAT R>` leaves `[ 5, 9 ]`. The body would restore two empty stacks before repeating. The first test already exits, so the final `R>` retrieves 9.
 
 **Upgrade from v0.4.2** — Rename definitions or calls using `>R`, `R>`, `R@`, `BEGIN`, `WHILE`, `REPEAT` or `UNTIL` as user names, regardless of ASCII case.
+
+The [sum example](../../examples/loops.kf) exports `sum-to`. In a browser call `exports["sum-to"](4)` for 10. The command targets print 10. Try [lessons 17–20](../learning/phase-6d.md) for both stacks and the [interactive budget](repl-contract.md#continue-a-loop) for runaway loops.
 
 ## Build and host contract
 

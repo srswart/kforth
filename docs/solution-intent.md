@@ -1,6 +1,6 @@
 # kforth solution intent
 
-**v0.4.2 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
+**v0.4.3 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
 
 Treat the data stack as a compiler model of who owns each value. A word consumes its inputs and leaves only its declared outputs. Most operations on a resource take the owner and return it. A word that needs temporary access can consume a reference instead.
 
@@ -11,7 +11,7 @@ For example, `"Hi" string "!" append` leaves one owned string. The caller can im
 ```text
 .kf source
     → syntax     words, signatures and source locations
-    → checker    virtual stack and loans → checked instructions
+    → checker    virtual stacks and loans → checked instructions
     ├─ backend   Rust functions and target wrappers → Cargo → executable or .wasm
     └─ runtime   interpreted call frames → session → terminal or browser
 ```
@@ -37,7 +37,7 @@ The syntax and checker modules take data in memory. They do not run Cargo or con
 1. Begin a definition with one typed value ID per input. Simulate only its declared stack segment. Calls consume an ordered suffix, preserving any caller values below it.
 2. Record each instruction with typed input and output IDs and its source span. A shuffle changes the order of IDs. A copy, clone or call result gets a fresh ID. A move consumes the old ID, even when the callee returns the same allocation.
 3. [Track each loan](../src/checker/loans.rs) by owner ID and reference ID, independently of stack position. A reverse lookup finds the owner when a reference is consumed. Shared loans can coexist. An exclusive loan requires no active loan. Reject moves, destruction and conflicting access while a loan remains, reporting both the operation and the original borrow site.
-4. Require the final stack to match the declared outputs exactly and all local loans to have ended. Keep references local to built-ins for this experiment. No lifetime parameters or escaping references are needed.
+4. Require the data stack to match the declared outputs exactly, the return stack to be empty and all local loans to have ended. Keep references local to built-ins for this experiment. No lifetime parameters or escaping references are needed.
 
 Lower the IDs to distinct Rust locals. A shuffle emits no physical move. Use ordinary Rust borrows, explicit destruction for `drop` of an owner, and Rust scope cleanup on normal exits. Consuming a reference ends its use. Avoid generating a destructor call on a reference. A Rust borrow-check failure on an accepted program is a compiler defect to investigate.
 
@@ -77,11 +77,19 @@ The checked instructions form a flat sequence. An `If` instruction points to the
 
 The interpreter jumps directly to the selected instructions and transfers the results into their slots. A skipped arm can leave holes in the ID sequence. Generated Rust binds the result of an `if` expression to a tuple when needed. A branch keeps the surrounding call frame, so `depth` still sees the caller’s stack prefix. [Lesson 16](learning/phase-6c.md#16-how-does-the-next-word-find-its-input) follows one example through both engines.
 
+## Phase 6D · Structured loops and a checked return stack
+
+The [return stack](tech-direction/prototype-contract.md#phase-6d-return-stack) is a second list of typed value IDs in the checker. Moving a value between lists preserves its identity, so a loan on one stack still constrains the owner on the other. Every definition and prompt expression balances its own saved values. This keeps call control private and makes saved values independent of a caller's stack.
+
+The [two loop forms](tech-direction/prototype-contract.md#phase-6d-loops) share three instructions. `Begin` identifies the loop, `LoopTest` consumes a flag and records the exit values, and `Repeat` transfers changed values back to their entry slots. The checker compares both stacks and the outstanding loans on the repeating path. The path out gets the post-test values. Fresh IDs for changed results let an enclosing conditional distinguish the new values from the originals.
+
+The interpreter reuses the frame and charges for tests and jumps even in an empty loop. Generated Rust uses a `loop` expression with simultaneous moves and a `break` result. A source program can exchange two images without cloning either. The REPL limits work to 100,000 instructions per submission. Compiled programs need a terminating condition or a host limit. [Lessons 17–20](learning/phase-6d.md) trace both engines.
+
 ## Delivery and review
 
 The [roadmap](roadmap.md) links the objectives through Phase 9 to individual advances and their acceptance checks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
 
-### Implemented through Phase 6C
+### Implemented through Phase 6D
 
 | Phase | Advances in order | Exit condition |
 | --- | --- | --- |
@@ -93,6 +101,7 @@ The [roadmap](roadmap.md) links the objectives through Phase 9 to individual adv
 | Use Forth stack words | [Syntax](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-002.md) → [Checked operations](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-006.md) → [Playground and lessons](../arrive/systems/081-freecast-core/advances/ADV-WEB-005.md) | Return 13726 on all five paths, verify each export and reject a borrowed owner dropped before its reference. |
 | Compute with Forth cells | [Arithmetic](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-007.md) → [Flags](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-003.md) → [Playground and lessons](../arrive/systems/081-freecast-core/advances/ADV-WEB-006.md) | Return 205255 on all five paths, check boundary values and exercise runtime errors. |
 | Choose a branch | [Parser, checker, interpreter, Rust generation and playground](roadmap.md#phase-6c) | Return 5 for the guard example and 937 for the branch fixture. Verify skipped traps, live loan diagnostics and rollback. |
+| Repeat a calculation | [Saved values, loop checks, execution and playground](roadmap.md#phase-6d) | Return 10 for the sum example and 536 for the loop fixture. Reject mismatched stacks and recover from a runaway prompt. |
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
 

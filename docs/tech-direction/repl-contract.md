@@ -1,4 +1,4 @@
-# kforth v0.4.2 interactive sessions
+# kforth v0.4.3 interactive sessions
 
 [Run the playground or terminal](../development.md#start-a-repl) · [Language rules](prototype-contract.md#source-and-stack-rules)
 
@@ -61,6 +61,8 @@ division by zero
 An unmatched `THEN` or a second `ELSE` ends the submission with a diagnostic. So does a definition terminator inside an open conditional. A file or editor Run needs all closing markers at once. Type `see IF` for help without opening a block.
 
 ### Continue a loop
+
+Try **Examples → Loops and sums** in the playground. After **Run**, enter `3 sum-to` to add 6 to the stack or `see sum-to` to read [the countdown](../../examples/loops.kf).
 
 A console waits for the matching `UNTIL` or `REPEAT` across input lines. `reset` cancels an open loop and clears the session. The editor expects a complete program. See the [loop forms](prototype-contract.md#phase-6d-loops).
 

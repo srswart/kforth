@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.4.2 prototype · **Status** Implemented and tested locally through Phase 6C
+**Working name** kforth · **Version** v0.4.3 prototype · **Status** Implemented and tested locally through Phase 6D
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -29,7 +29,7 @@ The first users are the people building and evaluating the language. The prototy
 
 ## Scope and decision after the trial
 
-The v0.1 compiler handles one file of explicitly typed straight-line words, integer arithmetic, owned strings and short-lived borrows. Phase 4 adds an interpreter and interactive sessions in v0.2. Structured loops, type inference, general crate imports and direct Wasm generation remain future work. ANS Forth compatibility and production safety certification are outside this experiment.
+The v0.1 compiler handles one file of explicitly typed straight-line words, integer arithmetic, owned strings and short-lived borrows. Phase 4 adds an interpreter and interactive sessions in v0.2. Type inference, general crate imports and direct Wasm generation remain future work. ANS Forth compatibility and production safety certification are outside this experiment.
 
 The [math program](../examples/math.kf) returned 49 and the [text program](../examples/text.kf) returned 4 on Linux, Chromium and Wasmtime. The text program needed two explicit borrows and one `swap`. The move through `greet` required no extra stack operations. The [invalid program](../tests/fixtures/loan-error.kf) also shows why releasing one of two references is insufficient.
 
@@ -50,6 +50,10 @@ The [timer](../examples/numbers.kf) turns 125 seconds into 2 minutes, 5 seconds 
 ## Phase 6C results
 
 The [guarded division program](../examples/guard.kf) returns 5 on all five execution paths. The checker examines both arms, including ownership and active loans, before the selected arm runs. The [lessons](learning/phase-6c.md) show how a diagnostic at `THEN` connects to an earlier borrow and how the Rust and Wasm paths handle skipped operations.
+
+## Phase 6D results
+
+The [sum example](../examples/loops.kf) counts down on the data stack and saves a running sum on the return stack. Inputs 0, 1 and 4 give 0, 1 and 10 on all five paths. The checker tracks ownership across both stacks. An endless loop exhausts the interactive budget and leaves the previous session intact. The [lessons](learning/phase-6d.md) follow a sum, an image loan and a pair of moving owners.
 
 ## Where to start
 
