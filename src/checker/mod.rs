@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use crate::bindings::{Binding, IMAGES, ImageOp};
-use crate::syntax::{Conditional, Definition, Loop, Resource, Spanned, Token, Type};
+use crate::syntax::{Conditional, Declaration, Definition, Loop, Resource, Spanned, Token, Type};
 use crate::{Diagnostic, Span};
 
 /// Only the checker constructs modules. Backends can inspect the words in source order.
@@ -44,6 +44,7 @@ impl<'a> CheckedModule<'a> {
 
 #[derive(Debug, Clone)]
 pub struct Word<'a> {
+    pub declaration: Option<Declaration>,
     pub name: &'a str,
     pub exported: bool,
     pub inputs: Vec<Value>,
@@ -73,6 +74,9 @@ pub struct Instruction<'a> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Op<'a> {
+    Cell(usize),
+    Fetch,
+    Store,
     Integer(i32),
     Text(&'a str),
     Image(&'static Binding),
@@ -241,6 +245,18 @@ const fn zero_test(name: &'static str, cmp: Comparison, help: &'static str) -> B
 }
 
 pub(crate) const BUILTINS: &[Builtin] = &[
+    (
+        "@",
+        "Cell<i32> -- i32",
+        "Read an integer variable.",
+        Op::Fetch,
+    ),
+    (
+        "!",
+        "i32 Cell<i32> --",
+        "Store a value in a variable.",
+        Op::Store,
+    ),
     (
         "emit",
         "i32 --",
@@ -681,7 +697,12 @@ fn check_definitions<'a>(
     }
     for (index, def) in definitions.iter().enumerate() {
         let name = def.name.value.to_ascii_lowercase();
-        if builtin(&name).is_some() || matches!(name.as_str(), "export" | "image" | "str" | "i32") {
+        if builtin(&name).is_some()
+            || matches!(
+                name.as_str(),
+                "export" | "image" | "str" | "i32" | "variable" | "constant"
+            )
+        {
             return Err(Diagnostic::new(def.name.span.clone(), "reserved word name"));
         }
         if let Some(previous) = names.insert(name, words.len() + index) {
@@ -695,8 +716,38 @@ fn check_definitions<'a>(
     }
 
     words.reserve(definitions.len());
+    let mut cells = 0;
     for def in definitions {
-        words.push(check_word(def, &names, &words)?);
+        if let Some(decl) = def.declaration {
+            if def.name.value.eq_ignore_ascii_case("main") {
+                return Err(Diagnostic::new(def.name.span, "main must be a word"));
+            }
+            let (op, ty) = match decl.value {
+                Declaration::Constant(n) => (Op::Integer(n), Type::I32),
+                Declaration::Variable(_) => {
+                    cells += 1;
+                    (Op::Cell(cells - 1), Type::Cell)
+                }
+            };
+            let value = Value { id: 0, ty };
+            words.push(Word {
+                name: def.name.value,
+                declaration: Some(decl.value),
+                exported: false,
+                inputs: vec![],
+                instructions: vec![Instruction {
+                    op,
+                    prefix_len: 0,
+                    inputs: vec![],
+                    outputs: vec![value],
+                    span: decl.span,
+                }],
+                output: Some(value),
+                needs_depth: false,
+            });
+        } else {
+            words.push(check_word(def, &names, &words)?);
+        }
     }
     Ok(words)
 }
@@ -753,6 +804,9 @@ fn take_inputs(
         Ok(stack.split_off(start))
     };
     let expected: &[Type] = match op {
+        Op::Cell(_) => unreachable!("generated cell declaration"),
+        Op::Fetch => &[Type::Cell],
+        Op::Store => &[Type::I32, Type::Cell],
         Op::Integer(_) | Op::Text(_) | Op::Depth | Op::Cr => return Ok(Vec::new()),
         Op::Stack(rule) => return take(rule.arity()),
         Op::Dup | Op::Drop | Op::ToReturn => return take(1),
@@ -831,6 +885,7 @@ fn check_word<'a>(
         _ => false,
     });
     Ok(Word {
+        declaration: None,
         needs_depth,
         name: def.name.value,
         exported: def.exported,
@@ -1181,7 +1236,9 @@ impl<'a> Body<'a, '_> {
                     args[0],
                     fresh(Type::Exclusive(args[0].ty.resource().unwrap())),
                 ],
-                Op::Len => vec![fresh(Type::I32)],
+                Op::Cell(_) => unreachable!("generated cell declaration"),
+                Op::Fetch | Op::Len => vec![fresh(Type::I32)],
+                Op::Store => vec![],
                 Op::Drop | Op::Push | Op::Cr | Op::Emit | Op::Print => vec![],
                 Op::Call(index) => self.earlier[index]
                     .output

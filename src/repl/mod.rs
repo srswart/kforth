@@ -20,6 +20,7 @@ pub struct Session {
     stack: Vec<Value>,
     pending: String,
     output: String,
+    storage: runtime::Store,
 }
 
 #[derive(Clone)]
@@ -127,6 +128,7 @@ impl Session {
                 v.ty(),
                 match v {
                     Value::Int(n) => n.to_string(),
+                    Value::Cell(slot) => format!("Cell({})", self.storage.cells[*slot]),
                     Value::Text(s) => format!("{s:?}"),
                     Value::Owned(s) => format!("{s:?}"),
                     Value::Image(img) => format!("Image({}×{}, RGBA8)", img.width(), img.height()),
@@ -336,7 +338,8 @@ impl Session {
         if checked.outputs.len() > STACK_LIMIT {
             return Err("stack exceeds 1024 values".into());
         }
-        let (stack, output) = runtime::evaluate(&checked, &self.stack)?;
+        let mut storage = self.storage.clone();
+        let (stack, output) = runtime::evaluate(&checked, &self.stack, &mut storage)?;
         check_pixels(&stack, 0)?;
         if stack.iter().map(Value::text_bytes).sum::<usize>() > 1024 * 1024 {
             return Err("stack text exceeds 1 MiB".into());
@@ -355,6 +358,7 @@ impl Session {
                 .push(WordInfo::definition(word, definition, false));
             start = stop;
         }
+        self.storage = storage;
         self.stack = stack;
         self.output = output;
         if end > prefix {

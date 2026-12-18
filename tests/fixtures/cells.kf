@@ -3,5 +3,6 @@
 export : current ( -- i32 ) total @ ;
 export : add-bonus ( -- i32 )
     current bonus + total ! current ;
+export : restart ( -- i32 ) 3 total ! add-bonus ;
 export : fixed ( -- i32 ) bonus ;
 : main ( -- i32 ) add-bonus ;

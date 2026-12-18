@@ -17,6 +17,7 @@ pub enum Resource {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Type {
     I32,
+    Cell,
     String,
     /// The type of a literal. User-defined signatures cannot name it.
     Str,
@@ -35,7 +36,7 @@ impl Type {
     }
 
     pub fn is_copy(self) -> bool {
-        matches!(self, Self::I32 | Self::Str)
+        matches!(self, Self::I32 | Self::Cell | Self::Str)
     }
 }
 
@@ -43,6 +44,7 @@ impl std::fmt::Display for Type {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::I32 => "i32",
+            Self::Cell => "Cell<i32>",
             Self::String => "String",
             Self::Str => "str",
             Self::Image => "Image",
@@ -80,8 +82,15 @@ pub struct Conditional<'a> {
     pub end: Span,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Declaration {
+    Constant(i32),
+    Variable(i32),
+}
+
 #[derive(Debug)]
 pub struct Definition<'a> {
+    pub declaration: Option<Spanned<Declaration>>,
     pub exported: bool,
     pub name: Spanned<&'a str>,
     pub inputs: Vec<Spanned<Type>>,
@@ -113,6 +122,36 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
                 definitions,
                 expression,
             });
+        }
+        if expression.is_empty() && decimal(first.value) {
+            let saved = parser.offset;
+            let keyword = parser.next()?;
+            let declaration: Option<fn(i32) -> Declaration> =
+                match keyword.value.to_ascii_lowercase().as_str() {
+                    "constant" => Some(Declaration::Constant),
+                    "variable" => Some(Declaration::Variable),
+                    _ => None,
+                };
+            if let Some(make) = declaration {
+                let number = first.value.parse().map_err(|_| {
+                    Diagnostic::new(first.span.clone(), "expected a signed 32-bit integer (i32)")
+                })?;
+                let name = parser.name()?;
+                definitions.push(Definition {
+                    declaration: Some(Spanned {
+                        value: make(number),
+                        span: first.span,
+                    }),
+                    exported: false,
+                    end: name.span.clone(),
+                    name,
+                    inputs: Vec::new(),
+                    output: None,
+                    body: Vec::new(),
+                });
+                continue;
+            }
+            parser.offset = saved;
         }
         let exported = first.value.eq_ignore_ascii_case("export");
         if interactive && (!expression.is_empty() || (!exported && first.value != ":")) {
@@ -299,7 +338,7 @@ impl<'a> Parser<'a> {
         })
     }
 
-    fn definition(&mut self, exported: bool) -> Result<Definition<'a>, Diagnostic> {
+    fn name(&mut self) -> Result<Spanned<&'a str>, Diagnostic> {
         let name = self.next()?;
         if loop_closer(name.value)
             || ["if", "else", "then", "begin"]
@@ -311,6 +350,11 @@ impl<'a> Parser<'a> {
         if !identifier(name.value) {
             return Err(Diagnostic::new(name.span, "expected a word name"));
         }
+        Ok(name)
+    }
+
+    fn definition(&mut self, exported: bool) -> Result<Definition<'a>, Diagnostic> {
+        let name = self.name()?;
         // The first parenthesis after a name always opens its typed effect.
         self.next_token(false)?.expect("(")?;
         let mut inputs = Vec::new();
@@ -353,6 +397,7 @@ impl<'a> Parser<'a> {
             }
         };
         Ok(Definition {
+            declaration: None,
             exported,
             name,
             inputs,

@@ -1,0 +1,29 @@
+[
+  {
+    "file": "src/syntax/mod.rs",
+    "quote": "            let declaration: Option<fn(i32) -> Declaration> =",
+    "advance": "ADV-CHECKER-010",
+    "serves": {
+      "advance": "ADV-CHECKER-010",
+      "question": 2
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I first cast only the constant constructor to a function pointer. Rust still inferred a different item type inside Some for the variable arm and rejected the match with E0308. Giving the entire optional constructor its type lets both arms coerce at the same boundary.",
+    "evidence": "In parse_input remove the Option type from the binding and cast only `Declaration::Constant as fn(i32) -> Declaration`. Observed with rustc 1.100.1."
+  },
+  {
+    "file": "tests/fixtures/cells.kf",
+    "quote": "export : restart ( -- i32 ) 3 total ! add-bonus ;",
+    "advance": "ADV-CHECKER-010",
+    "serves": {
+      "advance": "ADV-CHECKER-010",
+      "question": 5
+    },
+    "kind": "keep",
+    "basis": "reasoned",
+    "body": "The compiled browser starts the probes before main has run. The parity harness has already executed main on the terminal and playground paths, and clear preserves the write. Using add-bonus as the first shared probe would compare 10 with 17 even if both stores worked correctly.",
+    "evidence": "Compare check_parity in tests/browser.py with browser in tests/hosts.py. In a separate two-instance probe the first instance went from 3 to 10 to 17 while the second stayed at 3.",
+    "topic": "change-safety"
+  }
+]

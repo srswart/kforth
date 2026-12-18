@@ -2,7 +2,7 @@
 
 use crate::bindings::ImageOp;
 use crate::checker::{Binary, CheckedModule, Comparison, Division, Op, Unary, Value, Word};
-use crate::syntax::{Resource, Type};
+use crate::syntax::{Declaration, Resource, Type};
 use std::collections::HashSet;
 use std::fmt::Write;
 
@@ -61,13 +61,32 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
             source.push_str(include_str!("output.rs"));
         }
     }
+    let cells: Vec<_> = words
+        .iter()
+        .filter_map(|word| match word.declaration {
+            Some(Declaration::Variable(n)) => Some(n),
+            _ => None,
+        })
+        .collect();
+    let managed = !cells.is_empty();
+    if managed {
+        source.push_str(include_str!("../runtime/storage.rs"));
+        writeln!(
+            source,
+            "fn initial() -> Store {{ Store {{ cells: vec!{cells:?} }} }}"
+        )
+        .unwrap();
+        if target == Target::Wasm {
+            source.push_str("thread_local! { static SAVED: std::cell::RefCell<Store> = std::cell::RefCell::new(initial()); }\n");
+        }
+    }
     if uses_images(words) {
         source.push_str("mod image {\n");
         source.push_str(include_str!("../../crates/kforth-image/src/lib.rs"));
         source.push_str("\n}\n");
     }
     for (index, word) in words.iter().enumerate() {
-        emit_word(&mut source, index, word, words);
+        emit_word(&mut source, index, word, words, managed);
     }
 
     let kind = match target {
@@ -77,6 +96,11 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
                 .position(|w| w.name.eq_ignore_ascii_case("main"))
                 .ok_or_else(|| format!("{} requires a private main ( -- i32 )", target.name()))?;
             let base = if words[main].needs_depth { "0" } else { "" };
+            let base = if managed {
+                format!("&mut initial(), {base}")
+            } else {
+                base.to_string()
+            };
             if output {
                 source.push_str(include_str!("command.rs"));
                 writeln!(source, "\nfn main() {{ publish(word_{main}({base})); }}").unwrap();
@@ -94,7 +118,7 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
                 return Err("wasm requires at least one exported word".into());
             }
             for (index, word) in words.iter().enumerate().filter(|(_, w)| w.exported) {
-                emit_export(&mut source, index, word, output)?;
+                emit_export(&mut source, index, word, output, managed)?;
             }
             "[lib]\ncrate-type = [\"cdylib\"]"
         }
@@ -139,6 +163,7 @@ fn arguments(values: &[Value], base: Option<String>) -> String {
 fn rust_type(ty: Type) -> &'static str {
     match ty {
         Type::I32 => "i32",
+        Type::Cell => "usize",
         Type::String => "String",
         Type::Image => "image::Image",
         Type::Shared(Resource::Image) => "&image::Image",
@@ -158,15 +183,15 @@ fn binding(value: &Value, mutable: &HashSet<usize>) -> String {
     format!("{prefix}v{}: {}", value.id, rust_type(value.ty))
 }
 
-fn signature(word: &Word<'_>, mutable: &HashSet<usize>, internal: bool) -> String {
+fn signature(word: &Word<'_>, mutable: &HashSet<usize>, internal: bool, managed: bool) -> String {
     let result = word
         .output
         .map(|v| format!(" -> {}", rust_type(v.ty)))
         .unwrap_or_default();
-    let params = word
-        .inputs
-        .iter()
-        .map(|v| binding(v, mutable))
+    let params = (internal && managed)
+        .then(|| "state: &mut Store".to_string())
+        .into_iter()
+        .chain(word.inputs.iter().map(|v| binding(v, mutable)))
         .chain((internal && word.needs_depth).then(|| "base: usize".to_string()))
         .collect::<Vec<_>>()
         .join(", ");
@@ -230,7 +255,7 @@ fn result_pattern(out: &mut String, results: &[Value], mutable: &HashSet<usize>)
     }
 }
 
-fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]) {
+fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>], managed: bool) {
     let mutable = word
         .instructions
         .iter()
@@ -240,7 +265,7 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
     writeln!(
         out,
         "\nfn word_{index}{} {{",
-        signature(word, &mutable, true)
+        signature(word, &mutable, true, managed)
     )
     .unwrap();
     let mut indent = String::from("    ");
@@ -340,6 +365,9 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
                     args[0].id, args[1].id, args[2].id
                 ),
             },
+            Op::Cell(i) => i.to_string(),
+            Op::Fetch => format!("state.cells[v{}]", args[0].id),
+            Op::Store => format!("state.cells[v{}] = v{}", args[1].id, args[0].id),
             Op::Integer(n) => n.to_string(),
             Op::Text(text) => format!("\"{}\"", text.escape_default()),
             Op::MakeString => format!("String::from(v{})", args[0].id),
@@ -387,7 +415,8 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
                 let base = words[id]
                     .needs_depth
                     .then(|| format!("base + {}", inst.prefix_len));
-                format!("word_{id}({})", arguments(args, base))
+                let state = if managed { "state, " } else { "" };
+                format!("word_{id}({state}{})", arguments(args, base))
             }
             Op::Depth => format!(
                 "i32::try_from(base + {}).expect(\"stack depth exceeds i32\")",
@@ -431,6 +460,7 @@ fn emit_export(
     index: usize,
     word: &Word<'_>,
     output: bool,
+    managed: bool,
 ) -> Result<(), String> {
     // Checked names are unique ASCII words. Only this linker attribute uses
     // their spelling, so even Rust keywords cannot shadow generated functions.
@@ -459,15 +489,24 @@ fn emit_export(
     writeln!(
         out,
         "pub extern \"C\" fn export_{index}{} {{",
-        signature(word, &HashSet::new(), false)
+        signature(word, &HashSet::new(), false, false)
     )
     .unwrap();
     let args = arguments(&word.inputs, word.needs_depth.then(|| "0".into()));
     if output {
-        writeln!(out, "    start_output();\n    let result = word_{index}({args});\n    finish_output();\n    result\n}}").unwrap();
-    } else {
-        writeln!(out, "    word_{index}({args})\n}}").unwrap();
+        out.push_str("    start_output();\n");
     }
+    if managed {
+        out.push_str("    let mut state = SAVED.with_borrow(Clone::clone);\n");
+        writeln!(out, "    let result = word_{index}(&mut state, {args});").unwrap();
+        out.push_str("    SAVED.set(state);\n");
+    } else {
+        writeln!(out, "    let result = word_{index}({args});").unwrap();
+    }
+    if output {
+        out.push_str("    finish_output();\n");
+    }
+    out.push_str("    result\n}\n");
     Ok(())
 }
 

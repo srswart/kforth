@@ -1,6 +1,9 @@
 //! Execute the same checked value IDs that the Rust backend lowers to locals.
 mod division;
 mod output;
+mod storage;
+use crate::syntax::Declaration;
+pub(crate) use storage::Store;
 
 use crate::{
     bindings::{Image, ImageOp},
@@ -14,6 +17,7 @@ use std::rc::Rc;
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Value {
     Int(i32),
+    Cell(usize),
     Text(Rc<str>),
     Owned(Rc<String>),
     Image(Rc<Image>),
@@ -30,6 +34,7 @@ impl Value {
     pub fn ty(&self) -> Type {
         match self {
             Self::Int(_) => Type::I32,
+            Self::Cell(_) => Type::Cell,
             Self::Text(_) => Type::Str,
             Self::Owned(_) => Type::String,
             Self::Image(_) => Type::Image,
@@ -51,8 +56,23 @@ pub(crate) const IMAGE_WORK_LIMIT: usize = 16 * 1024 * 1024;
 pub(crate) fn evaluate(
     program: &Submission<'_>,
     stack: &[Value],
+    storage: &mut Store,
 ) -> Result<(Vec<Value>, String), &'static str> {
+    // Existing declarations keep their values across dictionary rechecks.
+    let prior = storage.cells.len();
+    storage.cells.extend(
+        program
+            .module
+            .words()
+            .iter()
+            .filter_map(|w| match w.declaration {
+                Some(Declaration::Variable(n)) => Some(n),
+                _ => None,
+            })
+            .skip(prior),
+    );
     let mut machine = Machine {
+        storage,
         output: output::Output::default(),
         words: program.module.linked_words(),
         steps: 100_000,
@@ -88,6 +108,7 @@ fn transfer(slots: &mut Frame, inputs: &[Slot], outputs: &[Slot]) {
 }
 
 struct Machine<'a> {
+    storage: &'a mut Store,
     output: output::Output,
     words: &'a [Word<'a>],
     steps: usize,
@@ -224,6 +245,16 @@ impl Machine<'_> {
                 }
                 Op::Print => {
                     self.output.number(get(0).integer())?;
+                    continue;
+                }
+                Op::Cell(slot) => Cell(slot),
+                Op::Fetch => {
+                    let Cell(slot) = get(0) else { unreachable!() };
+                    Int(self.storage.cells[*slot])
+                }
+                Op::Store => {
+                    let Cell(slot) = get(1) else { unreachable!() };
+                    self.storage.cells[*slot] = get(0).integer();
                     continue;
                 }
                 Op::Integer(n) => Int(n),
