@@ -1,5 +1,6 @@
 //! Stateful interactive checking and execution for both the CLI and WebAssembly.
 use crate::{
+    bindings::IMAGES,
     checker::{self, BUILTINS},
     runtime::{self, Value},
     syntax::{self, Type},
@@ -65,6 +66,12 @@ impl Session {
                 name: name.into(),
                 effect: effect.into(),
                 detail: detail.into(),
+                user: false,
+            }))
+            .chain(IMAGES.iter().map(|b| WordInfo {
+                name: b.name.into(),
+                effect: b.effect(),
+                detail: b.help.into(),
                 user: false,
             }))
     }

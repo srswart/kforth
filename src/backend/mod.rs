@@ -39,6 +39,9 @@ pub struct Package {
 
 pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
     let words = module.words();
+    if uses_images(words) {
+        return Err("image compilation is unavailable".into());
+    }
     let mut source = String::from("#![allow(dead_code, unused_variables)]\n");
     for (index, word) in words.iter().enumerate() {
         emit_word(&mut source, index, word);
@@ -83,6 +86,16 @@ path = "program.rs"
 "#
     );
     Ok(Package { manifest, source })
+}
+
+fn uses_images(words: &[Word<'_>]) -> bool {
+    words.iter().any(|word| {
+        word.inputs.iter().any(|v| v.ty == Type::Image)
+            || word
+                .instructions
+                .iter()
+                .any(|i| matches!(i.op, Op::Image(_)))
+    })
 }
 
 fn arguments(values: &[Value]) -> String {
@@ -140,6 +153,7 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>) {
     for inst in &word.instructions {
         let args = &inst.inputs;
         let expr = match inst.op {
+            Op::Image(_) => unreachable!("image programs rejected before emission"),
             Op::Integer(n) => n.to_string(),
             Op::Text(text) => format!("\"{}\"", text.escape_default()),
             Op::MakeString => format!("String::from(v{})", args[0].id),

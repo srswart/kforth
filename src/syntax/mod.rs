@@ -26,6 +26,14 @@ pub enum Type {
 }
 
 impl Type {
+    pub fn resource(self) -> Option<Resource> {
+        match self {
+            Self::Image => Some(Resource::Image),
+            Self::String => Some(Resource::String),
+            _ => None,
+        }
+    }
+
     pub fn is_copy(self) -> bool {
         matches!(self, Self::I32 | Self::Str)
     }
@@ -211,10 +219,11 @@ impl<'a> Spanned<&'a str> {
         let value = match self.value {
             "i32" => Type::I32,
             "String" => Type::String,
+            "Image" => Type::Image,
             _ => {
                 return Err(Diagnostic::new(
                     self.span,
-                    "expected type `i32` or `String`",
+                    "expected type `i32`, `String` or `Image`",
                 ));
             }
         };

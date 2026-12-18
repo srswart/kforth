@@ -86,6 +86,7 @@ impl Machine<'_> {
             let id = |n: usize| inst.inputs[n].id;
             let get = |n| slots[id(n)].as_ref().unwrap();
             let value = match inst.op {
+                Op::Image(_) => return Err("image execution is unavailable"),
                 Op::Integer(n) => Int(n),
                 Op::Text(s) => {
                     self.charge(s.len())?;

@@ -4,6 +4,7 @@ mod loans;
 
 use std::collections::HashMap;
 
+use crate::bindings::{Binding, IMAGES};
 use crate::syntax::{Definition, Resource, Spanned, Token, Type};
 use crate::{Diagnostic, Span};
 
@@ -48,6 +49,7 @@ pub struct Instruction<'a> {
 pub enum Op<'a> {
     Integer(i32),
     Text(&'a str),
+    Image(&'static Binding),
     MakeString,
     Append,
     Clone,
@@ -99,8 +101,8 @@ pub(crate) const BUILTINS: &[(&str, &str, &str, Op<'static>)] = &[
     ),
     (
         "clone",
-        "String -- String String",
-        "Make an independent copy of an owner.",
+        "T -- T T",
+        "Copy a String or Image into an independent owner.",
         Op::Clone,
     ),
     (
@@ -111,14 +113,14 @@ pub(crate) const BUILTINS: &[(&str, &str, &str, Op<'static>)] = &[
     ),
     (
         "&",
-        "String -- String &String",
-        "Borrow a string for reading.",
+        "T -- T &T",
+        "Borrow a String or Image for reading.",
         Op::Borrow,
     ),
     (
         "&mut",
-        "String -- String &mut String",
-        "Borrow a string exclusively.",
+        "T -- T &mut T",
+        "Borrow a String or Image exclusively.",
         Op::BorrowMut,
     ),
     (
@@ -136,7 +138,11 @@ pub(crate) const BUILTINS: &[(&str, &str, &str, Op<'static>)] = &[
 ];
 
 fn builtin(name: &str) -> Option<Op<'static>> {
-    BUILTINS.iter().find(|b| b.0 == name).map(|b| b.3)
+    BUILTINS
+        .iter()
+        .find(|b| b.0 == name)
+        .map(|b| b.3)
+        .or_else(|| IMAGES.iter().find(|b| b.name == name).map(Op::Image))
 }
 
 /// A checked prompt can leave any number of results. Its references must all end.
@@ -188,7 +194,8 @@ pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_
     let mut names = HashMap::new();
     for (index, def) in definitions.iter().enumerate() {
         let name = def.name.value;
-        if builtin(name).is_some() || matches!(name, "export" | "String" | "str" | "i32") {
+        if builtin(name).is_some() || matches!(name, "export" | "Image" | "String" | "str" | "i32")
+        {
             return Err(Diagnostic::new(def.name.span.clone(), "reserved word name"));
         }
         if names.insert(name, index).is_some() {
@@ -263,7 +270,17 @@ fn take_inputs(
         Op::Swap => return take(2),
         Op::Add | Op::Multiply => &[Type::I32, Type::I32],
         Op::MakeString => &[Type::Str],
-        Op::Clone | Op::Borrow | Op::BorrowMut => &[Type::String],
+        Op::Image(binding) => binding.inputs,
+        Op::Clone | Op::Borrow | Op::BorrowMut => {
+            let args = take(1)?;
+            if args[0].ty.resource().is_none() {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    format!("expected String or Image, found {}", args[0].ty),
+                ));
+            }
+            return Ok(args);
+        }
         Op::Push => &[Type::Exclusive(Resource::String), Type::Str],
         Op::Len => &[Type::Shared(Resource::String)],
         Op::Append => &[Type::String, Type::Str],
@@ -344,21 +361,28 @@ fn check_body<'a>(
         let args = take_inputs(&mut stack, op, earlier, name, &token.span)?;
         loans.check_use(op, &args, &token.span)?;
         if op == Op::Dup && !args[0].ty.is_copy() {
-            let reason = if args[0].ty == Type::String {
-                "cannot dup an owned String, use clone for an independent copy"
+            let reason = if args[0].ty.resource().is_some() {
+                format!(
+                    "cannot dup an owned {}, use clone for an independent copy",
+                    args[0].ty
+                )
             } else {
-                "cannot dup a reference"
+                "cannot dup a reference".into()
             };
             return Err(Diagnostic::new(token.span.clone(), reason));
         }
         let outputs = match op {
             Op::Integer(_) | Op::Add | Op::Multiply => vec![fresh(Type::I32)],
+            Op::Image(binding) => binding.output.map(&mut fresh).into_iter().collect(),
             Op::Text(_) => vec![fresh(Type::Str)],
             Op::MakeString | Op::Append => vec![fresh(Type::String)],
             Op::Dup | Op::Clone => vec![args[0], fresh(args[0].ty)],
             Op::Swap => vec![args[1], args[0]],
-            Op::Borrow => vec![args[0], fresh(Type::Shared(Resource::String))],
-            Op::BorrowMut => vec![args[0], fresh(Type::Exclusive(Resource::String))],
+            Op::Borrow => vec![args[0], fresh(Type::Shared(args[0].ty.resource().unwrap()))],
+            Op::BorrowMut => vec![
+                args[0],
+                fresh(Type::Exclusive(args[0].ty.resource().unwrap())),
+            ],
             Op::Len => vec![fresh(Type::I32)],
             Op::Drop | Op::Push => vec![],
             Op::Call(index) => earlier[index]

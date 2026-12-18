@@ -1,7 +1,7 @@
 //! A reference lives until kforth consumes it, even if Rust could end its use sooner.
 
 use super::{Op, Value};
-use crate::{Diagnostic, Span, syntax::Type};
+use crate::{Diagnostic, Span};
 use std::collections::{BTreeMap, HashMap};
 
 struct Loan {
@@ -34,21 +34,31 @@ impl Loans {
         if op == Op::Swap {
             return Ok(());
         }
-        for owner in args.iter().filter(|arg| arg.ty == Type::String) {
+        for owner in args.iter().filter(|arg| arg.ty.resource().is_some()) {
             let range = (owner.id, 0)..=(owner.id, usize::MAX);
             let Some((_, loan)) = self.active.range(range).next() else {
                 continue;
             };
-            let error = match op {
+            let ty = owner.ty;
+            let verb = match op {
                 Op::Borrow if !loan.exclusive => continue,
-                Op::Borrow => "cannot share a mutably borrowed String",
-                Op::BorrowMut => "cannot borrow a String exclusively while already borrowed",
-                Op::Drop => "cannot drop a borrowed String",
-                Op::Clone => "cannot clone a borrowed String",
-                Op::Dup => "cannot duplicate a borrowed String",
-                _ => "cannot move a borrowed String",
+                Op::Borrow => {
+                    return Err(
+                        loan.conflict(span, &format!("cannot share a mutably borrowed {ty}"))
+                    );
+                }
+                Op::BorrowMut => {
+                    return Err(loan.conflict(
+                        span,
+                        &format!("cannot borrow a {ty} exclusively while already borrowed"),
+                    ));
+                }
+                Op::Drop => "drop",
+                Op::Clone => "clone",
+                Op::Dup => "duplicate",
+                _ => "move",
             };
-            return Err(loan.conflict(span, error));
+            return Err(loan.conflict(span, &format!("cannot {verb} a borrowed {ty}")));
         }
         Ok(())
     }
@@ -68,6 +78,11 @@ impl Loans {
                 );
             }
             Op::Len | Op::Push | Op::Drop => self.release(args[0].id),
+            Op::Image(_) => {
+                for arg in args {
+                    self.release(arg.id);
+                }
+            }
             _ => {}
         }
     }
