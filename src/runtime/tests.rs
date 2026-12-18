@@ -46,3 +46,55 @@ fn exponential_expansion_is_bounded() {
     }
     assert!(run(&(s + "w23")).unwrap_err().contains("budget"));
 }
+
+#[test]
+fn snapshots_keep_reads_cheap_and_writes_independent() {
+    let original = run("sample").unwrap();
+    let saved = match &original[0] {
+        Value::Image(img) => img,
+        _ => unreachable!(),
+    };
+    let execute_next = |s| execute(&submission(s, &[Type::Image]).unwrap(), &original);
+    let read = execute_next("& 0 0 red").unwrap();
+    assert_eq!(read[1], Value::Int(255));
+    assert!(matches!(&read[0],Value::Image(img) if Rc::ptr_eq(saved,img)));
+    let copy = execute_next("clone").unwrap();
+    assert!(matches!(&copy[1],Value::Image(img) if !Rc::ptr_eq(saved,img)));
+    for expr in ["&mut invert", "grayscale"] {
+        let result = execute_next(expr).unwrap();
+        assert!(matches!(&result[0],Value::Image(img) if !Rc::ptr_eq(saved,img)));
+        assert!(
+            execute_next(&format!("{expr} & -1 0 red"))
+                .unwrap_err()
+                .contains("bounds")
+        );
+        assert_eq!(saved.red(0, 0), Ok(255));
+    }
+}
+
+#[test]
+fn charge_each_pass_and_only_one_snapshot_copy() {
+    let original = run("sample").unwrap();
+    let code = submission(
+        "&mut invert grayscale & width drop & height",
+        &[Type::Image],
+    )
+    .unwrap();
+    let bytes = 256 * 256 * 4;
+    let mut machine = Machine {
+        words: &[],
+        steps: 100,
+        image_work: 3 * bytes,
+        bytes: 0,
+    };
+    let mut slots = vec![Some(original[0].clone())];
+    machine.run(&code.instructions, &mut slots, 0).unwrap();
+    assert_eq!(machine.image_work, 0);
+    assert_eq!(slots[code.outputs[1].id], Some(Value::Int(256)));
+    let sample = submission("sample clone drop", &[]).unwrap();
+    machine.image_work = 2 * bytes - 1;
+    assert_eq!(
+        machine.run(&sample.instructions, &mut vec![], 0),
+        Err("image work budget exceeded")
+    );
+}
