@@ -145,3 +145,21 @@ fn specialization_has_shared_work_and_depth_limits() {
     chain += ": too-deep ( i32 -- i32 ) h34 ;";
     assert!(check(&chain).unwrap_err().message.contains("depth"));
 }
+
+#[test]
+fn new_specializations_share_nesting_with_control_flow() {
+    for (open, close) in [("1 if ", "then "), ("begin ", "1 until ")] {
+        for n in [30, 31] {
+            let src = format!(
+                "generic: inner ( T -- T ) ; generic: outer ( T -- T ) {}inner {}; : main ( -- i32 ) 3 outer ;",
+                open.repeat(n),
+                close.repeat(n)
+            );
+            if n == 30 {
+                check(&src).unwrap();
+            } else {
+                assert!(check(&src).unwrap_err().message.contains("depth"));
+            }
+        }
+    }
+}
