@@ -9,6 +9,14 @@ const samples = {
 7 square
 "Hello, kforth" string greet
 & len`,
+  "Stack words": `\\ Combine two digits
+: Pack-Pair ( i32 i32 -- i32 )
+    SWAP 10 * + ;
+
+1 2 3 4
+2SWAP       ( 3 4 1 2 )
+pack-pair   ( 3 4 12 )
+DEPTH`,
   "Image studio": `: negative ( Image -- Image )
     &mut invert ;
 
@@ -66,28 +74,44 @@ function highlight() {
   paint.replaceChildren();
   numbers.replaceChildren();
   let name = false;
+  let expectSignature = false;
   let signature = false;
+  let comment = false;
   for (const [index, text] of source.value.split("\n").entries()) {
     const number = document.createElement("span");
     number.textContent = index + 1;
     numbers.append(number);
     const line = document.createElement("span");
     line.className = "line";
-    for (const token of text.match(/"[^"]*"?|\s+|\S+/gu) || []) {
-      if (!token.trim()) {
-        line.append(token);
-        continue;
-      }
+    const tokens = /"[^"]*"?|\s+|\S+/gyu;
+    while (tokens.lastIndex < text.length) {
+      const start = tokens.lastIndex;
       const span = document.createElement("span");
-      if (token === "(") signature = true;
-      if (signature) span.className = "signature";
-      else if (name) span.className = "name";
-      else if (token.startsWith('"')) span.className = "string";
-      else if (/^[+-]?\d+$/.test(token)) span.className = "number";
-      else if ([":", ";", "export", "&", "&mut", "*", "+"].includes(token)) span.className = "keyword";
-      if (token === ")") signature = false;
-      name = token === ":";
-      span.textContent = token;
+      if (comment || (text[start] === "(" && !expectSignature)) {
+        const end = text.indexOf(")", start);
+        comment = end === -1;
+        tokens.lastIndex = comment ? text.length : end + 1;
+        span.className = "comment";
+      } else if (text[start] === "\\") {
+        tokens.lastIndex = text.length;
+        span.className = "comment";
+      } else {
+        const [token] = tokens.exec(text);
+        if (!token.trim()) {
+          line.append(token);
+          continue;
+        }
+        if (expectSignature && token === "(") signature = true;
+        if (signature) span.className = "signature";
+        else if (name) span.className = "name";
+        else if (token.startsWith('"')) span.className = "string";
+        else if (/^[+-]?\d+$/.test(token)) span.className = "number";
+        else if ([":", ";", "export", "&", "&mut", "*", "+"].includes(token.toLowerCase())) span.className = "keyword";
+        if (token === ")") signature = false;
+        expectSignature = name;
+        name = token === ":";
+      }
+      span.textContent = text.slice(start, tokens.lastIndex);
       line.append(span);
     }
     paint.append(line);

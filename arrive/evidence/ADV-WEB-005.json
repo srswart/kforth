@@ -1,0 +1,30 @@
+[
+  {
+    "file": "tests/browser.py",
+    "quote": "    assert page.locator(\"#stack .value\").all_inner_texts() == [\"1\", \"2\", \"1\", r'\"X ( ) \\\\ Y\"']",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "My first assertion used the editor’s literal for the stack row. Chromium showed one backslash in the highlighted span and two inside the quoted stack value. The extra slash came from formatting the value for display. The source had survived unchanged.",
+    "topic": "data",
+    "advance": "ADV-WEB-005",
+    "serves": {
+      "advance": "ADV-WEB-005",
+      "question": 1
+    },
+    "evidence": "In check_stack_words compare the highlighted string with the last stack row for a single backslash between the parentheses and Y."
+  },
+  {
+    "file": "tests/hosts.py",
+    "quote": "        (\"Copy-Pairs\", [], 3412), (\"Turn\", [], 1423), (\"Pair!\", [], 6767),",
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I exchanged the bodies of Turn and Weave in a temporary copy. MAIN still returned 13,726 while Turn and Weave returned 2121 and 1423 respectively. Checking only the sum let both mistakes through.",
+    "topic": "change-safety",
+    "advance": "ADV-WEB-005",
+    "serves": {
+      "advance": "ADV-WEB-005",
+      "question": 2
+    },
+    "evidence": "Load the edited examples/stack.kf into kforth repl and invoke MAIN, Turn and Weave separately, clearing the stack between calls."
+  }
+]

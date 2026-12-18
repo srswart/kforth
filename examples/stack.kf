@@ -23,6 +23,8 @@ export : Caller-Depth ( i32 -- i32 )
     sample & 2DROP   \ release the reference before the owner
     9 level NIP NIP ;
 
-: MAIN ( -- i32 )
+export : Stack-Probe ( -- i32 )
     copy-pairs turn + pair! + weave +
     0 caller-depth + ;
+
+: MAIN ( -- i32 ) stack-probe ;

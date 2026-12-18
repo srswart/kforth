@@ -1,8 +1,8 @@
-# kforth v0.3 interactive sessions
+# kforth v0.4 interactive sessions
 
 [Run the playground or terminal](../development.md#start-a-repl) · [Language rules](prototype-contract.md#source-and-stack-rules)
 
-The compiler and interpreter share the parser, type checker, borrow checker and checked instructions. Each interactive session owns a stack, a dictionary and any unfinished definition. The browser hosts the interpreter as a WebAssembly module. It never needs Cargo or a compilation service at evaluation time.
+The compiler and interpreter share the parser, type checker, borrow checker and checked instructions. Each interactive session owns a stack, a dictionary and any unfinished definition or parenthesized comment. The browser hosts the interpreter as a WebAssembly module. It never needs Cargo or a compilation service at evaluation time.
 
 ## What a submission can do
 
@@ -36,7 +36,11 @@ The printed stack grows to the right. The inspector shows its top first. Integer
 | `reset` | Discard the stack, definitions and unfinished input |
 | `help` | Show the command list |
 
-Commands are recognized as whole console submissions. Avoid command names for words intended for direct use at the prompt. The editor treats its input as source code. **Run** evaluates in an empty candidate session. With definitions alone it calls `main` once if present. With an explicit expression it evaluates that expression. Success replaces the session and the console can call the new words. A diagnostic preserves the last successful stack and dictionary. Editor text and console history are separate from language state.
+Commands are recognized as whole console submissions and ignore ASCII case. Word lookup follows the same case rule. `see` preserves a user word's original spelling. The console waits for a closing `)` when a comment spans lines. Use `reset` to cancel pending input and clear the session.
+
+Try `1 2 3 4 2SWAP`, then `DEPTH`. The result is `[ 3, 4, 1, 2, 4 ]`. Inside a word, `depth` includes the live stack below that word’s inputs. Only the declared inputs are accessible. A rejected submission such as `sample 7 over` preserves the previous five values. See [the copy and drop rules](prototype-contract.md#source-and-stack-rules).
+
+Avoid command names for words intended for direct use at the prompt. The editor treats its input as source code. **Run** evaluates in an empty candidate session. With definitions alone it calls `main` once if present. With an explicit expression it evaluates that expression. Success replaces the session and the console can call the new words. A diagnostic preserves the last successful stack and dictionary. Editor text and console history are separate from language state.
 
 ## Execution and rollback
 

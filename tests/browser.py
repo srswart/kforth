@@ -219,7 +219,7 @@ def check_stack_words(page, touch=False):
     assert page.locator("#highlight .string").inner_text() == '"X ( ) \\ Y"'
     assert page.locator("#highlight .line").all_text_contents() == source.splitlines()
     press("#run")
-    assert page.locator("#stack .value").all_inner_texts() == ["1", "2", "1", '"X ( ) \\ Y"']
+    assert page.locator("#stack .value").all_inner_texts() == ["1", "2", "1", r'"X ( ) \\ Y"']
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     press("#reset")
     print("PASS Phase 6A stack words, colors, names and reset", "touch" if touch else "desktop")

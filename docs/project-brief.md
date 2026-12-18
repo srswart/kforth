@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.3 prototype · **Status** Phases 1–5 implemented and tested locally
+**Working name** kforth · **Version** v0.4 prototype · **Status** Implemented and tested locally through Phase 6A
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -38,6 +38,10 @@ The [math program](../examples/math.kf) returned 49 and the [text program](../ex
 The [v0.3 playground](tech-direction/image-resources.md) uses a handwritten binding to a small, portable Rust image library. The user starts with a sample or selects a local image, applies filters at the prompt and sees the result on a canvas. A rejected edit must preserve the image and the words already defined in the session.
 
 The [image probe](../examples/image.kf) returned 178 on all five paths. Its filter pipeline uses one exclusive borrow inside `negative`. Reading the result takes one shared borrow and one swap to discard the owner. Tests covered rollback, repeated release and an offline 390 px touch layout. [Measurements and limits](tech-direction/image-resources.md#local-trial-results) cover desktop Chromium. Physical phone tests remain open.
+
+## Phase 6A results
+
+The [Forth vocabulary](tech-direction/prototype-contract.md#phase-6a-names-and-comments) adds case-insensitive lookup, punctuation in names, comments and ten stack words. The checker lets a program rearrange an owned image while preventing an accidental copy. The [stack example](../examples/stack.kf) returns 13726 on all five paths. [Four new lessons](learning/phase-6a.md) trace how these rules work through the parser, checker, interpreter and Rust generator.
 
 ## Where to start
 

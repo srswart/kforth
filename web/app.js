@@ -83,7 +83,8 @@ function handle(reply) {
 
 function submit(text) {
   if (!engine || !text.trim()) return;
-  if (text.trim() === "reset") {
+  const reply = engine.submit(text);
+  if (!reply.error && reply.text === "Session reset") {
     log.replaceChildren();
     command.value = draft = search.value = "";
     history.length = 0;
@@ -93,7 +94,7 @@ function submit(text) {
     print(text, "sent");
   }
   historyIndex = history.length;
-  handle(engine.submit(text));
+  handle(reply);
 }
 
 function run() {

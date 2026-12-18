@@ -86,6 +86,7 @@ h2 i { color: var(--accent); }
 .number { color: #ffbe82; }
 .name { color: #85c7ff; }
 .signature { color: #9598af; }
+.comment { color: #80aba8; }
 .filebar { gap: 7px; padding: 0 18px; color: var(--dim); height: 38px; border-top: 1px solid #232531; font-size: 12px; }
 #filename { max-width: 36%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; color: var(--muted); margin-right: 4px; }
 .filebar .icon { width: 25px; height: 25px; }

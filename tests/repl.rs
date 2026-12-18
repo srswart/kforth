@@ -298,7 +298,7 @@ fn stack_words_copy_only_selected_values_and_drop_top_first() {
     ] {
         let e = s.run(code).unwrap_err();
         assert!(
-            e.contains("clone") || e.contains("reference"),
+            e.contains("cannot copy") && (e.contains("clone") || e.contains("reference")),
             "{code}: {e}"
         );
         assert_eq!(s.submit(".s").unwrap(), "[ 0 ]");

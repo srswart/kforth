@@ -16,7 +16,7 @@ CASES = [
     ("examples/image.kf", 178, [("image_probe", [], 178)]),
     ("examples/stack.kf", 13726, [
         ("Copy-Pairs", [], 3412), ("Turn", [], 1423), ("Pair!", [], 6767),
-        ("Weave", [], 2121), ("Caller-Depth", [5], 2)
+        ("Weave", [], 2121), ("Caller-Depth", [5], 2), ("Stack-Probe", [], 13726)
     ]),
     ("examples/text.kf", 4, [("message_size", [], 4)]),
     ("tests/fixtures/borrowed.kf", 10, [

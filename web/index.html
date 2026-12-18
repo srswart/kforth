@@ -108,6 +108,10 @@
       <p>Enter <code>3 4 +</code> to leave 7 on the stack. Define <code>: square ( i32 -- i32 ) dup * ;</code> and enter <code>square</code> to get 49. A definition can span lines. Use ↑ and ↓ to recall commands.</p>
       <h3>Run a program</h3>
       <p><b>Run</b> or <kbd>Ctrl / ⌘ + Enter</kbd> checks the editor and starts a fresh session on success. A definitions-only program runs <code>main</code> when present. Use the console to continue from the result. Errors leave the last working stack and dictionary intact.</p>
+      <h3>Move and copy stack values</h3>
+      <p>Choose <b>Examples → Stack words</b> and press <b>Run</b>. The inspector shows the top first. <code>depth</code> counts entries before it pushes the count. Try <code>1 2 3 rot</code> on an empty stack to get <code>2 3 1</code>. Use <code>-rot</code> to undo the rotation.</p>
+      <p><code>over</code>, <code>tuck</code>, <code>2dup</code> and <code>2over</code> copy only integers or static text. <code>2swap</code> exchanges two pairs. <code>nip</code> drops the second item. <code>2drop</code> removes the top item first. Try <code>see 2over</code> for its stack effect.</p>
+      <p>Names ignore case. The first parentheses after a word name give its checked types. Elsewhere, use <code>( a comment )</code> or <code>\</code> to comment to the end of a line.</p>
       <h3>Edit an image</h3>
       <p>Choose <b>Examples → Image studio</b> and press <b>Run</b>. Enter <code>grayscale</code>, then <code>negative</code> in the console. Try <code>&amp; 0 0 red</code> to read the upper-left pixel. Use <code>drop</code> to remove the number before another filter.</p>
       <p><b>Open image</b> adds a local PNG or JPEG to the current stack. Files stay in this tab. Choose up to 8 MiB and 16 megapixels. The longest side is reduced to 1024 pixels if needed. Keep editing in the console because <b>Run</b> starts over.</p>

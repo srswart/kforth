@@ -90,13 +90,12 @@ impl StackWord {
         self,
         args: &[Value],
         loans: &mut loans::Loans,
-        name: &str,
         span: &Span,
         fresh: &mut impl FnMut(Type) -> Value,
     ) -> Result<Vec<Value>, Diagnostic> {
         let mut result: Vec<_> = self.keep.iter().map(|&i| args[i]).collect();
         for &i in self.copy {
-            check_copy(args[i], name, span)?;
+            check_copy(args[i], "copy", span)?;
             result.push(fresh(args[i].ty));
         }
         for &i in self.discard {
@@ -463,17 +462,17 @@ fn check_word<'a>(
     })
 }
 
-fn check_copy(value: Value, name: &str, span: &Span) -> Result<(), Diagnostic> {
+fn check_copy(value: Value, action: &str, span: &Span) -> Result<(), Diagnostic> {
     if value.ty.is_copy() {
         return Ok(());
     }
     let reason = if value.ty.resource().is_some() {
         format!(
-            "cannot {name} an owned {}, use clone for an independent copy",
+            "cannot {action} an owned {}, use clone for an independent copy",
             value.ty
         )
     } else {
-        format!("cannot {name} a reference")
+        format!("cannot {action} a reference")
     };
     Err(Diagnostic::new(span.clone(), reason))
 }
@@ -508,12 +507,7 @@ fn check_body<'a>(
             check_copy(args[0], "dup", &token.span)?;
         }
         let outputs = match op {
-            Op::Stack(rule) => {
-                let Token::Word(name) = token.value else {
-                    unreachable!()
-                };
-                rule.apply(&args, &mut loans, name, &token.span, &mut fresh)?
-            }
+            Op::Stack(rule) => rule.apply(&args, &mut loans, &token.span, &mut fresh)?,
             Op::Integer(_) | Op::Depth | Op::Add | Op::Multiply => vec![fresh(Type::I32)],
             Op::Image(binding) => binding.output.map(&mut fresh).into_iter().collect(),
             Op::Text(_) => vec![fresh(Type::Str)],

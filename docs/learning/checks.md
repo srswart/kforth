@@ -1,4 +1,4 @@
-# Practice answer key for kforth v0.3
+# Practice answer key for kforth v0.3 and v0.4
 
 Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for every task. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
 
@@ -23,6 +23,21 @@ These are example solutions. Accept other implementations with the same contract
 | W2 | `: lower_red ( Image -- i32 ) & 0 200 red swap drop ;` | `sample lower_red` → 0, `sample grayscale lower_red` → 29, `sample &mut invert lower_red` → 255. |
 
 For definitions, also run `kforth check` on the submitted source alone. For successful terminal cases, check the complete stack, diagnostics on stderr and the process status. For an intended rejection, require the right stage, reason and surviving state. Try changing the operand order in W1 or the coordinate order in W2 and verify that at least one test fails.
+
+## Phase 6A · v0.4
+
+| ID | Answer | Check |
+| --- | --- | --- |
+| T3 | `[ 5, 6, 5, 6, 8, 5 ]` | The copied pair moves below 7 and 8. Removing 7 leaves five values before the count. |
+| T4 | `[ 9, 2, 3 ]` | `depth` sees two values and then three. Each `nip` removes the argument below its count. |
+| D3 | The checker rejects `2drop` because the top owner still has the loan from `&`. | `sample & 2drop` succeeds. The reference is released first. |
+| D4 | The second name duplicates the first after ASCII case folding. | In a fresh session, `see Scale-It` still reports an unknown word after the failed submission. |
+| R3 | `sample 7 tuck` | Expect `[ 7, Image(256×256, RGBA8), 7 ]`. `over` would copy an owner. |
+| R4 | `: size-of ( String -- i32 ) ( a byte count ) & len nip ;` | `"π" string SIZE-OF` returns 2. `"" string size-of` returns 0. |
+| W3 | `: pick-mid ( i32 i32 i32 -- i32 ) drop nip ;` | `2 5 9 pick-mid` → 5. `41 -8 0 6 pick-mid` → `[ 41, 0 ]`. |
+| W4 | `: adjust! ( Image -- Image ) & width drop &mut invert ;` | `sample adjust! & 0 0 red nip` → 0. `sample grayscale adjust! & 0 0 red nip` → 178. Inspect the definition for the shared read and absence of cloning. |
+
+For W3, `nip drop` returns the first argument and passes a test with three equal numbers. For W4, a word that only inverts also passes the pixel checks. Inspect the required sequence as well as the result.
 
 ## A future small-model trial
 

@@ -1,6 +1,6 @@
 # Learn how kforth works
 
-Try these four lessons with kforth v0.3. Each starts with a prediction. Write down the stack after each token, run the example, then open the explanation. The rightmost value is on top. Start a fresh terminal for each lesson with `cargo run --locked -- repl`, or use **Reset session** in the [playground](../development.md#browser-playground) and enter each line in the console.
+Start here with lessons 1–4, introduced in v0.3. Continue with [lessons 5–8 on Forth words in v0.4](phase-6a.md). Each starts with a prediction. Write down the stack after each token, run the example, then open the explanation. The rightmost value is on top. Start a fresh terminal for each lesson with `cargo run --locked -- repl`, or use **Reset session** in the [playground](../development.md#browser-playground) and enter each line in the console.
 
 ## 1. From source text to a checked word
 
@@ -63,7 +63,7 @@ sample & swap & drop drop
 1. Name the owner A and its loans L1 and L2. What is the stack just before the final `drop`?
 2. Which token blocks the operation? Which earlier token should the diagnostic identify?
 3. How can you release both loans, keep A and then invert it?
-4. **Phase 6 design exercise.** If `over` copies the second value, should `sample 3 over` and `3 sample over` both be legal? This word is still a proposal.
+4. In v0.4 `over` copies the second value. Which of `sample 3 over` and `3 sample over` is legal?
 
 <details>
 <summary>Trace the references</summary>
@@ -72,7 +72,7 @@ The trace is `[ A ] → [ A L1 ] → [ L1 A ] → [ L1 A L2 ] → [ L1 A ]`. The
 
 Run `sample & swap & drop swap drop &mut invert`. The extra swap exposes L1, which the second drop releases. [Loan tracking](../../src/checker/loans.rs) associates each reference ID with its owner across shuffles. See `cargo test --lib loans_end_by_identity_and_allow_independent_owners`.
 
-Under the proposed copy rule, the first `over` would duplicate an image owner and must fail. The second would copy 3. An explicit `clone` makes the cost of independent pixels visible.
+The first `over` tries to duplicate an image owner and fails. The second copies 3. An explicit `clone` makes the cost of independent pixels visible.
 
 </details>
 
@@ -103,6 +103,6 @@ With x set to zero, the second line leaves the image and 178. `see fresh` now sh
 
 ## Continue studying
 
-- Attempt the [eight practice prompts](practice.jsonl) before opening the [answer key and model evaluation guidance](checks.md). The same questions work for a human or a model.
+- Attempt the [16 practice prompts](practice.jsonl) before opening the [answer key and model evaluation guidance](checks.md). The same questions work for a human or a model.
 - Read the [advance questions](../../arrive/systems/081-freecast-core/advances/ADV-CORE-004.md#check-for-understanding). Find their linked experiments with `cfunote list src/runtime/mod.rs` or read the [saved annotations](../../arrive/evidence/ADV-CORE-004.json) in any checkout.
 - For a new concept, start with a minimal program, change one token, predict the failure and trace the responsible path. Record the explanation here and the observed decision or failed attempt at its source anchor. Link the relevant advance and test. Keep proposed words out of executable examples until they work.

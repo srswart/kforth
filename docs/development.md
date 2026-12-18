@@ -1,6 +1,6 @@
 # Working on kforth
 
-**Learning how the compiler works?** Start with [four lessons and a set of coding exercises](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [eight lessons and 16 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. The generated Rust packages have no third-party dependencies.
 
@@ -48,6 +48,10 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory target/playground
 Select **Run** or press Ctrl/⌘ + Enter in the editor. The starter leaves `[ 49, String("Hello, kforth!"), 14 ]`. In the console, enter `square` to turn 14 into 196. Use ↑ and ↓ for command history. Click a word for details or press `/` outside a text field to search. The folder and download controls open and save local files. Download edited source before leaving or switching examples.
 
 Each successful editor run starts a fresh session. The console continues that session. The [REPL contract](tech-direction/repl-contract.md) explains commands, continuation, limits and recovery.
+
+### Try the stack words
+
+Choose **Examples → Stack words** and press **Run**. Type `.s` in the console. Expect `[ 3, 4, 12, 3 ]`, with the count 3 on top. Enter `2drop` to leave `[ 3, 4 ]` and then `tuck` to get `[ 4, 3, 4 ]`. Enter `see 2over` to read its stack effect. Try the [worked traces](learning/phase-6a.md) or build [stack.kf](../examples/stack.kf) like the math example below. Its `MAIN` and `Stack-Probe` both return 13726.
 
 ### Try an image
 
@@ -180,3 +184,5 @@ Phase 4 records [execution limits](../arrive/evidence/ADV-RUNTIME-001.json), [so
 Phase 5 records [the picker network check and device coverage](../arrive/evidence/ADV-WEB-004.json).
 
 The [learning advance](../arrive/systems/081-freecast-core/advances/ADV-CORE-004.md) links questions to [observations from compiler experiments](../arrive/evidence/ADV-CORE-004.json). Three notes target compiler and terminal code from `8fdbc1c`. The fourth explains a probe in the new answer key.
+
+Phase 6A links [syntax experiments](../arrive/evidence/ADV-SYNTAX-002.json), [copy and depth checks](../arrive/evidence/ADV-CHECKER-006.json) and [playground observations](../arrive/evidence/ADV-WEB-005.json) to the questions in each advance.
