@@ -37,12 +37,28 @@ pub enum Origin<'a> {
 pub(super) struct Budget<'a> {
     pub(super) instances: Vec<Word<'a>>,
     pub(super) base: usize,
-    pub(super) depth: usize,
+    depth: usize,
     entries: usize,
     instructions: usize,
 }
 
 impl<'a> Budget<'a> {
+    // Control bodies and newly specialized words recurse on the same host stack.
+    pub(super) fn enter(&mut self, site: &Span) -> Result<(), Diagnostic> {
+        if self.depth >= 32 {
+            return Err(Diagnostic::new(
+                site.clone(),
+                "combined control and generic specialization depth exceeds 32",
+            ));
+        }
+        self.depth += 1;
+        Ok(())
+    }
+
+    pub(super) fn leave(&mut self) {
+        self.depth -= 1;
+    }
+
     pub fn make(
         &mut self,
         name: Spanned<&'a str>,

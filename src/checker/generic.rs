@@ -120,12 +120,6 @@ impl<'a> Budget<'a> {
         {
             return Ok(i);
         }
-        if self.depth >= 32 {
-            return Err(Diagnostic::new(
-                site.clone(),
-                "generic specialization depth exceeds 32",
-            ));
-        }
         self.charge(0, site)?;
         let mut concrete = def.clone();
         concrete.form = Form::Plain;
@@ -134,9 +128,9 @@ impl<'a> Budget<'a> {
                 p.value = bound[i as usize].unwrap();
             }
         }
-        self.depth += 1;
+        self.enter(site)?;
         let checked = check_word(concrete, names, words, self);
-        self.depth -= 1;
+        self.leave();
         let mut instance = checked.map_err(|mut e| {
             e.expansion_span = Some(site.clone());
             e.message = format!("in generic `{}`: {}", def.name.value, e.message);

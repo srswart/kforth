@@ -1402,7 +1402,7 @@ impl<'a> Body<'a, '_> {
         // Fork only the virtual stack and loans. IDs and the instruction stream
         // belong to the entire word, so the two arms cannot accidentally alias.
         let mut taken = state.clone();
-        self.block(&branch.when_true, &mut taken)?;
+        self.nested(start, &branch.when_true, &mut taken)?;
         let split = self.instructions.len();
         self.instructions[head].op = Op::If {
             otherwise: split + 1,
@@ -1414,7 +1414,7 @@ impl<'a> Body<'a, '_> {
             prefix_len: taken.stack.len(),
             span: branch.otherwise.as_ref().unwrap_or(&branch.end).clone(),
         });
-        self.block(&branch.when_false, state)?;
+        self.nested(start, &branch.when_false, state)?;
         let end = &branch.end;
         taken.check_join(state, end, "IF arms")?;
         let after = self.instructions.len() + 1;
@@ -1460,7 +1460,7 @@ impl<'a> Body<'a, '_> {
             prefix_len: state.stack.len(),
             span: start.clone(),
         });
-        self.block(&block.test, state)?;
+        self.nested(start, &block.test, state)?;
         let until = block.while_body.is_none();
         let marker = block
             .while_body
@@ -1491,7 +1491,7 @@ impl<'a> Body<'a, '_> {
         let mut back = state.clone();
         if let Some(body) = &block.while_body {
             state.loans.check_exit(&header.loans, marker)?;
-            self.block(&body.value, &mut back)?;
+            self.nested(start, &body.value, &mut back)?;
         }
         header.check_join(&back, &block.end, "loop entry and repeat")?;
 
@@ -1528,6 +1528,22 @@ impl<'a> Body<'a, '_> {
             }
         }
         Ok(())
+    }
+
+    fn nested(
+        &mut self,
+        start: &Span,
+        body: &[Spanned<Token<'a>>],
+        state: &mut State,
+    ) -> Result<(), Diagnostic> {
+        if let Some(budget) = &mut self.budget {
+            budget.enter(start)?;
+        }
+        let result = self.block(body, state);
+        if let Some(budget) = &mut self.budget {
+            budget.leave();
+        }
+        result
     }
 
     fn block(&mut self, body: &[Spanned<Token<'a>>], state: &mut State) -> Result<(), Diagnostic> {
