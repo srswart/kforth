@@ -9,6 +9,10 @@ const samples = {
 7 square
 "Hello, kforth" string greet
 & len`,
+  "Image studio": `: negative ( Image -- Image )
+    &mut invert ;
+
+sample`,
   "Arithmetic": `export : square ( i32 -- i32 )
     dup * ;
 

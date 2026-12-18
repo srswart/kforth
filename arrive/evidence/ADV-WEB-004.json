@@ -1,0 +1,20 @@
+[
+  {
+    "file": "web/index.html",
+    "quote": "          <span class=\"layers\" aria-hidden=\"true\" style=\"background-image: url(./layers.svg)\"></span>",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "Recreating the empty stack from a template made Chromium request layers.svg again on reset. Keeping the illustration mounted as a background let the complete picker and reset test run without requests.",
+    "advance": "ADV-WEB-004",
+    "evidence": "tests/browser.py check_picker on Chromium 156.0.8078.79"
+  },
+  {
+    "file": "web/images.js",
+    "quote": "  const bitmap = await createImageBitmap(file, {imageOrientation: \"from-image\"});",
+    "kind": "unverified",
+    "basis": "not-verified",
+    "body": "The 390 px touch run used desktop Chromium. A physical phone's picker can transcode camera images or return HEIC. I could not verify the bytes delivered by iOS or Android.",
+    "advance": "ADV-WEB-004",
+    "evidence": "tests/browser.py check_picker"
+  }
+]

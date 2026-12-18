@@ -64,16 +64,28 @@
     <section class="stack">
       <div class="bar">
         <h2><i data-icon="layers"></i>Stack<span id="depth" class="count">0</span></h2>
+        <button id="open-image" class="outline" disabled title="Add a local PNG or JPEG to this session"><i data-icon="image"></i><span id="image-status" role="status"></span><span>Open image</span></button>
+        <input type="file" accept="image/png,image/jpeg" hidden id="picture">
         <button class="icon" id="clear" title="Clear stack" aria-label="Clear stack" disabled><i data-icon="trash"></i></button>
       </div>
-      <div id="stack" aria-live="polite"></div>
-      <template id="empty">
+      <div id="preview" hidden>
+        <div class="frame"><canvas id="canvas" role="img" aria-label="Stack image"></canvas></div>
+        <div id="tools" role="group" aria-label="Image commands">
+          <button data-word="grayscale" title="grayscale">Grayscale</button>
+          <button data-word="&amp;mut invert" title="&amp;mut invert">Invert</button>
+          <button data-word="clone" title="Clone the top image">Clone</button>
+          <button data-word="drop" title="Drop the top value">Drop</button>
+        </div>
+      </div>
+      <div id="stack" aria-live="polite">
+        <div id="entries"></div>
         <div class="empty">
-          <img src="./layers.svg" alt="" width="264" height="150">
+          <span class="layers" aria-hidden="true" style="background-image: url(./layers.svg)"></span>
           <strong>Stack is empty</strong>
           <p>Run code to see values here.</p>
+          <button id="sample" data-word="sample">Try sample image</button>
         </div>
-      </template>
+      </div>
     </section>
     <section class="dictionary">
       <div class="bar">
@@ -96,6 +108,10 @@
       <p>Enter <code>3 4 +</code> to leave 7 on the stack. Define <code>: square ( i32 -- i32 ) dup * ;</code> and enter <code>square</code> to get 49. A definition can span lines. Use ↑ and ↓ to recall commands.</p>
       <h3>Run a program</h3>
       <p><b>Run</b> or <kbd>Ctrl / ⌘ + Enter</kbd> checks the editor and starts a fresh session on success. A definitions-only program runs <code>main</code> when present. Use the console to continue from the result. Errors leave the last working stack and dictionary intact.</p>
+      <h3>Edit an image</h3>
+      <p>Choose <b>Examples → Image studio</b> and press <b>Run</b>. Enter <code>grayscale</code>, then <code>negative</code> in the console. Try <code>&amp; 0 0 red</code> to read the upper-left pixel. Use <code>drop</code> to remove the number before another filter.</p>
+      <p><b>Open image</b> adds a local PNG or JPEG to the current stack. Files stay in this tab. Choose up to 8 MiB and 16 megapixels. The longest side is reduced to 1024 pixels if needed. Keep editing in the console because <b>Run</b> starts over.</p>
+      <p>The canvas shows the highest image. Use <code>clone</code> and <code>&amp;mut invert</code> to change a copy, then <code>drop</code> to reveal the original. A session holds 8 MiB of pixels. Clear unused images to make space.</p>
       <h3>Borrow a string</h3>
       <p>Enter <code>"Hi" string</code>, then <code>&amp;mut "!" push</code>, then <code>&amp; len</code>. The string stays on the stack under its UTF-8 byte length. Consume each borrow in the same submission. Use <code>clone</code> for an independent copy.</p>
       <h3>Inspect your session</h3>

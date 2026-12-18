@@ -1,5 +1,6 @@
 import "./icons.js";
 import {setupEditor} from "./editor.js";
+import {setupImages} from "./images.js";
 import {connect} from "./engine.js";
 
 const $ = selector => document.querySelector(selector);
@@ -43,14 +44,21 @@ function renderWords() {
   if (!list.childElementCount) list.append(element("p", "No matching words"));
 }
 
-function render({stack, words, continuing}) {
+const updateImage = setupImages(({width, height, data}) => {
+  print("Open image", "sent");
+  handle(engine.pushImage(width, height, data));
+}, message => print(message, "error"));
+
+function render(reply) {
+  const {stack, words, continuing} = reply;
+  updateImage(engine, reply);
   $("#depth").textContent = stack.length;
   $("#clear").disabled = !stack.length || continuing;
   $("#prefix").textContent = continuing ? "..." : "❯";
   command.placeholder = continuing ? "Continue definition…" : "Enter kforth code…";
-  const list = $("#stack");
+  const list = $("#entries");
   list.replaceChildren();
-  if (!stack.length) list.append($("#empty").content.cloneNode(true));
+  $("#sample").disabled = continuing;
   stack.toReversed().forEach(({type, value}, index) => {
     const row = document.createElement("div");
     row.className = "entry";
@@ -58,14 +66,18 @@ function render({stack, words, continuing}) {
       element("span", type, "type " + type));
     list.append(row);
   });
-  list.scrollTop = 0;
+  $("#stack").scrollTop = 0;
   dictionary = words;
   $("#total").textContent = words.length;
   renderWords();
 }
 
 function handle(reply) {
+  const showing = !$("#preview").hidden;
   render(reply);
+  if (!showing && !$("#preview").hidden && matchMedia("(max-width: 750px)").matches) {
+    $(".stack").scrollIntoView({block: "nearest"});
+  }
   if (reply.text) print(reply.text, reply.error ? "error" : "result");
 }
 
@@ -105,6 +117,10 @@ command.onkeydown = e => {
   historyIndex = Math.max(0, Math.min(history.length, historyIndex + step));
   command.value = history[historyIndex] ?? draft;
   command.setSelectionRange(command.value.length, command.value.length);
+};
+$(".stack").onclick = event => {
+  const button = event.target.closest("[data-word]");
+  if (button) submit(button.dataset.word);
 };
 $("#run").onclick = run;
 $("#clear").onclick = () => submit("clear");

@@ -298,10 +298,17 @@ def main():
             check_parity(page)
             check_playground(page)
             # A pristine origin with no base URL, cache or network access.
+            standalone = (ROOT / "target" / "kforth.html").read_text(encoding="utf-8")
+            page = browser.new_page(offline=True)
+            page.set_default_timeout(5000)
+            page.set_content(standalone)
+            page.wait_for_selector('#status[data-state="ready"]')
+            check_image_ui(page)
+            page.close()
             page = browser.new_page(offline=True, has_touch=True, is_mobile=True,
                                     viewport={"width": 390, "height": 844})
             page.set_default_timeout(5000)
-            page.set_content((ROOT / "target" / "kforth.html").read_text(encoding="utf-8"))
+            page.set_content(standalone)
             page.wait_for_selector('#status[data-state="ready"]')
             check_image_ui(page, touch=True)
             check_picker(page)
