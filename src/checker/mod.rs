@@ -4,7 +4,7 @@ mod loans;
 
 use std::collections::HashMap;
 
-use crate::syntax::{Definition, Spanned, Token, Type};
+use crate::syntax::{Definition, Resource, Spanned, Token, Type};
 use crate::{Diagnostic, Span};
 
 /// Only the checker constructs modules. Backends can inspect the words in source order.
@@ -264,8 +264,8 @@ fn take_inputs(
         Op::Add | Op::Multiply => &[Type::I32, Type::I32],
         Op::MakeString => &[Type::Str],
         Op::Clone | Op::Borrow | Op::BorrowMut => &[Type::String],
-        Op::Push => &[Type::Exclusive, Type::Str],
-        Op::Len => &[Type::Shared],
+        Op::Push => &[Type::Exclusive(Resource::String), Type::Str],
+        Op::Len => &[Type::Shared(Resource::String)],
         Op::Append => &[Type::String, Type::Str],
         Op::Call(index) => {
             let parameters = &earlier[index].inputs;
@@ -357,8 +357,8 @@ fn check_body<'a>(
             Op::MakeString | Op::Append => vec![fresh(Type::String)],
             Op::Dup | Op::Clone => vec![args[0], fresh(args[0].ty)],
             Op::Swap => vec![args[1], args[0]],
-            Op::Borrow => vec![args[0], fresh(Type::Shared)],
-            Op::BorrowMut => vec![args[0], fresh(Type::Exclusive)],
+            Op::Borrow => vec![args[0], fresh(Type::Shared(Resource::String))],
+            Op::BorrowMut => vec![args[0], fresh(Type::Exclusive(Resource::String))],
             Op::Len => vec![fresh(Type::I32)],
             Op::Drop | Op::Push => vec![],
             Op::Call(index) => earlier[index]

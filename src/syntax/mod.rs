@@ -9,13 +9,20 @@ pub struct Spanned<T> {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Resource {
+    String,
+    Image,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Type {
     I32,
     String,
     /// The type of a literal. User-defined signatures cannot name it.
     Str,
-    Shared,
-    Exclusive,
+    Image,
+    Shared(Resource),
+    Exclusive(Resource),
 }
 
 impl Type {
@@ -30,8 +37,11 @@ impl std::fmt::Display for Type {
             Self::I32 => "i32",
             Self::String => "String",
             Self::Str => "str",
-            Self::Shared => "&String",
-            Self::Exclusive => "&mut String",
+            Self::Image => "Image",
+            Self::Shared(Resource::String) => "&String",
+            Self::Exclusive(Resource::String) => "&mut String",
+            Self::Shared(Resource::Image) => "&Image",
+            Self::Exclusive(Resource::Image) => "&mut Image",
         })
     }
 }

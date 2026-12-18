@@ -1,7 +1,7 @@
 //! Lower checked words to a self-contained Rust package. No files or processes here.
 
 use crate::checker::{CheckedModule, Op, Value, Word};
-use crate::syntax::Type;
+use crate::syntax::{Resource, Type};
 use std::collections::HashSet;
 use std::fmt::Write;
 
@@ -97,8 +97,11 @@ fn rust_type(ty: Type) -> &'static str {
     match ty {
         Type::I32 => "i32",
         Type::String => "String",
-        Type::Shared => "&String",
-        Type::Exclusive => "&mut String",
+        Type::Image => "image::Image",
+        Type::Shared(Resource::Image) => "&image::Image",
+        Type::Exclusive(Resource::Image) => "&mut image::Image",
+        Type::Shared(Resource::String) => "&String",
+        Type::Exclusive(Resource::String) => "&mut String",
         Type::Str => "&'static str",
     }
 }

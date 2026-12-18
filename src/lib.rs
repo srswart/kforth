@@ -1,6 +1,7 @@
 //! The kforth compiler frontend.
 
 pub mod backend;
+pub mod bindings;
 pub mod checker;
 pub mod repl;
 pub mod syntax;
