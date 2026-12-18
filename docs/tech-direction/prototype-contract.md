@@ -1,4 +1,4 @@
-# kforth v0.4.3 prototype contract
+# kforth v0.4.4 prototype contract
 
 The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
 
@@ -157,6 +157,19 @@ The continuation receives the stacks left at the test after consuming the flag. 
 **Upgrade from v0.4.2** — Rename definitions or calls using `>R`, `R>`, `R@`, `BEGIN`, `WHILE`, `REPEAT` or `UNTIL` as user names, regardless of ASCII case.
 
 The [sum example](../../examples/loops.kf) exports `sum-to`. In a browser call `exports["sum-to"](4)` for 10. The command targets print 10. Try [lessons 17–20](../learning/phase-6d.md) for both stacks and the [interactive budget](repl-contract.md#continue-a-loop) for runaway loops.
+
+### Phase 6E standard library
+
+The checker reads [standard.kf](../../src/checker/standard.kf) before checking user definitions. The library is embedded in the compiler and both interactive engines. Its definitions must be private helpers and can call primitives and earlier library words. They never run at load time. Rechecking and resetting a session never replay earlier calls. User source retains its own line and column numbering. A library error is located in `standard.kf`.
+
+| Word | Stack effect | Behavior |
+| --- | --- | --- |
+| `space` | `--` | Write one ASCII space using `32 emit`. |
+| `spaces` | `i32 --` | Consume a count and write that many spaces for a positive count. Zero and negative counts write nothing. |
+
+Try `see spaces` in either console. [The example](../../examples/format.kf) uses `3 gap` and `0 gap` to print `"A   B\nAB\n"`, followed by `"7 \n"`. The entry result is 7. Use [the lessons](../learning/phase-6e.md) for the full trace.
+
+**Upgrade from v0.4.3** — Rename existing definitions of `emit`, `cr`, `.`, `space` or `spaces` and their calls. These names are now taken in any ASCII case.
 
 ## Build and host contract
 

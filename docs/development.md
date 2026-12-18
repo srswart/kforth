@@ -1,6 +1,6 @@
 # Working on kforth
 
-**Learning how the compiler works?** Start with [20 lessons and 40 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [24 lessons and 48 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. The generated Rust packages have no third-party dependencies.
 
@@ -70,6 +70,12 @@ The [compiled example](../examples/guard.kf) adds the three results and returns 
 Choose **Examples → Loops and sums** and press **Run**. Expect `[ 0, 1, 10 ]`. Enter `3 sum-to` for 6 or `see R@` for the rules on copying a saved value. Try `3 BEGIN` followed by `1- dup 0= UNTIL` on the next line. The console waits for the closing marker before running either line.
 
 The [compiled example](../examples/loops.kf) runs `4 sum-to`. Use `cargo run --locked -- build examples/loops.kf` and run the printed path for 10. Compiled loops have no REPL instruction budget. Keep runaway-loop experiments in the console. [Lessons 17–20](learning/phase-6d.md) trace both stacks, the exit path and a simultaneous move of two images.
+
+### Try console output
+
+Choose **Examples → Console output** and press **Run**. Expect three spaces between A and B on the first line, none on the second and a 7 followed by a space on the third. The stack retains 7. Enter `see spaces` to inspect [the library definition](../src/checker/standard.kf) or try `65 emit 1 0 /` to see how an error cancels output.
+
+Build [the program](../examples/format.kf) with `cargo run --locked -- build examples/format.kf`. Execute the printed path. Capture stdout for the program bytes and stderr for `result: 7`. [Lessons 21–24](learning/phase-6e.md) cover the exact [console behavior](tech-direction/repl-contract.md#program-output) and [Wasm interface](tech-direction/prototype-contract.md#phase-6e-output).
 
 ### Try an image
 
@@ -210,3 +216,5 @@ Phase 6B records [signed division experiments](../arrive/evidence/ADV-CHECKER-00
 Phase 6C covers [marker name migration](../arrive/evidence/ADV-SYNTAX-003.json), [loan identity](../arrive/evidence/ADV-CHECKER-008.json), [skipped work](../arrive/evidence/ADV-RUNTIME-004.json), [nested depth](../arrive/evidence/ADV-BACKEND-003.json) and [division guards](../arrive/evidence/ADV-WEB-007.json).
 
 Phase 6D records [return-stack name collisions](../arrive/evidence/ADV-CHECKER-009.json), [loans at loop exits](../arrive/evidence/ADV-SYNTAX-004.json), [budget and Rust move experiments](../arrive/evidence/ADV-RUNTIME-005.json) and [a counter that passed two sum probes](../arrive/evidence/ADV-WEB-008.json).
+
+Phase 6E records [late rejection and misleading process status](../arrive/evidence/ADV-REPL-004.json), [stale Wasm text and Unicode decoding](../arrive/evidence/ADV-BACKEND-004.json) and [spacing and library size experiments](../arrive/evidence/ADV-CORE-006.json).

@@ -1,4 +1,4 @@
-# kforth v0.4.3 interactive sessions
+# kforth v0.4.4 interactive sessions
 
 [Run the playground or terminal](../development.md#start-a-repl) · [Language rules](prototype-contract.md#source-and-stack-rules)
 
@@ -30,10 +30,10 @@ The printed stack grows to the right. The inspector shows its top first. Integer
 | Input | Effect |
 | --- | --- |
 | `.s` | Print the stack |
-| `words` | List user words and built-ins |
+| `words` | List user words, library words and built-ins |
 | `see NAME` | Show a definition or a built-in effect and description |
 | `clear` | Empty the stack and keep definitions |
-| `reset` | Discard the stack, definitions and unfinished input |
+| `reset` | Discard the stack, user definitions and unfinished input |
 | `help` | Show the command list |
 
 Commands are recognized as whole console submissions and ignore ASCII case. Word lookup follows the same case rule. `see` preserves a user word's original spelling. The console waits for a closing `)` when a comment spans lines. Use `reset` to cancel pending input and clear the session.
@@ -83,6 +83,8 @@ The interpreter charges one instruction for entry, one per test and one per take
 
 ### Program output
 
+Try `65 emit 3 spaces 66 emit cr` for a line with three spaces between A and B. The [standard library](prototype-contract.md#phase-6e-standard-library) is always available, including after `reset`. Use `see space` or `see spaces` for the actual kforth definition. Dictionary entries from the library have `library: true` and `user: false` in browser replies.
+
 | Word | Stack effect | Text |
 | --- | --- | --- |
 | `EMIT` | `i32 --` | One Unicode scalar encoded as UTF-8, including U+0000. Negative numbers, surrogates and values above U+10FFFF fail. |
@@ -91,7 +93,7 @@ The interpreter charges one instruction for entry, one per test and one per take
 
 `99 65 emit -7 . cr` leaves `[ 99 ]` and produces the bytes `41 2d 37 20 0a` in hexadecimal. In a terminal, an expression that prints text writes exactly those bytes in place of its automatic stack echo. Enter `.s` to inspect the stack. Other responses and diagnostics retain their existing behavior. A terminal interprets control characters, so run only trusted source there.
 
-Each complete submission gets 8,192 output bytes shared by all calls. The interpreter buffers text until the session passes its final resource checks. On any error, including an incomplete scalar at the byte limit, the entire tentative output is discarded. Pending input, inspection and dictionary checks produce no program output. A successful retry publishes only its own text.
+Each complete submission gets 8,192 output bytes shared by all calls. The interpreter buffers text until the session passes its final resource checks. On any error, including a scalar that would exceed the byte limit, the entire tentative output is discarded. Pending input, inspection and dictionary checks produce no program output. A successful retry publishes only its own text.
 
 The Rust host calls `Session::take_output()` once after submitting and before the next input. In the browser the `output` string is separate from the `text` response and typed stack. The console inserts output as plain text and preserves its whitespace. For example, `60 emit 98 emit 62 emit` displays `<b>` literally.
 

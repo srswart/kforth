@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.4.3 prototype · **Status** Implemented and tested locally through Phase 6D
+**Working name** kforth · **Version** v0.4.4 prototype · **Status** Implemented and tested locally through Phase 6E
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -54,6 +54,10 @@ The [guarded division program](../examples/guard.kf) returns 5 on all five execu
 ## Phase 6D results
 
 The [sum example](../examples/loops.kf) counts down on the data stack and saves a running sum on the return stack. Inputs 0, 1 and 4 give 0, 1 and 10 on all five paths. The checker tracks ownership across both stacks. An endless loop exhausts the interactive budget and leaves the previous session intact. The [lessons](learning/phase-6d.md) follow a sum, an image loan and a pair of moving owners.
+
+## Phase 6E results
+
+The [formatting example](../examples/format.kf) prints two lines with different spacing and the number 7, then returns 7. All five execution paths agree on the bytes. The first [kforth library](../src/checker/standard.kf) defines `space` and `spaces` using typed definitions, a checked loop and the primitive `emit`. [Lessons 21–24](learning/phase-6e.md) show how to inspect the source and test program text independently of the stack.
 
 ## Where to start
 

@@ -1,6 +1,6 @@
 # kforth solution intent
 
-**v0.4.3 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
+**v0.4.4 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
 
 Treat the data stack as a compiler model of who owns each value. A word consumes its inputs and leaves only its declared outputs. Most operations on a resource take the owner and return it. A word that needs temporary access can consume a reference instead.
 
@@ -43,7 +43,7 @@ Lower the IDs to distinct Rust locals. A shuffle emits no physical move. Use ord
 
 ## Portability and Rust integration
 
-Generate a disposable Cargo package per build. Keep word bodies identical across targets. Native and WASI commands print the result of `main`. A browser loads a library and calls named integer exports directly. Restrict host interfaces to scalar values so allocation and destruction stay in the same module. Browser execution requires neither WASI imports nor a JavaScript string ABI.
+Generate a disposable Cargo package per build. Keep word bodies identical across targets. Native and WASI commands separate printed bytes from the result of `main`. Browser callers invoke named exports directly and can read published UTF-8 through a pointer and length. The module owns its memory and requires no imports.
 
 Each built-in needs a checked signature and a corresponding Rust implementation. For example, `push` consumes an exclusive string reference and a literal, calls `String::push_str` and returns nothing. Keep Rust implementation details out of the IR. Use compiler-assigned local names, validated export names and escaped literal data.
 
@@ -85,11 +85,19 @@ The [two loop forms](tech-direction/prototype-contract.md#phase-6d-loops) share 
 
 The interpreter reuses the frame and charges for tests and jumps even in an empty loop. Generated Rust uses a `loop` expression with simultaneous moves and a `break` result. A source program can exchange two images without cloning either. The REPL limits work to 100,000 instructions per submission. Compiled programs need a terminating condition or a host limit. [Lessons 17–20](learning/phase-6d.md) trace both engines.
 
+## Phase 6E · Console output and the first library
+
+The [formatter](../src/runtime/output.rs) defines signed decimal spelling, scalar validation, LF and an 8 KiB output limit. The interpreter stages text with tentative values. The session checks all retained resources before making that text visible. In generated Rust, the outer wrapper publishes text only when the program returns. The [host contract](tech-direction/prototype-contract.md#phase-6e-output) describes command streams and the Wasm getters.
+
+`space` and `spaces` are ordinary private definitions in [standard.kf](../src/checker/standard.kf). The checker validates this embedded source once and uses its checked definitions before processing the user's dictionary. It checks calls using the same rules as ordinary words, then places user words first in the linked table and updates call indices. This preserves existing source order, generated names, word counts and diagnostic coordinates. An unused library adds no code to a standalone program.
+
+The [lessons](learning/phase-6e.md) include a failed print, a whitespace error that leaves the numeric result correct and the lifetime of output after a Wasm trap.
+
 ## Delivery and review
 
 The [roadmap](roadmap.md) links the objectives through Phase 9 to individual advances and their acceptance checks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
 
-### Implemented through Phase 6D
+### Implemented through Phase 6E
 
 | Phase | Advances in order | Exit condition |
 | --- | --- | --- |
@@ -102,6 +110,7 @@ The [roadmap](roadmap.md) links the objectives through Phase 9 to individual adv
 | Compute with Forth cells | [Arithmetic](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-007.md) → [Flags](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-003.md) → [Playground and lessons](../arrive/systems/081-freecast-core/advances/ADV-WEB-006.md) | Return 205255 on all five paths, check boundary values and exercise runtime errors. |
 | Choose a branch | [Parser, checker, interpreter, Rust generation and playground](roadmap.md#phase-6c) | Return 5 for the guard example and 937 for the branch fixture. Verify skipped traps, live loan diagnostics and rollback. |
 | Repeat a calculation | [Saved values, loop checks, execution and playground](roadmap.md#phase-6d) | Return 10 for the sum example and 536 for the loop fixture. Reject mismatched stacks and recover from a runaway prompt. |
+| Print and format | [Session output, host adapters and shared library](roadmap.md#phase-6e) | Compare exact UTF-8 and the integer result on five paths, reject a name collision and verify recovery after failed writes. |
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
 

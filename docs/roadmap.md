@@ -1,6 +1,6 @@
 # kforth roadmap
 
-The prototype implements the language through **6D**. **6E is next**. It will add console output and a standard library written in kforth.
+The prototype implements the language through **6E**. **Phase 7 is next**, starting with typed constants and mutable cells.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -8,16 +8,16 @@ The prototype implements the language through **6D**. **6E is next**. It will ad
 | 6B | Integer arithmetic, comparisons, flags and bitwise logic | Complete |
 | 6C | Conditional execution with ownership checking | Complete |
 | 6D | Structured loops and checked return-stack operations | Complete |
-| 6E | Console output and a standard library written in kforth | Next |
-| 7 | Typed variables, constants, buffers and managed memory | Planned |
+| 6E | Console output and a standard library written in kforth | Complete |
+| 7 | Typed variables, constants, buffers and managed memory | Next |
 | 8 | Dictionary extension, execution tokens and compile-time programming | Planned |
 | 9 | Expanded Rust crate integration | Planned |
 
-The [completed work for 6A through 6D](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
+The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
 ## How to read the plan
 
-Each link below opens an ARRIVE advance with an objective, acceptance checks and learning questions. Word spellings, example results and design choices for 6E onward are proposals until their contracts and tests land. The next implementation step is [separating program output from REPL feedback](../arrive/systems/081-freecast-core/advances/ADV-REPL-004.md).
+Each link below opens an ARRIVE advance with an objective, acceptance checks and learning questions. Word spellings, example results and design choices for Phase 7 onward are proposals until their contracts and tests land. The next implementation step is [typed constants and mutable cells](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-010.md).
 
 For each new concept, add a worked trace, a counterexample and a runnable exercise to the [learning guide](learning/README.md). Keep [practice prompts](learning/practice.jsonl) separate from the [answers](learning/checks.md) and from any held-out model evaluation. Record qualifying experiments with [CFUNote](development.md#cfunote) as implementation proceeds.
 
@@ -50,7 +50,7 @@ Three observations from v0.4.1 supply regression cases. Each CFUNote links to a 
 
 ## Phase 6E
 
-**Console output and a standard library written in kforth.** Print a line of text and a number with the same spacing on all five paths. Define reusable formatting words in a shared kforth source file.
+**Console output and a standard library written in kforth.** Completed in v0.4.4. Run [the formatting example](../examples/format.kf) on all five paths and inspect [the library source](../src/checker/standard.kf) with `see spaces`. [Lessons 21–24](learning/phase-6e.md) cover exact text, failed output, the library and browser Wasm.
 
 1. [ADV-REPL-004](../arrive/systems/081-freecast-core/advances/ADV-REPL-004.md) · Separate committed program output from REPL feedback
 2. [ADV-BACKEND-004](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-004.md) · Carry program text across native, WASI and browser boundaries
