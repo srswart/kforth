@@ -26,7 +26,8 @@ CASES = [
         ("masked", [2, 3], 42), ("masked", [3, 2], 0),
         ("bits", [0], 2147483642), ("unsigned?", [-1, 2], 0), ("limits", [], 2147483647),
     ]),
-    ("tests/fixtures/branch.kf", 936, [
+    # MAIN already has an accumulator below nested-depth, so that call returns 52.
+    ("tests/fixtures/branch.kf", 937, [
         ("select-flag", [0], 22), ("select-flag", [1], 11),
         ("select-flag", [-1], 11), ("select-flag", [2], 11),
         ("paired", [0], 2), ("paired", [1], -1),

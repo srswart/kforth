@@ -40,13 +40,6 @@ pub struct Package {
 
 pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
     let words = module.words();
-    if words
-        .iter()
-        .flat_map(|w| &w.instructions)
-        .any(|i| matches!(i.op, Op::If { .. }))
-    {
-        return Err("conditional code generation is not available yet".into());
-    }
     let mut source = String::from("#![allow(dead_code, unused_variables)]\n");
     if words
         .iter()
@@ -219,10 +212,42 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
         signature(word, &mutable, true)
     )
     .unwrap();
+    let mut indent = String::from("    ");
     for inst in &word.instructions {
         let args = &inst.inputs;
         let expr = match inst.op {
-            Op::If { .. } | Op::Else { .. } | Op::Then => unreachable!("rejected before emission"),
+            Op::If { otherwise } => {
+                // The instruction just before the false arm describes the join.
+                let results = &word.instructions[otherwise - 1].outputs;
+                out.push_str(&indent);
+                if !results.is_empty() {
+                    out.push_str("let (");
+                    for result in results {
+                        if mutable.contains(&result.id) {
+                            out.push_str("mut ");
+                        }
+                        write!(out, "v{},", result.id).unwrap();
+                    }
+                    out.push_str(") = ");
+                }
+                writeln!(out, "if v{} != 0 {{", args[0].id).unwrap();
+                indent.push_str("    ");
+                continue;
+            }
+            Op::Else { .. } | Op::Then => {
+                if !args.is_empty() {
+                    writeln!(out, "{indent}({},)", arguments(args, None)).unwrap();
+                }
+                let outer = indent.len() - 4;
+                if matches!(inst.op, Op::Else { .. }) {
+                    writeln!(out, "{}}} else {{", &indent[..outer]).unwrap();
+                } else {
+                    indent.truncate(outer);
+                    let terminator = if args.is_empty() { "" } else { ";" };
+                    writeln!(out, "{indent}}}{terminator}").unwrap();
+                }
+                continue;
+            }
             Op::Image(binding) => match binding.op {
                 ImageOp::Sample => "image::Image::sample()".into(),
                 ImageOp::Grayscale => {
@@ -274,7 +299,7 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
                     Division::Quotient => format!("{call}.1"),
                     Division::Both => {
                         let (r, q) = (inst.outputs[0].id, inst.outputs[1].id);
-                        writeln!(out, "    let (v{r}, v{q}) = {call};").unwrap();
+                        writeln!(out, "{indent}let (v{r}, v{q}) = {call};").unwrap();
                         continue;
                     }
                 }
@@ -292,13 +317,13 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
             Op::Stack(rule) => {
                 for &i in rule.discard {
                     if args[i].ty.resource().is_some() {
-                        writeln!(out, "    drop(v{});", args[i].id).unwrap();
+                        writeln!(out, "{indent}drop(v{});", args[i].id).unwrap();
                     }
                 }
                 for (&i, value) in rule.copy.iter().zip(&inst.outputs[rule.keep.len()..]) {
                     writeln!(
                         out,
-                        "    let {} = v{};",
+                        "{indent}let {} = v{};",
                         binding(value, &mutable),
                         args[i].id
                     )
@@ -311,9 +336,9 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
         };
         // When two values remain, only the last one needs a new binding.
         if let Some(value) = inst.outputs.last() {
-            writeln!(out, "    let {} = {expr};", binding(value, &mutable)).unwrap();
+            writeln!(out, "{indent}let {} = {expr};", binding(value, &mutable)).unwrap();
         } else {
-            writeln!(out, "    {expr};").unwrap();
+            writeln!(out, "{indent}{expr};").unwrap();
         }
     }
     if let Some(result) = word.output {

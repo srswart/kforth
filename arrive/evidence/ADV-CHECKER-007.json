@@ -15,7 +15,7 @@
   },
   {
     "file": "src/backend/mod.rs",
-    "quote": "                        writeln!(out, \"    let (v{r}, v{q}) = {call};\").unwrap();",
+    "quote": "                        writeln!(out, \"{indent}let (v{r}, v{q}) = {call};\").unwrap();",
     "kind": "tried",
     "basis": "observed",
     "body": "Rust accepted a generated program with the two result bindings reversed. It printed positive 2497004 where the original printed negative 2497004. Neither local type reveals whether that slot represents a quotient.",

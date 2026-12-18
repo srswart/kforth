@@ -1,0 +1,16 @@
+[
+  {
+    "file": "tests/fixtures/branch.kf",
+    "quote": "    1 nested-depth + 0 nested-depth +",
+    "advance": "ADV-BACKEND-003",
+    "serves": {
+      "advance": "ADV-BACKEND-003",
+      "question": 4
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I first added the isolated export results and predicted 936. The terminal printed 937. Keeping a single zero below main made it print 938, isolating the extra contribution to the depth query rather than an image channel or arithmetic error.",
+    "evidence": "Load the definitions in `tests/fixtures/branch.kf` in a fresh console. Clear between `1 nested-depth`, `0 1 nested-depth`, `main` and `0 main`. The top entries were 51, 52, 937 and 938.",
+    "topic": "data"
+  }
+]
