@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.8.0 prototype · **Status** Implemented and tested locally through Phase 10
+**Working name** kforth · **Version** v0.9.0 prototype · **Status** Implemented and tested locally through Phase 11
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -75,6 +75,10 @@ The [checksum program](../examples/checksum.kf) calls the third-party Rust crate
 
 The [compile-time example](../examples/metaprogramming.kf) computes a constant, captures a named integer and a quotation, then inserts checked instructions through a compiler word. All five paths returned 42 for input 1. The [lessons](learning/phase-10.md) separate work at definition time from work at runtime.
 
+## Phase 11 results
+
+The [records program](../examples/records.kf) combined 3 and 7 into a point and returned 37. The [generic program](../examples/generics.kf) passed both 37 and an owned label through the same word. Reading the five bytes in “café” brought the total to 42. Both programs ran on all five paths. [Lessons 41–44](learning/phase-11.md) explain why a generic identity can move the label and a generic duplication fails.
+
 ## Where to start
 
-Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [roadmap](roadmap.md) separates the completed prototype from [Phases 11–15](roadmap.md#phase-11), starting with user-defined types and generic words. [Phase 12A](roadmap.md#phase-12a) adds safe concurrency to the plan between modules and browser interaction. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks scheduled advances. Freecast is the existing repository. Its identifiers remain stable until a separate rename.
+Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [roadmap](roadmap.md) separates the completed prototype from [Phases 12–15](roadmap.md#phase-12), starting with modules, namespaces and reusable libraries. [Phase 12A](roadmap.md#phase-12a) adds safe concurrency to the plan between modules and browser interaction. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks scheduled advances. Freecast is the existing repository. Its identifiers remain stable until a separate rename.

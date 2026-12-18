@@ -1,4 +1,4 @@
-# Practice answer key for kforth v0.3 through v0.8.0
+# Practice answer key for kforth v0.3 through v0.9.0
 
 Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for every task. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
 
@@ -148,6 +148,19 @@ Check generated values with direct calls before testing a selector. Restart the 
 | R20 | `compiler: square! ( i32 -- i32 ) postpone dup postpone * ; : area ( i32 -- i32 ) square! ;` | `-4 area 0 area` gives 16 and 0. Postponing only the first word still leaves a bare operator in the recipe. |
 | W19 | `define: shift captures( a i32 b i32 ) ( i32 -- i32 ) param a * param b + ; [ 1 2 + -2 ] make shift times-three-minus-two` | `88 4 times-three-minus-two -1 times-three-minus-two` leaves 88, 10 and −5. Reversing the bindings gives 88, −5 and 5. |
 | W20 | `define: chain captures( a code( i32 -- i32 ) b code( i32 -- i32 ) ) ( i32 -- i32 ) splice a splice b ; [ { 2* } { 2* 1+ } ] make chain quad-plus-one` | `3 quad-plus-one 0 quad-plus-one` gives 13 and 1. Reversed splices give 14 and 2. |
+
+## Phase 11 · v0.9.0
+
+| ID | Answer or one possible solution | Probes and counterexamples |
+| --- | --- | --- |
+| T21 | `[ 99, 9, 2, 9 ]` | The projection consumes the duplicate. Selecting left instead gives `[ 99, 2, 2, 9 ]`. |
+| T22 | `[ 8, 2 ]` | A zero flag chooses nip and keeps the second input. A true flag chooses drop and keeps the first. Reversing the arms gives 2 then 8. |
+| D21 | `Note.body` | An owned string cannot move through a shared loan. The rejected read leaves `[ Note("x") ]`. The direct projection gives `[ String("x") ]`. |
+| D22 | `generic: keep ( T -- T ) ;` | Integer copying succeeded. String copying failed before the drop. Only `i32 -- i32` appears as checked for echo. Try `"a" string keep` above the earlier 3. |
+| R21 | `& Tag.number` | After `7 "hi" string Tag` this keeps the tag below 7. Then `swap Tag.text & len nip` leaves 7 and 2. The original dup fails. |
+| R22 | `generic: left ( T U -- T ) drop ;` | Try `6 "hello" string left` and `"y" string 2 left`. Expect 6 then the owned string. Repeating T rejects these calls. |
+| W21 | `record: Point ( x i32 y i32 ) ; : difference ( Point -- i32 ) Point.* - ;` | `99 8 3 Point difference 3 8 Point difference` leaves 99, 5 and −5. Swapping the fields reverses both signs. |
+| W22 | `generic: right ( T U -- U ) nip ;` | `"x" string 3 right 8 "hi" string right & len nip` leaves 3 and 2. Using drop instead fails the result type check. |
 
 ## A future small-model trial
 

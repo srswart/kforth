@@ -15,7 +15,7 @@
   },
   {
     "file": "src/repl/mod.rs",
-    "quote": "        let effect = word",
+    "quote": "    fn effect(word: &checker::Word<'_>) -> String {",
     "kind": "rejected",
     "basis": "reasoned",
     "body": "I considered skipping a leading prose comment before extracting the signature text. A backslash line may contain an unmatched opening parenthesis, so even a search for balanced pairs would need to replicate the lexer.",

@@ -1,4 +1,4 @@
-# kforth v0.8.0 prototype contract
+# kforth v0.9.0 prototype contract
 
 The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
 
@@ -236,6 +236,36 @@ The [binding contract](rust-bindings.md) specifies registry review, costs and de
 - The 256 generated entries include each generated word and each private quotation. Their instructions and expanded compiler actions count toward the shared 16,384 limit. Nested compiler words allow 32 levels. Failed submissions publish no changes. Successful editor replacement or reset starts a fresh dictionary.
 
 **Migration from v0.7.0.** Rename user definitions of `splice`, `{` and `}`. `literal` and `postpone` remain ordinary names outside recipes. The capture header uses `captures(` and `code(` as single tokens. Separate the closing parentheses, braces and brackets with whitespace.
+
+### Phase 11 records and generic words
+
+The [record example](../../examples/records.kf) and [generic example](../../examples/generics.kf) compile on all three targets. The [interactive lessons](../learning/phase-11.md) show the same operations at the prompt.
+
+```forth
+record: Point ( x i32 y i32 ) ;
+record: Label ( at Point text String ) ;
+generic: keep ( T -- T ) ;
+: read-x ( Label -- i32 ) & Label.at Point.x nip ;
+: main ( -- i32 ) 3 7 Point "hello" string Label keep read-x ;
+```
+
+Record fields have types `i32`, `String`, `Buffer`, `Image` or an earlier record. A record has at least one field. The record and field names use up to 24 ASCII bytes, starting with a letter and continuing with letters, digits or underscores. Name lookup ignores ASCII case. Names identify distinct types even when two layouts agree. Declaring `Point` also reserves its `Point.` prefix. A layout has room for 64 values, including the record itself and all nested fields. This bounds the size of a copy even for repeatedly nested records.
+
+| Word | Stack effect | Ownership |
+| --- | --- | --- |
+| `Point` | `i32 i32 -- Point` | Consume x then y in bottom-to-top order. |
+| `Label` | `Point String -- Label` | Move both inputs into one value. |
+| `Label.text` | `Label -- String` | Consume the label, transfer its text and discard the other fields. |
+| `Label.*` | `Label -- Point String` | Consume the label and move all fields back in declaration order. |
+| `& Label.at` | `Label -- Label Point` | Keep the owner and end the shared loan by copying one field. |
+
+A record permits `dup` and other implicit copies only if every field is copyable. A shared projection requires a copyable field. Trying `& Label.text` would move an owner through a loan and fails. A borrowed value cannot be moved into a record. Use `Type.*` to take ownership of all fields. Direct `clone` and `&mut` on the record itself are unavailable. Rebuild the value after changing an owned field. User-defined word signatures still have at most one result, so use a record to return several values together.
+
+A `generic:` declaration uses one or more variables from `T`, `U` and `V` in its input effect. Those names are local to the generic signature and take precedence there over record names, ignoring case. A result variable must occur on the input side. The caller supplies the concrete types from its stack suffix. Every occurrence of a variable must agree. Variables accept the same types as fields. Execution tokens, cells, raw string literals and references cannot bind a type variable.
+
+The checker resolves names at definition time and checks stack operations and ownership again for each distinct concrete input list on demand. An unused generic can therefore contain a type error discovered only by a later call. A generic word has no direct execution token. Quote a concrete wrapper instead. Staged expressions cannot run a generic specialization. A compiler recipe may emit a concrete call. The shared generation allowances include specializations and their checked instructions. Nested conditionals, loops and new specializations share a limit of 32 levels while the checker descends through their bodies. Repeated calls at the same types reuse a private word within a check.
+
+The export interface stays integer-only. Extract an integer inside a word before exporting it. A failed interactive call publishes neither its result nor a new checked effect.
 
 ## Build and host contract
 

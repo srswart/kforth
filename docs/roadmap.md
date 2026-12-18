@@ -1,6 +1,6 @@
 # kforth roadmap
 
-The v0.8.0 prototype implements the language through **Phase 10**. Next is [Phase 11](#phase-11), user-defined types and generic words.
+The v0.9.0 prototype implements the language through **Phase 11**. Next is [Phase 12](#phase-12), modules, namespaces and reusable libraries.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ The v0.8.0 prototype implements the language through **Phase 10**. Next is [Phas
 | 8 | Dictionary extension, execution tokens and compile-time programming | Complete |
 | 9 | Expanded Rust crate integration | Complete |
 | 10 | Advanced compile-time programming | Complete |
-| 11 | User-defined types and generic words | Planned |
+| 11 | User-defined types and generic words | Complete |
 | 12 | Modules, namespaces and reusable libraries | Planned |
 | 12A | Safe concurrency | Planned |
 | 13 | Browser interaction through DOM, events and graphics | Planned |
@@ -106,7 +106,7 @@ The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this mo
 
 ## Phase 11
 
-**User-defined types and generic words.** Start with a named record that owns its fields. Then write one word that works on both an integer and a record without losing track of ownership. A record containing a string must retain the string’s move restrictions.
+**User-defined types and generic words.** Completed in v0.9.0. [Point](../examples/records.kf) packs coordinates into one stack value. [Keep](../examples/generics.kf) accepts both an integer and a record owning a string. See [the language rules](tech-direction/prototype-contract.md#phase-11-records-and-generic-words) and [lessons 41–44](learning/phase-11.md).
 
 1. [ADV-CHECKER-014](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-014.md) · Define named records and check ownership of their fields
 2. [ADV-CHECKER-015](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-015.md) · Check generic words against concrete stack types

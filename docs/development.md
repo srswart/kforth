@@ -1,6 +1,6 @@
 # Working on kforth
 
-**Learning how the compiler works?** Start with [40 lessons and 80 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [44 lessons and 88 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -120,6 +120,21 @@ Run `check` directly to verify source without invoking Cargo or rustc.
 The [math example](../examples/math.kf) declares `square`, `calculate` and `main` in dependency order. The checker verifies the number and types of values each word consumes and returns. You can check a library without defining `main`.
 
 The Rust API `kforth::check(source)` returns a checked module or a diagnostic with a byte span and an optional `borrow_span`. The CLI displays one-based line and character positions. Use `kforth::syntax::parse(source)` to inspect syntax alone.
+
+## Try records and generic words
+
+Open **Examples → Records and generics** or follow [lessons 41–44](learning/phase-11.md). The [contract](tech-direction/prototype-contract.md#phase-11-records-and-generic-words) describes how field access and specialization affect ownership.
+
+```sh
+cargo test --frozen --test records --test generics
+cargo build --frozen
+for src in examples/records.kf examples/generics.kf
+do
+    app=$(./target/debug/kforth build "$src") && "$app"
+done
+```
+
+Expect 37 then 42. Running `kforth check` on `tests/fixtures/bad-record.kf` or `tests/fixtures/bad-generic.kf` should reject an attempt to duplicate an owner.
 
 ## Try compile-time programming
 
@@ -265,3 +280,5 @@ Phase 8 records [specialization and expansion limits](../arrive/evidence/ADV-SYN
 Phase 9 records [binding decisions](../arrive/evidence/ADV-BINDINGS-002.json), [frozen resolution](../arrive/evidence/ADV-CORE-008.json), [checksum test discoveries](../arrive/evidence/ADV-BINDINGS-003.json) and [independent checks](../arrive/evidence/ADV-HOSTS-004.json).
 
 Phase 10 records [computed constants](../arrive/evidence/ADV-SYNTAX-006.json), [capture ordering](../arrive/evidence/ADV-CHECKER-012.json), [private helpers](../arrive/evidence/ADV-CORE-009.json), [compiler recipes](../arrive/evidence/ADV-CHECKER-013.json) and [playground checks](../arrive/evidence/ADV-WEB-011.json).
+
+Phase 11 records [record ownership](../arrive/evidence/ADV-CHECKER-014.json) and [generic word specialization](../arrive/evidence/ADV-CHECKER-015.json).

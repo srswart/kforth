@@ -1,4 +1,4 @@
-# kforth v0.8.0 interactive sessions
+# kforth v0.9.0 interactive sessions
 
 [Run the playground or terminal](../development.md#start-a-repl) · [Language rules](prototype-contract.md#source-and-stack-rules)
 
@@ -120,6 +120,14 @@ Leave a token with `1 ' lift`. Submit `[ 3 { drop } ] make boost bad`. The diagn
 ### Read a checksum
 
 Choose **Examples → Checksums** and run it. The stack contains −873187034, the original string and 9, bottom to top. Type `see crc32` for the effect. Each call uses one shared loan and counts the UTF-8 bytes read against the text budget. For a rollback check, type `drop` then `&mut swap & crc32`. After the conflicting borrow, `& crc32 nip` still reads the original string. See the [binding review](rust-bindings.md).
+
+### Inspect records and generic calls
+
+Run **Examples → Records and generics**. The result is 42. Enter `see keep` to find its declared effect and the checked `i32 -- i32` and `Label -- Label` instances. `see Label.text` describes a field move. The stack shows records by type and field values in declaration order.
+
+Enter `"hi" string Label keep`, then try `dup`. The attempted copy fails and the label remains on the stack. `Label.text & len nip` consumes it and leaves the byte count 2 above 42. The [record rules](prototype-contract.md#phase-11-records-and-generic-words) apply to both REPLs.
+
+`clear` removes stack values and keeps definitions. `reset` discards record names, generic definitions and their inspection history. Each check builds its private instances from the current source. Inspecting a previous success does not bypass the next type check. Text, buffer and image retention limits include values inside records.
 
 ## Execution and rollback
 
