@@ -148,6 +148,16 @@ summary::-webkit-details-marker { display: none; }
 summary::after { content: ""; width: 6px; height: 6px; border-top: 1px solid var(--dim); border-right: 1px solid var(--dim); transform: rotate(45deg); flex: none; margin-right: 4px; }
 details[open] summary::after { transform: rotate(135deg); }
 summary b { min-width: 21%; max-width: 40%; overflow-wrap: anywhere; color: var(--accent); font-weight: 500; font-size: 14px; }
+summary .origin { font: 12px/18px system-ui, sans-serif; color: #c7b6ff;
+  background: #b39afa17; padding: 1px 6px; border-radius: 4px; }
+summary:has(.origin) { gap: 8px; flex-wrap: wrap; }
+summary:has(.origin) span { min-width: 95px; }
+@media (max-width: 400px) {
+  summary:has(.origin) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; row-gap: 2px; }
+  summary:has(.origin) b { max-width: 100%; }
+  summary:has(.origin) span { grid-row: 2; grid-column: 1 / -1; }
+}
+.type.xt { background: #b39afa17; color: #c7b6ff; }
 summary .user { color: var(--green); }
 summary span { color: var(--muted); flex: 1; overflow-wrap: anywhere; }
 details + details { border-top: 1px solid #242531; }

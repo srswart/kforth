@@ -1,0 +1,9 @@
+define: adder ( i32 -- i32 )
+    param + ;
+[ 6 7 * ] make adder add-42
+2 make adder add-2
+
+export : dispatch ( i32 -- i32 )
+    1 swap IF ' add-42 ELSE ' add-2 THEN execute ;
+
+: main ( -- i32 ) 1 dispatch ;

@@ -31,11 +31,12 @@ pub struct WordInfo {
     pub detail: String,
     pub user: bool,
     pub library: bool,
+    pub kind: &'static str,
     pub declaration: Option<Declaration>,
 }
 
 impl WordInfo {
-    fn definition(word: &checker::Word<'_>, definition: &str, library: bool) -> Self {
+    fn definition(word: &checker::Word<'_>, definition: &str, source: &str) -> Self {
         let effect = word
             .inputs
             .iter()
@@ -44,15 +45,41 @@ impl WordInfo {
             .chain(word.output.map(|v| v.ty.to_string()))
             .collect::<Vec<_>>()
             .join(" ");
+        let location = |span: &crate::Span| {
+            let (line, col) = crate::coordinates(source, span.start);
+            format!("{line}:{col}")
+        };
+        use checker::Origin;
+        let (kind, detail) = match &word.origin {
+            Origin::Source => ("word", definition.into()),
+            Origin::Library => ("library", format!("\\ standard.kf\n{definition}")),
+            Origin::Template(site) => (
+                "template",
+                format!("Template at {}\n{definition}", location(site)),
+            ),
+            Origin::Generated {
+                template,
+                definition: site,
+                invocation,
+                value,
+                ..
+            } => (
+                "generated",
+                format!(
+                    "Generated {} ( {effect} )\nFrom {template} at {}\nCaptured {value} at {}\n{definition}",
+                    word.name,
+                    location(site),
+                    location(invocation)
+                ),
+            ),
+        };
+        let library = matches!(word.origin, Origin::Library);
         Self {
             name: word.name.into(),
             declaration: word.declaration,
             effect,
-            detail: if library {
-                format!("\\ standard.kf\n{definition}")
-            } else {
-                definition.into()
-            },
+            detail,
+            kind,
             user: !library,
             library,
         }
@@ -232,10 +259,14 @@ impl Session {
             .cloned()
             .chain(
                 checker::library_words()
-                    .map(|(word, source)| WordInfo::definition(word, source, true)),
+                    .map(|(word, source)| WordInfo::definition(word, source, source)),
             )
             .chain(
                 [
+                    ("define:", "syntax", "Define a template with a stack effect and a param placeholder."),
+                    ("make", "syntax", "Use 2 make adder add-2 to generate a word from an earlier template."),
+                    ("[", "syntax", "Compute one integer on an empty stack. Close with ] and supply it to make."),
+                    ("'", "-- xt", "Quote the next user word. Use execute to call it."),
                     (
                         "if",
                         "i32 --",
@@ -275,6 +306,7 @@ impl Session {
                     detail: detail.into(),
                     user: false,
                     library: false,
+                    kind: "builtin",
                     declaration: None,
                 }),
             )
@@ -284,6 +316,7 @@ impl Session {
                 detail: detail.into(),
                 user: false,
                 library: false,
+                    kind: "builtin",
                 declaration: None,
             }))
             .chain(IMAGES.iter().map(|b| WordInfo {
@@ -296,6 +329,7 @@ impl Session {
                 detail: b.help.into(),
                 user: false,
                 library: false,
+                    kind: "builtin",
                 declaration: None,
             }))
     }
@@ -357,9 +391,14 @@ impl Session {
                 *self = Self::default();
                 Ok("Session reset".into())
             }
-            "words" if rest.is_empty() => {
-                Ok(self.words().map(|w| w.name).collect::<Vec<_>>().join(" "))
-            }
+            "words" if rest.is_empty() => Ok(self
+                .words()
+                .map(|w| match w.kind {
+                    "template" | "generated" => format!("{} [{}]", w.name, w.kind),
+                    _ => w.name,
+                })
+                .collect::<Vec<_>>()
+                .join(" ")),
             "see" => {
                 let [target] = rest else {
                     return Err("usage: see NAME".into());
@@ -433,7 +472,7 @@ impl Session {
         {
             let definition = source[start..stop].trim();
             self.words
-                .push(WordInfo::definition(word, definition, false));
+                .push(WordInfo::definition(word, definition, &source));
             start = stop;
         }
         self.captures = captures;

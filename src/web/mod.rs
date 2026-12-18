@@ -70,7 +70,7 @@ impl Engine {
             })
             .collect::<Vec<_>>();
         let words = session.words().map(|word| json!({
-            "name": word.name, "effect": word.effect, "detail": word.detail, "user":word.user, "library":word.library
+            "name": word.name, "kind":word.kind, "effect": word.effect, "detail": word.detail, "user":word.user, "library":word.library
         })).collect::<Vec<_>>();
         let storage = session
             .storage()

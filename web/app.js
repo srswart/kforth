@@ -32,12 +32,15 @@ function renderWords() {
   const filter = search.value.toLowerCase().trim();
   const expanded = new Set([...list.querySelectorAll("details[open] b")].map(b => b.textContent));
   list.replaceChildren();
-  for (const {name, effect, detail, user, library} of dictionary) {
+  for (const {name, effect, detail, user, library, kind} of dictionary) {
     if (!name.toLowerCase().includes(filter)) continue;
     const entry = document.createElement("details");
     entry.open = expanded.has(name);
     const summary = document.createElement("summary");
     summary.append(element("b", name, user ? "user" : ""), element("span", `( ${effect} )`));
+    if (kind === "generated" || kind === "template") {
+      summary.append(element("small", kind === "generated" ? "Generated" : "Template", "origin"));
+    }
     entry.append(summary, element(user || library ? "pre" : "p", detail));
     list.append(entry);
   }

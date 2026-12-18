@@ -41,6 +41,16 @@ DUP brightness ( min sec LED )`,
     drop R> ;
 
 0 sum-to 1 sum-to 4 sum-to`,
+  "Defining words": `define: adder ( i32 -- i32 )
+  param + ;
+[ 6 7 * ] make adder add-42
+2 make adder add-2
+
+: dispatch ( i32 -- i32 )
+  1 swap IF ' add-42
+  ELSE ' add-2 THEN execute ;
+
+1 dispatch 0 dispatch`,
   "Cells and buffers": `4 constant count
 0 variable sum
 4 buffer: data
@@ -114,7 +124,7 @@ function cursor() {
 }
 
 const declarations = new Set(["constant", "variable", "buffer:"]);
-const keywords = new Set([":", ";", "export", ...declarations]);
+const keywords = new Set([":", ";", "export", "define:", "[", "]", "make", "'", ...declarations]);
 
 export function setBuiltins(words) {
   for (const {name, user} of words) {
@@ -161,8 +171,10 @@ function highlight() {
         else if (/^[+-]?\d+$/.test(token)) span.className = "number";
         else if (keywords.has(token.toLowerCase())) span.className = "keyword";
         if (token === ")") signature = false;
-        expectSignature = name === ":";
-        name = token === ":" || declarations.has(token.toLowerCase()) ? token : false;
+        const lower = token.toLowerCase();
+        expectSignature = name === ":" || name === "define:";
+        if (name === "make") name = "generated";
+        else name = [":", "define:", "make", "'"].includes(lower) || declarations.has(lower) ? lower : false;
       }
       span.textContent = text.slice(start, tokens.lastIndex);
       line.append(span);
