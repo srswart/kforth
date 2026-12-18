@@ -49,4 +49,4 @@ The [timer](../examples/numbers.kf) turns 125 seconds into 2 minutes, 5 seconds 
 
 ## Where to start
 
-Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks completed and planned phases. Freecast is the existing repository. Its identifiers remain stable until a separate rename.
+Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [roadmap](roadmap.md) gives the objectives through Phase 9. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks scheduled advances. Freecast is the existing repository. Its identifiers remain stable until a separate rename.

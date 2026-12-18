@@ -1,14 +1,26 @@
 # Phase 6 · A Forth vocabulary for kforth
 
-The goal is a familiar JForth-style working vocabulary on the typed stack. Each change needs a stack effect, a failure case, an example on all five execution paths, and a short lesson. The [implementation plan](../../arrive/implementation-plan.yaml) tracks the advances.
+The [kforth roadmap](../roadmap.md) sets the sequence through Phase 9. Phase 6 brings a familiar JForth-style working vocabulary to the typed stack. Each change needs a stack effect, a failure case, an example on all five execution paths, and a short lesson. The [implementation plan](../../arrive/implementation-plan.yaml) tracks the advances.
+
+## Completed work
 
 | Phase | Scope | Implementation evidence |
 | --- | --- | --- |
 | 6A | Case-insensitive names, source comments and ownership-aware stack operations | [Contract](prototype-contract.md#phase-6a-names-and-comments) · [Stack program](../../examples/stack.kf) · [Lessons 5–8](../learning/phase-6a.md) |
 | 6B | Integer arithmetic, comparisons, flags and bit operations | [Contract](prototype-contract.md#phase-6b-integers-and-flags) · [Arithmetic](../../arrive/systems/081-freecast-core/advances/ADV-CHECKER-007.md) · [Flags](../../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-003.md) · [Playground](../../arrive/systems/081-freecast-core/advances/ADV-WEB-006.md) · [Timer](../../examples/numbers.kf) · [Lessons 9–12](../learning/phase-6b.md) |
 
-## Planning record
+## Upcoming work
 
-The initial Phase 6 plan in `2172701` recorded 6A. The 6B scope above was reconstructed from the vocabulary goal and the v0.4 stack contract. The order and labels of later phases are open. Record the agreed scope here when scheduling each phase, including any work explicitly deferred.
+These questions guide design. The current prototype still checks straight-line words with at most one declared output. A primitive may produce more than one intermediate value.
 
-A future control-flow design will need to specify how branches agree on stack types and live loans. The present prototype still checks straight-line words with at most one declared output. A primitive may produce more than one intermediate value.
+### 6C · Conditional execution with ownership checking
+
+When a flag selects one of two branches and the paths meet again, what can the checker prove about the remaining values? For example, if one path drops an image and the other keeps it, can the next word safely read it? If both paths leave an image, which loans are still live?
+
+### 6D · Structured loops and checked return-stack operations
+
+Which stack types and loans must agree when a loop repeats or exits? If a word moves an owner to the return stack, how will the checker track references to it on the data stack?
+
+### 6E · Console output and a standard library written in kforth
+
+Which output operations need host support, and which formatting words can be written in kforth? How should the terminal and browser handle output from a submission that later fails?

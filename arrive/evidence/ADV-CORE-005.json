@@ -1,0 +1,16 @@
+[
+  {
+    "file": "AGENTS.md",
+    "quote": "Look up phase objectives and their order in the [kforth roadmap](docs/roadmap.md).",
+    "kind": "keep",
+    "basis": "observed",
+    "topic": "change-safety",
+    "advance": "ADV-CORE-005",
+    "serves": {
+      "advance": "ADV-CORE-005",
+      "question": 1
+    },
+    "body": "I checked two consecutive snapshots. The plan showed 28 of 28 advances done after 6A and 31 of 31 after 6B. In both cases a reader following only the plan had no way to identify the next phase. The project owner still had six more objectives after 6B.",
+    "evidence": "Count the items with status done in arrive/implementation-plan.yaml at 2b9ab81 and 43e085d. The project owner supplied the remaining sequence after 43e085d."
+  }
+]

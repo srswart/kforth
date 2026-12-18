@@ -1,7 +1,8 @@
+# For the full sequence of phase objectives, see docs/roadmap.md.
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-18T05:10:37Z'
+  updated_at: '2026-12-18T06:03:15Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -224,7 +225,7 @@ passes:
     order: 4
     phases:
       - id: phase-006a
-        title: Phase 6A · Forth names, comments and stack operations
+        title: Phase 6A · Traditional word naming, comments and stack manipulation
         order: 6
         items:
           - id: ADV-SYNTAX-002
@@ -249,7 +250,7 @@ passes:
             dependencies: [ADV-CHECKER-006]
             notes: Run the new vocabulary offline and compare all five paths.
       - id: phase-006b
-        title: Phase 6B · Integer arithmetic, comparisons and flags
+        title: Phase 6B · Integer arithmetic, comparisons, flags and bitwise logic
         order: 7
         items:
           - id: ADV-CHECKER-007
@@ -273,3 +274,10 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-RUNTIME-003]
             notes: Teach integer words through a runnable playground and independently checked exercises.
+          - id: ADV-CORE-005
+            advance_id: ADV-CORE-005
+            title: Record the agreed kforth roadmap through Phase 9
+            status: done
+            owner: 081-freecast
+            dependencies: [ADV-WEB-006]
+            notes: See docs/roadmap.md for the objectives of 6A through 9 and docs/tech-direction/phase-6.md for design questions.

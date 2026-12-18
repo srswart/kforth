@@ -1,5 +1,6 @@
 # Working on kforth
 
+Look up phase objectives and their order in the [kforth roadmap](docs/roadmap.md).
 Use the [ARRIVE rules](arrive/agent-rules/core.md) and [implementation plan](arrive/implementation-plan.yaml) for advances.
 
 ## Teach as we implement
