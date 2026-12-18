@@ -14,6 +14,7 @@ The v0.8.0 prototype implements the language through **Phase 10**. Next is [Phas
 | 9 | Expanded Rust crate integration | Complete |
 | 10 | Advanced compile-time programming | Complete |
 | 11 | User-defined types and generic words | Planned |
+| 12 | Modules, namespaces and reusable libraries | Planned |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
@@ -105,3 +106,10 @@ The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this mo
 
 1. [ADV-CHECKER-014](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-014.md) · Define named records and check ownership of their fields
 2. [ADV-CHECKER-015](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-015.md) · Check generic words against concrete stack types
+
+## Phase 12
+
+**Modules, namespaces and reusable libraries.** Give each module its own namespace and an explicit public interface. Load the same library into a file and an interactive session. A program should be able to use two libraries that both define a word called `scale`.
+
+1. [ADV-SYNTAX-007](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-007.md) · Resolve qualified names and enforce module visibility
+2. [ADV-CORE-010](../arrive/systems/081-freecast-core/advances/ADV-CORE-010.md) · Load reusable libraries consistently across hosts
