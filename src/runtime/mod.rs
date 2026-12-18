@@ -92,6 +92,7 @@ pub(crate) fn evaluate(
         storage,
         output: output::Output::default(),
         words: program.module.linked_words(),
+        stage_site: None,
         steps: 100_000,
         image_work: IMAGE_WORK_LIMIT,
         bytes: 4 * 1024 * 1024,
@@ -104,6 +105,33 @@ pub(crate) fn evaluate(
         .map(|v| frame[v.id].take().unwrap())
         .collect();
     Ok((stack, machine.output.into_text()))
+}
+
+/// The checker has validated every reachable operation, including quotations.
+pub(crate) fn staged_integer(
+    code: &[Instruction<'_>],
+    words: &[Word<'_>],
+    result: Slot,
+    remaining: &mut usize,
+) -> Result<i32, crate::Diagnostic> {
+    let mut machine = Machine {
+        storage: &mut Store::default(),
+        output: output::Output::default(),
+        words,
+        steps: *remaining,
+        stage_site: Some(0..0),
+        bytes: 0,
+        image_work: 0,
+    };
+    let mut frame = Vec::new();
+    machine.run(code, &mut frame, 0, 0).map_err(|reason| {
+        crate::Diagnostic::new(
+            machine.stage_site.take().unwrap(),
+            format!("compile-time {reason}"),
+        )
+    })?;
+    *remaining = machine.steps;
+    Ok(frame[result.id].as_ref().unwrap().integer())
 }
 
 type Frame = Vec<Option<Value>>;
@@ -128,6 +156,7 @@ struct Machine<'a> {
     storage: &'a mut Store,
     output: output::Output,
     words: &'a [Word<'a>],
+    stage_site: Option<crate::Span>,
     steps: usize,
     image_work: usize,
     bytes: usize,
@@ -209,6 +238,9 @@ impl Machine<'_> {
         let mut pc = 0;
         while let Some(inst) = code.get(pc) {
             pc += 1;
+            if let Some(site) = &mut self.stage_site {
+                *site = inst.span.clone();
+            }
             self.steps = self
                 .steps
                 .checked_sub(1)

@@ -205,6 +205,20 @@ The token carries the entire input and output effect. Two tokens can join only w
 
 Appending definitions preserves earlier identities. `clear` releases tokens with other stack values. `reset` and successful editor replacement discard the old dictionary and stack together. A failed edit preserves both.
 
+### Phase 8 compile-time expressions
+
+```forth
+define: adder ( i32 -- i32 ) param + ;
+[ 6 7 * ] make adder add-answer
+: main ( -- i32 ) 1 add-answer ;
+```
+
+A bracketed expression can replace the literal before `make`. Start on an empty data and return stack. Leave exactly one `i32` and an empty return stack. Brackets are reserved standalone tokens. Nesting staged expressions and creating definitions inside them are unsupported.
+
+Allowed operations include integer literals, constants, stack shuffles, arithmetic, comparisons, flags, bitwise operations, structured branches, loops, return-stack words and calls to pure earlier user definitions. Quotation and `execute` follow the same checks. Inspect all arms and quoted targets before evaluation, including paths that would be skipped. Text, output, library helpers, images, buffers and mutable cells are unavailable. Wrapping, division toward zero, zero-divisor errors and checked shift counts match runtime rules. The isolated evaluator has a shared limit of 4,096 executed instructions per dictionary and 64 nested calls. A failing operation and the name under construction are reported together.
+
+The example specializes one ordinary integer literal 42. Only the addition runs when calling `add-answer`. The REPL caches successful captures with its append-only definition source. Later submissions retain the remaining budget. A failed submission discards tentative captures, work charges, changes to storage and output. Reset or successful replacement starts a new dictionary.
+
 ## Build and host contract
 
 ```sh

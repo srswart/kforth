@@ -15,6 +15,8 @@ pub struct Diagnostic {
     pub message: String,
     /// Where a conflicting loan began, if this is a borrow error.
     pub borrow_span: Option<Span>,
+    /// Name being generated when a staged computation failed.
+    pub expansion_span: Option<Span>,
 }
 
 impl Diagnostic {
@@ -23,6 +25,7 @@ impl Diagnostic {
             span,
             message: message.into(),
             borrow_span: None,
+            expansion_span: None,
         }
     }
 }
@@ -42,27 +45,41 @@ mod runtime;
 
 impl Diagnostic {
     pub fn render(self, path: &str, source: &str) -> String {
-        let (line, column) = coordinates(source, self.span.start);
+        self.render_input(path, source, 0)
+    }
+
+    pub(crate) fn render_input(self, path: &str, source: &str, prefix: usize) -> String {
+        let location_at = |offset| {
+            let (file, start) = if offset < prefix {
+                ("dictionary", 0)
+            } else {
+                (path, prefix)
+            };
+            let (line, column) = coordinates(&source[start..], offset - start);
+            format!("{file}:{line}:{column}")
+        };
+        let site = location_at(self.span.start);
         let token = &source[self.span];
         let location = if token.is_empty() {
             "end of file".into()
         } else {
             format!("`{token}`")
         };
-        let mut message = format!(
-            "{}:{line}:{column}: error at {location}: {}",
-            path, self.message
-        );
+        let mut message = format!("{site}: error at {location}: {}", self.message);
         if let Some(site) = self.borrow_span {
-            let (line, column) = coordinates(source, site.start);
+            let at = location_at(site.start);
             let kind = if source[site].eq_ignore_ascii_case("&mut") {
                 "exclusive"
             } else {
                 "shared"
             };
+            message.push_str(&format!("\n{at}: note: {kind} borrow starts here"));
+        }
+        if let Some(name) = self.expansion_span {
+            let at = location_at(name.start);
             message.push_str(&format!(
-                "\n{}:{line}:{column}: note: {kind} borrow starts here",
-                path
+                "\n{at}: note: while generating `{}`",
+                &source[name]
             ));
         }
         message

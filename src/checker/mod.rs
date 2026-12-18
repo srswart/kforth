@@ -2,7 +2,9 @@
 
 mod dictionary;
 mod loans;
+mod stage;
 pub use dictionary::Origin;
+pub(crate) use stage::Captures;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
@@ -660,13 +662,22 @@ pub(crate) struct Submission<'a> {
     pub outputs: Vec<Value>,
 }
 
+#[cfg(test)]
 pub(crate) fn submission<'a>(
     source: &'a str,
     types: &[Type],
 ) -> Result<Submission<'a>, Diagnostic> {
+    check_submission(source, types, &mut Captures::default())
+}
+
+pub(crate) fn check_submission<'a>(
+    source: &'a str,
+    types: &[Type],
+    captures: &mut Captures,
+) -> Result<Submission<'a>, Diagnostic> {
     let input = crate::syntax::parse_input(source, true)?;
     let definition_ends = input.definitions.iter().map(|d| d.end.end).collect();
-    let module = lower(input.definitions)?;
+    let module = lower_with(input.definitions, captures)?;
     let names = module
         .words
         .iter()
@@ -722,7 +733,8 @@ fn check_library(source: &str) -> Result<Library<'_>, String> {
         sources.push(source[start..def.end.end].trim());
         start = def.end.end;
     }
-    let mut words = check_definitions(definitions, Vec::new()).map_err(render)?;
+    let mut words =
+        check_definitions(definitions, Vec::new(), &mut Captures::default()).map_err(render)?;
     for word in &mut words {
         word.origin = Origin::Library;
     }
@@ -734,9 +746,16 @@ pub(crate) fn library_words() -> impl Iterator<Item = (&'static Word<'static>, &
 }
 
 pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_>, Diagnostic> {
+    lower_with(definitions, &mut Captures::default())
+}
+
+fn lower_with<'a>(
+    definitions: Vec<Definition<'a>>,
+    captures: &mut Captures,
+) -> Result<CheckedModule<'a>, Diagnostic> {
     let user_count = definitions.len();
     let helpers = STANDARD.words.len();
-    let mut words = check_definitions(definitions, STANDARD.words.clone())?;
+    let mut words = check_definitions(definitions, STANDARD.words.clone(), captures)?;
 
     // Check helpers first, then put user words first to preserve public call IDs.
     words.rotate_left(helpers);
@@ -763,6 +782,7 @@ pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_
 fn check_definitions<'a>(
     definitions: Vec<Definition<'a>>,
     mut words: Vec<Word<'a>>,
+    captures: &mut Captures,
 ) -> Result<Vec<Word<'a>>, Diagnostic> {
     // Index names up front to distinguish unknown words from forbidden forward calls.
     let mut names = HashMap::new();
@@ -783,6 +803,8 @@ fn check_definitions<'a>(
                     | "buffer:"
                     | "make"
                     | "'"
+                    | "["
+                    | "]"
             )
         {
             return Err(Diagnostic::new(def.name.span.clone(), "reserved word name"));
@@ -810,7 +832,13 @@ fn check_definitions<'a>(
             ));
         }
         if let Form::Make { template, argument } = def.form {
-            let word = expansion.make(def.name, template, argument, &names, &words)?;
+            let site = def.name.span.clone();
+            let word = expansion
+                .make(def.name, template, argument, &names, &words, captures)
+                .map_err(|mut e| {
+                    e.expansion_span = Some(site);
+                    e
+                })?;
             words.push(word);
         } else if let Some(decl) = def.declaration {
             if def.name.value.eq_ignore_ascii_case("main") {

@@ -21,6 +21,7 @@ pub struct Session {
     pending: String,
     output: String,
     storage: runtime::Store,
+    captures: checker::Captures,
 }
 
 #[derive(Clone)]
@@ -400,10 +401,9 @@ impl Session {
         let prefix = self.definitions.len();
         let source = format!("{}{input}", self.definitions);
         let types: Vec<_> = self.stack.iter().map(Value::ty).collect();
-        let checked = checker::submission(&source, &types).map_err(|mut e| {
-            e.span = e.span.start - prefix..e.span.end - prefix;
-            e.borrow_span = e.borrow_span.map(|s| s.start - prefix..s.end - prefix);
-            e.render(if program { "editor" } else { "input" }, input)
+        let mut captures = self.captures.clone();
+        let checked = checker::check_submission(&source, &types, &mut captures).map_err(|e| {
+            e.render_input(if program { "editor" } else { "input" }, &source, prefix)
         })?;
         let end = checked.definition_ends.last().copied().unwrap_or(0);
         if end >= MAX_INPUT {
@@ -436,6 +436,7 @@ impl Session {
                 .push(WordInfo::definition(word, definition, false));
             start = stop;
         }
+        self.captures = captures;
         self.storage = storage;
         self.stack = stack;
         self.output = output;

@@ -26,9 +26,10 @@ impl Budget {
         &mut self,
         name: Spanned<&'a str>,
         template: Spanned<&'a str>,
-        argument: Spanned<i32>,
+        argument: Spanned<crate::syntax::Parameter<'a>>,
         names: &HashMap<String, usize>,
         words: &[Word<'a>],
+        captures: &mut super::Captures,
     ) -> Result<Word<'a>, Diagnostic> {
         let error = |reason| Diagnostic::new(template.span.clone(), reason);
         let index = *names
@@ -48,6 +49,7 @@ impl Budget {
         if self.instructions > 16384 {
             return Err(error("generated code exceeds 16384 instructions"));
         }
+        let value = captures.resolve(&argument, names, words)?;
         let mut word = source.clone();
         word.name = name.value;
         word.origin = Origin::Generated {
@@ -55,11 +57,11 @@ impl Budget {
             definition: site.clone(),
             invocation: name.span,
             argument: argument.span.clone(),
-            value: argument.value,
+            value,
         };
         for inst in &mut word.instructions {
             if inst.op == Op::Parameter {
-                inst.op = Op::Integer(argument.value);
+                inst.op = Op::Integer(value);
                 inst.span = argument.span.clone();
             }
         }

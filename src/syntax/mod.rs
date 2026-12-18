@@ -105,12 +105,18 @@ pub enum Declaration {
 }
 
 #[derive(Debug)]
+pub enum Parameter<'a> {
+    Literal(i32),
+    Staged(Vec<Spanned<Token<'a>>>),
+}
+
+#[derive(Debug)]
 pub enum Form<'a> {
     Plain,
     Template,
     Make {
         template: Spanned<&'a str>,
-        argument: Spanned<i32>,
+        argument: Spanned<Parameter<'a>>,
     },
 }
 
@@ -156,6 +162,40 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
             definitions.push(def);
             continue;
         }
+        if expression.is_empty() && first.value == "[" {
+            let mut body = Vec::new();
+            let end = loop {
+                let next = parser.next()?;
+                match next.value {
+                    "]" => break next.span.end,
+                    "" => {
+                        return Err(Diagnostic::new(
+                            next.span,
+                            "expected `]` after staged expression",
+                        ));
+                    }
+                    "[" => {
+                        return Err(Diagnostic::new(
+                            next.span,
+                            "nested staging is not supported",
+                        ));
+                    }
+                    _ => body.push(parser.instruction(next, 0)?),
+                }
+            };
+            let make = parser.next()?;
+            if !make.value.eq_ignore_ascii_case("make") {
+                return Err(Diagnostic::new(
+                    make.span,
+                    "expected `make` after staged expression",
+                ));
+            }
+            definitions.push(parser.make(Spanned {
+                value: Parameter::Staged(body),
+                span: first.span.start..end,
+            })?);
+            continue;
+        }
         if expression.is_empty() && decimal(first.value) {
             let saved = parser.offset;
             let keyword = parser.next()?;
@@ -171,7 +211,7 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
                     Diagnostic::new(first.span.clone(), "expected a signed 32-bit integer (i32)")
                 })?;
                 definitions.push(parser.make(Spanned {
-                    value,
+                    value: Parameter::Literal(value),
                     span: first.span,
                 })?);
                 continue;
@@ -405,7 +445,7 @@ impl<'a> Parser<'a> {
         Ok(name)
     }
 
-    fn make(&mut self, argument: Spanned<i32>) -> Result<Definition<'a>, Diagnostic> {
+    fn make(&mut self, argument: Spanned<Parameter<'a>>) -> Result<Definition<'a>, Diagnostic> {
         let template = self.name()?;
         let name = self.name()?;
         Ok(Definition {
