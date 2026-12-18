@@ -26,7 +26,7 @@ fn declarations_are_typed_and_respect_source_order() {
             "{code}: {e}"
         );
     }
-    let file = include_str!("fixtures/bad-cell.kf");
+    let file = "7 constant bonus\n: bad ( -- ) 3 bonus ! ;";
     let e = check(file).unwrap_err();
     assert_eq!(&file[e.span.clone()], "!");
     assert!(e.render("cells", file).starts_with("cells:2:22:"));
@@ -130,4 +130,77 @@ fn buffer_loans_guard_every_move_and_consume_each_access() {
             .unwrap(),
         "[ 9, 7 ]"
     );
+}
+
+#[test]
+fn named_buffers_move_without_copying_and_rollback_as_a_unit() {
+    let mut s = Session::default();
+    assert_eq!(
+        s.run(include_str!("fixtures/retained.kf")).unwrap(),
+        "[ 404 ]"
+    );
+    s.submit("clear").unwrap();
+    assert_eq!(s.submit("see data").unwrap(), "4 buffer: data");
+    for (source, why) in [
+        ("data @", "Cell<i32>"),
+        ("2 data !", "expected Buffer"),
+        ("data take & >R data ! R> drop", "borrowed Buffer"),
+        ("data take data take", "empty"),
+        ("65 emit 4 update", "buffer index"),
+        (
+            "9 n ! data take &mut 3 99 b! data ! 1 0 /",
+            "division by zero",
+        ),
+        ("data take data ! 99 n ! BEGIN 0 UNTIL", "step"),
+    ] {
+        let err = s.submit(source).unwrap_err();
+        assert!(err.contains(why), "{source}: {err}");
+        assert!(s.take_output().is_empty());
+        assert_eq!(s.submit("observe").unwrap(), "[ 404 ]");
+        s.submit("clear").unwrap();
+    }
+    assert!(s.run("1 buffer: temp temp take & 1 b@").is_err());
+    assert!(s.submit("temp").is_err());
+    assert_eq!(s.submit("1 update").unwrap(), "[ 505 ]");
+    s.submit("clear").unwrap();
+    assert_eq!(s.submit("data take").unwrap(), "[ Buffer(4 bytes) ]");
+    assert!(s.submit("data take").unwrap_err().contains("empty"));
+    assert!(s.submit("&mut 3 80 b! & 4 b@").is_err());
+    assert_eq!(s.submit("data ! observe").unwrap(), "[ 505 ]");
+    assert_eq!(
+        s.run("0 buffer: data data take & len nip").unwrap(),
+        "[ 0 ]"
+    );
+    assert!(s.submit("n").is_err());
+    assert!(s.submit("data take").unwrap_err().contains("empty"));
+}
+
+#[test]
+fn retained_limits_follow_owners_and_reclaim_capacity() {
+    for code in [
+        "-1 buffer: bad",
+        "1048577 buffer: bad",
+        "1048576 buffer: a 1048576 buffer: b 1 buffer: c",
+    ] {
+        assert!(check(code).unwrap_err().message.contains("buffer"));
+    }
+    let mut s = Session::default();
+    for _ in 0..16 {
+        s.submit("1048576 buffer: a 1048576 buffer: b").unwrap();
+        s.submit("a take &mut 0 7 b! a !").unwrap();
+        s.submit("a dup take swap !").unwrap();
+        assert!(
+            s.submit("a take &mut 0 8 b! a ! 1 buffer")
+                .unwrap_err()
+                .contains("2 MiB")
+        );
+        assert_eq!(s.submit("a take & 0 b@ swap a !").unwrap(), "[ 7 ]");
+        s.submit("a take").unwrap();
+        assert!(s.submit("1 buffer").unwrap_err().contains("2 MiB"));
+        s.submit("a !").unwrap();
+        s.submit("1 buffer a ! 1048575 buffer").unwrap();
+        s.submit("clear").unwrap();
+        s.submit("b take drop 1048576 buffer").unwrap();
+        s.submit("reset").unwrap();
+    }
 }

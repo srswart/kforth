@@ -147,7 +147,7 @@ async def browser(path, calls):
                         const view = new Uint8Array(e.memory.buffer, ptr, length);
                         return new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(view);
                     }
-                    const other = withOutput && (await WebAssembly.instantiate(module, {})).exports;
+                    const other = (withOutput || exports.observe) && (await WebAssembly.instantiate(module, {})).exports;
                     if (withOutput && (read(exports) || read(other))) throw Error("initial text");
                     return calls.map(([name, args, expectTrap], index) => {
                         let value;
@@ -156,6 +156,7 @@ async def browser(path, calls):
                             if (!expectTrap || !(e instanceof WebAssembly.RuntimeError)) throw e;
                             value = "trap";
                         }
+                        if (exports.observe && other.observe() !== 300) throw Error("shared storage");
                         if (!withOutput) return value;
                         const text = read(exports);
                         if (!index) exports.memory.grow(1);
@@ -219,6 +220,11 @@ def main():
             ]),
         ]
         failures = [
+            ("tests/fixtures/retained.kf", 404, [
+                ("observe", [], 300), ("update", [0], 404), ("update", [4], "trap"),
+                ("observe", [], 404), ("update", [1], 505),
+                ("read-large", [1048576], "trap"), ("read-large", [0], 0),
+            ]),
             ("tests/fixtures/branch-trap.kf", "division by zero",
              [("trap-if", [0], 42), ("trap-if", [2], "trap")]),
             ("tests/fixtures/image-bounds.kf", "pixel coordinates out of bounds", [("bad_pixel", [], "trap")]),

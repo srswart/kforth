@@ -1,2 +1,1 @@
-7 constant bonus
-: bad ( -- ) 3 bonus ! ;
+7 constant bonus : bad ( -- ) 3 bonus ! ;

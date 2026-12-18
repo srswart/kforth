@@ -1,0 +1,9 @@
+3 variable n
+4 buffer: data
+export : observe ( -- i32 ) n @ 100 * data take & 3 b@ swap data ! + ;
+export : update ( i32 -- i32 )
+    >R n @ 1+ n !
+    data take &mut 3 n @ b! &mut R> 1 b! data !
+    observe ;
+export : read-large ( i32 -- i32 ) >R 1048576 buffer & R> b@ nip ;
+: main ( -- i32 ) 0 update ;
