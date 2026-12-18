@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-18T06:15:34Z'
+  updated_at: '2026-12-18T06:19:02Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -413,3 +413,39 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-REPL-005]
             notes: "Write 1, 2, 3 and 4 to a four-byte buffer. Verify sum 10 on all five paths. Probe the first and last byte separately to catch a reversal."
+  - id: pass-006
+    title: kforth dictionary and metaprogramming
+    order: 6
+    phases:
+      - id: phase-008
+        title: Phase 8 · Dictionary extension, execution tokens and compile-time programming
+        order: 12
+        items:
+          - id: ADV-SYNTAX-005
+            advance_id: ADV-SYNTAX-005
+            title: "Extend the dictionary with typed defining words"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-WEB-009]
+            notes: "Check that applying add-two then add-ten to 5 gives 17. Compare the checked calls with handwritten equivalents and exercise both compiled and interpreted paths."
+          - id: ADV-CHECKER-011
+            advance_id: ADV-CHECKER-011
+            title: "Check execution tokens against the stack effect of their targets"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-SYNTAX-005]
+            notes: "Select increment or decrement using opposite flags. Starting at 41, verify 42 and 40 and compare with the direct calls. Verify that a generated adder can also be quoted."
+          - id: ADV-CORE-007
+            advance_id: ADV-CORE-007
+            title: "Evaluate bounded kforth expressions during compilation"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CHECKER-011]
+            notes: "Compute `6 7 *` during checking and specialize an adder with the result. Inspect the checked definition and show that applying it to 1 yields 43 independently of session values."
+          - id: ADV-WEB-010
+            advance_id: ADV-WEB-010
+            title: "Explain generated words and verify token dispatch on every host"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CORE-007]
+            notes: "Verify 43 and 3 for opposite flags on native, WASI, compiled browser Wasm and both REPLs. Inspect each generated definition in both consoles."

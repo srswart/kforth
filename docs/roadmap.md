@@ -58,3 +58,12 @@ Each phase ends with a program checked on native, WASI, compiled browser Wasm, t
 2. [ADV-RUNTIME-006](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-006.md) · Add owned buffers with checked indexed reads and writes
 3. [ADV-REPL-005](../arrive/systems/081-freecast-core/advances/ADV-REPL-005.md) · Preserve named state and reclaim managed storage on every exit
 4. [ADV-WEB-009](../arrive/systems/081-freecast-core/advances/ADV-WEB-009.md) · Inspect typed storage and verify a portable buffer example
+
+## Phase 8
+
+**Dictionary extension, execution tokens and compile-time programming.** Generate a word that adds a constant computed during checking. Choose between two compatible words and invoke the selected token. A failed expansion must leave the previous dictionary usable.
+
+1. [ADV-SYNTAX-005](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-005.md) · Extend the dictionary with typed defining words
+2. [ADV-CHECKER-011](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-011.md) · Check execution tokens against the stack effect of their targets
+3. [ADV-CORE-007](../arrive/systems/081-freecast-core/advances/ADV-CORE-007.md) · Evaluate bounded kforth expressions during compilation
+4. [ADV-WEB-010](../arrive/systems/081-freecast-core/advances/ADV-WEB-010.md) · Explain generated words and verify token dispatch on every host
