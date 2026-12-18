@@ -717,71 +717,99 @@ fn check_body<'a>(
     earlier: &[Word<'_>],
 ) -> Result<(Vec<Instruction<'a>>, Vec<Value>), Diagnostic> {
     let mut stack = inputs.to_vec();
-    let mut next_id = inputs.len();
-    let mut fresh = |ty| {
-        let id = next_id;
-        next_id += 1;
-        Value { id, ty }
-    };
-
     let mut loans = loans::Loans::default();
-    let mut instructions = Vec::with_capacity(body.len());
-    for token in body {
-        let op = resolve(token, names, earlier.len(), stack.last().map(|v| v.ty))?;
-        let args = take_inputs(&mut stack, op, earlier, name, &token.span)?;
-        let prefix_len = stack.len();
-        // Multi-value words check only their actual copies and drops.
-        if !matches!(op, Op::Stack(_)) {
-            loans.check_use(op, &args, &token.span)?;
-        }
-        if op == Op::Dup {
-            check_copy(args[0], "dup", &token.span)?;
-        }
-        let outputs = match op {
-            Op::Stack(rule) => rule.apply(&args, &mut loans, &token.span, &mut fresh)?,
-            Op::Divide {
-                result: Division::Both,
-                ..
-            } => vec![fresh(Type::I32), fresh(Type::I32)],
-            Op::Integer(_)
-            | Op::Depth
-            | Op::Add
-            | Op::Multiply
-            | Op::Unary(_)
-            | Op::Binary(_)
-            | Op::Within
-            | Op::Divide { .. } => vec![fresh(Type::I32)],
-            Op::Image(binding) => binding.output.map(&mut fresh).into_iter().collect(),
-            Op::Text(_) => vec![fresh(Type::Str)],
-            Op::MakeString | Op::Append => vec![fresh(Type::String)],
-            Op::Dup | Op::Clone => vec![args[0], fresh(args[0].ty)],
-            Op::Swap => vec![args[1], args[0]],
-            Op::Borrow => vec![args[0], fresh(Type::Shared(args[0].ty.resource().unwrap()))],
-            Op::BorrowMut => vec![
-                args[0],
-                fresh(Type::Exclusive(args[0].ty.resource().unwrap())),
-            ],
-            Op::Len => vec![fresh(Type::I32)],
-            Op::Drop | Op::Push => vec![],
-            Op::Call(index) => earlier[index]
-                .output
-                .map(|v| fresh(v.ty))
-                .into_iter()
-                .collect(),
-        };
-        loans.update(op, &args, &outputs, &token.span);
-        stack.extend_from_slice(&outputs);
-        instructions.push(Instruction {
-            op,
-            prefix_len,
-            inputs: args,
-            outputs,
-            span: token.span.clone(),
-        });
-    }
-
+    let mut checker = Body {
+        name,
+        names,
+        earlier,
+        next_id: inputs.len(),
+        instructions: Vec::with_capacity(body.len()),
+    };
+    checker.block(body, &mut stack, &mut loans)?;
     loans.finish(end)?;
-    Ok((instructions, stack))
+    Ok((checker.instructions, stack))
+}
+
+struct Body<'a, 'ctx> {
+    name: &'ctx str,
+    names: &'ctx HashMap<String, usize>,
+    earlier: &'ctx [Word<'ctx>],
+    next_id: usize,
+    instructions: Vec<Instruction<'a>>,
+}
+
+impl<'a> Body<'a, '_> {
+    fn block(
+        &mut self,
+        body: &[Spanned<Token<'a>>],
+        stack: &mut Vec<Value>,
+        loans: &mut loans::Loans,
+    ) -> Result<(), Diagnostic> {
+        for token in body {
+            let op = resolve(
+                token,
+                self.names,
+                self.earlier.len(),
+                stack.last().map(|v| v.ty),
+            )?;
+            let args = take_inputs(stack, op, self.earlier, self.name, &token.span)?;
+            let prefix_len = stack.len();
+            // Multi-value words check only their actual copies and drops.
+            if !matches!(op, Op::Stack(_)) {
+                loans.check_use(op, &args, &token.span)?;
+            }
+            if op == Op::Dup {
+                check_copy(args[0], "dup", &token.span)?;
+            }
+            let mut fresh = |ty| {
+                let id = self.next_id;
+                self.next_id += 1;
+                Value { id, ty }
+            };
+            let outputs = match op {
+                Op::Stack(rule) => rule.apply(&args, loans, &token.span, &mut fresh)?,
+                Op::Divide {
+                    result: Division::Both,
+                    ..
+                } => vec![fresh(Type::I32), fresh(Type::I32)],
+                Op::Integer(_)
+                | Op::Depth
+                | Op::Add
+                | Op::Multiply
+                | Op::Unary(_)
+                | Op::Binary(_)
+                | Op::Within
+                | Op::Divide { .. } => vec![fresh(Type::I32)],
+                Op::Image(binding) => binding.output.map(&mut fresh).into_iter().collect(),
+                Op::Text(_) => vec![fresh(Type::Str)],
+                Op::MakeString | Op::Append => vec![fresh(Type::String)],
+                Op::Dup | Op::Clone => vec![args[0], fresh(args[0].ty)],
+                Op::Swap => vec![args[1], args[0]],
+                Op::Borrow => vec![args[0], fresh(Type::Shared(args[0].ty.resource().unwrap()))],
+                Op::BorrowMut => vec![
+                    args[0],
+                    fresh(Type::Exclusive(args[0].ty.resource().unwrap())),
+                ],
+                Op::Len => vec![fresh(Type::I32)],
+                Op::Drop | Op::Push => vec![],
+                Op::Call(index) => self.earlier[index]
+                    .output
+                    .map(|v| fresh(v.ty))
+                    .into_iter()
+                    .collect(),
+            };
+            loans.update(op, &args, &outputs, &token.span);
+            stack.extend_from_slice(&outputs);
+            self.instructions.push(Instruction {
+                op,
+                prefix_len,
+                inputs: args,
+                outputs,
+                span: token.span.clone(),
+            });
+        }
+        Ok(())
+    }
 }
 
 fn resolve<'a>(
