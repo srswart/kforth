@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/syntax/mod.rs",
+    "quote": "            if action.value.eq_ignore_ascii_case(\"literal\") {",
+    "advance": "ADV-CHECKER-013",
+    "serves": {
+      "advance": "ADV-CHECKER-013",
+      "question": 1
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered making literal a global builtin. That would silently reserve the spelling used by an existing Phase 8 teaching template, so upgrading could invalidate saved source before the first expansion.",
+    "evidence": "The staging tests in tests/dictionary.rs still declare define: literal and invoke make literal. The recipe uses the same spelling in a different grammatical position.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/checker/mod.rs",
+    "quote": "                self.apply(part.op, span, state)?;",
+    "advance": "ADV-CHECKER-013",
+    "serves": {
+      "advance": "ADV-CHECKER-013",
+      "question": 3
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered copying instruction records and adding a constant to each value ID. Dup keeps its input identity and swap need not allocate any slots. An input supplied from below a shuffle can have an ID unrelated to its position, so a single offset is insufficient.",
+    "evidence": "Compare the dup result with the fresh slots allocated for both invocations in twice-finished. A prior stack shuffle can also invert the order of the actual operand IDs.",
+    "topic": "architecture"
+  }
+]
