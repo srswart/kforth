@@ -68,12 +68,16 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
             _ => None,
         })
         .collect();
-    let managed = !cells.is_empty();
+    let managed = !cells.is_empty()
+        || words.iter().any(|w| {
+            w.inputs.iter().any(|v| v.ty == Type::Buffer)
+                || w.instructions.iter().any(|i| i.op == Op::Buffer)
+        });
     if managed {
         source.push_str(include_str!("../runtime/storage.rs"));
         writeln!(
             source,
-            "fn initial() -> Store {{ Store {{ cells: vec!{cells:?} }} }}"
+            "fn initial() -> Store {{ Store {{ cells: vec!{cells:?}, ..Store::default() }} }}"
         )
         .unwrap();
         if target == Target::Wasm {
@@ -101,15 +105,15 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
             } else {
                 base.to_string()
             };
+            let mut call = format!("word_{main}({base})");
+            if managed {
+                call.push_str(".expect(\"program failed\")");
+            }
             if output {
                 source.push_str(include_str!("command.rs"));
-                writeln!(source, "\nfn main() {{ publish(word_{main}({base})); }}").unwrap();
+                writeln!(source, "\nfn main() {{ publish({call}); }}").unwrap();
             } else {
-                writeln!(
-                    source,
-                    "\nfn main() {{ println!(\"{{}}\", word_{main}({base})); }}"
-                )
-                .unwrap();
+                writeln!(source, "\nfn main() {{ println!(\"{{}}\", {call}); }}").unwrap();
             }
             "[[bin]]\nname = \"program\""
         }
@@ -164,6 +168,9 @@ fn rust_type(ty: Type) -> &'static str {
     match ty {
         Type::I32 => "i32",
         Type::Cell => "usize",
+        Type::Buffer => "Buffer",
+        Type::Shared(Resource::Buffer) => "&Buffer",
+        Type::Exclusive(Resource::Buffer) => "&mut Buffer",
         Type::String => "String",
         Type::Image => "image::Image",
         Type::Shared(Resource::Image) => "&image::Image",
@@ -184,10 +191,12 @@ fn binding(value: &Value, mutable: &HashSet<usize>) -> String {
 }
 
 fn signature(word: &Word<'_>, mutable: &HashSet<usize>, internal: bool, managed: bool) -> String {
-    let result = word
-        .output
-        .map(|v| format!(" -> {}", rust_type(v.ty)))
-        .unwrap_or_default();
+    let ty = word.output.map(|v| rust_type(v.ty));
+    let result = if managed {
+        format!(" -> Result<{}, &'static str>", ty.unwrap_or("()"))
+    } else {
+        ty.map(|ty| format!(" -> {ty}")).unwrap_or_default()
+    };
     let params = (internal && managed)
         .then(|| "state: &mut Store".to_string())
         .into_iter()
@@ -222,7 +231,17 @@ fn unary(op: Unary, a: usize) -> String {
     }
 }
 
-fn binary(op: Binary, a: usize, b: usize) -> String {
+// Managed programs propagate failures through Rust frames so temporary owners
+// are dropped before a Wasm export traps. Pure programs keep their original ABI.
+fn checked(expression: String, message: &str, managed: bool) -> String {
+    if managed {
+        format!("{expression}?")
+    } else {
+        format!("{expression}.expect({message:?})")
+    }
+}
+
+fn binary(op: Binary, a: usize, b: usize, managed: bool) -> String {
     match op {
         Binary::Subtract => format!("v{a}.wrapping_sub(v{b})"),
         Binary::Min => format!("v{a}.min(v{b})"),
@@ -233,6 +252,16 @@ fn binary(op: Binary, a: usize, b: usize) -> String {
         Binary::And => format!("v{a} & v{b}"),
         Binary::Or => format!("v{a} | v{b}"),
         Binary::Xor => format!("v{a} ^ v{b}"),
+        Binary::LeftShift | Binary::RightShift if managed => {
+            let (input, method) = if op == Binary::LeftShift {
+                (format!("v{a}"), "checked_shl")
+            } else {
+                (format!("(v{a} as u32)"), "checked_shr")
+            };
+            format!(
+                r#"{input}.{method}(v{b} as u32).ok_or("shift count must be in 0..31")? as i32"#
+            )
+        }
         Binary::LeftShift => {
             format!(r#"v{a}.checked_shl(v{b} as u32).expect("shift count must be in 0..31")"#)
         }
@@ -279,7 +308,11 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
                     _ => "cr()".into(),
                 };
                 // Release the borrow before raising a possible Wasm trap.
-                format!("OUTPUT.with_borrow_mut(|out| out.{write}).expect(\"program output\")")
+                checked(
+                    format!("OUTPUT.with_borrow_mut(|out| out.{write})"),
+                    "program output",
+                    managed,
+                )
             }
             Op::Begin { test } => {
                 let exit = &word.instructions[test];
@@ -360,14 +393,25 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
                 ImageOp::Invert => format!("v{}.invert()", args[0].id),
                 ImageOp::Width => format!("v{}.width()", args[0].id),
                 ImageOp::Height => format!("v{}.height()", args[0].id),
-                ImageOp::Red => format!(
-                    "v{}.red(v{}, v{}).expect(\"pixel coordinates out of bounds\")",
-                    args[0].id, args[1].id, args[2].id
+                ImageOp::Red => checked(
+                    format!("v{}.red(v{}, v{})", args[0].id, args[1].id, args[2].id),
+                    "pixel coordinates out of bounds",
+                    managed,
                 ),
             },
             Op::Cell(i) => i.to_string(),
             Op::Fetch => format!("state.cells[v{}]", args[0].id),
             Op::Store => format!("state.cells[v{}] = v{}", args[1].id, args[0].id),
+            Op::Buffer => format!("state.allocate(v{})?", args[0].id),
+            Op::BufferLen => format!("v{}.len()", args[0].id),
+            Op::ReadByte => format!("v{}.read(v{})?", args[0].id, args[1].id),
+            Op::WriteByte => format!(
+                "state.write(v{}, v{}, v{})?",
+                args[0].id, args[1].id, args[2].id
+            ),
+            Op::Clone if args[0].ty == Type::Buffer => {
+                format!("state.copy_buffer(&v{})?", args[0].id)
+            }
             Op::Integer(n) => n.to_string(),
             Op::Text(text) => format!("\"{}\"", text.escape_default()),
             Op::MakeString => format!("String::from(v{})", args[0].id),
@@ -379,6 +423,10 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
             Op::Borrow => format!("&v{}", args[0].id),
             Op::BorrowMut => format!("&mut v{}", args[0].id),
             Op::Push => format!("v{}.push_str(v{})", args[0].id, args[1].id),
+            Op::Len if managed => format!(
+                "i32::try_from(v{}.len()).map_err(|_| \"string length exceeds i32\")?",
+                args[0].id
+            ),
             Op::Len => format!(
                 "i32::try_from(v{}.len()).expect(\"string length exceeds i32\")",
                 args[0].id
@@ -387,7 +435,7 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
             Op::Add => format!("v{}.wrapping_add(v{})", args[0].id, args[1].id),
             Op::Multiply => format!("v{}.wrapping_mul(v{})", args[0].id, args[1].id),
             Op::Unary(op) => unary(op, args[0].id),
-            Op::Binary(op) => binary(op, args[0].id, args[1].id),
+            Op::Binary(op) => binary(op, args[0].id, args[1].id, managed),
             Op::Within => {
                 let (x, low, high) = (args[0].id, args[1].id, args[2].id);
                 format!(
@@ -400,7 +448,7 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
                 } else {
                     format!("v{}, 1, v{}", args[0].id, args[1].id)
                 };
-                let call = format!("divide({inputs}).expect(\"division by zero\")");
+                let call = checked(format!("divide({inputs})"), "division by zero", managed);
                 match result {
                     Division::Remainder => format!("{call}.0"),
                     Division::Quotient => format!("{call}.1"),
@@ -416,8 +464,13 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
                     .needs_depth
                     .then(|| format!("base + {}", inst.prefix_len));
                 let state = if managed { "state, " } else { "" };
-                format!("word_{id}({state}{})", arguments(args, base))
+                let propagate = if managed { "?" } else { "" };
+                format!("word_{id}({state}{}){propagate}", arguments(args, base))
             }
+            Op::Depth if managed => format!(
+                "i32::try_from(base + {}).map_err(|_| \"stack depth exceeds i32\")?",
+                inst.prefix_len
+            ),
             Op::Depth => format!(
                 "i32::try_from(base + {}).expect(\"stack depth exceeds i32\")",
                 inst.prefix_len
@@ -449,7 +502,10 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
             writeln!(out, "{indent}{expr};").unwrap();
         }
     }
-    if let Some(result) = word.output {
+    if managed {
+        let result = word.output.map_or("()".into(), |v| format!("v{}", v.id));
+        writeln!(out, "    Ok({result})").unwrap();
+    } else if let Some(result) = word.output {
         writeln!(out, "    v{}", result.id).unwrap();
     }
     out.push_str("}\n");
@@ -497,9 +553,9 @@ fn emit_export(
         out.push_str("    start_output();\n");
     }
     if managed {
-        out.push_str("    let mut state = SAVED.with_borrow(Clone::clone);\n");
-        writeln!(out, "    let result = word_{index}(&mut state, {args});").unwrap();
-        out.push_str("    SAVED.set(state);\n");
+        out.push_str("    let mut state = SAVED.with_borrow(Clone::clone);\n    state.begin();\n");
+        writeln!(out, "    let attempt = word_{index}(&mut state, {args});").unwrap();
+        out.push_str("    if attempt.is_ok() { SAVED.set(state); } else { drop(state); }\n    let result = attempt.expect(\"program failed\");\n");
     } else {
         writeln!(out, "    let result = word_{index}({args});").unwrap();
     }

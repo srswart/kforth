@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/backend/mod.rs",
+    "quote": "            Op::ReadByte => format!(\"v{}.read(v{})?\", args[0].id, args[1].id),",
+    "advance": "ADV-RUNTIME-006",
+    "serves": {
+      "advance": "ADV-RUNTIME-006",
+      "question": 4
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I substituted an immediate expect at this read in the emitted Wasm. With a fresh 1 MiB local buffer, 16 failed reads interleaved with valid ones grew linear memory from 3,342,336 to 20,054,016 bytes. Propagating the error out of the word before trapping kept both readings at 2,228,224 bytes. Checking just the returned bytes missed the leak.",
+    "evidence": "Build `export : read ( i32 -- i32 ) >R 1048576 buffer & R> b@ nip ;` for browser with optimized rustc. Compare ? with .expect(\"index\") in the generated read. In one Node instance catch read(1048576), call read(0), then record memory.buffer.byteLength each round.",
+    "topic": "resilience"
+  },
+  {
+    "file": "src/runtime/storage.rs",
+    "quote": "const WORK: usize = 4 * MAX_BUFFER;",
+    "advance": "ADV-RUNTIME-006",
+    "serves": {
+      "advance": "ADV-RUNTIME-006",
+      "question": 5
+    },
+    "kind": "reason",
+    "basis": "reasoned",
+    "body": "I allowed room to rewrite two full-size retained buffers and make one independent copy of each in a single submission. A cap equal to the retained size would leave no room for a copy after detaching the two snapshots. This is a prototype workload choice, not an estimate of device RAM.",
+    "evidence": "Two 1 MiB first writes and two 1 MiB explicit copies total 4 MiB. Compare a fifth 1 MiB allocation in tests/storage.rs.",
+    "topic": "performance"
+  }
+]

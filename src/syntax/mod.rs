@@ -12,6 +12,7 @@ pub struct Spanned<T> {
 pub enum Resource {
     String,
     Image,
+    Buffer,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,6 +23,7 @@ pub enum Type {
     /// The type of a literal. User-defined signatures cannot name it.
     Str,
     Image,
+    Buffer,
     Shared(Resource),
     Exclusive(Resource),
 }
@@ -30,6 +32,7 @@ impl Type {
     pub fn resource(self) -> Option<Resource> {
         match self {
             Self::Image => Some(Resource::Image),
+            Self::Buffer => Some(Resource::Buffer),
             Self::String => Some(Resource::String),
             _ => None,
         }
@@ -48,6 +51,9 @@ impl std::fmt::Display for Type {
             Self::String => "String",
             Self::Str => "str",
             Self::Image => "Image",
+            Self::Buffer => "Buffer",
+            Self::Shared(Resource::Buffer) => "&Buffer",
+            Self::Exclusive(Resource::Buffer) => "&mut Buffer",
             Self::Shared(Resource::String) => "&String",
             Self::Exclusive(Resource::String) => "&mut String",
             Self::Shared(Resource::Image) => "&Image",
@@ -441,10 +447,11 @@ impl<'a> Spanned<&'a str> {
             "i32" => Type::I32,
             "string" => Type::String,
             "image" => Type::Image,
+            "buffer" => Type::Buffer,
             _ => {
                 return Err(Diagnostic::new(
                     self.span,
-                    "expected type `i32`, `String` or `Image`",
+                    "expected type `i32`, `String`, `Image` or `Buffer`",
                 ));
             }
         };

@@ -128,6 +128,7 @@ impl Session {
                 v.ty(),
                 match v {
                     Value::Int(n) => n.to_string(),
+                    Value::Buffer(b) => format!("Buffer({} bytes)", b.len()),
                     Value::Cell(slot) => format!("Cell({})", self.storage.cells[*slot]),
                     Value::Text(s) => format!("{s:?}"),
                     Value::Owned(s) => format!("{s:?}"),

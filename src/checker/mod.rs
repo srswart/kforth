@@ -76,6 +76,10 @@ pub struct Instruction<'a> {
 pub enum Op<'a> {
     Cell(usize),
     Fetch,
+    Buffer,
+    BufferLen,
+    ReadByte,
+    WriteByte,
     Store,
     Integer(i32),
     Text(&'a str),
@@ -245,6 +249,24 @@ const fn zero_test(name: &'static str, cmp: Comparison, help: &'static str) -> B
 }
 
 pub(crate) const BUILTINS: &[Builtin] = &[
+    (
+        "buffer",
+        "i32 -- Buffer",
+        "Allocate 0 to 1048576 zeroed bytes.",
+        Op::Buffer,
+    ),
+    (
+        "b@",
+        "&Buffer i32 -- i32",
+        "Read a byte at a zero-based index.",
+        Op::ReadByte,
+    ),
+    (
+        "b!",
+        "&mut Buffer i32 i32 --",
+        "Write a byte at index, then end the loan.",
+        Op::WriteByte,
+    ),
     (
         "@",
         "Cell<i32> -- i32",
@@ -541,7 +563,7 @@ pub(crate) const BUILTINS: &[Builtin] = &[
     (
         "clone",
         "T -- T T",
-        "Copy a String or Image into an independent owner.",
+        "Copy a String, Image or Buffer into an independent owner.",
         Op::Clone,
     ),
     (
@@ -553,13 +575,13 @@ pub(crate) const BUILTINS: &[Builtin] = &[
     (
         "&",
         "T -- T &T",
-        "Borrow a String or Image for reading.",
+        "Borrow a String, Image or Buffer for reading.",
         Op::Borrow,
     ),
     (
         "&mut",
         "T -- T &mut T",
-        "Borrow a String or Image exclusively.",
+        "Borrow a String, Image or Buffer exclusively.",
         Op::BorrowMut,
     ),
     (
@@ -570,8 +592,8 @@ pub(crate) const BUILTINS: &[Builtin] = &[
     ),
     (
         "len",
-        "&String -- i32",
-        "Read the UTF-8 byte length and end this borrow.",
+        "&String -- i32 | &Buffer -- i32",
+        "Read the byte length and end this borrow.",
         Op::Len,
     ),
 ];
@@ -806,6 +828,10 @@ fn take_inputs(
     let expected: &[Type] = match op {
         Op::Cell(_) => unreachable!("generated cell declaration"),
         Op::Fetch => &[Type::Cell],
+        Op::Buffer => &[Type::I32],
+        Op::BufferLen => &[Type::Shared(Resource::Buffer)],
+        Op::ReadByte => &[Type::Shared(Resource::Buffer), Type::I32],
+        Op::WriteByte => &[Type::Exclusive(Resource::Buffer), Type::I32, Type::I32],
         Op::Store => &[Type::I32, Type::Cell],
         Op::Integer(_) | Op::Text(_) | Op::Depth | Op::Cr => return Ok(Vec::new()),
         Op::Stack(rule) => return take(rule.arity()),
@@ -826,7 +852,7 @@ fn take_inputs(
             if args[0].ty.resource().is_none() {
                 return Err(Diagnostic::new(
                     span.clone(),
-                    format!("expected String or Image, found {}", args[0].ty),
+                    format!("expected String, Image or Buffer, found {}", args[0].ty),
                 ));
             }
             return Ok(args);
@@ -1237,7 +1263,9 @@ impl<'a> Body<'a, '_> {
                     fresh(Type::Exclusive(args[0].ty.resource().unwrap())),
                 ],
                 Op::Cell(_) => unreachable!("generated cell declaration"),
-                Op::Fetch | Op::Len => vec![fresh(Type::I32)],
+                Op::Buffer => vec![fresh(Type::Buffer)],
+                Op::WriteByte => vec![],
+                Op::BufferLen | Op::ReadByte | Op::Fetch | Op::Len => vec![fresh(Type::I32)],
                 Op::Store => vec![],
                 Op::Drop | Op::Push | Op::Cr | Op::Emit | Op::Print => vec![],
                 Op::Call(index) => self.earlier[index]
@@ -1274,6 +1302,14 @@ fn resolve<'a>(
         Token::Loop(_) | Token::If(_) => unreachable!("handled as a block"),
     };
     if let Some(op) = builtin(name) {
+        if op == Op::Len
+            && matches!(
+                top,
+                Some(Type::Shared(Resource::Buffer) | Type::Exclusive(Resource::Buffer))
+            )
+        {
+            return Ok(Op::BufferLen);
+        }
         // Only an integer selects the numeric overload. The image path still
         // requires an exclusive reference and consumes exactly that loan.
         if let Op::Image(binding) = op

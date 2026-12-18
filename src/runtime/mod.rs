@@ -21,6 +21,7 @@ pub(crate) enum Value {
     Text(Rc<str>),
     Owned(Rc<String>),
     Image(Rc<Image>),
+    Buffer(storage::Buffer),
     // Local slot in the current frame. The checker forbids escape into a call or result.
     Reference(usize),
 }
@@ -38,6 +39,7 @@ impl Value {
             Self::Text(_) => Type::Str,
             Self::Owned(_) => Type::String,
             Self::Image(_) => Type::Image,
+            Self::Buffer(_) => Type::Buffer,
             Self::Reference(_) => unreachable!("references are local"),
         }
     }
@@ -58,6 +60,7 @@ pub(crate) fn evaluate(
     stack: &[Value],
     storage: &mut Store,
 ) -> Result<(Vec<Value>, String), &'static str> {
+    storage.begin();
     // Existing declarations keep their values across dictionary rechecks.
     let prior = storage.cells.len();
     storage.cells.extend(
@@ -311,7 +314,33 @@ impl Machine<'_> {
                     self.charge(s.len())?;
                     Owned(Rc::new(s.to_string()))
                 }
+                Op::Buffer => Buffer(self.storage.allocate(get(0).integer())?),
+                Op::ReadByte | Op::BufferLen => {
+                    let Reference(owner) = get(0) else {
+                        unreachable!()
+                    };
+                    let Some(Buffer(b)) = &slots[*owner] else {
+                        unreachable!()
+                    };
+                    if inst.op == Op::BufferLen {
+                        Int(b.len())
+                    } else {
+                        Int(b.read(get(1).integer())?)
+                    }
+                }
+                Op::WriteByte => {
+                    let Reference(owner) = *get(0) else {
+                        unreachable!()
+                    };
+                    let (index, value) = (get(1).integer(), get(2).integer());
+                    let Some(Buffer(b)) = &mut slots[owner] else {
+                        unreachable!()
+                    };
+                    self.storage.write(b, index, value)?;
+                    continue;
+                }
                 Op::Clone => match get(0) {
+                    Buffer(b) => Buffer(self.storage.copy_buffer(b)?),
                     Owned(s) => {
                         self.charge(s.len())?;
                         Owned(Rc::new(s.as_ref().clone()))
