@@ -12,5 +12,33 @@
     "basis": "observed",
     "body": "For the candidate checksum, I tried pasting the independent decimal result for ASCII 123456789 into the v0.4.1 REPL. It rejected 3421780262 as out of range but accepted -873187034 for the same bits. This checks how a learner could enter a reference value before any crate has been chosen.",
     "evidence": "Python `zlib.crc32(b\"123456789\")` yielded 0xCBF43926. Entering the unsigned result and then that result minus 2**32 in `kforth repl` at 6952f9c left `[ -873187034 ]`. As an encoding control, the CRC for é was 235179326 in UTF-8 and 198489425 in Latin-1."
+  },
+  {
+    "file": "tests/hosts.py",
+    "quote": "             (\"accent\", [], signed_crc(bytes.fromhex(\"c3 a9\"))),",
+    "advance": "ADV-HOSTS-004",
+    "serves": {
+      "advance": "ADV-HOSTS-004",
+      "question": 3
+    },
+    "kind": "reason",
+    "basis": "measured",
+    "body": "The same visible accent gave two different good reference answers. NFC yielded 235179326, while NFD yielded 1286470445. Writing the bytes here isolates the oracle from an editor that silently normalizes both the source fixture and its expected input.",
+    "evidence": "Python unicodedata.normalize followed by zlib.crc32 gave c3a9 and 65cc81. The v0.7.0 REPL confirmed those checksums and byte counts 2 and 3 respectively.",
+    "topic": "data"
+  },
+  {
+    "file": "tests/browser.py",
+    "quote": "            input_file.set_input_files(path)",
+    "advance": "ADV-HOSTS-004",
+    "serves": {
+      "advance": "ADV-HOSTS-004",
+      "question": 5
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I passed the bad image fixtures through Playwright as in-memory buffers. The desktop run timed out in set_input_files even after resolving the input. Sending a local path passed with the original five-second timeout and all five rejection checks.",
+    "evidence": "Chromium 156.0.8078.79 alongside the compiled suite reported Locator.set_input_files Timeout 5000ms in check_picker. The disk-backed replay reached the late decode and zero request assertions.",
+    "topic": "change-safety"
   }
 ]
