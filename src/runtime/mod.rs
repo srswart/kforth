@@ -162,6 +162,9 @@ impl Machine<'_> {
             let id = |n: usize| inst.inputs[n].id;
             let get = |n| slots[id(n)].as_ref().unwrap();
             let value = match inst.op {
+                Op::Begin { .. } | Op::LoopTest { .. } | Op::Repeat { .. } => {
+                    return Err("loop execution is not available yet");
+                }
                 Op::If { otherwise } => {
                     if get(0).integer() == 0 {
                         pc = otherwise;

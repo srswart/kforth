@@ -40,6 +40,13 @@ pub struct Package {
 
 pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
     let words = module.words();
+    if words
+        .iter()
+        .flat_map(|w| &w.instructions)
+        .any(|i| matches!(i.op, Op::Begin { .. }))
+    {
+        return Err("loop code generation is not available yet".into());
+    }
     let mut source = String::from("#![allow(dead_code, unused_variables)]\n");
     if words
         .iter()
@@ -216,6 +223,9 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
     for inst in &word.instructions {
         let args = &inst.inputs;
         let expr = match inst.op {
+            Op::Begin { .. } | Op::LoopTest { .. } | Op::Repeat { .. } => {
+                unreachable!("rejected before emission")
+            }
             Op::If { otherwise } => {
                 // The instruction just before the false arm describes the join.
                 let results = &word.instructions[otherwise - 1].outputs;

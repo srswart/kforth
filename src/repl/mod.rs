@@ -133,6 +133,26 @@ impl Session {
                     ),
                     ("else", "--", "Begin the optional arm for a zero flag."),
                     (
+                        "begin",
+                        "--",
+                        "Start a loop. Finish with WHILE … REPEAT or UNTIL.",
+                    ),
+                    (
+                        "while",
+                        "i32 --",
+                        "Continue on nonzero. Zero skips to after REPEAT.",
+                    ),
+                    (
+                        "repeat",
+                        "--",
+                        "Return to BEGIN with both stack shapes restored.",
+                    ),
+                    (
+                        "until",
+                        "i32 --",
+                        "Repeat from BEGIN on zero. Exit on any nonzero flag.",
+                    ),
+                    (
                         "then",
                         "--",
                         "End IF. Both paths must agree on stack types and live loans.",
@@ -168,7 +188,7 @@ impl Session {
         !self.pending.is_empty()
     }
 
-    /// EOF inside a definition, conditional or comment requests another line.
+    /// EOF inside a definition, control block or comment requests another line.
     pub fn feed(&mut self, line: &str) -> Result<Option<String>, String> {
         if line.trim().eq_ignore_ascii_case("reset") {
             self.pending.clear();

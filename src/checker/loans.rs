@@ -130,6 +130,16 @@ impl Loans {
         Ok(())
     }
 
+    /// A borrow made in the test cannot escape its iteration through WHILE.
+    pub(super) fn check_exit(&self, entry: &Self, marker: &Span) -> Result<(), Diagnostic> {
+        for (key, loan) in &self.active {
+            if !entry.active.contains_key(key) {
+                return Err(loan.conflict(marker, "end the new loan before WHILE"));
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn finish(&self, end: &Span) -> Result<(), Diagnostic> {
         if let Some(loan) = self.active.values().next() {
             return Err(loan.conflict(

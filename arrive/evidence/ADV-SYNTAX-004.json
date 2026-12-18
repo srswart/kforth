@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/checker/loans.rs",
+    "quote": "    pub(super) fn check_exit(&self, entry: &Self, marker: &Span) -> Result<(), Diagnostic> {",
+    "advance": "ADV-SYNTAX-004",
+    "serves": {
+      "advance": "ADV-SYNTAX-004",
+      "question": 3
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered letting a test borrow escape when the owner predates BEGIN. The same placement would fail for an owner built by the test itself, since the generated Rust loop would have to return both a local and a reference to that local. Keeping one rule avoids requiring a proof that the owner survives the exit.",
+    "evidence": "In the console `: leak ( Image -- i32 ) BEGIN & 0 WHILE drop REPEAT width nip ;` failed at column 35, pointing back to the borrow at 31. Moving the read into the test as `: read ( Image -- i32 ) BEGIN & width 0 WHILE drop REPEAT nip ;` checked successfully.",
+    "topic": "change-safety"
+  }
+]

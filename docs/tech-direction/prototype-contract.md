@@ -119,7 +119,7 @@ Predicates push `-1` (all bits set) for true and `0` for false. A flag is an `i3
 
 ### Phase 6C conditionals
 
-`IF … ELSE … THEN` groups instructions inside definitions and prompt expressions. `ELSE` is optional. Each marker belongs to the innermost open conditional. Empty arms are valid. The parser accepts up to 32 nested conditionals in a body. Text and comments can contain any marker.
+`IF … ELSE … THEN` groups instructions inside definitions and prompt expressions. `ELSE` is optional. Each marker belongs to the innermost open conditional. Empty arms are valid. The parser accepts up to 32 nested control blocks in a body, counting loops and conditionals together. Text and comments can contain any marker.
 
 `IF` consumes one `i32`. Zero selects the false arm. Every other flag selects the true arm. The checker verifies both paths from the stack after the flag is removed, even for a literal flag. An omitted false arm performs no operations. For instance, `5 1 IF 1+ THEN` leaves 6, while `5 0 IF 1+ THEN` leaves 5.
 
@@ -140,6 +140,21 @@ Each definition and each complete prompt expression starts with a private, empty
 | `R@` | `→ x′` | `x → x` | Copy a saved integer or static text. |
 
 Transfers change the position of a value while keeping its identity. An owner and a reference to it may occupy different stacks. Saving the reference keeps its loan active. `sample & >R drop` fails at `drop`. Saving the owner instead with `sample & swap >R width R> drop` leaves 256. Neither transfer requires a clone.
+
+### Phase 6D loops
+
+| Form | Test order | Exit |
+| --- | --- | --- |
+| `BEGIN test WHILE body REPEAT` | Run the test before each trip. Consume its top `i32`. | Zero exits immediately. Nonzero runs the body and repeats. |
+| `BEGIN body UNTIL` | Run the body at least once. Consume its top `i32`. | Nonzero exits. Zero repeats. |
+
+The first form permits one `WHILE` per `BEGIN`. The second form uses `UNTIL` alone. Blocks nest with `IF`. Text and comments retain their usual meaning. Both forms allow empty sequences if their stack effects are valid.
+
+The checker compares both stack heights and types at `BEGIN` with the point of repetition, after the flag has been removed. Values can change. An outstanding loan must still have its original reference and owner in the same positions at the next iteration. Any loan created by the loop must end before it repeats or exits. Borrowing in the body and consuming the loan within the same iteration is valid.
+
+The continuation receives the stacks left at the test after consuming the flag. For example, `BEGIN 9 >R 5 0 WHILE drop R> drop REPEAT R>` leaves `[ 5, 9 ]`. The body would restore two empty stacks before repeating. The first test already exits, so the final `R>` retrieves 9.
+
+**Upgrade from v0.4.2** — Rename definitions or calls using `>R`, `R>`, `R@`, `BEGIN`, `WHILE`, `REPEAT` or `UNTIL` as user names, regardless of ASCII case.
 
 ## Build and host contract
 

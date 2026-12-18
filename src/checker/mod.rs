@@ -2,10 +2,10 @@
 
 mod loans;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::bindings::{Binding, IMAGES, ImageOp};
-use crate::syntax::{Conditional, Definition, Resource, Spanned, Token, Type};
+use crate::syntax::{Conditional, Definition, Loop, Resource, Spanned, Token, Type};
 use crate::{Diagnostic, Span};
 
 /// Only the checker constructs modules. Backends can inspect the words in source order.
@@ -88,6 +88,20 @@ pub enum Op<'a> {
     },
     /// End of the false arm. Transfer inputs to the same join outputs.
     Then,
+    /// The test instruction describes the results for the whole loop.
+    Begin {
+        test: usize,
+    },
+    /// The flag precedes the values to transfer on exit. UNTIL exits on true.
+    LoopTest {
+        until: bool,
+        after: usize,
+    },
+    /// Simultaneously replace changing header slots, discarding iteration locals.
+    Repeat {
+        start: usize,
+        first_local: usize,
+    },
     /// Index into the module's word list.
     Call(usize),
 }
@@ -645,7 +659,8 @@ fn take_inputs(
         Op::Dup | Op::Drop | Op::ToReturn => return take(1),
         Op::FromReturn | Op::PeekReturn => return Ok(Vec::new()),
         Op::Swap => return take(2),
-        Op::If { .. } | Op::Unary(_) => &[Type::I32],
+        Op::If { .. } | Op::LoopTest { .. } | Op::Unary(_) => &[Type::I32],
+        Op::Begin { .. } | Op::Repeat { .. } => unreachable!("generated loop markers"),
         Op::Else { .. } | Op::Then => unreachable!("generated branch exits"),
         Op::Add | Op::Multiply | Op::Binary(_) | Op::Divide { scaled: false, .. } => {
             &[Type::I32, Type::I32]
@@ -901,8 +916,90 @@ impl<'a> Body<'a, '_> {
         Ok(())
     }
 
+    fn loop_block(
+        &mut self,
+        start: &Span,
+        block: &Loop<'a>,
+        state: &mut State,
+    ) -> Result<(), Diagnostic> {
+        let header = state.clone();
+        let first_local = self.next_id;
+        let head = self.instructions.len();
+        self.instructions.push(Instruction {
+            op: Op::Begin { test: 0 },
+            inputs: Vec::new(),
+            outputs: Vec::new(),
+            prefix_len: state.stack.len(),
+            span: start.clone(),
+        });
+        self.block(&block.test, state)?;
+        let until = block.while_body.is_none();
+        let marker = block
+            .while_body
+            .as_ref()
+            .map_or(&block.end, |body| &body.span);
+        let op = Op::LoopTest { until, after: 0 };
+        let flag = take_inputs(&mut state.stack, op, self.earlier, self.name, marker)?;
+        let test = self.instructions.len();
+        self.instructions[head].op = Op::Begin { test };
+        self.instructions.push(Instruction {
+            op,
+            inputs: flag,
+            outputs: Vec::new(),
+            prefix_len: state.stack.len(),
+            span: marker.clone(),
+        });
+
+        // WHILE exits with the post-test state even on the first test. Only
+        // the continuing path runs the body. UNTIL has no further body.
+        let mut back = state.clone();
+        if let Some(body) = &block.while_body {
+            state.loans.check_exit(&header.loans, marker)?;
+            self.block(&body.value, &mut back)?;
+        }
+        header.check_join(&back, &block.end, "loop entry and repeat")?;
+
+        let mut repeat = Instruction {
+            op: Op::Repeat {
+                start: head + 1,
+                first_local,
+            },
+            inputs: Vec::new(),
+            outputs: Vec::new(),
+            prefix_len: back.stack.len(),
+            span: block.end.clone(),
+        };
+        let mut changing = HashSet::new();
+        for (input, output) in header.values().zip(back.values()) {
+            if input != output {
+                changing.insert(input.id);
+                repeat.inputs.push(output);
+                repeat.outputs.push(input);
+            }
+        }
+        self.instructions.push(repeat);
+        let after = self.instructions.len();
+        let exit = &mut self.instructions[test];
+        exit.op = Op::LoopTest { until, after };
+        // A changed slot needs a fresh identity outside the loop. In
+        // particular, an enclosing IF must distinguish it from its old value.
+        for value in state.values_mut() {
+            if value.id >= first_local || changing.contains(&value.id) {
+                exit.inputs.push(*value);
+                value.id = self.next_id;
+                self.next_id += 1;
+                exit.outputs.push(*value);
+            }
+        }
+        Ok(())
+    }
+
     fn block(&mut self, body: &[Spanned<Token<'a>>], state: &mut State) -> Result<(), Diagnostic> {
         for token in body {
+            if let Token::Loop(block) = &token.value {
+                self.loop_block(&token.span, block, state)?;
+                continue;
+            }
             if let Token::If(branch) = &token.value {
                 self.conditional(&token.span, branch, state)?;
                 continue;
@@ -944,7 +1041,12 @@ impl<'a> Body<'a, '_> {
                 Value { id, ty }
             };
             let outputs = match op {
-                Op::If { .. } | Op::Else { .. } | Op::Then => unreachable!("handled as a block"),
+                Op::If { .. }
+                | Op::Else { .. }
+                | Op::Then
+                | Op::Begin { .. }
+                | Op::LoopTest { .. }
+                | Op::Repeat { .. } => unreachable!("handled as a block"),
                 Op::Stack(rule) => rule.apply(&args, loans, &token.span, &mut fresh)?,
                 Op::Divide {
                     result: Division::Both,
@@ -1013,7 +1115,7 @@ fn resolve<'a>(
         Token::Integer(n) => return Ok(Op::Integer(n)),
         Token::Text(text) => return Ok(Op::Text(text)),
         Token::Word(name) => name,
-        Token::If(_) => unreachable!("handled as a block"),
+        Token::Loop(_) | Token::If(_) => unreachable!("handled as a block"),
     };
     if let Some(op) = builtin(name) {
         // Only an integer selects the numeric overload. The image path still

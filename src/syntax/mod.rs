@@ -61,6 +61,15 @@ pub enum Token<'a> {
     Word(&'a str),
     /// The enclosing token carries the span of IF itself.
     If(Box<Conditional<'a>>),
+    /// The enclosing span is BEGIN. A missing WHILE body means UNTIL.
+    Loop(Box<Loop<'a>>),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Loop<'a> {
+    pub test: Vec<Spanned<Token<'a>>>,
+    pub while_body: Option<Spanned<Vec<Spanned<Token<'a>>>>>,
+    pub end: Span,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -190,11 +199,24 @@ impl<'a> Parser<'a> {
         if token.value.eq_ignore_ascii_case("else") || token.value.eq_ignore_ascii_case("then") {
             return Err(Diagnostic::new(token.span, "control delimiter without IF"));
         }
-        if !token.value.eq_ignore_ascii_case("if") {
+        if loop_closer(token.value) {
+            return Err(Diagnostic::new(token.span, "loop delimiter without BEGIN"));
+        }
+        let begin = token.value.eq_ignore_ascii_case("begin");
+        if !begin && !token.value.eq_ignore_ascii_case("if") {
             return token.instruction();
         }
         if depth >= 32 {
-            return Err(Diagnostic::new(token.span, "IF nesting exceeds 32 levels"));
+            return Err(Diagnostic::new(
+                token.span,
+                "control nesting exceeds 32 levels",
+            ));
+        }
+        if begin {
+            return Ok(Spanned {
+                span: token.span,
+                value: Token::Loop(Box::new(self.loop_body(depth + 1)?)),
+            });
         }
         let mut when_true = Vec::new();
         let mut when_false = Vec::new();
@@ -211,7 +233,7 @@ impl<'a> Parser<'a> {
                 otherwise = Some(next.span);
                 continue;
             }
-            if matches!(next.value, "" | ";" | ":") {
+            if matches!(next.value, "" | ";" | ":") || loop_closer(next.value) {
                 return Err(Diagnostic::new(next.span, "expected `THEN` to close IF"));
             }
             let arm = if otherwise.is_some() {
@@ -232,11 +254,57 @@ impl<'a> Parser<'a> {
         })
     }
 
+    fn loop_body(&mut self, depth: usize) -> Result<Loop<'a>, Diagnostic> {
+        let mut test = Vec::new();
+        let mut while_body = None;
+        let end = loop {
+            let next = self.next()?;
+            if next.value.eq_ignore_ascii_case("while") {
+                if while_body.is_some() {
+                    return Err(Diagnostic::new(next.span, "duplicate WHILE in BEGIN"));
+                }
+                while_body = Some(Spanned {
+                    span: next.span,
+                    value: Vec::new(),
+                });
+                continue;
+            }
+            if (while_body.is_none() && next.value.eq_ignore_ascii_case("until"))
+                || (while_body.is_some() && next.value.eq_ignore_ascii_case("repeat"))
+            {
+                break next.span;
+            }
+            if matches!(next.value, "" | ";" | ":")
+                || loop_closer(next.value)
+                || next.value.eq_ignore_ascii_case("else")
+                || next.value.eq_ignore_ascii_case("then")
+            {
+                let message = if while_body.is_some() {
+                    "expected `REPEAT` to close BEGIN … WHILE"
+                } else {
+                    "expected `WHILE` or `UNTIL` after BEGIN"
+                };
+                return Err(Diagnostic::new(next.span, message));
+            }
+            let part = match &mut while_body {
+                Some(body) => &mut body.value,
+                None => &mut test,
+            };
+            part.push(self.instruction(next, depth)?);
+        };
+        Ok(Loop {
+            test,
+            while_body,
+            end,
+        })
+    }
+
     fn definition(&mut self, exported: bool) -> Result<Definition<'a>, Diagnostic> {
         let name = self.next()?;
-        if ["if", "else", "then"]
-            .iter()
-            .any(|w| name.value.eq_ignore_ascii_case(w))
+        if loop_closer(name.value)
+            || ["if", "else", "then", "begin"]
+                .iter()
+                .any(|w| name.value.eq_ignore_ascii_case(w))
         {
             return Err(Diagnostic::new(name.span, "reserved control word name"));
         }
@@ -293,6 +361,12 @@ impl<'a> Parser<'a> {
             end,
         })
     }
+}
+
+fn loop_closer(word: &str) -> bool {
+    ["while", "repeat", "until"]
+        .iter()
+        .any(|w| word.eq_ignore_ascii_case(w))
 }
 
 fn decimal(text: &str) -> bool {

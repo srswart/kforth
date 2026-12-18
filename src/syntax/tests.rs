@@ -166,6 +166,22 @@ fn loop_markers_nest_with_conditionals_and_ignore_literal_text() {
     let src = ": x ( -- ) bEgIn ( UNTIL ) 0 WhiLe IF \"repeat\" ELSE \\ UNTIL\n BEGIN 1 UNTIL THEN REpeat ;";
     let words = parse(src).unwrap();
     assert_eq!(words[0].body.len(), 1);
+    let outer = &words[0].body[0];
+    assert_eq!(&src[outer.span.clone()], "bEgIn");
+    let Token::Loop(block) = &outer.value else {
+        panic!()
+    };
+    let body = block.while_body.as_ref().unwrap();
+    assert_eq!(&src[body.span.clone()], "WhiLe");
+    assert_eq!(&src[block.end.clone()], "REpeat");
+    let Token::If(conditional) = &body.value[0].value else {
+        panic!()
+    };
+    let Token::Loop(inner) = &conditional.when_false[0].value else {
+        panic!()
+    };
+    assert!(inner.while_body.is_none());
+    assert_eq!(&src[inner.end.clone()], "UNTIL");
     for (s, why) in [
         ("WHILE", "without BEGIN"),
         ("until", "without BEGIN"),
