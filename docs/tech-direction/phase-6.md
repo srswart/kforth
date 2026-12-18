@@ -27,4 +27,6 @@ Which stack types and loans must agree when a loop repeats or exits? If a word m
 
 ### 6E · Console output and a standard library written in kforth
 
+[Planned advances for 6E](../roadmap.md#phase-6e)
+
 Which output operations need host support, and which formatting words can be written in kforth? How should the terminal and browser handle output from a submission that later fails?

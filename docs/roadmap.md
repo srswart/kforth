@@ -41,3 +41,11 @@ Each phase ends with a program checked on native, WASI, compiled browser Wasm, t
 2. [ADV-SYNTAX-004](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-004.md) · Parse structured loops and check both stacks on every path
 3. [ADV-RUNTIME-005](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-005.md) · Execute loops with bounded interactive work and consistent Rust lowering
 4. [ADV-WEB-008](../arrive/systems/081-freecast-core/advances/ADV-WEB-008.md) · Teach loops with a countdown and a saved accumulator
+
+## Phase 6E
+
+**Console output and a standard library written in kforth.** Print a line of text and a number with the same spacing on all five paths. Define reusable formatting words in a shared kforth source file.
+
+1. [ADV-REPL-004](../arrive/systems/081-freecast-core/advances/ADV-REPL-004.md) · Separate committed program output from REPL feedback
+2. [ADV-BACKEND-004](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-004.md) · Carry program text across native, WASI and browser boundaries
+3. [ADV-CORE-006](../arrive/systems/081-freecast-core/advances/ADV-CORE-006.md) · Load and teach a portable standard library written in kforth
