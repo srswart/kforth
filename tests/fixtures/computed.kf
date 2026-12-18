@@ -1,0 +1,5 @@
+6 constant six
+[ six 7 * ] constant answer
+[ answer 1+ ] constant next
+export : computed ( -- i32 ) next ;
+: main ( -- i32 ) computed ;
