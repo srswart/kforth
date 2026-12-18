@@ -235,6 +235,8 @@ def check_numbers(page, touch=False):
     press('#choices button:text-is("Numbers and flags")')
     press("#run")
     stack = page.locator("#stack .value")
+    keywords = page.locator("#highlight .keyword").all_inner_texts()
+    assert {"WITHIN", "AND", "/MOD", "SWAP", "DUP"} <= set(keywords), keywords
     assert stack.all_inner_texts() == ["255", "5", "2"]
     page.locator("#search").fill("INVERT")
     effect = page.locator("#words summary").inner_text()
