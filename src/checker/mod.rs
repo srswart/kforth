@@ -4,7 +4,7 @@ mod loans;
 
 use std::collections::HashMap;
 
-use crate::bindings::{Binding, IMAGES};
+use crate::bindings::{Binding, IMAGES, ImageOp};
 use crate::syntax::{Definition, Resource, Spanned, Token, Type};
 use crate::{Diagnostic, Span};
 
@@ -70,6 +70,7 @@ pub enum Op<'a> {
     Multiply,
     Unary(Unary),
     Binary(Binary),
+    Within,
     Divide {
         scaled: bool,
         result: Division,
@@ -85,6 +86,8 @@ pub enum Unary {
     Abs,
     Double,
     Half,
+    Invert,
+    Zero(Comparison),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,6 +95,24 @@ pub enum Binary {
     Subtract,
     Min,
     Max,
+    Compare(Comparison),
+    UnsignedLess,
+    UnsignedGreater,
+    And,
+    Or,
+    Xor,
+    LeftShift,
+    RightShift,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Comparison {
+    Equal,
+    NotEqual,
+    Less,
+    Greater,
+    LessEqual,
+    GreaterEqual,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -157,6 +178,14 @@ const fn unary(name: &'static str, op: Unary, help: &'static str) -> Builtin {
 
 const fn binary(name: &'static str, op: Binary, help: &'static str) -> Builtin {
     (name, "i32 i32 -- i32", help, Op::Binary(op))
+}
+
+const fn predicate(name: &'static str, cmp: Comparison, help: &'static str) -> Builtin {
+    binary(name, Binary::Compare(cmp), help)
+}
+
+const fn zero_test(name: &'static str, cmp: Comparison, help: &'static str) -> Builtin {
+    unary(name, Unary::Zero(cmp), help)
 }
 
 pub(crate) const BUILTINS: &[Builtin] = &[
@@ -312,6 +341,97 @@ pub(crate) const BUILTINS: &[Builtin] = &[
             scaled: true,
             result: Division::Both,
         },
+    ),
+    predicate(
+        "=",
+        Comparison::Equal,
+        "Push -1 if a is equal to b, else 0.",
+    ),
+    zero_test(
+        "0=",
+        Comparison::Equal,
+        "Push -1 if the top is equal to zero, else 0.",
+    ),
+    predicate(
+        "<>",
+        Comparison::NotEqual,
+        "Push -1 if a is different from b, else 0.",
+    ),
+    zero_test(
+        "0<>",
+        Comparison::NotEqual,
+        "Push -1 if the top is different from zero, else 0.",
+    ),
+    predicate(
+        "<",
+        Comparison::Less,
+        "Push -1 if a is less than b, else 0.",
+    ),
+    zero_test(
+        "0<",
+        Comparison::Less,
+        "Push -1 if the top is less than zero, else 0.",
+    ),
+    predicate(
+        ">",
+        Comparison::Greater,
+        "Push -1 if a is greater than b, else 0.",
+    ),
+    zero_test(
+        "0>",
+        Comparison::Greater,
+        "Push -1 if the top is greater than zero, else 0.",
+    ),
+    predicate(
+        "<=",
+        Comparison::LessEqual,
+        "Push -1 if a is at most b, else 0.",
+    ),
+    zero_test(
+        "0<=",
+        Comparison::LessEqual,
+        "Push -1 if the top is at most zero, else 0.",
+    ),
+    predicate(
+        ">=",
+        Comparison::GreaterEqual,
+        "Push -1 if a is at least b, else 0.",
+    ),
+    zero_test(
+        "0>=",
+        Comparison::GreaterEqual,
+        "Push -1 if the top is at least zero, else 0.",
+    ),
+    ("true", "-- i32", "All 32 bits set (-1).", Op::Integer(-1)),
+    ("false", "-- i32", "All 32 bits clear (0).", Op::Integer(0)),
+    binary(
+        "u<",
+        Binary::UnsignedLess,
+        "Push -1 if unsigned a is below b, else 0.",
+    ),
+    binary(
+        "u>",
+        Binary::UnsignedGreater,
+        "Push -1 if unsigned a is above b, else 0.",
+    ),
+    (
+        "within",
+        "i32 i32 i32 -- i32",
+        "Test x low high. Push -1 from low inclusive to high exclusive, wrapping through zero, else 0.",
+        Op::Within,
+    ),
+    binary("and", Binary::And, "Bitwise AND."),
+    binary("or", Binary::Or, "Bitwise OR."),
+    binary("xor", Binary::Xor, "Bitwise exclusive OR."),
+    binary(
+        "lshift",
+        Binary::LeftShift,
+        "Shift left by 0 to 31 bits, filling with zeros.",
+    ),
+    binary(
+        "rshift",
+        Binary::RightShift,
+        "Shift right by 0 to 31 bits, filling with zeros.",
     ),
     (
         "string",
@@ -497,7 +617,7 @@ fn take_inputs(
         Op::Add | Op::Multiply | Op::Binary(_) | Op::Divide { scaled: false, .. } => {
             &[Type::I32, Type::I32]
         }
-        Op::Divide { scaled: true, .. } => &[Type::I32; 3],
+        Op::Within | Op::Divide { scaled: true, .. } => &[Type::I32; 3],
         Op::MakeString => &[Type::Str],
         Op::Image(binding) => binding.inputs,
         Op::Clone | Op::Borrow | Op::BorrowMut => {
@@ -607,7 +727,7 @@ fn check_body<'a>(
     let mut loans = loans::Loans::default();
     let mut instructions = Vec::with_capacity(body.len());
     for token in body {
-        let op = resolve(token, names, earlier.len())?;
+        let op = resolve(token, names, earlier.len(), stack.last().map(|v| v.ty))?;
         let args = take_inputs(&mut stack, op, earlier, name, &token.span)?;
         let prefix_len = stack.len();
         // Multi-value words check only their actual copies and drops.
@@ -629,6 +749,7 @@ fn check_body<'a>(
             | Op::Multiply
             | Op::Unary(_)
             | Op::Binary(_)
+            | Op::Within
             | Op::Divide { .. } => vec![fresh(Type::I32)],
             Op::Image(binding) => binding.output.map(&mut fresh).into_iter().collect(),
             Op::Text(_) => vec![fresh(Type::Str)],
@@ -667,6 +788,7 @@ fn resolve<'a>(
     token: &Spanned<Token<'a>>,
     names: &HashMap<String, usize>,
     current: usize,
+    top: Option<Type>,
 ) -> Result<Op<'a>, Diagnostic> {
     let error = |reason: &str| Diagnostic::new(token.span.clone(), reason);
     let name = match token.value {
@@ -675,6 +797,14 @@ fn resolve<'a>(
         Token::Word(name) => name,
     };
     if let Some(op) = builtin(name) {
+        // Only an integer selects the numeric overload. The image path still
+        // requires an exclusive reference and consumes exactly that loan.
+        if let Op::Image(binding) = op
+            && binding.op == ImageOp::Invert
+            && top == Some(Type::I32)
+        {
+            return Ok(Op::Unary(Unary::Invert));
+        }
         return Ok(op);
     }
     match names.get(&name.to_ascii_lowercase()).copied() {

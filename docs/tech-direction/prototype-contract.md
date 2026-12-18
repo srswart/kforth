@@ -100,6 +100,21 @@ These words operate on `i32` cells. The rightmost operand is on top. All integer
 
 For example, `-7 3 /mod` leaves `-1 -2`. The arithmetic shift `-7 2/` yields −4 while `-7 2 /` yields −3. A zero divisor is a runtime error. REPLs preserve the last committed stack, dictionary and image. A compiled command fails and a compiled browser call traps. Checking a file verifies types and never executes the division.
 
+Predicates push `-1` (all bits set) for true and `0` for false. A flag is an `i32`. For example, `2 3 < 42 and` leaves 42. Bit operations act independently on all 32 bits.
+
+| Words | Stack effect | Meaning |
+| --- | --- | --- |
+| `true`, `false` | `→ flag` | Push −1 or 0. |
+| `=`, `<>`, `<`, `>`, `<=`, `>=` | `a b → flag` | Compare a with b as signed integers. |
+| `0=`, `0<>`, `0<`, `0>`, `0<=`, `0>=` | `a → flag` | Compare a with zero. |
+| `u<`, `u>` | `a b → flag` | Compare the same 32 bits as unsigned integers. |
+| `within` | `x low high → flag` | Test the half-open interval from low inclusive to high exclusive, wrapping across zero. Equal endpoints give an empty interval. Compare unsigned distances from low modulo 2³². |
+| `and`, `or`, `xor` | `a b → n` | Bitwise intersection, union or exclusive OR. |
+| `invert` | `a → n` | Flip all bits of an integer. The existing `&mut Image →` effect still applies to an exclusive image reference. |
+| `lshift`, `rshift` | `a count → n` | Shift left or right, filling vacated bits with zeros. A count outside 0 through 31 is a runtime error with the same recovery rules as division by zero. |
+
+`-1 1 rshift` yields 2147483647. `-1 2/` preserves the sign and returns −1. The checker selects the meaning of `invert` before execution using the top type. An image owner or a shared image reference cannot authorize mutation. `see invert` shows both effects.
+
 **Upgrade from v0.4.0** — Rename user definitions that have become built-ins, including any alternative ASCII spelling. For example, `2*` is now reserved even though it remains a valid lexical word.
 
 ## Build and host contract

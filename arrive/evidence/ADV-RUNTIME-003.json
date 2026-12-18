@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/backend/mod.rs",
+    "quote": "    format!(\"-i32::from(v{a} {test} {b})\")",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I removed the leading minus from the emitted comparison and recompiled. Both programs made a nonzero flag. AND with the even value 42 gave zero in the modified program and 42 in the original.",
+    "topic": "data",
+    "advance": "ADV-RUNTIME-003",
+    "serves": {
+      "advance": "ADV-RUNTIME-003",
+      "question": 1
+    },
+    "evidence": "Generate `: main ( -- i32 ) 2 3 < 42 and ;`, change only the conversion in program.rs and run both binaries."
+  },
+  {
+    "file": "src/checker/mod.rs",
+    "quote": "            && binding.op == ImageOp::Invert",
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered giving the numeric meaning a second dictionary row. A name-only lookup would pick whichever row came first. In particular, an outstanding image loan farther down the stack says nothing about which operation the user wants at the top.",
+    "topic": "architecture",
+    "advance": "ADV-RUNTIME-003",
+    "serves": {
+      "advance": "ADV-RUNTIME-003",
+      "question": 2
+    },
+    "evidence": "In the console, `sample & 42 invert drop width nip` returned 256 with the shared loan intact. `sample & invert` still reported the missing exclusive borrow."
+  }
+]

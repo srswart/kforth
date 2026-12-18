@@ -3,7 +3,7 @@ mod division;
 
 use crate::{
     bindings::{Image, ImageOp},
-    checker::{Binary, Division, Instruction, Op, Submission, Unary, Word},
+    checker::{Binary, Comparison, Division, Instruction, Op, Submission, Unary, Word},
     syntax::Type,
 };
 use std::rc::Rc;
@@ -184,7 +184,13 @@ impl Machine<'_> {
                 Op::Add => Int(get(0).integer().wrapping_add(get(1).integer())),
                 Op::Multiply => Int(get(0).integer().wrapping_mul(get(1).integer())),
                 Op::Unary(op) => Int(unary(op, get(0).integer())),
-                Op::Binary(op) => Int(binary(op, get(0).integer(), get(1).integer())),
+                Op::Binary(op) => Int(binary(op, get(0).integer(), get(1).integer())?),
+                Op::Within => {
+                    let (x, low, high) = (get(0).integer(), get(1).integer(), get(2).integer());
+                    Int(flag(
+                        (x.wrapping_sub(low) as u32) < high.wrapping_sub(low) as u32,
+                    ))
+                }
                 Op::Divide { scaled, result } => {
                     let factor = if scaled { get(1).integer() } else { 1 };
                     let divisor = get(inst.inputs.len() - 1).integer();
@@ -268,6 +274,21 @@ impl Machine<'_> {
     }
 }
 
+fn flag(condition: bool) -> i32 {
+    -i32::from(condition)
+}
+
+fn compare(cmp: Comparison, a: i32, b: i32) -> i32 {
+    flag(match cmp {
+        Comparison::Equal => a == b,
+        Comparison::NotEqual => a != b,
+        Comparison::Less => a < b,
+        Comparison::Greater => a > b,
+        Comparison::LessEqual => a <= b,
+        Comparison::GreaterEqual => a >= b,
+    })
+}
+
 fn unary(op: Unary, a: i32) -> i32 {
     match op {
         Unary::Offset(n) => a.wrapping_add(n),
@@ -275,15 +296,26 @@ fn unary(op: Unary, a: i32) -> i32 {
         Unary::Abs => a.wrapping_abs(),
         Unary::Double => a << 1,
         Unary::Half => a >> 1,
+        Unary::Invert => !a,
+        Unary::Zero(cmp) => compare(cmp, a, 0),
     }
 }
 
-fn binary(op: Binary, a: i32, b: i32) -> i32 {
-    match op {
+fn binary(op: Binary, a: i32, b: i32) -> Result<i32, &'static str> {
+    const BAD_SHIFT: &str = "shift count must be in 0..31";
+    Ok(match op {
         Binary::Subtract => a.wrapping_sub(b),
         Binary::Min => a.min(b),
         Binary::Max => a.max(b),
-    }
+        Binary::Compare(cmp) => compare(cmp, a, b),
+        Binary::UnsignedLess => flag((a as u32) < b as u32),
+        Binary::UnsignedGreater => flag((a as u32) > b as u32),
+        Binary::And => a & b,
+        Binary::Or => a | b,
+        Binary::Xor => a ^ b,
+        Binary::LeftShift => a.checked_shl(b as u32).ok_or(BAD_SHIFT)?,
+        Binary::RightShift => (a as u32).checked_shr(b as u32).ok_or(BAD_SHIFT)? as i32,
+    })
 }
 
 #[cfg(test)]

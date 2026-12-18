@@ -56,7 +56,7 @@ pub const IMAGES: &[Binding] = &[
         op: ImageOp::Invert,
         inputs: &[WRITE],
         output: None,
-        help: "Invert RGB through an exclusive borrow. Preserve alpha.",
+        help: "Flip all integer bits or invert RGB through an exclusive image borrow. Preserve alpha.",
     },
     Binding {
         name: "width",

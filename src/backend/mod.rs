@@ -1,7 +1,7 @@
 //! Lower checked words to a self-contained Rust package. No files or processes here.
 
 use crate::bindings::ImageOp;
-use crate::checker::{Binary, CheckedModule, Division, Op, Unary, Value, Word};
+use crate::checker::{Binary, CheckedModule, Comparison, Division, Op, Unary, Value, Word};
 use crate::syntax::{Resource, Type};
 use std::collections::HashSet;
 use std::fmt::Write;
@@ -155,6 +155,18 @@ fn signature(word: &Word<'_>, mutable: &HashSet<usize>, internal: bool) -> Strin
     format!("({params}){result}")
 }
 
+fn compare(cmp: Comparison, a: usize, b: &str) -> String {
+    let test = match cmp {
+        Comparison::Equal => "==",
+        Comparison::NotEqual => "!=",
+        Comparison::Less => "<",
+        Comparison::Greater => ">",
+        Comparison::LessEqual => "<=",
+        Comparison::GreaterEqual => ">=",
+    };
+    format!("-i32::from(v{a} {test} {b})")
+}
+
 fn unary(op: Unary, a: usize) -> String {
     match op {
         Unary::Offset(n) => format!("v{a}.wrapping_add({n})"),
@@ -162,6 +174,8 @@ fn unary(op: Unary, a: usize) -> String {
         Unary::Abs => format!("v{a}.wrapping_abs()"),
         Unary::Double => format!("v{a} << 1"),
         Unary::Half => format!("v{a} >> 1"),
+        Unary::Invert => format!("!v{a}"),
+        Unary::Zero(cmp) => compare(cmp, a, "0"),
     }
 }
 
@@ -170,6 +184,18 @@ fn binary(op: Binary, a: usize, b: usize) -> String {
         Binary::Subtract => format!("v{a}.wrapping_sub(v{b})"),
         Binary::Min => format!("v{a}.min(v{b})"),
         Binary::Max => format!("v{a}.max(v{b})"),
+        Binary::Compare(cmp) => compare(cmp, a, &format!("v{b}")),
+        Binary::UnsignedLess => format!("-i32::from((v{a} as u32) < v{b} as u32)"),
+        Binary::UnsignedGreater => format!("-i32::from((v{a} as u32) > v{b} as u32)"),
+        Binary::And => format!("v{a} & v{b}"),
+        Binary::Or => format!("v{a} | v{b}"),
+        Binary::Xor => format!("v{a} ^ v{b}"),
+        Binary::LeftShift => {
+            format!(r#"v{a}.checked_shl(v{b} as u32).expect("shift count must be in 0..31")"#)
+        }
+        Binary::RightShift => format!(
+            r#"(v{a} as u32).checked_shr(v{b} as u32).expect("shift count must be in 0..31") as i32"#
+        ),
     }
 }
 
@@ -222,6 +248,12 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
             Op::Multiply => format!("v{}.wrapping_mul(v{})", args[0].id, args[1].id),
             Op::Unary(op) => unary(op, args[0].id),
             Op::Binary(op) => binary(op, args[0].id, args[1].id),
+            Op::Within => {
+                let (x, low, high) = (args[0].id, args[1].id, args[2].id);
+                format!(
+                    "-i32::from((v{x}.wrapping_sub(v{low}) as u32) < v{high}.wrapping_sub(v{low}) as u32)"
+                )
+            }
             Op::Divide { scaled, result } => {
                 let inputs = if scaled {
                     arguments(args, None)
