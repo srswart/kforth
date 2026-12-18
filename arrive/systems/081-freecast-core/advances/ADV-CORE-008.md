@@ -6,21 +6,27 @@ advance:
   primary_component: "core"
   components: ["core", "backend", "bindings", "web"]
   started_at: "2026-12-18T06:08:14.098103344+00:00"
-  implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  implementation_completed_at: 2026-12-18T13:48:24.825175078Z
+  review_time_estimate_minutes: 39
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
-  risk_flags: []
-  evidence: []
+  reviewability_score: 17
+  risk_flags: [public_api]
+  evidence: [tdd:red-green, tests:unit, tests:integration, tests:e2e, docs:updated]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  practices:
+    tidy_first:
+      status: not_applicable
+      rationale: "No preparatory refactor needed for this change."
+    tdd:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -35,15 +41,15 @@ After dependency preparation, builds can run offline with a known dependency set
 
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch for ADV-CORE-008.
-- [ ] Trace binding use from checked definitions through `src/backend`, including indirect call targets. Use compiler-owned manifest entries. Ignore untrusted source text as a source of Cargo settings.
-- [ ] Record exact versions, features, transitive resolution, license review, build scripts and target support. Choose and test a lockfile or vendoring strategy for disposable packages and the workspace.
-- [ ] Extend `src/driver/build` while preserving its build lock and offline mode. Detect changed dependencies and stale outputs. Report a missing dependency or unsupported target with a repair instruction.
-- [ ] Exercise the native compiler, `wasm32-wasip1`, `wasm32-unknown-unknown` and the separately built browser interpreter. Use the existing image package and a local fixture before introducing a new external dependency.
+- [x] Confirm the working branch for ADV-CORE-008.
+- [x] Trace binding use from checked definitions through `src/backend`, including indirect call targets. Use compiler-owned manifest entries. Ignore untrusted source text as a source of Cargo settings.
+- [x] Record exact versions, features, transitive resolution, license review, build scripts and target support. Choose and test a lockfile or vendoring strategy for disposable packages and the workspace.
+- [x] Extend `src/driver/build` while preserving its build lock and offline mode. Detect changed dependencies and stale outputs. Report a missing dependency or unsupported target with a repair instruction.
+- [x] Exercise the native compiler, `wasm32-wasip1`, `wasm32-unknown-unknown` and the separately built browser interpreter. Use the existing image package and a local fixture before introducing a new external dependency.
 
 ## Bug Fixes
 
-None recorded at planning time.
+None recorded.
 
 ## Risk + Rollback
 
@@ -51,21 +57,25 @@ The workspace lockfile alone may leave a separately generated Cargo package free
 
 ## Evidence
 
-- [ ] Keep any preparatory refactor separate. Record the failing test and passing rerun.
-- [ ] From prepared inputs, rebuild in fresh directories with networking disabled. Inspect resolved versions and features, then compare the manifests of an arithmetic program and a program that needs a binding.
-- [ ] Withhold a required fixture after a successful build. Verify a clear failure and confirm that no earlier artifact is reported as the new result. Test an incompatible target separately.
+- [x] Keep any preparatory refactor separate. Record the failing test and passing rerun.
+- [x] From prepared inputs, rebuild in fresh directories with networking disabled. Inspect resolved versions and features, then compare the manifests of an arithmetic program and a program that needs a binding.
+- [x] Withhold a required fixture after a successful build. Verify a clear failure and confirm that no earlier artifact is reported as the new result. Test an incompatible target separately.
 
 ## CI Evidence Notes
 
-Record local checks and link the CI run when available.
+Verified locally. No remote CI run recorded.
 
 ## Changes Made
 
-Planned. Implementation has not started.
+### 2026-12-18
+
+- On work, c90f5f9 failed to compile with E0560 (missing package lock). In 48e54c1 all 72 library and driver tests and workspace Clippy passed. The fixture detected an incompatible lock, a missing dependency with an old executable present and a missing target diagnostic. [Notes](../../../evidence/ADV-CORE-008.json).
+- [Offline builds](../../../../docs/tech-direction/rust-bindings.md#frozen-packages) produced native, WASI and browser programs from fresh inputs. The image probe returned 178 on all three. The standalone interpreter had 334,390 Wasm bytes before adding a registry dependency.
 
 ## Check for Understanding
 
-1. Why might a workspace build and a generated package resolve different versions of the same crate?
-2. How would you tell whether a word reachable only through an execution token brought in its required dependency?
-3. What test would catch accidentally returning a previous Wasm file after a failed build?
-4. Which preparation step could be missing if an offline build works on the developer machine and fails on a fresh runner?
+1. Why can a generated package select a different version even when the compiler workspace has a lockfile?
+2. Trace a private word reached through `execute` to src/backend/dependencies.rs. What if only an unused template mentions the binding?
+3. What distinguishes a frozen lock rejection from a stale executable in src/driver/build/tests.rs?
+4. How would you prepare a new offline runner for the CLI and browser interpreter?
+5. Which message points to a missing target library and which to a missing crate?

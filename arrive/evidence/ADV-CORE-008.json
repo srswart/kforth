@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/backend/dependencies.rs",
+    "quote": "    pub fn collect(words: &[Word<'_>]) -> Self {",
+    "advance": "ADV-CORE-008",
+    "serves": {
+      "advance": "ADV-CORE-008",
+      "question": 2
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered walking the call graph from main. Even a word that main never reaches must type-check in generated Rust, and a browser module may have several independent roots. Rust can reject an unresolved name before dead code elimination runs.",
+    "evidence": "A private helper using an image can appear alongside an unrelated exported arithmetic word. The emitter writes both bodies.",
+    "topic": "architecture"
+  },
+  {
+    "file": "src/driver/build/tests.rs",
+    "quote": "    let spec = \"[package]\\nname = \\\"fixture\\\"\\nversion = \\\"1.0.0\\\"\\nedition = \\\"2024\\\"\\n\";",
+    "advance": "ADV-CORE-008",
+    "serves": {
+      "advance": "ADV-CORE-008",
+      "question": 3
+    },
+    "kind": "keep",
+    "basis": "reasoned",
+    "body": "An exact fixture requirement would let the manifest reject the changed version even if frozen resolution had been removed. The path dependency deliberately accepts both versions so only the lock stops the rebuild.",
+    "evidence": "The local fixture moved from 1.0.0 to 1.1.0 with the manifest of program held constant. Cargo 1.100.1 rejected the old lock and accepted its replacement.",
+    "topic": "change-safety"
+  }
+]
