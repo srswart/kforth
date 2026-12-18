@@ -1,0 +1,108 @@
+# Learn how kforth works
+
+Try these four lessons with kforth v0.3. Each starts with a prediction. Write down the stack after each token, run the example, then open the explanation. The rightmost value is on top. Start a fresh terminal for each lesson with `cargo run --locked -- repl`, or use **Reset session** in the [playground](../development.md#browser-playground) and enter each line in the console.
+
+## 1. From source text to a checked word
+
+```forth
+: twice ( i32 -- i32 ) 2 * ;
+9 4 twice
+```
+
+1. Which values can `twice` see? What survives the call?
+2. The signature looks like a Forth stack comment. What happens if you replace `2 *` with `drop "hi" string` in a fresh session?
+3. Why would saving both lines as a source file fail `kforth check`?
+4. What changes if the second line appears before the definition in a single submission?
+
+<details>
+<summary>Check your reasoning</summary>
+
+The call consumes 4, leaving 9 below it, and returns 8. The console shows `[ 9, 8 ]`. The [parser](../../src/syntax/mod.rs) records the declared types and source spans. The [checker](../../src/checker/mod.rs) starts the body with exactly its declared inputs. In `check_word`, a stack of height one passes the count check but a returned `String` fails the type check at `;`.
+
+A file contains only definitions. Interactive input allows an expression after definitions. Once `parse_input` begins reading the expression, it cannot switch back to definitions. The misplaced `:` is rejected as an instruction. To save a complete native program, use a second definition such as `: main ( -- i32 ) 4 twice ;`.
+
+Try `cargo test --lib each_definition_is_checked_in_isolation`. Compare [the syntax advance](../../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-001.md) with [prompt checking](../../arrive/systems/081-freecast-core/advances/ADV-CHECKER-004.md).
+
+</details>
+
+## 2. Follow an instruction into Rust
+
+```forth
+: weighted ( i32 i32 -- i32 ) swap 2 * + ;
+3 7 weighted
+```
+
+1. Which input is doubled? Which input pair would hide a missing `swap`?
+2. Assign the arguments IDs 0 and 1. Which IDs appear after each instruction?
+3. Why can both the interpreter and Rust emitter skip a physical swap?
+4. If the backend emits no Rust for a shuffle, can adding shuffles still exhaust the REPL's instruction budget?
+
+<details>
+<summary>Follow the checked values</summary>
+
+| After | Value IDs | Concrete values |
+| --- | --- | --- |
+| Entry | 0, 1 | 3, 7 |
+| `swap` | 1, 0 | 7, 3 |
+| `2` | 1, 0, 2 | 7, 3, 2 |
+| `*` | 1, 3 | 7, 6 |
+| `+` | 4 | 13 |
+
+Equal inputs would hide the mistake. In [`check_body`](../../src/checker/mod.rs), the stack is a list of typed IDs. The next instruction already names the correct operands. [`Machine::run`](../../src/runtime/mod.rs) reads frame slots and [`emit_word`](../../src/backend/mod.rs) refers to Rust locals such as `v0`. The interpreter deducts a step before dispatch, even for a shuffle.
+
+Add `: main ( -- i32 ) 3 7 weighted ;` to a file containing the definition. Build it with `kforth build` and inspect [the generated program](../development.md#build-and-run-the-math-example) for `wrapping_mul` and `wrapping_add`. Run `cargo test --lib arithmetic_wraps_and_stack_shuffles_only_change_operands`.
+
+</details>
+
+## 3. Which borrow is still alive?
+
+```forth
+sample & swap & drop drop
+```
+
+1. Name the owner A and its loans L1 and L2. What is the stack just before the final `drop`?
+2. Which token blocks the operation? Which earlier token should the diagnostic identify?
+3. How can you release both loans, keep A and then invert it?
+4. **Phase 6 design exercise.** If `over` copies the second value, should `sample 3 over` and `3 sample over` both be legal? This word is still a proposal.
+
+<details>
+<summary>Trace the references</summary>
+
+The trace is `[ A ] → [ A L1 ] → [ L1 A ] → [ L1 A L2 ] → [ L1 A ]`. The last `drop` tries to destroy A while L1 still exists. The error points to column 22 and the borrow note points to column 8. No image was created because checking failed before execution.
+
+Run `sample & swap & drop swap drop &mut invert`. The extra swap exposes L1, which the second drop releases. [Loan tracking](../../src/checker/loans.rs) associates each reference ID with its owner across shuffles. See `cargo test --lib loans_end_by_identity_and_allow_independent_owners`.
+
+Under the proposed copy rule, the first `over` would duplicate an image owner and must fail. The second would copy 3. An explicit `clone` makes the cost of independent pixels visible.
+
+</details>
+
+## 4. Recover from a failed edit
+
+Enter these lines separately, continuing after errors.
+
+```forth
+sample grayscale
+: fresh ( -- i32 ) 9 ; &mut invert & -1 0 red
+see fresh
+& 0 0 red
+```
+
+1. Is the second line rejected by the checker or during execution? What has already happened by then?
+2. What does `see fresh` report? What does the final read leave?
+3. Why can the runtime keep a snapshot without copying every image on every read?
+4. Replace `-1` with `0` and repeat from reset. Which two observations prove the submission committed?
+
+<details>
+<summary>Find the commit boundary</summary>
+
+The coordinates have the right types. The tentative inversion changes the top-left red channel from 77 to 178 before the [image library](../../crates/kforth-image/src/lib.rs) rejects the negative x. The [runtime](../../src/runtime/mod.rs) shares the original buffer with a candidate until its first write. The [session](../../src/repl/mod.rs) discards the failed candidate, including its new definition. The word is unknown and the final stack is `[ Image(256×256, RGBA8), 77 ]`.
+
+With x set to zero, the second line leaves the image and 178. `see fresh` now shows its definition. Replace the fourth line with `drop & 0 0 red` to remove the number and read the image again. Compare `cargo test --test repl image_edits_are_atomic_across_submissions` with `cargo test --lib snapshots_keep_reads_cheap_and_writes_independent`.
+
+</details>
+
+## Continue studying
+
+- Attempt the [eight practice prompts](practice.jsonl) before opening the [answer key and model evaluation guidance](checks.md). The same questions work for a human or a model.
+- Read the [advance questions](../../arrive/systems/081-freecast-core/advances/ADV-CORE-004.md#check-for-understanding). Find their linked experiments with `cfunote list src/runtime/mod.rs` or read the [saved annotations](../../arrive/evidence/ADV-CORE-004.json) in any checkout.
+- For a new concept, start with a minimal program, change one token, predict the failure and trace the responsible path. Record the explanation here and the observed decision or failed attempt at its source anchor. Link the relevant advance and test. Keep proposed words out of executable examples until they work.

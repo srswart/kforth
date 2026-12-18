@@ -1,5 +1,7 @@
 # Working on kforth
 
+**Learning how the compiler works?** Start with [four lessons and a set of coding exercises](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. The generated Rust packages have no third-party dependencies.
 
 ```sh
@@ -176,3 +178,5 @@ The Phase 3 import data covers [owned strings](../arrive/evidence/ADV-CHECKER-00
 Phase 4 records [execution limits](../arrive/evidence/ADV-RUNTIME-001.json), [source offsets](../arrive/evidence/ADV-REPL-001.json), [Wasm size](../arrive/evidence/ADV-WEB-001.json) and [offline testing](../arrive/evidence/ADV-WEB-002.json). The offset note supersedes the historical link to the old CLI renderer.
 
 Phase 5 records [the picker network check and device coverage](../arrive/evidence/ADV-WEB-004.json).
+
+The [learning advance](../arrive/systems/081-freecast-core/advances/ADV-CORE-004.md) links questions to [observations from compiler experiments](../arrive/evidence/ADV-CORE-004.json). Three notes target compiler and terminal code from `8fdbc1c`. The fourth explains a probe in the new answer key.

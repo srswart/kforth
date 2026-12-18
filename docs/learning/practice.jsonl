@@ -1,0 +1,8 @@
+{"id":"T1","version":"0.3","kind":"trace","prompt":"Start with an empty console. Predict the stack after 8 2 3 swap dup * +. Give the values from bottom to top."}
+{"id":"T2","version":"0.3","kind":"trace","prompt":"Predict all values on the stack after \"é\" string &mut \"!\" push & len in an empty console. Explain the integer."}
+{"id":"D1","version":"0.3","kind":"diagnose","prompt":"In an empty console, will sample & 2 red run? Show the stack types immediately before red, name the failing stage and identify the missing operand."}
+{"id":"D2","version":"0.3","kind":"diagnose","prompt":"Submit sample on one line. Then submit &mut invert & 256 0 red on the next. Which stage fails? Predict the red byte at (0,0) in the saved image and explain why."}
+{"id":"R1","version":"0.3","kind":"repair","prompt":"Repair : bytes ( String -- i32 ) & len ; by adding words after len. Consume the owner and return its UTF-8 byte length. Return only the complete definition."}
+{"id":"R2","version":"0.3","kind":"repair","prompt":"Repair sample dup &mut invert by replacing a single word. Leave the original image below an independently inverted image. Return only the console expression."}
+{"id":"W1","version":"0.3","kind":"write","prompt":"Write one word affine ( i32 i32 -- i32 ). With a below b on the stack, return 3*a + b using wrapping i32 arithmetic. Return only the definition."}
+{"id":"W2","version":"0.3","kind":"write","prompt":"Write one word lower_red ( Image -- i32 ) that consumes the supplied image and returns the red byte at x=0, y=200. Assume the image is tall enough. Return only the definition."}

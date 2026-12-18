@@ -1,0 +1,58 @@
+[
+  {
+    "file": "src/checker/mod.rs",
+    "quote": "    for (&arg, &ty) in args.iter().zip(expected) {",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I tried inferring the missing operand from the reported type alone. Omitting a coordinate and omitting the borrow both produced “expected &Image, found Image” at column 12. In the first case the owner has slid into the three-value suffix even though a shared reference exists.",
+    "topic": "observability",
+    "advance": "ADV-CORE-004",
+    "serves": {
+      "advance": "ADV-CORE-004",
+      "question": 1
+    },
+    "evidence": "kforth v0.3 at 8fdbc1c, fresh REPL inputs `sample & 2 red` and `sample 1 2 red`."
+  },
+  {
+    "file": "src/runtime/mod.rs",
+    "quote": "                Op::Swap => continue,",
+    "kind": "reason",
+    "basis": "observed",
+    "body": "The cost of a shuffle matters when comparing execution paths. With 16,384 calls of a word that drops two literals, adding one swap per call tipped the REPL from returning 7 to exhausting its budget. Both generated native programs still printed 7.",
+    "topic": "performance",
+    "advance": "ADV-CORE-004",
+    "serves": {
+      "advance": "ADV-CORE-004",
+      "question": 2
+    },
+    "evidence": "8fdbc1c. Compare w0 bodies `1 2 drop drop` and `1 2 swap drop drop`. Define w1 through w14 with empty effects, each calling its predecessor twice. Run `w14 7` in main and in the REPL."
+  },
+  {
+    "file": "src/driver/terminal.rs",
+    "quote": "            Err(message) => eprintln!(\"{message}\"),",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I tried grading an edit by exit code and the last .s line. A rejected dup and a valid clone both scored as success. Only the valid run printed a result for the middle line, and only the rejected run wrote a diagnostic.",
+    "topic": "observability",
+    "advance": "ADV-CORE-004",
+    "serves": {
+      "advance": "ADV-CORE-004",
+      "question": 3
+    },
+    "evidence": "8fdbc1c. Pipe three lines through kforth repl. Use sample, then clone drop or dup drop, then .s. Both processes exited 0 with one Image on the final line."
+  },
+  {
+    "file": "docs/learning/checks.md",
+    "quote": "| W2 | `: lower_red ( Image -- i32 ) & 0 200 red swap drop ;` | `sample lower_red` → 0, `sample grayscale lower_red` → 29, `sample &mut invert lower_red` → 255. |",
+    "kind": "keep",
+    "basis": "observed",
+    "body": "The grayscale probe distinguishes swapped coordinates on the same synthetic picture. I compiled the reversed reader and got 149 where the intended answer was 29. Both readers passed the original color and inverted color checks because green and blue have equal red channels.",
+    "topic": "change-safety",
+    "advance": "ADV-CORE-004",
+    "serves": {
+      "advance": "ADV-CORE-004",
+      "question": 4
+    },
+    "evidence": "W2 at 8fdbc1c. Compare `& 0 200 red swap drop` with `& 200 0 red swap drop` using the three inputs in the table."
+  }
+]
