@@ -162,6 +162,8 @@ impl Machine<'_> {
         if depth > 64 {
             return Err("call depth exceeded");
         }
+        // One scratch vector per call frame, shared by all its loop back edges.
+        let mut carried = Vec::new();
         let mut pc = 0;
         while let Some(inst) = code.get(pc) {
             pc += 1;
@@ -172,8 +174,24 @@ impl Machine<'_> {
             let id = |n: usize| inst.inputs[n].id;
             let get = |n| slots[id(n)].as_ref().unwrap();
             let value = match inst.op {
-                Op::Begin { .. } | Op::LoopTest { .. } | Op::Repeat { .. } => {
-                    return Err("loop execution is not available yet");
+                Op::Begin { .. } => continue,
+                Op::LoopTest { until, after } => {
+                    if (get(0).integer() != 0) == until {
+                        transfer(slots, &inst.inputs[1..], &inst.outputs);
+                        pc = after;
+                    }
+                    continue;
+                }
+                Op::Repeat { start, first_local } => {
+                    // A permutation can read a slot that another move overwrites.
+                    // Take every source before replacing any destination.
+                    carried.extend(inst.inputs.iter().map(|v| slots[v.id].take().unwrap()));
+                    slots.truncate(first_local);
+                    for (to, value) in inst.outputs.iter().zip(carried.drain(..)) {
+                        slots[to.id] = Some(value);
+                    }
+                    pc = start;
+                    continue;
                 }
                 Op::If { otherwise } => {
                     if get(0).integer() == 0 {

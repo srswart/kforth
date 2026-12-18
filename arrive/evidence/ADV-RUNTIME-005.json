@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/runtime/mod.rs",
+    "quote": "                Op::Repeat { start, first_local } => {",
+    "advance": "ADV-RUNTIME-005",
+    "serves": {
+      "advance": "ADV-RUNTIME-005",
+      "question": 2
+    },
+    "kind": "reason",
+    "basis": "observed",
+    "body": "A countdown from 19,999 succeeded at the 100,000 step limit. Increasing just that literal to 20,000 rejected the submission and preserved an earlier 77. This boundary includes the last failed test as well as every taken jump.",
+    "evidence": "In separate v0.4.3 terminal sessions enter `77`, then `19999 BEGIN dup 0> WHILE 1- REPEAT` or the same expression starting from 20000. In the first case `.s` shows 77 and 0, in the second just 77. Observed during 6D before the package version change.",
+    "topic": "performance"
+  },
+  {
+    "file": "src/backend/mod.rs",
+    "quote": "                        \"{indent}({},) = ({},);\",",
+    "advance": "ADV-RUNTIME-005",
+    "serves": {
+      "advance": "ADV-RUNTIME-005",
+      "question": 5
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I replaced one generated tuple assignment with sequential assignments in the two-image loop. Rust reported E0382 at the break expression on the next trip. The diagnostic was downstream of the faulty assignment because the old first image was already gone by the time the second slot was filled.",
+    "evidence": "Build `tests/fixtures/loops.kf` and in a copy of program.rs change `(v1, v3, v0,) = (v3, v1, v6,);` to `v1 = v3; v3 = v1; v0 = v6;` in word_5. Run `rustc --edition=2024` on the copy.",
+    "topic": "change-safety"
+  }
+]

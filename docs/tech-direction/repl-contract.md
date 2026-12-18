@@ -60,6 +60,25 @@ division by zero
 
 An unmatched `THEN` or a second `ELSE` ends the submission with a diagnostic. So does a definition terminator inside an open conditional. A file or editor Run needs all closing markers at once. Type `see IF` for help without opening a block.
 
+### Continue a loop
+
+A console waits for the matching `UNTIL` or `REPEAT` across input lines. `reset` cancels an open loop and clears the session. The editor expects a complete program. See the [loop forms](prototype-contract.md#phase-6d-loops).
+
+```text
+> 77 3 BEGIN
+... dup 0> WHILE
+... 1- REPEAT
+[ 77, 0 ]
+> BEGIN 0 UNTIL
+instruction budget exceeded
+> 1+
+[ 77, 1 ]
+```
+
+A word and a prompt expression each have a private return stack. `9 >R R@ R> +` is a complete submission. A line ending with `9 >R` alone fails immediately because no open block remains and the return stack must balance. The console displays committed data values only.
+
+The interpreter charges one instruction for entry, one per test and one per taken jump back, plus the instructions in the test and body. Iteration reuses the same call frame. A budget failure discards the tentative stack, definitions and resource edits. Compiled Rust loops have no submission budget. Use a finite condition or an external execution limit when running compiled programs.
+
 ## Execution and rollback
 
 1. The [session](../../src/repl/mod.rs) retains definition source and appends the new input for checking. Existing definitions are rechecked. Earlier expressions never run again. Diagnostic spans are shifted back to the submitted text before rendering.

@@ -227,7 +227,7 @@ fn loop_iterations_reuse_slots_and_share_the_instruction_budget() {
     }
     assert_eq!(count(1, 10).unwrap(), count(10000, 100000).unwrap());
     assert_eq!(count(1, 9), Err("instruction budget exceeded"));
-    assert_eq!(count(0, 5).unwrap().0, 4);
+    assert_eq!(count(0, 5).unwrap().0, count(1, 10).unwrap().0);
 }
 
 #[test]

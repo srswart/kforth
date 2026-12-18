@@ -40,13 +40,6 @@ pub struct Package {
 
 pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
     let words = module.words();
-    if words
-        .iter()
-        .flat_map(|w| &w.instructions)
-        .any(|i| matches!(i.op, Op::Begin { .. }))
-    {
-        return Err("loop code generation is not available yet".into());
-    }
     let mut source = String::from("#![allow(dead_code, unused_variables)]\n");
     if words
         .iter()
@@ -236,8 +229,53 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
     for inst in &word.instructions {
         let args = &inst.inputs;
         let expr = match inst.op {
-            Op::Begin { .. } | Op::LoopTest { .. } | Op::Repeat { .. } => {
-                unreachable!("rejected before emission")
+            Op::Begin { test } => {
+                let exit = &word.instructions[test];
+                let Op::LoopTest { after, .. } = exit.op else {
+                    unreachable!()
+                };
+                let carried = &word.instructions[after - 1].outputs;
+                out.push_str(&indent);
+                result_pattern(out, &exit.outputs, &mutable);
+                out.push_str("{\n");
+                indent.push_str("    ");
+                // Shadow only the changing values. A nested loop must leave the
+                // outer loop's assignment targets in scope once it exits.
+                if !carried.is_empty() {
+                    write!(out, "{indent}let (").unwrap();
+                    for v in carried {
+                        write!(out, "mut v{},", v.id).unwrap();
+                    }
+                    writeln!(out, ") = ({},);", arguments(carried, None)).unwrap();
+                }
+                writeln!(out, "{indent}loop {{").unwrap();
+                indent.push_str("    ");
+                continue;
+            }
+            Op::LoopTest { until, .. } => {
+                let cmp = if until { "!=" } else { "==" };
+                write!(out, "{indent}if v{} {cmp} 0 {{ break", args[0].id).unwrap();
+                if !inst.outputs.is_empty() {
+                    write!(out, " ({},)", arguments(&args[1..], None)).unwrap();
+                }
+                out.push_str("; }\n");
+                continue;
+            }
+            Op::Repeat { .. } => {
+                if !args.is_empty() {
+                    writeln!(
+                        out,
+                        "{indent}({},) = ({},);",
+                        arguments(&inst.outputs, None),
+                        arguments(args, None)
+                    )
+                    .unwrap();
+                }
+                indent.truncate(indent.len() - 4);
+                writeln!(out, "{indent}}}").unwrap();
+                indent.truncate(indent.len() - 4);
+                writeln!(out, "{indent}}};").unwrap();
+                continue;
             }
             Op::If { otherwise } => {
                 // The instruction just before the false arm describes the join.

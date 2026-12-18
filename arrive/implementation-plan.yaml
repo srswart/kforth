@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-18T09:53:34Z'
+  updated_at: '2026-12-18T09:57:32Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -341,7 +341,7 @@ passes:
           - id: ADV-RUNTIME-005
             advance_id: ADV-RUNTIME-005
             title: "Execute loops with bounded interactive work and consistent Rust lowering"
-            status: in_progress
+            status: done
             owner: 081-freecast
             dependencies: [ADV-SYNTAX-004]
             notes: "Compare zero, one and many iterations. Confirm that a finite loop longer than the call-depth limit succeeds within the instruction budget and does not grow storage per iteration."
