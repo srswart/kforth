@@ -42,3 +42,23 @@ Predict both results. Now find a caller input that makes the two generated words
 `[ 2 ] make affine broken` is short one value. Each declared slot must be used at least once. Each use of `param scale` pushes the same captured integer. The [specializer](../../src/checker/dictionary.rs) inserts literal instructions. Compare [the two-transform fixture](../../tests/fixtures/affine.kf).
 
 </details>
+
+## 39. Does a quotation run inside the brackets?
+
+```forth
+define: twice captures( step code( i32 -- i32 ) ) ( i32 -- i32 )
+    splice step splice step ;
+[ { 1+ } ] make twice plus-two
+40 plus-two
+```
+
+Replace `1+` with `dup *` and try the new word on 3. What happens if the fragment is just `drop`?
+
+<details>
+<summary>Check the fragment, then trace two calls</summary>
+
+The braces give the compiler code with a declared effect. The [quotation checker](../../src/checker/quotation.rs) provides one hypothetical integer and requires one back. The first example calls the same private helper twice, producing 41 and 42. Two squares give 9 then 81. A lone `drop` leaves zero values. The diagnostic points to the closing brace and the new name.
+
+`code( String -- String )` can move an owner through two successive transformations. Each call must return a valid owner for the next. Repeating an instruction sequence never grants permission to duplicate the input. A private helper cannot see the REPL stack or leave a reference alive. Try [these examples and counterexamples](../../tests/metaprogramming.rs).
+
+</details>

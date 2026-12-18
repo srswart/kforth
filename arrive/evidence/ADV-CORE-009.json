@@ -1,0 +1,29 @@
+[
+  {
+    "file": "src/checker/mod.rs",
+    "quote": "    let mut positions = vec![0; words.len()];",
+    "advance": "ADV-CORE-009",
+    "serves": {
+      "advance": "ADV-CORE-009",
+      "question": 4
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered leaving each helper directly beside its generated word and hiding it only in the word list. The REPL uses the numeric token target to index a separate list of visible definitions. After the first helper, displaying a token could then name the next word or run past that list.",
+    "evidence": "Compare Session::stack with the module returned by lower_with. The quotation fixture places two hidden bodies before the public branch export.",
+    "topic": "architecture"
+  },
+  {
+    "file": "src/checker/quotation.rs",
+    "quote": "                    value: \"{ quotation }\",",
+    "advance": "ADV-CORE-009",
+    "serves": {
+      "advance": "ADV-CORE-009",
+      "question": 2
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "An empty internal name made the first return mismatch say stack effect mismatch in two empty backticks. I chose a label containing spaces so users cannot confuse it with a callable identifier.",
+    "evidence": "The first failing effect in tests/fixtures/bad-splice.kf pointed to column 82 but gave no hint which frame had failed."
+  }
+]
