@@ -55,7 +55,7 @@ impl Diagnostic {
         );
         if let Some(site) = self.borrow_span {
             let (line, column) = coordinates(source, site.start);
-            let kind = if &source[site] == "&mut" {
+            let kind = if source[site].eq_ignore_ascii_case("&mut") {
                 "exclusive"
             } else {
                 "shared"

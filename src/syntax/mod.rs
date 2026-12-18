@@ -95,11 +95,11 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
                 expression,
             });
         }
-        if interactive && (!expression.is_empty() || !matches!(first.value, "export" | ":")) {
+        let exported = first.value.eq_ignore_ascii_case("export");
+        if interactive && (!expression.is_empty() || (!exported && first.value != ":")) {
             expression.push(first.instruction()?);
             continue;
         }
-        let exported = first.value == "export";
         if exported {
             parser.next()?.expect(":")?;
         } else {
@@ -117,9 +117,25 @@ struct Parser<'a> {
 impl<'a> Parser<'a> {
     // An empty slice at EOF gives missing delimiters an exact insertion point.
     fn next(&mut self) -> Result<Spanned<&'a str>, Diagnostic> {
-        let rest = self.source[self.offset..].trim_start();
-        let start = self.source.len() - rest.len();
-        self.scan(rest, start)
+        self.next_token(true)
+    }
+
+    fn next_token(&mut self, allow_paren_comment: bool) -> Result<Spanned<&'a str>, Diagnostic> {
+        loop {
+            let rest = self.source[self.offset..].trim_start();
+            let start = self.source.len() - rest.len();
+            if rest.starts_with('\\') {
+                self.offset = start + rest.find(['\r', '\n']).unwrap_or(rest.len());
+            } else if allow_paren_comment && rest.starts_with('(') {
+                let end = rest.find(')').ok_or_else(|| {
+                    let eof = self.source.len();
+                    Diagnostic::new(eof..eof, "unterminated parenthesis comment")
+                })?;
+                self.offset = start + end + 1;
+            } else {
+                return self.scan(rest, start);
+            }
+        }
     }
 
     fn scan(&mut self, rest: &'a str, start: usize) -> Result<Spanned<&'a str>, Diagnostic> {
@@ -154,7 +170,8 @@ impl<'a> Parser<'a> {
         if !identifier(name.value) {
             return Err(Diagnostic::new(name.span, "expected a word name"));
         }
-        self.next()?.expect("(")?;
+        // The first parenthesis after a name always opens its typed effect.
+        self.next_token(false)?.expect("(")?;
         let mut inputs = Vec::new();
         loop {
             let input = self.next()?;
@@ -205,10 +222,18 @@ impl<'a> Parser<'a> {
     }
 }
 
+fn decimal(text: &str) -> bool {
+    let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+    !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+}
+
 fn identifier(text: &str) -> bool {
-    let mut bytes = text.bytes();
-    matches!(bytes.next(), Some(b'a'..=b'z' | b'A'..=b'Z' | b'_'))
-        && bytes.all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    !text.is_empty()
+        && text != "--"
+        && !decimal(text)
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_graphic() && !b":;()\"\\".contains(&b))
 }
 
 impl<'a> Spanned<&'a str> {
@@ -220,10 +245,10 @@ impl<'a> Spanned<&'a str> {
     }
 
     fn ty(self) -> Result<Spanned<Type>, Diagnostic> {
-        let value = match self.value {
+        let value = match self.value.to_ascii_lowercase().as_str() {
             "i32" => Type::I32,
-            "String" => Type::String,
-            "Image" => Type::Image,
+            "string" => Type::String,
+            "image" => Type::Image,
             _ => {
                 return Err(Diagnostic::new(
                     self.span,
@@ -240,14 +265,11 @@ impl<'a> Spanned<&'a str> {
     fn instruction(self) -> Result<Spanned<Token<'a>>, Diagnostic> {
         let text = self.value;
         let value = match text {
-            "+" | "*" | "&" | "&mut" => Token::Word(text),
             _ if identifier(text) => Token::Word(text),
             _ if text.starts_with('"') => Token::Text(&text[1..text.len() - 1]),
-            _ if text.starts_with(['+', '-']) || text.as_bytes()[0].is_ascii_digit() => {
-                Token::Integer(text.parse().map_err(|_| {
-                    Diagnostic::new(self.span.clone(), "expected a signed 32-bit integer (i32)")
-                })?)
-            }
+            _ if decimal(text) => Token::Integer(text.parse().map_err(|_| {
+                Diagnostic::new(self.span.clone(), "expected a signed 32-bit integer (i32)")
+            })?),
             _ => return Err(Diagnostic::new(self.span, "expected a word or literal")),
         };
         Ok(Spanned {

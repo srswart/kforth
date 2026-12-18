@@ -1,4 +1,4 @@
-# kforth v0.3 prototype contract
+# kforth v0.4 prototype contract
 
 The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
 
@@ -45,7 +45,14 @@ The stack grows to the right. In this trace, S is the owner returned by `greet`.
 
 ## Source and stack rules
 
-One UTF-8 file contains definitions of the form `[export] : name ( inputs -- outputs ) body ;`. Use whitespace-separated tokens, case-sensitive ASCII names matching `[A-Za-z_][A-Za-z0-9_]*`, signed decimal i32 literals and double-quoted, single-line UTF-8 strings without escapes. Reject malformed literals, duplicate or reserved names, unknown words and calls to later definitions or self. The host entry name `main` is reserved for a private `( -- i32 )` definition. Library-only files may omit it.
+One UTF-8 file contains definitions of the form `[export] : name ( inputs -- outputs ) body ;`. Tokens are whitespace-separated. A definition can call earlier words. The native and WASI entry is a private `main ( -- i32 )`. A library can omit it.
+
+### Phase 6A names and comments
+
+- Word lookup, type names, commands and `export` ignore ASCII case. The dictionary, source diagnostics, text literals and Wasm export names retain their spelling. For example, call `2-Times?` as `2-times?` in kforth and as `exports["2-Times?"](7)` in JavaScript.
+- Names consist of printable ASCII characters excluding whitespace, `:`, `;`, `(`, `)`, `"` and `\`. The delimiter `--` and signed decimal tokens are unavailable as names. A sign followed only by digits or a sequence of digits must fit i32. Thus `-2` is a number and `-rot`, `2dup`, `2*` and `positive?` are words. Double quotes enclose single-line UTF-8 strings without escapes.
+- At a token boundary, `\` skips the rest of the line. A parenthesized comment ends at the first `)`, may span lines and does not nest. Inside a string both markers are literal. The first `(` after a definition name opens its mandatory checked signature. Put explanatory comments before the definition or after the signature.
+- **Upgrade from v0.3** — Rename words that differ only by case or collide with new built-ins. Mixed tokens like `2abc` are now names. An unknown one fails lookup. An overflowing decimal still fails parsing.
 
 User signatures permit `i32`, `String` and `Image`, with zero or one output. Exported inputs and outputs must be `i32` when present. The literal type `str` denotes static text. Reference types occur only in built-in effects. The letters below denote types in the table, with each occurrence of a letter representing the same type. `R` denotes an owned `String` or `Image`.
 

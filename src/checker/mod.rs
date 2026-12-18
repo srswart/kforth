@@ -140,9 +140,14 @@ pub(crate) const BUILTINS: &[(&str, &str, &str, Op<'static>)] = &[
 fn builtin(name: &str) -> Option<Op<'static>> {
     BUILTINS
         .iter()
-        .find(|b| b.0 == name)
+        .find(|b| b.0.eq_ignore_ascii_case(name))
         .map(|b| b.3)
-        .or_else(|| IMAGES.iter().find(|b| b.name == name).map(Op::Image))
+        .or_else(|| {
+            IMAGES
+                .iter()
+                .find(|b| b.name.eq_ignore_ascii_case(name))
+                .map(Op::Image)
+        })
 }
 
 /// A checked prompt can leave any number of results. Its references must all end.
@@ -165,7 +170,7 @@ pub(crate) fn submission<'a>(
         .words
         .iter()
         .enumerate()
-        .map(|(i, w)| (w.name, i))
+        .map(|(i, w)| (w.name.to_ascii_lowercase(), i))
         .collect();
     let inputs: Vec<_> = types
         .iter()
@@ -193,9 +198,8 @@ pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_
     // Index names up front to distinguish unknown words from forbidden forward calls.
     let mut names = HashMap::new();
     for (index, def) in definitions.iter().enumerate() {
-        let name = def.name.value;
-        if builtin(name).is_some() || matches!(name, "export" | "Image" | "String" | "str" | "i32")
-        {
+        let name = def.name.value.to_ascii_lowercase();
+        if builtin(&name).is_some() || matches!(name.as_str(), "export" | "image" | "str" | "i32") {
             return Err(Diagnostic::new(def.name.span.clone(), "reserved word name"));
         }
         if names.insert(name, index).is_some() {
@@ -214,7 +218,7 @@ pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_
 }
 
 fn check_signature(def: &Definition<'_>) -> Result<(), Diagnostic> {
-    if def.name.value == "main"
+    if def.name.value.eq_ignore_ascii_case("main")
         && (def.exported
             || !def.inputs.is_empty()
             || def.output.as_ref().map(|t| t.value) != Some(Type::I32))
@@ -302,7 +306,7 @@ fn take_inputs(
 
 fn check_word<'a>(
     def: Definition<'a>,
-    names: &HashMap<&str, usize>,
+    names: &HashMap<String, usize>,
     earlier: &[Word<'_>],
 ) -> Result<Word<'a>, Diagnostic> {
     check_signature(&def)?;
@@ -343,7 +347,7 @@ fn check_body<'a>(
     inputs: &[Value],
     body: &[Spanned<Token<'a>>],
     end: &Span,
-    names: &HashMap<&str, usize>,
+    names: &HashMap<String, usize>,
     earlier: &[Word<'_>],
 ) -> Result<(Vec<Instruction<'a>>, Vec<Value>), Diagnostic> {
     let mut stack = inputs.to_vec();
@@ -407,7 +411,7 @@ fn check_body<'a>(
 
 fn resolve<'a>(
     token: &Spanned<Token<'a>>,
-    names: &HashMap<&str, usize>,
+    names: &HashMap<String, usize>,
     current: usize,
 ) -> Result<Op<'a>, Diagnostic> {
     let error = |reason: &str| Diagnostic::new(token.span.clone(), reason);
@@ -419,7 +423,7 @@ fn resolve<'a>(
     if let Some(op) = builtin(name) {
         return Ok(op);
     }
-    match names.get(name).copied() {
+    match names.get(&name.to_ascii_lowercase()).copied() {
         None => Err(error("unknown word")),
         Some(index) if index == current => Err(error("recursive calls are not supported")),
         Some(index) if index > current => {

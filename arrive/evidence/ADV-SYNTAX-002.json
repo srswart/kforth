@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/backend/mod.rs",
+    "quote": "    let name = word.name;",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I tried invoking a mixed-case symbol through the host with the spelling a kforth caller could use. Wasmtime rejected `2-times?` but returned 10 for `2-Times?` with input 5. Punctuation itself survived linking, including `2*`, `ptr@`, `status!`, `<>`, `#`, `'` and `.text`.",
+    "topic": "change-safety",
+    "advance": "ADV-SYNTAX-002",
+    "serves": {
+      "advance": "ADV-SYNTAX-002",
+      "question": 3
+    },
+    "evidence": "rustc 1.100.1 wasm32-unknown-unknown release and Wasmtime 36.0.6 run --invoke on a module with eight scalar exports."
+  },
+  {
+    "file": "src/repl/mod.rs",
+    "quote": "            let effect = word",
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered skipping a leading prose comment before extracting the signature text. A backslash line may contain an unmatched opening parenthesis, so even a search for balanced pairs would need to replicate the lexer.",
+    "topic": "change-safety",
+    "advance": "ADV-SYNTAX-002",
+    "serves": {
+      "advance": "ADV-SYNTAX-002",
+      "question": 2
+    },
+    "evidence": "Consider the input `\\ ( draft` on a line before `: size? ( -- i32 ) 2 ;`. The dictionary has already received the checked word at this point."
+  }
+]

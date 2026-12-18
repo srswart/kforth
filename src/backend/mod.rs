@@ -54,7 +54,7 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         Target::Native | Target::Wasi => {
             let main = words
                 .iter()
-                .position(|w| w.name == "main")
+                .position(|w| w.name.eq_ignore_ascii_case("main"))
                 .ok_or_else(|| format!("{} requires a private main ( -- i32 )", target.name()))?;
             writeln!(
                 source,
@@ -205,12 +205,12 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>) {
 }
 
 fn emit_export(out: &mut String, index: usize, word: &Word<'_>) -> Result<(), String> {
-    // Checked names are unique ASCII identifiers. Only this linker attribute uses
+    // Checked names are unique ASCII words. Only this linker attribute uses
     // their spelling, so even Rust keywords cannot shadow generated functions.
     let name = word.name;
     if name.starts_with("__")
         || matches!(
-            name,
+            name.to_ascii_lowercase().as_str(),
             "memory"
                 | "_start"
                 | "_initialize"

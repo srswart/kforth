@@ -1,7 +1,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-18T04:16:42Z'
+  updated_at: '2026-12-18T04:19:55Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -230,7 +230,7 @@ passes:
           - id: ADV-SYNTAX-002
             advance_id: ADV-SYNTAX-002
             title: Read Forth names and comments with original source spans
-            status: in_progress
+            status: done
             owner: 081-freecast
             dependencies: [ADV-CORE-004]
             notes: Keep typed effects and preserve declared names across hosts.

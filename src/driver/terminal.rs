@@ -32,7 +32,9 @@ pub(super) fn run() -> io::Result<()> {
             }
             return Ok(());
         };
-        if !session.continuing() && matches!(line.trim(), "exit" | "quit") {
+        if !session.continuing()
+            && matches!(line.trim().to_ascii_lowercase().as_str(), "exit" | "quit")
+        {
             return Ok(());
         }
         if line.trim().is_empty() {

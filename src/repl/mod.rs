@@ -3,7 +3,7 @@ use crate::{
     bindings::{IMAGES, Image},
     checker::{self, BUILTINS},
     runtime::{self, Value},
-    syntax::{self, Type},
+    syntax::{self, Token, Type},
 };
 use std::{fmt::Write, rc::Rc};
 
@@ -144,7 +144,7 @@ impl Session {
 
     /// Accumulate a definition until the parser sees the terminating delimiter.
     pub fn feed(&mut self, line: &str) -> Result<Option<String>, String> {
-        if line.trim() == "reset" {
+        if line.trim().eq_ignore_ascii_case("reset") {
             self.pending.clear();
         }
         let mut input = std::mem::take(&mut self.pending);
@@ -152,15 +152,15 @@ impl Session {
             return Err("input exceeds 64 KiB".into());
         }
         input.push_str(line);
-        if let Err(e) = syntax::parse_input(&input, true)
-            && e.span.start == input.len()
-            && input.len() < MAX_INPUT
-        {
-            input.push('\n');
-            self.pending = input;
-            return Ok(None);
+        match syntax::parse_input(&input, true) {
+            Err(e) if e.span.start == input.len() && input.len() < MAX_INPUT => {
+                input.push('\n');
+                self.pending = input;
+                Ok(None)
+            }
+            Err(e) => Err(e.render("input", &input)),
+            Ok(parsed) => self.dispatch(&input, parsed).map(Some),
         }
-        self.submit(&input).map(Some)
     }
 
     /// Execute a complete submission, with commands recognized on their own lines.
@@ -168,27 +168,42 @@ impl Session {
         if input.len() > MAX_INPUT {
             return Err("input exceeds 64 KiB".into());
         }
-        match input.trim() {
-            "help" => Ok(HELP.into()),
-            ".s" | "" => Ok(self.display()),
-            "clear" => {
+        let parsed = syntax::parse_input(input, true).map_err(|e| e.render("input", input))?;
+        self.dispatch(input, parsed)
+    }
+
+    fn dispatch(&mut self, input: &str, parsed: syntax::Input<'_>) -> Result<String, String> {
+        if !parsed.definitions.is_empty() {
+            return self.evaluate(input, false);
+        }
+        let Some((first, rest)) = parsed.expression.split_first() else {
+            return Ok(self.display());
+        };
+        let Token::Word(command) = first.value else {
+            return self.evaluate(input, false);
+        };
+        match command.to_ascii_lowercase().as_str() {
+            "help" if rest.is_empty() => Ok(HELP.into()),
+            ".s" if rest.is_empty() => Ok(self.display()),
+            "clear" if rest.is_empty() => {
                 self.stack.clear();
                 Ok(self.display())
             }
-            "reset" => {
+            "reset" if rest.is_empty() => {
                 *self = Self::default();
                 Ok("Session reset".into())
             }
-            "words" => Ok(self.words().map(|w| w.name).collect::<Vec<_>>().join(" ")),
-            text if text.split_whitespace().next() == Some("see") => {
-                let mut parts = text.split_whitespace().skip(1);
-                let name = parts.next().ok_or("usage: see NAME")?;
-                if parts.next().is_some() {
+            "words" if rest.is_empty() => {
+                Ok(self.words().map(|w| w.name).collect::<Vec<_>>().join(" "))
+            }
+            "see" => {
+                let [target] = rest else {
                     return Err("usage: see NAME".into());
-                }
+                };
+                let name = &input[target.span.clone()];
                 let word = self
                     .words()
-                    .find(|w| w.name == name)
+                    .find(|w| w.name.eq_ignore_ascii_case(name))
                     .ok_or("unknown word")?;
                 if word.user {
                     Ok(word.detail)
@@ -270,7 +285,12 @@ impl Session {
             self.definitions.push('\n');
         }
         if checked.instructions.is_empty() {
-            if program && self.words.iter().any(|w| w.name == "main") {
+            if program
+                && self
+                    .words
+                    .iter()
+                    .any(|w| w.name.eq_ignore_ascii_case("main"))
+            {
                 return self.evaluate("main", false);
             }
             return Ok("ok".into());
