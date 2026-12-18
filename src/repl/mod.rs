@@ -172,7 +172,7 @@ impl Session {
             return Err("stack exceeds 1024 values".into());
         }
         let stack = runtime::execute(&checked, &self.stack)?;
-        if stack.iter().map(Value::bytes).sum::<usize>() > 1024 * 1024 {
+        if stack.iter().map(Value::text_bytes).sum::<usize>() > 1024 * 1024 {
             return Err("stack text exceeds 1 MiB".into());
         }
 

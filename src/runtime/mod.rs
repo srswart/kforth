@@ -24,7 +24,7 @@ impl Value {
         }
     }
 
-    pub fn bytes(&self) -> usize {
+    pub fn text_bytes(&self) -> usize {
         match self {
             Self::Text(s) => s.len(),
             Self::Owned(s) => s.len(),
