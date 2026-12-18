@@ -11,7 +11,7 @@ from threading import Thread
 
 from playwright.sync_api import sync_playwright
 
-from hosts import CASES, build_compiler, run
+from hosts import ASCII, CASES, build_compiler, run
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -199,7 +199,12 @@ def check_parity(page):
         assert "Captured 2" in result.stdout and result.stdout.endswith("[ 43, 3 ]\n")
         print("PASS terminal generated word origins and rollback")
 
-        for name in ["bad-stage", "bad-token", "bad-buffer", "bad-cell", "bad-library", "bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
+        result = subprocess.run([compiler, "repl"], input='"abc" string\n&mut swap & crc32\n& crc32 nip\n',
+                                cwd=work, check=True, text=True, capture_output=True, timeout=10)
+        assert "exclusive borrow" in result.stderr and result.stdout.endswith("[ 891568578 ]\n"), result
+        print("PASS terminal checksum conflict and recovery")
+
+        for name in ["bad-crc", "bad-stage", "bad-token", "bad-buffer", "bad-cell", "bad-library", "bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
             path = ROOT / "tests" / "fixtures" / f"{name}.kf"
             error = subprocess.run([compiler, "check", path], cwd=work, text=True,
                                    capture_output=True, timeout=10)
@@ -332,6 +337,39 @@ def check_conditionals(page, touch=False):
     assert not stack.count() and page.locator("#prefix").inner_text() != "..."
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     print("PASS conditional selection, continuation, joins and nesting", "touch" if touch else "desktop")
+
+
+def check_checksum(page, touch=False):
+    def press(selector):
+        button = page.locator(selector)
+        button.tap() if touch else button.click()
+
+    def submit(text):
+        page.locator("#command").fill(text)
+        press("#prompt button")
+        return page.locator("#log pre").last.text_content()
+
+    page.wait_for_selector('#status[data-state="ready"]')
+    press("#reset")
+    press("#examples")
+    press('#choices button:text-is("Checksums")')
+    press("#run")
+    assert page.locator("#source").evaluate("e => e.scrollWidth <= e.clientWidth")
+    stack = page.locator("#stack .value")
+    assert stack.all_text_contents() == ["9", '"123456789"', str(ASCII)]
+    page.locator("#search").fill("CRC32")
+    assert "&String -- i32" in page.locator("#words summary").inner_text()
+    press("#words summary")
+    assert "UTF-8" in page.locator("#words p").inner_text()
+    assert "CRC-32/ISO-HDLC" in submit("see crc32")
+    submit("drop")
+    for bad, reason in [("crc32", "&String"), ("&mut swap & crc32", "exclusive borrow")]:
+        assert reason in submit(bad)
+        assert stack.all_text_contents() == ['"123456789"', str(ASCII)]
+    assert submit("& crc32 nip") == f"[ {ASCII}, {ASCII} ]"
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    press("#reset")
+    print("PASS checksum example, contract, conflicts and reuse", "touch" if touch else "desktop")
 
 
 def check_dictionary(page, touch=False):
@@ -709,12 +747,15 @@ def check_picker(page):
     assert "5×1024" in page.locator("#stack .value").first.inner_text()
     input_file = page.locator("#picture")
     header = bytes.fromhex("89504e470d0a1a0a0000000d49484452")
-    for data, message in [(b"", "empty"), (b"GIF89a", "PNG or JPEG"),
-                          (header + (5000).to_bytes(4, 'big') * 2, "16 megapixels"),
-                          (b"\xff\xd8\xff\xc0", "Invalid"), (bytes(8388609), "8 MiB")]:
-        input_file.set_input_files({"name": "bad.png", "mimeType": "image/png", "buffer": data})
-        page.locator("#log .error").last.filter(has_text=message).wait_for()
-        assert page.locator("#depth").inner_text() == "3"
+    with tempfile.TemporaryDirectory(prefix="kforth-picker-") as tmp:
+        path = Path(tmp) / "bad.png"
+        for data, message in [(b"", "empty"), (b"GIF89a", "PNG or JPEG"),
+                              (header + (5000).to_bytes(4, 'big') * 2, "16 megapixels"),
+                              (b"\xff\xd8\xff\xc0", "Invalid"), (bytes(8388609), "8 MiB")]:
+            path.write_bytes(data)
+            input_file.set_input_files(path)
+            page.locator("#log .error").last.filter(has_text=message).wait_for()
+            assert page.locator("#depth").inner_text() == "3"
     page.evaluate("""() => {
         const decode = window.createImageBitmap;
         window.createImageBitmap = async (...args) => {
@@ -748,6 +789,12 @@ def main():
             page = browser.new_page()
             page.set_default_timeout(5000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
+            imports = page.evaluate("""async () => {
+                const bytes = await (await fetch("./kforth.wasm")).arrayBuffer();
+                return WebAssembly.Module.imports(await WebAssembly.compile(bytes));
+            }""")
+            assert imports == [], imports
+            check_checksum(page)
             check_dictionary(page)
             check_storage(page)
             check_formatting(page)
@@ -778,6 +825,7 @@ def main():
             page.set_default_timeout(5000)
             page.set_content(standalone)
             page.wait_for_selector('#status[data-state="ready"]')
+            check_checksum(page, touch=True)
             check_dictionary(page, touch=True)
             check_storage(page, touch=True)
             check_formatting(page, touch=True)

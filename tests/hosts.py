@@ -7,10 +7,26 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def signed_crc(data):
+    bits = zlib.crc32(data)
+    return bits if bits < 2**31 else bits - 2**32
+
+
+CHECKSUM = "examples/checksum.kf"
+ASCII = signed_crc(b"123456789")
+assert ASCII == -873187034
+CRC_CALLS = [("ascii", [], ASCII), ("empty", [], signed_crc(b"")),
+             ("accent", [], signed_crc(bytes.fromhex("c3 a9"))),
+             ("reuse", [], len(b"123456789"))]
+
 # Each case gives a source, command result and browser calls with independent answers.
 CASES = [
+    (CHECKSUM, ASCII, CRC_CALLS),
     ("examples/dispatch.kf", 43, [
         ("dispatch", [1], 43), ("dispatch", [0], 3), ("dispatch", [-1], 43),
     ]),
@@ -218,12 +234,54 @@ def check_host(compiler, host, work, source, answer, calls):
         raise RuntimeError(f"{stage}: {error!r}") from error
 
 
+def check_checksum(compiler, work):
+    bad = ROOT / "tests/fixtures/bad-crc.kf"
+    rejected = subprocess.run([compiler, "check", bad], cwd=work, capture_output=True, timeout=10)
+    assert rejected.returncode == 1 and not rejected.stdout and b"&String" in rejected.stderr
+    print("PASS checker rejects checksum without a shared loan")
+
+    # Change exactly one bit for one comparison. Infrastructure failures must propagate.
+    try:
+        check_host(compiler, "native", work, CHECKSUM, ASCII ^ 1, [])
+    except RuntimeError as error:
+        wrong = f"{ASCII ^ 1}\n".encode()
+        actual = f"{ASCII}\n".encode()
+        if str(error) != f"wrong answer: expected {wrong!r}, got {actual!r}":
+            raise
+        print(f"PASS native {CHECKSUM} one-bit control caught {error}")
+    else:
+        raise RuntimeError(f"native {CHECKSUM} accepted the wrong checksum")
+
+    empty = dict(os.environ, CARGO_HOME=str(work / "empty-home"))
+    result = subprocess.run([compiler, "build", ROOT / CHECKSUM], env=empty, cwd=work,
+                            capture_output=True, timeout=30)
+    assert result.returncode == 1 and not result.stdout, result
+    assert b"cargo fetch --locked" in result.stderr and b"crc" in result.stderr, result.stderr
+    math = subprocess.run([compiler, "build", ROOT / "examples/math.kf"], env=empty,
+                          cwd=work, capture_output=True, check=True, timeout=90)
+    command(Path(math.stdout.decode().strip()), "native", work, 49)
+    print("PASS missing crate blocks prior result while arithmetic builds with an empty cache")
+
+    # Each command has one entry point. Reuse the exports verbatim, selecting a new main.
+    source = (ROOT / CHECKSUM).read_text(encoding="utf-8")
+    for name, _, answer in CRC_CALLS[1:]:
+        probe = work / f"checksum-{name}.kf"
+        probe.write_text(source.replace(") ascii ;", f") {name} ;"), encoding="utf-8")
+        for host in ["native", "wasi"]:
+            try:
+                result = check_host(compiler, host, work, probe, answer, [])
+            except RuntimeError as error:
+                raise RuntimeError(f"{host} {probe.name}: {error}") from error
+            print(f"PASS {host} {probe.name}: {result}")
+
+
 def main():
     print(run(["rustc", "-Vv"], ROOT, "startup").decode().strip())
     compiler = build_compiler()
     failed = False
     with tempfile.TemporaryDirectory(prefix="kforth-hosts-") as tmp:
         work = Path(tmp).resolve()
+        check_checksum(compiler, work)
         source = (ROOT / "examples/dispatch.kf").read_text()
         alternate = work / "zero.kf"
         alternate.write_text(source.replace("1 dispatch ;", "0 dispatch ;"))
