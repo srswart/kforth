@@ -88,13 +88,13 @@ fn charge_each_pass_and_only_one_snapshot_copy() {
         bytes: 0,
     };
     let mut slots = vec![Some(original[0].clone())];
-    machine.run(&code.instructions, &mut slots, 0).unwrap();
+    machine.run(&code.instructions, &mut slots, 0, 0).unwrap();
     assert_eq!(machine.image_work, 0);
     assert_eq!(slots[code.outputs[1].id], Some(Value::Int(256)));
     let sample = submission("sample clone drop", &[]).unwrap();
     machine.image_work = 2 * bytes - 1;
     assert_eq!(
-        machine.run(&sample.instructions, &mut vec![], 0),
+        machine.run(&sample.instructions, &mut vec![], 0, 0),
         Err("image work budget exceeded")
     );
 }

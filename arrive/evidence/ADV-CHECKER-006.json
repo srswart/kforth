@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/checker/mod.rs",
+    "quote": "        if !matches!(op, Op::Stack(_)) {",
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered passing the entire input slice to the existing loan checker first. That would flag a move of the borrowed image in `sample & swap 1 tuck` even though tuck copies only the integer. The owner and its loan can still be reunited after the shuffle.",
+    "topic": "change-safety",
+    "advance": "ADV-CHECKER-006",
+    "serves": {
+      "advance": "ADV-CHECKER-006",
+      "question": 1
+    },
+    "evidence": "Verified `sample & swap 1 tuck drop swap drop swap drop &mut invert & 0 0 red nip` in the terminal. It returns 0."
+  },
+  {
+    "file": "src/backend/mod.rs",
+    "quote": "                let base = words[id]",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I forced the height passed to a nested depth query to zero in a copy of the emitted Rust. The test program still compiled but changed its result from 23 to 20. Giving every call the same arguments was enough to expose the missing context.",
+    "topic": "architecture",
+    "advance": "ADV-CHECKER-006",
+    "serves": {
+      "advance": "ADV-CHECKER-006",
+      "question": 4
+    },
+    "evidence": "rustc 1.100.1 on generated native source. For `: level ( -- i32 ) depth ; : add-level ( i32 -- i32 ) level + ;` run `10 add-level 10 add-level +` in main. Replace word_0(base + 1) with word_0(0)."
+  }
+]

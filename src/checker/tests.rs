@@ -316,3 +316,28 @@ fn stack_copies_get_new_ids_while_shuffles_only_reorder() {
         );
     }
 }
+
+#[test]
+fn dictionary_stack_rules_account_for_every_original_once() {
+    for &(name, effect, _, op) in BUILTINS {
+        let Op::Stack(rule) = op else { continue };
+        let mut used: Vec<_> = rule.keep.iter().chain(rule.discard).copied().collect();
+        used.sort_unstable();
+        assert_eq!(used, (0..rule.arity()).collect::<Vec<_>>(), "{name}");
+        assert!(rule.copy.iter().all(|i| rule.keep.contains(i)));
+        let (inputs, outputs) = effect.split_once("--").unwrap();
+        let labels: Vec<_> = inputs.split_whitespace().collect();
+        assert_eq!(labels.len(), rule.arity(), "{name}");
+        let actual: Vec<_> = rule
+            .keep
+            .iter()
+            .chain(rule.copy)
+            .map(|&i| labels[i])
+            .collect();
+        assert_eq!(
+            actual,
+            outputs.split_whitespace().collect::<Vec<_>>(),
+            "{name}"
+        );
+    }
+}

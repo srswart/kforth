@@ -27,6 +27,8 @@ pub struct Word<'a> {
     pub inputs: Vec<Value>,
     pub instructions: Vec<Instruction<'a>>,
     pub output: Option<Value>,
+    /// A direct or transitive depth query requires the caller's hidden stack height.
+    pub needs_depth: bool,
 }
 
 /// IDs are local to a definition. The inputs receive the first IDs, bottom to top.
@@ -40,6 +42,8 @@ pub struct Value {
 #[derive(Debug)]
 pub struct Instruction<'a> {
     pub op: Op<'a>,
+    /// Local values below the operands, excluding any caller prefix.
+    pub prefix_len: usize,
     pub inputs: Vec<Value>,
     pub outputs: Vec<Value>,
     pub span: Span,
@@ -59,11 +63,61 @@ pub enum Op<'a> {
     Len,
     Dup,
     Swap,
+    Stack(StackWord),
+    Depth,
     Drop,
     Add,
     Multiply,
     /// Index into the module's word list.
     Call(usize),
+}
+
+/// Indices count from the bottom of the input suffix. Each input must
+/// occur exactly once in keep or discard. Copies follow the retained IDs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StackWord {
+    pub keep: &'static [usize],
+    pub copy: &'static [usize],
+    pub discard: &'static [usize],
+}
+
+impl StackWord {
+    fn arity(self) -> usize {
+        self.keep.len() + self.discard.len()
+    }
+
+    fn apply(
+        self,
+        args: &[Value],
+        loans: &mut loans::Loans,
+        name: &str,
+        span: &Span,
+        fresh: &mut impl FnMut(Type) -> Value,
+    ) -> Result<Vec<Value>, Diagnostic> {
+        let mut result: Vec<_> = self.keep.iter().map(|&i| args[i]).collect();
+        for &i in self.copy {
+            check_copy(args[i], name, span)?;
+            result.push(fresh(args[i].ty));
+        }
+        for &i in self.discard {
+            let dropped = &args[i..=i];
+            loans.check_use(Op::Drop, dropped, span)?;
+            loans.update(Op::Drop, dropped, &[], span);
+        }
+        Ok(result)
+    }
+}
+
+const fn stack_word(
+    keep: &'static [usize],
+    copy: &'static [usize],
+    discard: &'static [usize],
+) -> Op<'static> {
+    Op::Stack(StackWord {
+        keep,
+        copy,
+        discard,
+    })
 }
 
 // Name, stack effect and help text shared by resolution and both dictionaries.
@@ -81,6 +135,66 @@ pub(crate) const BUILTINS: &[(&str, &str, &str, Op<'static>)] = &[
         Op::Swap,
     ),
     ("drop", "T --", "Discard a value or end a borrow.", Op::Drop),
+    (
+        "over",
+        "A B -- A B A",
+        "Copy the second value. It must be an integer or static text.",
+        stack_word(&[0, 1], &[0], &[]),
+    ),
+    (
+        "rot",
+        "A B C -- B C A",
+        "Move the third value to the top.",
+        stack_word(&[1, 2, 0], &[], &[]),
+    ),
+    (
+        "-rot",
+        "A B C -- C A B",
+        "Move the top value below the next two.",
+        stack_word(&[2, 0, 1], &[], &[]),
+    ),
+    (
+        "nip",
+        "A B -- B",
+        "Discard the second value.",
+        stack_word(&[1], &[], &[0]),
+    ),
+    (
+        "tuck",
+        "A B -- B A B",
+        "Copy the top value under the second. Only integers and static text can be copied.",
+        stack_word(&[1, 0], &[1], &[]),
+    ),
+    (
+        "2dup",
+        "A B -- A B A B",
+        "Copy the top pair of integers or static text.",
+        stack_word(&[0, 1], &[0, 1], &[]),
+    ),
+    (
+        "2drop",
+        "A B --",
+        "Discard two values, top first.",
+        stack_word(&[], &[], &[1, 0]),
+    ),
+    (
+        "2swap",
+        "A B C D -- C D A B",
+        "Exchange the top two pairs.",
+        stack_word(&[2, 3, 0, 1], &[], &[]),
+    ),
+    (
+        "2over",
+        "A B C D -- A B C D A B",
+        "Copy the lower pair of integers or static text.",
+        stack_word(&[0, 1, 2, 3], &[0, 1], &[]),
+    ),
+    (
+        "depth",
+        "-- i32",
+        "Count all data stack entries before pushing the count.",
+        Op::Depth,
+    ),
     (
         "+",
         "i32 i32 -- i32",
@@ -269,7 +383,8 @@ fn take_inputs(
         Ok(stack.split_off(start))
     };
     let expected: &[Type] = match op {
-        Op::Integer(_) | Op::Text(_) => return Ok(Vec::new()),
+        Op::Integer(_) | Op::Text(_) | Op::Depth => return Ok(Vec::new()),
+        Op::Stack(rule) => return take(rule.arity()),
         Op::Dup | Op::Drop => return take(1),
         Op::Swap => return take(2),
         Op::Add | Op::Multiply => &[Type::I32, Type::I32],
@@ -333,7 +448,13 @@ fn check_word<'a>(
     if let Some(result) = def.output {
         require_type(stack[0], result.value, &def.end)?;
     }
+    let needs_depth = instructions.iter().any(|inst| match inst.op {
+        Op::Depth => true,
+        Op::Call(index) => earlier[index].needs_depth,
+        _ => false,
+    });
     Ok(Word {
+        needs_depth,
         name: def.name.value,
         exported: def.exported,
         inputs,
@@ -378,12 +499,22 @@ fn check_body<'a>(
     for token in body {
         let op = resolve(token, names, earlier.len())?;
         let args = take_inputs(&mut stack, op, earlier, name, &token.span)?;
-        loans.check_use(op, &args, &token.span)?;
+        let prefix_len = stack.len();
+        // Multi-value words check only their actual copies and drops.
+        if !matches!(op, Op::Stack(_)) {
+            loans.check_use(op, &args, &token.span)?;
+        }
         if op == Op::Dup {
             check_copy(args[0], "dup", &token.span)?;
         }
         let outputs = match op {
-            Op::Integer(_) | Op::Add | Op::Multiply => vec![fresh(Type::I32)],
+            Op::Stack(rule) => {
+                let Token::Word(name) = token.value else {
+                    unreachable!()
+                };
+                rule.apply(&args, &mut loans, name, &token.span, &mut fresh)?
+            }
+            Op::Integer(_) | Op::Depth | Op::Add | Op::Multiply => vec![fresh(Type::I32)],
             Op::Image(binding) => binding.output.map(&mut fresh).into_iter().collect(),
             Op::Text(_) => vec![fresh(Type::Str)],
             Op::MakeString | Op::Append => vec![fresh(Type::String)],
@@ -406,6 +537,7 @@ fn check_body<'a>(
         stack.extend_from_slice(&outputs);
         instructions.push(Instruction {
             op,
+            prefix_len,
             inputs: args,
             outputs,
             span: token.span.clone(),

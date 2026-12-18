@@ -49,7 +49,7 @@ pub(crate) fn execute(
         bytes: 4 * 1024 * 1024,
     };
     let mut frame = stack.iter().cloned().map(Some).collect();
-    machine.run(&program.instructions, &mut frame, 0)?;
+    machine.run(&program.instructions, &mut frame, 0, 0)?;
     Ok(program
         .outputs
         .iter()
@@ -134,6 +134,7 @@ impl Machine<'_> {
         code: &[Instruction<'_>],
         slots: &mut Frame,
         depth: usize,
+        base: usize,
     ) -> Result<(), &'static str> {
         use Value::*;
         if depth > 64 {
@@ -158,6 +159,20 @@ impl Machine<'_> {
                 }
                 Op::Dup => get(0).clone(),
                 Op::Swap => continue,
+                Op::Depth => {
+                    let height = base + inst.prefix_len;
+                    Int(i32::try_from(height).map_err(|_| "stack depth exceeds i32")?)
+                }
+                Op::Stack(rule) => {
+                    for &i in rule.discard {
+                        slots[id(i)].take();
+                    }
+                    for &i in rule.copy {
+                        let value = slots[id(i)].as_ref().unwrap().clone();
+                        slots.push(Some(value));
+                    }
+                    continue;
+                }
                 Op::Drop => {
                     slots[id(0)].take();
                     continue;
@@ -225,7 +240,12 @@ impl Machine<'_> {
                 Op::Call(index) => {
                     let word = &self.words[index];
                     let mut args = inst.inputs.iter().map(|v| slots[v.id].take()).collect();
-                    self.run(&word.instructions, &mut args, depth + 1)?;
+                    self.run(
+                        &word.instructions,
+                        &mut args,
+                        depth + 1,
+                        base + inst.prefix_len,
+                    )?;
                     let Some(result) = word.output else { continue };
                     args[result.id].take().unwrap()
                 }

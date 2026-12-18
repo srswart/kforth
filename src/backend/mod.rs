@@ -47,7 +47,7 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         source.push_str("\n}\n");
     }
     for (index, word) in words.iter().enumerate() {
-        emit_word(&mut source, index, word);
+        emit_word(&mut source, index, word, words);
     }
 
     let kind = match target {
@@ -56,9 +56,10 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
                 .iter()
                 .position(|w| w.name.eq_ignore_ascii_case("main"))
                 .ok_or_else(|| format!("{} requires a private main ( -- i32 )", target.name()))?;
+            let base = if words[main].needs_depth { "0" } else { "" };
             writeln!(
                 source,
-                "\nfn main() {{ println!(\"{{}}\", word_{main}()); }}"
+                "\nfn main() {{ println!(\"{{}}\", word_{main}({base})); }}"
             )
             .unwrap();
             "[[bin]]\nname = \"program\""
@@ -101,10 +102,11 @@ fn uses_images(words: &[Word<'_>]) -> bool {
     })
 }
 
-fn arguments(values: &[Value]) -> String {
+fn arguments(values: &[Value], base: Option<String>) -> String {
     values
         .iter()
         .map(|v| format!("v{}", v.id))
+        .chain(base)
         .collect::<Vec<_>>()
         .join(", ")
 }
@@ -131,7 +133,7 @@ fn binding(value: &Value, mutable: &HashSet<usize>) -> String {
     format!("{prefix}v{}: {}", value.id, rust_type(value.ty))
 }
 
-fn signature(word: &Word<'_>, mutable: &HashSet<usize>) -> String {
+fn signature(word: &Word<'_>, mutable: &HashSet<usize>, internal: bool) -> String {
     let result = word
         .output
         .map(|v| format!(" -> {}", rust_type(v.ty)))
@@ -140,19 +142,25 @@ fn signature(word: &Word<'_>, mutable: &HashSet<usize>) -> String {
         .inputs
         .iter()
         .map(|v| binding(v, mutable))
+        .chain((internal && word.needs_depth).then(|| "base: usize".to_string()))
         .collect::<Vec<_>>()
         .join(", ");
     format!("({params}){result}")
 }
 
-fn emit_word(out: &mut String, index: usize, word: &Word<'_>) {
+fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]) {
     let mutable = word
         .instructions
         .iter()
         .filter(|inst| inst.op == Op::BorrowMut)
         .map(|inst| inst.inputs[0].id)
         .collect();
-    writeln!(out, "\nfn word_{index}{} {{", signature(word, &mutable)).unwrap();
+    writeln!(
+        out,
+        "\nfn word_{index}{} {{",
+        signature(word, &mutable, true)
+    )
+    .unwrap();
     for inst in &word.instructions {
         let args = &inst.inputs;
         let expr = match inst.op {
@@ -187,7 +195,33 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>) {
             Op::Drop if args[0].ty.resource().is_some() => format!("drop(v{})", args[0].id),
             Op::Add => format!("v{}.wrapping_add(v{})", args[0].id, args[1].id),
             Op::Multiply => format!("v{}.wrapping_mul(v{})", args[0].id, args[1].id),
-            Op::Call(id) => format!("word_{id}({})", arguments(args)),
+            Op::Call(id) => {
+                let base = words[id]
+                    .needs_depth
+                    .then(|| format!("base + {}", inst.prefix_len));
+                format!("word_{id}({})", arguments(args, base))
+            }
+            Op::Depth => format!(
+                "i32::try_from(base + {}).expect(\"stack depth exceeds i32\")",
+                inst.prefix_len
+            ),
+            Op::Stack(rule) => {
+                for &i in rule.discard {
+                    if args[i].ty.resource().is_some() {
+                        writeln!(out, "    drop(v{});", args[i].id).unwrap();
+                    }
+                }
+                for (&i, value) in rule.copy.iter().zip(&inst.outputs[rule.keep.len()..]) {
+                    writeln!(
+                        out,
+                        "    let {} = v{};",
+                        binding(value, &mutable),
+                        args[i].id
+                    )
+                    .unwrap();
+                }
+                continue;
+            }
             Op::Dup => format!("v{}", args[0].id),
             Op::Swap | Op::Drop => continue,
         };
@@ -232,10 +266,15 @@ fn emit_export(out: &mut String, index: usize, word: &Word<'_>) -> Result<(), St
     writeln!(
         out,
         "pub extern \"C\" fn export_{index}{} {{",
-        signature(word, &HashSet::new())
+        signature(word, &HashSet::new(), false)
     )
     .unwrap();
-    writeln!(out, "    word_{index}({})\n}}", arguments(&word.inputs)).unwrap();
+    writeln!(
+        out,
+        "    word_{index}({})\n}}",
+        arguments(&word.inputs, word.needs_depth.then(|| "0".into()))
+    )
+    .unwrap();
     Ok(())
 }
 
