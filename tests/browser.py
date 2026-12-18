@@ -150,6 +150,12 @@ def measure_edits(page):
 
 def check_parity(page):
     compiler = build_compiler()
+    for endless in ("BEGIN 0 UNTIL", "BEGIN 1 WHILE REPEAT"):
+        trial = subprocess.run([compiler, "repl"], input=f"77\n{endless}\n1+\n",
+                               capture_output=True, text=True, check=True, timeout=5)
+        assert trial.stderr.strip() == "instruction budget exceeded", trial
+        assert trial.stdout == "[ 77 ]\n[ 78 ]\n", trial
+    print("PASS terminal loop budget and recovery")
     with tempfile.TemporaryDirectory(prefix="kforth-repl-") as work:
         for name, answer, calls in CASES:
             path = ROOT / name
@@ -176,7 +182,7 @@ def check_parity(page):
             assert results == expected, (name, results, expected)
             print(f"PASS compiled program and both REPLs agree for {name}: {results}")
 
-        for name in ["bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
+        for name in ["bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
             path = ROOT / "tests" / "fixtures" / f"{name}.kf"
             error = subprocess.run([compiler, "check", path], cwd=work, text=True,
                                    capture_output=True, timeout=10)
@@ -309,6 +315,62 @@ def check_conditionals(page, touch=False):
     assert not stack.count() and page.locator("#prefix").inner_text() != "..."
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     print("PASS conditional selection, continuation, joins and nesting", "touch" if touch else "desktop")
+
+
+def check_loops(page, touch=False):
+    def press(selector):
+        button = page.locator(selector)
+        button.tap() if touch else button.click()
+
+    def submit(text):
+        page.locator("#command").fill(text)
+        press("#prompt button")
+
+    page.wait_for_selector('#status[data-state="ready"]')
+    stack = page.locator("#stack .value")
+    editor = page.locator("#source")
+    last = page.locator("#log pre").last
+    press("#examples")
+    assert page.locator("#choices").evaluate(
+        "menu => menu.getBoundingClientRect().bottom <= menu.closest('section').getBoundingClientRect().bottom"
+    ), "the examples menu is clipped"
+    press('#choices button:text-is("Loops and sums")')
+    press("#run")
+    assert editor.evaluate("e => e.scrollWidth <= e.clientWidth")
+    assert {"BEGIN", "WHILE", "REPEAT", ">R", "R>"} <= set(page.locator("#highlight .keyword").all_inner_texts())
+    assert stack.all_inner_texts() == ["10", "1", "0"]
+    submit("see R@")
+    assert "Copy" in last.inner_text()
+    submit("77 0 sum-to 1 sum-to 4 sum-to")
+    original = ["10", "1", "0", "77", "10", "1", "0"]
+    assert stack.all_inner_texts() == original
+    submit("3 BEGIN")
+    assert page.locator("#prefix").inner_text() == "..." and page.locator("#clear").is_disabled()
+    assert stack.all_inner_texts() == original
+    submit("1- dup 0= UNTIL")
+    assert stack.all_inner_texts() == ["0", *original]
+    submit("drop")
+    submit(": lost ( -- ) 7 >R ;")
+    assert "unbalanced return stack" in last.inner_text()
+    submit("see lost")
+    assert "unknown word" in last.inner_text()
+    submit("BEGIN 1 WHILE REPEAT")
+    assert "instruction budget" in last.inner_text()
+    assert stack.all_inner_texts() == original
+    submit("3 sum-to")
+    assert stack.all_inner_texts() == ["6", *original]
+    editor.fill('1 >R bEgIn R@ drop 2 UnTiL R>')
+    assert {"bEgIn", "R@", "UnTiL"} <= set(page.locator("#highlight .keyword").all_inner_texts())
+    press("#run")
+    assert stack.all_inner_texts() == ["1"]
+    editor.fill("BEGIN " * 32 + "2 UNTIL " * 32 + "88")
+    press("#run")
+    assert stack.all_inner_texts() == ["88"]
+    submit("BEGIN")
+    press("#reset")
+    assert page.locator("#prefix").inner_text() != "..." and not stack.count()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    print("PASS loop example, saved values and budget recovery", "touch" if touch else "desktop")
 
 
 def check_playground(page):
@@ -485,6 +547,7 @@ def main():
             page = browser.new_page()
             page.set_default_timeout(5000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
+            check_loops(page)
             check_conditionals(page)
             check_numbers(page)
             check_stack_words(page)
@@ -509,6 +572,7 @@ def main():
             page.set_default_timeout(5000)
             page.set_content(standalone)
             page.wait_for_selector('#status[data-state="ready"]')
+            check_loops(page, touch=True)
             check_conditionals(page, touch=True)
             check_numbers(page, touch=True)
             check_stack_words(page, touch=True)

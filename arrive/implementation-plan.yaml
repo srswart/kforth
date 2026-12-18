@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-18T09:57:32Z'
+  updated_at: '2026-12-18T09:57:33Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -348,7 +348,7 @@ passes:
           - id: ADV-WEB-008
             advance_id: ADV-WEB-008
             title: "Teach loops with a countdown and a saved accumulator"
-            status: planned
+            status: in_progress
             owner: 081-freecast
             dependencies: [ADV-RUNTIME-005]
             notes: "Sum integers from 1 through n for 0, 1 and 4 on all five paths. Require 0, 1 and 10, and preserve a caller prefix in both REPLs."

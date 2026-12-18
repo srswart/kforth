@@ -493,3 +493,21 @@ fn loop_budget_error_rolls_back_pixels_and_new_words() {
     assert_eq!(s.submit("& 0 0 red nip").unwrap(), "[ 49, 255 ]");
     assert_eq!(s.submit("+").unwrap(), "[ 304 ]");
 }
+
+#[test]
+fn loop_example_preserves_the_prefix_and_rejects_a_missing_restore() {
+    let code = std::fs::read_to_string("examples/loops.kf").unwrap();
+    let mut s = Session::default();
+    assert_eq!(s.run(&code).unwrap(), "[ 10 ]");
+    assert_eq!(
+        s.submit("77 0 sum-to 1 sum-to 4 sum-to").unwrap(),
+        "[ 10, 77, 0, 1, 10 ]"
+    );
+    let broken = code.replace("drop R>", "drop");
+    assert!(
+        s.run(&broken)
+            .unwrap_err()
+            .contains("unbalanced return stack")
+    );
+    assert_eq!(s.submit("3 sum-to").unwrap(), "[ 10, 77, 0, 1, 10, 6 ]");
+}

@@ -48,6 +48,10 @@ CASES = [
         ("filter", [1], 0), ("filter", [2], 178), ("grow", [3], 3),
         ("exit-values", [], 14), ("guarded-loop", [3, 0], 3), ("guarded-loop", [3, 1], 0),
     ]),
+    ("examples/loops.kf", 10, [
+        ("sum-to", [0], 0), ("sum-to", [1], 1), ("sum-to", [4], 10),
+        ("sum-to", [-3], 0), ("sum-to", [100], 5050),
+    ]),
     ("examples/text.kf", 4, [("message_size", [], 4)]),
     ("tests/fixtures/borrowed.kf", 10, [
         ("utf8", [], 2), ("reuse", [], 2), ("twice", [], 6), ("wrapped", [], -2147483648)
