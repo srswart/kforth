@@ -1,37 +1,37 @@
 # kforth roadmap
 
-The prototype implements the language through **6B**. **6C is next**. It builds on the integer flags from 6B and the ownership checks already used by straight-line words.
+The prototype implements the language through **6C**. **6D is next**. It will extend the ownership checks at branch joins to loop boundaries and the return stack.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
 | 6A | Traditional word naming, comments and stack manipulation | Complete |
 | 6B | Integer arithmetic, comparisons, flags and bitwise logic | Complete |
-| 6C | Conditional execution with ownership checking | Next |
-| 6D | Structured loops and checked return-stack operations | Planned |
+| 6C | Conditional execution with ownership checking | Complete |
+| 6D | Structured loops and checked return-stack operations | Next |
 | 6E | Console output and a standard library written in kforth | Planned |
 | 7 | Typed variables, constants, buffers and managed memory | Planned |
 | 8 | Dictionary extension, execution tokens and compile-time programming | Planned |
 | 9 | Expanded Rust crate integration | Planned |
 
-The [completed advances for 6A and 6B](tech-direction/phase-6.md#completed-work) include working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
+The [completed work for 6A through 6C](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
 ## How to read the plan
 
-Each link below opens an ARRIVE advance with a proposed outcome, acceptance checks and learning questions. Word spellings, example results and design choices for 6C onward are proposals until their contracts and tests land. The next implementation step is [parsing conditionals](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-003.md).
+Each link below opens an ARRIVE advance with an objective, acceptance checks and learning questions. Word spellings, example results and design choices for 6D onward are proposals until their contracts and tests land. The next implementation step is [a checked return stack](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-009.md).
 
 For each new concept, add a worked trace, a counterexample and a runnable exercise to the [learning guide](learning/README.md). Keep [practice prompts](learning/practice.jsonl) separate from the [answers](learning/checks.md) and from any held-out model evaluation. Record qualifying experiments with [CFUNote](development.md#cfunote) as implementation proceeds.
 
 Each phase ends with a program checked on native, WASI, compiled browser Wasm, the terminal REPL and the browser REPL. Use `python3 tests/hosts.py` and `python3 tests/browser.py` alongside the Rust tests. Check rejected inputs and the state left after failure as well as successful results.
 
-Three observations from v0.4.1 give us test cases for upcoming changes. Each CFUNote links to a question in its advance.
+Three observations from v0.4.1 supply regression cases. Each CFUNote links to a question in its advance.
 
-- **6C** · [Existing programs can define words named IF, ELSE and THEN](../arrive/evidence/ADV-SYNTAX-003.json).
+- **6C** · [Programs written before 6C could define words named IF, ELSE and THEN](../arrive/evidence/ADV-SYNTAX-003.json).
 - **7** · [Moving an image into named storage will need to preserve the memory limit](../arrive/evidence/ADV-REPL-005.json).
 - **9** · [A checksum can fit in a cell while its unsigned decimal spelling fails to parse](../arrive/evidence/ADV-HOSTS-004.json).
 
 ## Phase 6C
 
-**Conditional execution with ownership checking.** A guarded division should skip a zero divisor. The checker should still reject an invalid move in either arm, even when the flag is a literal.
+**Conditional execution with ownership checking.** Completed in v0.4.2. [Guarded division](../examples/guard.kf) skips a zero divisor. The checker rejects invalid moves on either path, even for a literal flag. See [lessons 13–16](learning/phase-6c.md).
 
 1. [ADV-SYNTAX-003](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-003.md) · Parse nested conditionals and continue incomplete input
 2. [ADV-CHECKER-008](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-008.md) · Check both arms and reconcile stack values and loans

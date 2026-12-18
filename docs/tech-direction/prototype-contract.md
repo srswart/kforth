@@ -1,4 +1,4 @@
-# kforth v0.4.1 prototype contract
+# kforth v0.4.2 prototype contract
 
 The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
 
@@ -53,16 +53,6 @@ One UTF-8 file contains definitions of the form `[export] : name ( inputs -- out
 - Names consist of printable ASCII characters excluding whitespace, `:`, `;`, `(`, `)`, `"` and `\`. The delimiter `--` and signed decimal tokens are unavailable as names. A sign followed only by digits or a sequence of digits must fit i32. Thus `-2` is a number and `-rot`, `2dup`, `2*` and `positive?` are words. Double quotes enclose single-line UTF-8 strings without escapes.
 - At a token boundary, `\` skips the rest of the line. A parenthesized comment ends at the first `)`, may span lines and does not nest. Inside a string both markers are literal. The first `(` after a definition name opens its mandatory checked signature. Put explanatory comments before the definition or after the signature.
 - **Upgrade from v0.3** — Rename words that differ only by case or collide with new built-ins. Mixed tokens like `2abc` are now names. An unknown one fails lookup. An overflowing decimal still fails parsing.
-
-### Phase 6C conditionals
-
-`IF … ELSE … THEN` groups instructions inside definitions and prompt expressions. `ELSE` is optional. Each marker belongs to the innermost open conditional. Empty arms are valid. The parser accepts up to 32 nested conditionals in a body. Text and comments can contain any marker.
-
-`IF` consumes one `i32`. Zero selects the false arm. Every other flag selects the true arm. The checker verifies both paths from the stack after the flag is removed, even for a literal flag. An omitted false arm performs no operations. For instance, `5 1 IF 1+ THEN` leaves 6, while `5 0 IF 1+ THEN` leaves 5.
-
-At `THEN`, both stacks must have the same height and corresponding types. Unchanged values keep their IDs. Each position with differing IDs receives a fresh ID and the selected value moves into it. This permits different unborrowed owners on the two paths. A live loan must have the same reference ID and owner ID in both arms, in matching positions. A borrow created inside one arm must end there. Even two independent borrows of the same owner cannot merge. Move a common borrow after `THEN` instead.
-
-**Upgrade from v0.4.1** — The three marker names are now reserved in every ASCII case. Rename any earlier user definitions and calls, for example to `my-if`. The console still accepts `see IF`, `see ELSE` and `see THEN`.
 
 User signatures permit `i32`, `String` and `Image`, with zero or one output. Exported inputs and outputs must be `i32` when present. The literal type `str` denotes static text. Reference types occur only in built-in effects. The letters below denote types in the table, with each occurrence of a letter representing the same type. `R` denotes an owned `String` or `Image`.
 
@@ -127,6 +117,18 @@ Predicates push `-1` (all bits set) for true and `0` for false. A flag is an `i3
 
 **Upgrade from v0.4.0** — Rename user definitions that have become built-ins, including any alternative ASCII spelling. For example, `2*` is now reserved even though it remains a valid lexical word.
 
+### Phase 6C conditionals
+
+`IF … ELSE … THEN` groups instructions inside definitions and prompt expressions. `ELSE` is optional. Each marker belongs to the innermost open conditional. Empty arms are valid. The parser accepts up to 32 nested conditionals in a body. Text and comments can contain any marker.
+
+`IF` consumes one `i32`. Zero selects the false arm. Every other flag selects the true arm. The checker verifies both paths from the stack after the flag is removed, even for a literal flag. An omitted false arm performs no operations. For instance, `5 1 IF 1+ THEN` leaves 6, while `5 0 IF 1+ THEN` leaves 5.
+
+At `THEN`, both stacks must have the same height and corresponding types. Unchanged values keep their IDs. Each position with differing IDs receives a fresh ID and the selected value moves into it. This permits different unborrowed owners on the two paths. A live loan must have the same reference ID and owner ID in both arms, in matching positions. A borrow created inside one arm must end there. Even two independent borrows of the same owner cannot merge. Move a common borrow after `THEN` instead.
+
+**Upgrade from v0.4.1** — The three marker names are now reserved in every ASCII case. Rename any earlier user definitions and calls, for example to `my-if`. The console still accepts `see IF`, `see ELSE` and `see THEN`.
+
+The [guarded division example](../../examples/guard.kf) exports `share`. A browser can call `exports.share(0)`, `exports.share(4)` and `exports.share(-5)` to get 0, 25 and −20. The command targets print their sum, 5. Try the [worked traces](../learning/phase-6c.md).
+
 ## Build and host contract
 
 ```sh
@@ -156,6 +158,11 @@ Use the two complete programs above on all hosts. For the fragments below, check
 
 | Fragment | Expected outcome |
 | --- | --- |
+| `0 IF 1 0 / ELSE 7 THEN` | 7, division skipped |
+| `2 IF 11 ELSE 22 THEN` | 11, a noncanonical flag is true |
+| `1 IF 2 THEN` | Unequal heights at `THEN` |
+| `sample 0 IF dup drop THEN` | Illegal owner copy at `dup` |
+| `sample 1 IF & ELSE & THEN width` | Incompatible loans at `THEN`, citing the first arm’s `&` |
 | `2147483647 1 +` | One integer, −2147483648 |
 | `1 +` | Underflow at `+` |
 | `1 "x" +` | Expected integer at `+`, found literal text |

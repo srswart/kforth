@@ -1,6 +1,6 @@
 # kforth solution intent
 
-**v0.4.1 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
+**v0.4.2 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
 
 Treat the data stack as a compiler model of who owns each value. A word consumes its inputs and leaves only its declared outputs. Most operations on a resource take the owner and return it. A word that needs temporary access can consume a reference instead.
 
@@ -69,11 +69,19 @@ The [Phase 6 record](tech-direction/phase-6.md) links the language contract, adv
 
 Comparisons yield 32-bit Forth masks. This preserves the scalar Wasm interface and lets users combine predicates with ordinary bit operations. The checker resolves `invert` using the top type so integer programs avoid linking the image library. The existing image binding still requires an exclusive loan.
 
+## Phase 6C · Conditional execution
+
+The [parser](../src/syntax/mod.rs) groups each conditional with its own delimiter spans. The [checker](../src/checker/mod.rs) removes one integer and checks each arm from the remaining virtual stack. The arms share an ID counter so independently created values cannot accidentally compare equal. A missing `ELSE` is an empty false arm.
+
+The checked instructions form a flat sequence. An `If` instruction points to the start of the false arm. An `Else` instruction marks the true exit even when the source omitted the marker. A `Then` instruction marks the false exit. Both exits specify which values supply fresh IDs for differing stack positions. [Live loans](../src/checker/loans.rs) retain the same reference and owner IDs and stack positions at both exits.
+
+The interpreter jumps directly to the selected instructions and transfers the results into their slots. A skipped arm can leave holes in the ID sequence. Generated Rust binds the result of an `if` expression to a tuple when needed. A branch keeps the surrounding call frame, so `depth` still sees the caller’s stack prefix. [Lesson 16](learning/phase-6c.md#16-how-does-the-next-word-find-its-input) follows one example through both engines.
+
 ## Delivery and review
 
 The [roadmap](roadmap.md) links the objectives through Phase 9 to individual advances and their acceptance checks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
 
-### Implemented through Phase 6B
+### Implemented through Phase 6C
 
 | Phase | Advances in order | Exit condition |
 | --- | --- | --- |
@@ -84,6 +92,7 @@ The [roadmap](roadmap.md) links the objectives through Phase 9 to individual adv
 | Edit an image | [Library, checker, execution paths, preview and verification](tech-direction/image-resources.md#delivery-order) | Return 178 on all five paths and keep the prior picture after a failed edit. |
 | Use Forth stack words | [Syntax](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-002.md) → [Checked operations](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-006.md) → [Playground and lessons](../arrive/systems/081-freecast-core/advances/ADV-WEB-005.md) | Return 13726 on all five paths, verify each export and reject a borrowed owner dropped before its reference. |
 | Compute with Forth cells | [Arithmetic](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-007.md) → [Flags](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-003.md) → [Playground and lessons](../arrive/systems/081-freecast-core/advances/ADV-WEB-006.md) | Return 205255 on all five paths, check boundary values and exercise runtime errors. |
+| Choose a branch | [Parser, checker, interpreter, Rust generation and playground](roadmap.md#phase-6c) | Return 5 for the guard example and 937 for the branch fixture. Verify skipped traps, live loan diagnostics and rollback. |
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
 

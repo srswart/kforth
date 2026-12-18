@@ -1,4 +1,4 @@
-# kforth v0.4.1 interactive sessions
+# kforth v0.4.2 interactive sessions
 
 [Run the playground or terminal](../development.md#start-a-repl) · [Language rules](prototype-contract.md#source-and-stack-rules)
 
@@ -44,6 +44,22 @@ Avoid command names for words intended for direct use at the prompt. The editor 
 
 The [v0.4.1 number words](prototype-contract.md#phase-6b-integers-and-flags) use signed 32-bit cells. For example, enter `-17`, then `0 /mod`. The zero divisor leaves `[ -17 ]` intact, so entering `5 /mod` next produces `[ -2, -3 ]`. A shift outside 0 through 31 follows the same rollback rule.
 
+### Continue a conditional
+
+The terminal and browser console wait for `THEN` in an unfinished [conditional](prototype-contract.md#phase-6c-conditionals). Enter these lines separately.
+
+```text
+> 77 0 IF
+... 1 0 / ELSE 7 THEN
+[ 77, 7 ]
+> 2 IF 1 0 / ELSE 7 THEN
+division by zero
+> .s
+[ 77, 7 ]
+```
+
+An unmatched `THEN` or a second `ELSE` ends the submission with a diagnostic. So does a definition terminator inside an open conditional. A file or editor Run needs all closing markers at once. Type `see IF` for help without opening a block.
+
 ## Execution and rollback
 
 1. The [session](../../src/repl/mod.rs) retains definition source and appends the new input for checking. Existing definitions are rechecked. Earlier expressions never run again. Diagnostic spans are shifted back to the submitted text before rendering.
@@ -51,12 +67,12 @@ The [v0.4.1 number words](prototype-contract.md#phase-6b-integers-and-flags) use
 3. The [interpreter](../../src/runtime/mod.rs) uses value IDs as slots in a call frame. A reference names its owner's slot. A shuffle only changes which IDs subsequent instructions use. An explicit clone copies the string or the entire pixel buffer. A tentative write uses copy-on-write storage to preserve the prior snapshot.
 4. Only a successful evaluation within the limits commits the new stack and definitions. The terminal, editor and console share these rules.
 
-Prototype limits per session include 64 KiB of stored definition source with separators, 1,024 retained stack values, 1 MiB of retained text and 8 MiB of retained image pixels. Each submission accepts up to 64 KiB of UTF-8 input and has a budget of 100,000 instructions, 64 nested calls, 4 MiB of text work and 16 MiB of image work. See [image limits](image-resources.md#limits) for the work charges. Even straight-line calls can expand exponentially. These limits bound normal interactive work and are independent of compiled program behavior.
+Prototype limits per session include 64 KiB of stored definition source with separators, 1,024 retained stack values, 1 MiB of retained text and 8 MiB of retained image pixels. Each submission accepts up to 64 KiB of UTF-8 input and has a budget of 100,000 instructions, 64 nested calls, 4 MiB of text work and 16 MiB of image work. Each conditional charges one step for the flag test, the selected instructions and one step for the exit. Nested blocks share the call frame and work budget. See [image limits](image-resources.md#limits) for the work charges. Even straight-line calls can expand exponentially. These limits bound normal interactive work and are independent of compiled program behavior.
 
 ## Browser boundary
 
 [The adapter](../../src/web/mod.rs) builds as a separate Rust cdylib. [The JavaScript interface](../../web/engine.js) exposes `connect()`, then `submit(line)`, `run(source)`, `inspect()`, `pushImage(width, height, rgba)` and `preview()`. Each connection instantiates its own module. UTF-8 input is copied into Wasm memory and the JSON reply is copied out before another request. The reply includes the message, error and continuation flags, typed stack, word metadata and version. The compiled program's integer export ABI is unchanged.
 
-The image adapter accepts a `Uint8Array` or `Uint8ClampedArray` with exactly four bytes per pixel. A valid import pushes one owner without resetting definitions. An unfinished definition blocks import. The JSON stack contains only a summary such as `Image(256×256, RGBA8)`. The separate `preview()` call returns `null` or a snapshot of the highest image as `{width, height, rgba}` with a copied `Uint8ClampedArray`. Editing those bytes cannot mutate the session.
+The image adapter accepts a `Uint8Array` or `Uint8ClampedArray` with exactly four bytes per pixel. A valid import pushes one owner without resetting definitions. Unfinished input blocks import. The JSON stack contains only a summary such as `Image(256×256, RGBA8)`. The separate `preview()` call returns `null` or a snapshot of the highest image as `{width, height, rgba}` with a copied `Uint8ClampedArray`. Editing those bytes cannot mutate the session.
 
 [Browser tests](../../tests/browser.py) compare the native and browser REPLs with [the compiled host cases](../../tests/hosts.py), compare diagnostics, and test the editor, dictionary, stack, history and standalone HTML. A browser reload starts a new session. Files move through the local open and download controls.

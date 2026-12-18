@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-18T07:41:18Z'
+  updated_at: '2026-12-18T07:47:52Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -316,7 +316,7 @@ passes:
           - id: ADV-WEB-007
             advance_id: ADV-WEB-007
             title: "Demonstrate guarded division and branch diagnostics in the playground"
-            status: in_progress
+            status: done
             owner: 081-freecast
             dependencies: [ADV-RUNTIME-004, ADV-BACKEND-003]
             notes: "Run the proposed body `dup 0= IF drop 0 ELSE 100 swap / THEN` on 0, 4 and −5. Require 0, 25 and −20 respectively on all five paths."
