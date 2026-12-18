@@ -123,7 +123,7 @@ A compiler word has a declared stack effect and explicit emission actions. The [
 
 ## Delivery and review
 
-The [roadmap](roadmap.md) links the objectives through Phase 15 to individual advances and their acceptance checks. [Safe concurrency](roadmap.md#safe-concurrency) remains an unnumbered proposal. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
+The [roadmap](roadmap.md) links the objectives through Phase 15 to individual advances and their acceptance checks. [Phase 12A](roadmap.md#phase-12a) places [safe concurrency](tech-direction/safe-concurrency.md) after modules so the checker can inspect worker access to state before browser events use tasks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
 
 ### Implemented through Phase 10
 

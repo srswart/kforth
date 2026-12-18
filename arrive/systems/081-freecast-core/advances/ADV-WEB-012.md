@@ -12,7 +12,7 @@ advance:
   pr_links: []
   external_refs: []
   reviewability_score: 0
-  risk_flags: ["public_api"]
+  risk_flags: ["public_api", "concurrency"]
   evidence: []
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
@@ -25,7 +25,7 @@ advance:
 
 ## Objective
 
-[Phase 13](../../../../docs/roadmap.md#phase-13) · [Browser boundary](../../../../docs/tech-direction/repl-contract.md#browser-boundary) · Follows [ADV-CORE-010](ADV-CORE-010.md)
+[Phase 13](../../../../docs/roadmap.md#phase-13) · [Browser boundary](../../../../docs/tech-direction/repl-contract.md#browser-boundary) · Follows [ADV-HOSTS-008](ADV-HOSTS-008.md)
 
 Let the browser host expose selected elements and deliver events to typed kforth handlers.
 
@@ -38,6 +38,7 @@ A click can update a counter and its text label. Reset removes the old handler. 
 - [ ] Confirm the working branch for ADV-WEB-012.
 - [ ] Define a narrow host interface for element handles, text updates and event data. Check the handler effect before registration and keep DOM access on the browser UI thread.
 - [ ] Dispatch callbacks through the session boundary. Specify event order, failure recovery and listener cleanup on reset and reload.
+- [ ] Use the Phase 12A task interface for a background calculation. Pass only plain event data. Publish the result on the UI thread after checking the current session.
 - [ ] Show the counter in the playground and contrast an integer event payload with a host-owned element handle.
 
 ## Bug Fixes
@@ -52,7 +53,7 @@ An obsolete listener can mutate the new session or deliver a click twice. Remove
 
 - [ ] Record the failing test and passing rerun. Keep preparatory refactoring separate.
 - [ ] From zero, click twice and observe 2 in the stack or stored count and in the label. Reset, register again and require exactly one update per click.
-- [ ] Reject an incompatible handler. Exercise stale callbacks and missing elements. Check that text containing markup renders literally.
+- [ ] Reject an incompatible handler. Exercise stale callbacks and missing elements. Check that text containing markup renders literally. Reset during the calculation and verify that a late reply cannot change the label.
 
 ## CI Evidence Notes
 
@@ -64,7 +65,7 @@ Planned. Work has not started.
 
 ## Check for Understanding
 
-1. Which two updates should the DOM show after two clicks from zero?
-2. Where does a browser event become typed input for the checker and runtime?
-3. After resetting and reloading, a single click adds two. Which registration lifetime would you inspect?
-4. Which part of an event could a future worker consume without receiving a live DOM handle?
+1. Starting at zero, what should the label show after two clicks, a reset and one more click?
+2. Which parts of a click can cross the Phase 12A task boundary, and where must the label update run?
+3. How would you distinguish a duplicated event listener from a late worker reply after reset?
+4. If a handler hides a DOM handle inside a record, which earlier check should reject sending it to a worker?

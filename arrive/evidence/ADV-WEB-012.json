@@ -1,0 +1,12 @@
+[
+  {
+    "file": "arrive/implementation-plan.yaml",
+    "quote": "            dependencies: [ADV-HOSTS-008]",
+    "advance": "ADV-WEB-012",
+    "kind": "tried",
+    "basis": "observed",
+    "topic": "change-safety",
+    "body": "I inserted Phase 12A in display order while the first browser advance still depended directly on the module loader. Both ARRIVE checks passed, yet that ordering would have let browser work start before task cleanup was verified.",
+    "evidence": "The initial plan passed arrive plan check and arrive doctor artifacts --strict. Walking the dependencies from ADV-WEB-012 exposed the skip to ADV-CORE-010. The corrected path reaches all six Phase 12A advances before the module loader."
+  }
+]

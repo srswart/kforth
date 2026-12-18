@@ -15,6 +15,7 @@ The v0.8.0 prototype implements the language through **Phase 10**. Next is [Phas
 | 10 | Advanced compile-time programming | Complete |
 | 11 | User-defined types and generic words | Planned |
 | 12 | Modules, namespaces and reusable libraries | Planned |
+| 12A | Safe concurrency | Planned |
 | 13 | Browser interaction through DOM, events and graphics | Planned |
 | 14 | Small language model evaluation using kforth | Planned |
 | 15 | Performance and direct Wasm generation experiments | Planned |
@@ -117,9 +118,20 @@ The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this mo
 1. [ADV-SYNTAX-007](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-007.md) · Resolve qualified names and enforce module visibility
 2. [ADV-CORE-010](../arrive/systems/081-freecast-core/advances/ADV-CORE-010.md) · Load reusable libraries consistently across hosts
 
+## Phase 12A
+
+**Safe concurrency.** Phase 11 supplies field types and Phase 12 resolves module access. Use both to check what can move into an isolated task before Phase 13 connects events to background work. See the [proposed task rules and stack trace](tech-direction/safe-concurrency.md).
+
+1. [ADV-CHECKER-016](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-016.md) · Check which values and words can enter a task
+2. [ADV-RUNTIME-007](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-007.md) · Give spawn and join scoped ownership rules
+3. [ADV-BACKEND-006](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-006.md) · Run isolated tasks on bounded native Rust threads
+4. [ADV-WEB-014](../arrive/systems/081-freecast-core/advances/ADV-WEB-014.md) · Run browser tasks in isolated Wasm Web Workers
+5. [ADV-RUNTIME-008](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-008.md) · Move typed messages through bounded channels
+6. [ADV-HOSTS-008](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-008.md) · Verify task lifetimes and recovery across hosts
+
 ## Phase 13
 
-**Browser interaction through DOM, events and graphics.** Connect checked words to page elements and events, then draw with a browser graphics surface. A small example should let a user click a button, see a counter update and watch a shape move. Keep the calculation portable.
+**Browser interaction through DOM, events and graphics.** Connect checked words to page elements and events, then draw with a browser graphics surface. A small example should let a user click a button, see a counter update and watch a shape move. Keep the calculation portable. Send plain data to workers and keep DOM objects on the UI thread.
 
 1. [ADV-WEB-012](../arrive/systems/081-freecast-core/advances/ADV-WEB-012.md) · Connect DOM controls and events to checked words
 2. [ADV-WEB-013](../arrive/systems/081-freecast-core/advances/ADV-WEB-013.md) · Draw graphics from checked event data
@@ -137,17 +149,3 @@ The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this mo
 
 1. [ADV-HOSTS-007](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-007.md) · Establish a reproducible performance baseline
 2. [ADV-BACKEND-005](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-005.md) · Experiment with direct Wasm emission from checked instructions
-
-## Safe concurrency
-
-**Unnumbered proposal.** Phase 11 remains user-defined types and generic words. The current runtime executes a session on a single thread. No concurrency advance is scheduled.
-
-A possible first experiment would move an owned value into an isolated task and return a handle on the caller’s stack. Joining would consume the handle and deliver the result. The checker would reject moving a borrowed owner or passing a live reference into another task. The runtime would need a safe representation for transferred data because it currently uses single-threaded reference counting for some resources.
-
-Three decisions in the numbered plan matter for this experiment.
-
-- **Phase 11** · Track every field’s ownership. Whether a value can be copied, moved between threads or shared across threads are separate questions.
-- **Phase 12** · Identify any module state a worker could access. Hiding a variable behind a private name does not isolate its storage.
-- **Phase 13** · Keep live DOM objects on the UI thread. A browser worker could receive plain data and send back a result while the page stays responsive.
-
-Before scheduling this work, define how errors, cancellation and session reset affect outstanding tasks. Compare native Rust threads with isolated browser Web Workers. Document what happens on hosts without parallel execution.

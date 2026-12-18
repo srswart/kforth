@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-18T15:56:19Z'
+  updated_at: '2026-12-18T16:08:00Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -551,7 +551,7 @@ passes:
             dependencies: [ADV-CHECKER-014]
             notes: "Call the same identity word on an integer and a record with an owned string. Preserve the caller’s stack prefix and read the returned text on all five paths."
   - id: pass-010
-    title: kforth modules and libraries
+    title: kforth modules, libraries and safe concurrency
     order: 10
     phases:
       - id: phase-012
@@ -572,20 +572,66 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-SYNTAX-007]
             notes: "Compare both callers on all five paths. Verify that two modules importing the same dependency resolve one definition."
+      - id: phase-012a
+        title: Phase 12A · Safe concurrency
+        order: 17
+        items:
+          - id: ADV-CHECKER-016
+            advance_id: ADV-CHECKER-016
+            title: "Check which values and words can enter a task"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CORE-010]
+            notes: "Accept a worker that moves a record owning text. Reject moving it while a loan is live and reject a record that contains a cell."
+          - id: ADV-RUNTIME-007
+            advance_id: ADV-RUNTIME-007
+            title: "Give spawn and join scoped ownership rules"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CHECKER-016]
+            notes: "Trace two square tasks for 10 and 20. Require 500 and an unchanged caller prefix even if the second child finishes first."
+          - id: ADV-BACKEND-006
+            advance_id: ADV-BACKEND-006
+            title: "Run isolated tasks on bounded native Rust threads"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-RUNTIME-007]
+            notes: "Use a synchronization point to show actual overlap on two available workers. Compare results against the cooperative run and independent answers."
+          - id: ADV-WEB-014
+            advance_id: ADV-WEB-014
+            title: "Run browser tasks in isolated Wasm Web Workers"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BACKEND-006]
+            notes: "Hold a worker result behind a test signal. Confirm that the page processes a UI action before release, then check the result against 500."
+          - id: ADV-RUNTIME-008
+            advance_id: ADV-RUNTIME-008
+            title: "Move typed messages through bounded channels"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-WEB-014]
+            notes: "Send two distinct messages through a capacity-one channel. Confirm suspension, ordered delivery and exactly one receiver owner per message."
+          - id: ADV-HOSTS-008
+            advance_id: ADV-HOSTS-008
+            title: "Verify task lifetimes and recovery across hosts"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-RUNTIME-008]
+            notes: "Verify 500 on all five paths, then use an order-sensitive calculation to detect reversed handles. Check limits and cancellation on supported paths."
   - id: pass-011
     title: kforth browser interaction
     order: 11
     phases:
       - id: phase-013
         title: Phase 13 · Browser interaction through DOM, events and graphics
-        order: 17
+        order: 18
         items:
           - id: ADV-WEB-012
             advance_id: ADV-WEB-012
             title: "Connect DOM controls and events to checked words"
             status: planned
             owner: 081-freecast
-            dependencies: [ADV-CORE-010]
+            dependencies: [ADV-HOSTS-008]
             notes: "From zero, click twice and observe 2 in the stack or stored count and in the label. Reset, register again and require exactly one update per click."
           - id: ADV-WEB-013
             advance_id: ADV-WEB-013
@@ -600,7 +646,7 @@ passes:
     phases:
       - id: phase-014
         title: Phase 14 · Small language model evaluation using kforth
-        order: 18
+        order: 19
         items:
           - id: ADV-HOSTS-005
             advance_id: ADV-HOSTS-005
@@ -622,7 +668,7 @@ passes:
     phases:
       - id: phase-015
         title: Phase 15 · Performance and direct Wasm generation experiments
-        order: 19
+        order: 20
         items:
           - id: ADV-HOSTS-007
             advance_id: ADV-HOSTS-007
