@@ -1,6 +1,6 @@
 # kforth solution intent
 
-**v0.7.0 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
+**v0.8.0 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
 
 Treat the data stack as a compiler model of who owns each value. A word consumes its inputs and leaves only its declared outputs. Most operations on a resource take the owner and return it. A word that needs temporary access can consume a reference instead.
 
@@ -107,7 +107,7 @@ An [execution token](tech-direction/prototype-contract.md#phase-8-execution-toke
 
 A [staged expression](../src/checker/stage.rs) goes through normal stack checking, then a separate inspection of every call and quotation. The interpreter evaluates approved instructions with empty stacks, private storage and a shared instruction allowance. In the browser the Wasm interpreter performs this step locally. The compiler emits only the captured integer in the specialized body. Successful captures remain valid while the retained source prefix is immutable. Replacing the dictionary discards both tokens and cached values.
 
-See [Extending compile-time programming](tech-direction/compile-time-programming.md) for proposed computed constants, named captures and checked quotations.
+The [Phase 10 extensions](tech-direction/compile-time-programming.md) build on this evaluator.
 
 ## Phase 9 · Expanded Rust crate integration
 
@@ -115,11 +115,17 @@ The [registry](../src/bindings/mod.rs) supplies typed effects to checking and di
 
 The [package scan](../src/backend/dependencies.rs) sees every emitted body including quoted helpers. An independent lockfile pins registry dependencies in generated workspaces. The [driver](../src/driver/build/mod.rs) builds offline after preparation. The standalone playground already contains all approved bindings.
 
+## Phase 10 · Advanced compile-time programming
+
+The [stage evaluator](../src/checker/stage.rs) caches ordered groups of integers for constants and templates. A code capture is checked in a separate frame at its invocation site. [Private helpers](../src/checker/quotation.rs) implement splices. Before execution the checker places public definitions first and relocates the hidden targets, preserving execution tokens already held by the prompt.
+
+A compiler word has a declared stack effect and explicit emission actions. The [body checker](../src/checker/mod.rs) resolves its targets up front and replays their operations at each use with fresh result IDs. Templates and compiler recipes are excluded from code generation and dependency selection. Only emitted instructions determine the required runtime.
+
 ## Delivery and review
 
-The [roadmap](roadmap.md) links the objectives through Phase 9 to individual advances and their acceptance checks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
+The [roadmap](roadmap.md) links the objectives through Phase 10 to individual advances and their acceptance checks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
 
-### Implemented through Phase 9
+### Implemented through Phase 10
 
 | Phase | Advances in order | Exit condition |
 | --- | --- | --- |
@@ -136,6 +142,7 @@ The [roadmap](roadmap.md) links the objectives through Phase 9 to individual adv
 | Manage typed storage | [Cells, buffers, transactions and inspection](roadmap.md#phase-7) | Verify the checksum, byte order, bounds, memory limits and isolation between instances. |
 | Generate and select words | [Templates, tokens, staging and inspection](roadmap.md#phase-8) | Check independent captures, compatible dispatch, rejected side effects, source locations and rollback on all five execution paths. |
 | Call reviewed Rust libraries | [Registry, package locks, checksum and host controls](roadmap.md#phase-9) | Match independent CRC results on all five paths, preserve the owner and reject unapproved calls. |
+| Extend compilation | [Constants, captures, helpers, compiler words and inspection](roadmap.md#phase-10) | Verify 42, asymmetric inputs, expansion limits and rollback on all five paths. |
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
 

@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.7.0 prototype · **Status** Implemented and tested locally through Phase 9
+**Working name** kforth · **Version** v0.8.0 prototype · **Status** Implemented and tested locally through Phase 10
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -71,6 +71,10 @@ The [dispatch example](../examples/dispatch.kf) defines an adder once and create
 
 The [checksum program](../examples/checksum.kf) calls the third-party Rust crate `crc` through a shared string borrow. The standard ASCII vector returned −873187034, empty text gave 0 and `é` gave 235179326. A second read of the original ASCII text returned 9. [Lessons 33–36](learning/phase-9.md) show how a separate Python reference catches a mistake shared by both engines.
 
+## Phase 10 results
+
+The [compile-time example](../examples/metaprogramming.kf) computes a constant, captures a named integer and a quotation, then inserts checked instructions through a compiler word. All five paths returned 42 for input 1. The [lessons](learning/phase-10.md) separate work at definition time from work at runtime.
+
 ## Where to start
 
-Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [roadmap](roadmap.md) gives the objectives through Phase 9. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks scheduled advances. Freecast is the existing repository. Its identifiers remain stable until a separate rename.
+Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [roadmap](roadmap.md) gives the objectives through Phase 10. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks scheduled advances. Freecast is the existing repository. Its identifiers remain stable until a separate rename.

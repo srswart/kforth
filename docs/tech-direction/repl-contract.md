@@ -1,4 +1,4 @@
-# kforth v0.7.0 interactive sessions
+# kforth v0.8.0 interactive sessions
 
 [Run the playground or terminal](../development.md#start-a-repl) · [Language rules](prototype-contract.md#source-and-stack-rules)
 
@@ -109,7 +109,13 @@ Open **Examples → Defining words**. A successful Run leaves `[ 43, 3 ]`. `word
 
 `1 ' add-2` leaves an integer and a token for `add-2 ( i32 -- i32 )`. `execute` produces 3. An incompatible target or attempted redefinition leaves the prior stack and dictionary intact. `clear` releases tokens but preserves definitions and compile-time work already charged. `reset` removes all three. Successful editor Run creates a fresh dictionary. An open bracket can continue on the next line.
 
-The web adapter marks each dictionary entry as `builtin`, `library`, `word`, `template` or `generated` in its `kind` field. The inspector renders origin text with ordinary text nodes. No function addresses are exposed. See the [staging rules](prototype-contract.md#phase-8-compile-time-expressions).
+The web adapter marks each dictionary entry as `builtin`, `library`, `word`, `template`, `generated`, `compiler` or `constant` in its `kind` field. The inspector renders origin text with ordinary text nodes. No function addresses are exposed. See the [staging rules](prototype-contract.md#phase-8-compile-time-expressions).
+
+### Inspect compiled instructions and captures
+
+Choose **Examples → Compile-time code** and press **Run**. Use `see base` for the computed value 20, `see double!` for the compiler recipe and `see lift` for the capture values and code location. The result of `1 lift` is 42. Try `4 lift` to get 48. Private helpers have no dictionary rows.
+
+Leave a token with `1 ' lift`. Submit `[ 3 { drop } ] make boost bad`. The diagnostic names the closing brace and the attempted definition. `execute` still calls the earlier lift. Use `see compiler:`, `see code(` and `see captures(` for syntax help.
 
 ### Read a checksum
 

@@ -1,6 +1,6 @@
 # kforth roadmap
 
-The prototype implements the language through **Phase 9** in v0.7.0.
+The prototype implements the language through **Phase 10** in v0.8.0.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ The prototype implements the language through **Phase 9** in v0.7.0.
 | 7 | Typed variables, constants, buffers and managed memory | Complete |
 | 8 | Dictionary extension, execution tokens and compile-time programming | Complete |
 | 9 | Expanded Rust crate integration | Complete |
-| 10 | Advanced compile-time programming | Planned |
+| 10 | Advanced compile-time programming | Complete |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
@@ -75,7 +75,7 @@ Three observations from v0.4.1 supply regression cases. Each CFUNote links to a 
 3. [ADV-CORE-007](../arrive/systems/081-freecast-core/advances/ADV-CORE-007.md) · Evaluate bounded kforth expressions during compilation
 4. [ADV-WEB-010](../arrive/systems/081-freecast-core/advances/ADV-WEB-010.md) · Explain generated words and verify token dispatch on every host
 
-The [compile-time programming proposal](tech-direction/compile-time-programming.md) explores follow-up work outside the numbered phases.
+The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this model to named values, checked code and compiler words.
 
 ## Phase 9
 
@@ -88,7 +88,7 @@ The [compile-time programming proposal](tech-direction/compile-time-programming.
 
 ## Phase 10
 
-**Advanced compile-time programming.** Compute constants, bind named integers and typed quotations, then emit checked instructions from compiler words. Verify the same programs in both REPLs and on all three compiled targets.
+**Advanced compile-time programming.** Completed in v0.8.0. The [portable program](../examples/metaprogramming.kf) combines a computed constant, named captures, a typed quotation and a compiler word. Input 1 gives 42 on all five paths. See [the language contract](tech-direction/prototype-contract.md#phase-10-compile-time-programming) and [lessons 37–40](learning/phase-10.md).
 
 1. [ADV-SYNTAX-006](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-006.md) · Compute named constants with the isolated evaluator
 2. [ADV-CHECKER-012](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-012.md) · Bind named integers to checked template slots

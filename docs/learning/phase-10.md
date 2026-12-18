@@ -82,3 +82,16 @@ The compiler word supplies `dup *` to the enclosing definition. For the call on 
 Try `compiler: bump! ( i32 -- i32 ) literal 5 postpone + ;` and use it inside an ordinary word. The literal runs when the ordinary word runs. `postpone ' inc` can also emit an execution token for an earlier word. Compare the checked operations in [the expansion tests](../../tests/metaprogramming.rs) with [the recipe fixture](../../tests/fixtures/recipe.kf).
 
 </details>
+
+## Put the four ideas together
+
+Choose **Examples → Compile-time code** in the playground. Compare it to [the portable program](../../examples/metaprogramming.kf).
+
+| Step | Compiler | Runtime |
+|---|---|---|
+| `[ 4 5 * ] constant base` | Installs 20 | Reading base pushes 20 |
+| `compiler: double!` | Checks the recipe | No callable entry |
+| `[ base { double! } ] make boost lift` | Binds n to 20 and checks the helper containing `dup +` | No multiplication by 4 or 5 |
+| `1 lift` | Checks one input and one output | 1 becomes 21 then 42 |
+
+Try the eight v0.8.0 [practice prompts](practice.jsonl) before reading the [answer key](checks.md#phase-10--v080).

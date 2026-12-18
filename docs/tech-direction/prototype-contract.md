@@ -1,4 +1,4 @@
-# kforth v0.7.0 prototype contract
+# kforth v0.8.0 prototype contract
 
 The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
 
@@ -224,6 +224,18 @@ The example specializes one ordinary integer literal 42. Only the addition runs 
 `crc32 ( &String -- i32 )` reads UTF-8 bytes using CRC-32/ISO-HDLC. A caller supplies a shared loan and receives the signed interpretation of all 32 bits. For example, `"123456789" string & crc32 nip` leaves −873187034. A bare owner, literal, exclusive reference or buffer reference fails the type check. Rename older definitions called `crc32`. The word is unavailable during staging.
 
 The [binding contract](rust-bindings.md) specifies registry review, costs and dependency locks. See [checksum.kf](../../examples/checksum.kf) for four portable probes.
+
+### Phase 10 compile-time programming
+
+[Compile-time programming](compile-time-programming.md) gives complete examples. The [portable demonstration](../../examples/metaprogramming.kf) returns 42.
+
+- `[ expression ] constant name` runs with empty stacks and must leave exactly one integer. It shares the purity rules and execution budget of `make`.
+- `define: name captures( a i32 b i32 ) ( i32 -- i32 ) ... ;` declares immutable template slots. Use `param a` to emit a captured integer. Bind the bottom result to the first declared slot. Each name is unique within the header and must appear in the body. Bare `param` remains valid only in the original single-parameter form.
+- `code( inputs -- output )` declares a code slot using ordinary word types and zero or one result. Supply `{ instructions }` in a bracketed argument, then use `splice name` in the template. Each group of integer arguments between quotations is evaluated separately. A splice consumes exactly the declared inputs, with the same ownership checks as a call. Helpers are private, with independent value IDs and saved stacks. They cannot be entered by name or captured by tick.
+- `compiler: name ( inputs -- output ) actions ;` checks an instruction recipe. Each action is `literal i32`, `postpone word` or `postpone ' name`. Only earlier targets are visible. Direct control delimiters, raw source injection, recursion and direct interactive execution are unavailable. Replay in a definition rechecks arguments, moves and loans. Code generated inside a staged target still passes through the full purity walk.
+- The 256 generated entries include each generated word and each private quotation. Their instructions and expanded compiler actions count toward the shared 16,384 limit. Nested compiler words allow 32 levels. Failed submissions publish no changes. Successful editor replacement or reset starts a fresh dictionary.
+
+**Migration from v0.7.0.** Rename user definitions of `splice`, `{` and `}`. `literal` and `postpone` remain ordinary names outside recipes. The capture header uses `captures(` and `code(` as single tokens. Separate the closing parentheses, braces and brackets with whitespace.
 
 ## Build and host contract
 

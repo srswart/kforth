@@ -1,4 +1,4 @@
-# Practice answer key for kforth v0.3 through v0.7.0
+# Practice answer key for kforth v0.3 through v0.8.0
 
 Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for every task. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
 
@@ -135,6 +135,19 @@ Check generated values with direct calls before testing a selector. Restart the 
 | R18 | `"abc" string & crc32 swap & len` | Expect 891568578, the owner and 3. Without swap the top is an integer at the second borrow. |
 | W17 | `: matches ( String i32 -- i32 ) swap & crc32 nip = ;` | `7 "abc" string 891568578 matches` leaves 7 and −1. Flip one bit to 891568579 for 0. Using `<>` reverses the two results. |
 | W18 | `: hash-length ( String -- i32 ) & crc32 swap & len nip xor ;` | `"é" string hash-length` gives 235179324. Empty text gives 0. Using addition instead gives 235179328 on the accent. |
+
+## Phase 10 · v0.8.0
+
+| ID | Answer or one possible solution | Probes and counterexamples |
+| --- | --- | --- |
+| T19 | `[ 8, 7, 14 ]` | Staging begins at depth zero. Using the prompt depth instead would give 8 and 16 above the prefix. |
+| T20 | `[ 11, 14 ]` | After swap, m=2 and b=3 for f. For g the bindings reverse. Input 1 gives 5 for both and hides the mistake. |
+| D19 | `[ 3 ] constant n` | The checker reaches emit through noisy for either flag. No output or new name appears. The repair gives 3 and avoids that call. |
+| D20 | `: bump ( i32 -- i32 ) bump! ; 5 bump` | The result is 7. A compiler word needs a definition to receive its instructions. Neither calling it at the prompt nor quoting it works. |
+| R19 | `define: wrap captures( step code( i32 -- i32 ) ) ( i32 -- i32 ) splice step ; [ { 1- } ] make wrap prev` | `4 prev 0 prev` gives 3 and −1. The old param expects an integer slot. A quotation containing only drop fails the return check. |
+| R20 | `compiler: square! ( i32 -- i32 ) postpone dup postpone * ; : area ( i32 -- i32 ) square! ;` | `-4 area 0 area` gives 16 and 0. Postponing only the first word still leaves a bare operator in the recipe. |
+| W19 | `define: shift captures( a i32 b i32 ) ( i32 -- i32 ) param a * param b + ; [ 1 2 + -2 ] make shift times-three-minus-two` | `88 4 times-three-minus-two -1 times-three-minus-two` leaves 88, 10 and −5. Reversing the bindings gives 88, −5 and 5. |
+| W20 | `define: chain captures( a code( i32 -- i32 ) b code( i32 -- i32 ) ) ( i32 -- i32 ) splice a splice b ; [ { 2* } { 2* 1+ } ] make chain quad-plus-one` | `3 quad-plus-one 0 quad-plus-one` gives 13 and 1. Reversed splices give 14 and 2. |
 
 ## A future small-model trial
 

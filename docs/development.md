@@ -1,6 +1,6 @@
 # Working on kforth
 
-**Learning how the compiler works?** Start with [36 lessons and 72 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [40 lessons and 80 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -120,6 +120,20 @@ Run `check` directly to verify source without invoking Cargo or rustc.
 The [math example](../examples/math.kf) declares `square`, `calculate` and `main` in dependency order. The checker verifies the number and types of values each word consumes and returns. You can check a library without defining `main`.
 
 The Rust API `kforth::check(source)` returns a checked module or a diagnostic with a byte span and an optional `borrow_span`. The CLI displays one-based line and character positions. Use `kforth::syntax::parse(source)` to inspect syntax alone.
+
+## Try compile-time programming
+
+Open **Examples → Compile-time code** in the playground or try [the four lessons](learning/phase-10.md) in a terminal. For the [portable program](../examples/metaprogramming.kf) the command result is 42. Browser callers use `calculate(x)` for twice the sum of x and 20.
+
+```sh
+cargo test --frozen --test metaprogramming
+./target/debug/kforth check examples/metaprogramming.kf
+app=$(./target/debug/kforth build examples/metaprogramming.kf)
+"$app"
+./target/debug/kforth check tests/fixtures/bad-splice.kf
+```
+
+The final command should reject the quotation at its closing brace. Follow the [implementation guide](tech-direction/compile-time-programming.md) for staged and runtime behavior.
 
 ## Try the Rust checksum binding
 
@@ -249,3 +263,5 @@ Phase 7 covers [typed declarations](../arrive/evidence/ADV-CHECKER-010.json), [b
 Phase 8 records [specialization and expansion limits](../arrive/evidence/ADV-SYNTAX-005.json), [effect identity and dispatch](../arrive/evidence/ADV-CHECKER-011.json), [staging diagnostics](../arrive/evidence/ADV-CORE-007.json) and [dictionary inspection](../arrive/evidence/ADV-WEB-010.json).
 
 Phase 9 records [binding decisions](../arrive/evidence/ADV-BINDINGS-002.json), [frozen resolution](../arrive/evidence/ADV-CORE-008.json), [checksum test discoveries](../arrive/evidence/ADV-BINDINGS-003.json) and [independent checks](../arrive/evidence/ADV-HOSTS-004.json).
+
+Phase 10 records [computed constants](../arrive/evidence/ADV-SYNTAX-006.json), [capture ordering](../arrive/evidence/ADV-CHECKER-012.json), [private helpers](../arrive/evidence/ADV-CORE-009.json), [compiler recipes](../arrive/evidence/ADV-CHECKER-013.json) and [playground checks](../arrive/evidence/ADV-WEB-011.json).
