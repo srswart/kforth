@@ -51,6 +51,7 @@ impl WordInfo {
         };
         use checker::Origin;
         let (kind, detail) = match &word.origin {
+            Origin::Quotation => unreachable!("private quotation in dictionary"),
             Origin::Source => ("word", definition.into()),
             Origin::Library => ("library", format!("\\ standard.kf\n{definition}")),
             Origin::Template(spec) => (
@@ -66,11 +67,11 @@ impl WordInfo {
             } => {
                 let value = values
                     .iter()
-                    .map(|(name, n)| {
-                        if name.is_empty() {
-                            n.to_string()
-                        } else {
-                            format!("{name}={n}")
+                    .map(|(name, n)| match n {
+                        checker::Captured::Integer(n) if name.is_empty() => n.to_string(),
+                        checker::Captured::Integer(n) => format!("{name}={n}"),
+                        checker::Captured::Code(site) => {
+                            format!("{name}=code at {}", location(site))
                         }
                     })
                     .collect::<Vec<_>>()

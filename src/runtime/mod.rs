@@ -339,7 +339,7 @@ impl Machine<'_> {
                     self.storage.cells[*slot] = get(0).integer();
                     continue;
                 }
-                Op::Parameter(_) => unreachable!("unspecialized parameter"),
+                Op::Parameter(_) | Op::Splice(_) => unreachable!("unspecialized parameter"),
                 Op::Integer(n) => Int(n),
                 Op::Text(s) => {
                     self.charge(s.len())?;

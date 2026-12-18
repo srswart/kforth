@@ -76,6 +76,7 @@ pub enum Token<'a> {
     Text(&'a str),
     Word(&'a str),
     Quote(&'a str),
+    Fragment(Vec<Spanned<Token<'a>>>),
     /// The enclosing token carries the span of IF itself.
     If(Box<Conditional<'a>>),
     /// The enclosing span is BEGIN. A missing WHILE body means UNTIL.
@@ -113,6 +114,13 @@ pub enum Parameter<'a> {
 #[derive(Debug, Clone)]
 pub struct Capture<'a> {
     pub name: Spanned<&'a str>,
+    pub code: Option<Effect>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Effect {
+    pub inputs: Vec<Spanned<Type>>,
+    pub output: Option<Spanned<Type>>,
 }
 
 #[derive(Debug)]
@@ -172,6 +180,7 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
                 let next = parser.next()?;
                 match next.value {
                     "]" => break next.span.end,
+                    "{" => body.push(parser.fragment(next.span.start)?),
                     "" => {
                         return Err(Diagnostic::new(
                             next.span,
@@ -472,6 +481,29 @@ impl<'a> Parser<'a> {
         })
     }
 
+    fn fragment(&mut self, start: usize) -> Result<Spanned<Token<'a>>, Diagnostic> {
+        let mut body = Vec::new();
+        loop {
+            let next = self.next()?;
+            match next.value {
+                "}" => {
+                    return Ok(Spanned {
+                        value: Token::Fragment(body),
+                        span: start..next.span.end,
+                    });
+                }
+                "{" | "[" => {
+                    return Err(Diagnostic::new(
+                        next.span,
+                        "nested quotation or staging is not supported",
+                    ));
+                }
+                "" | "]" => return Err(Diagnostic::new(next.span, "expected `}` after quotation")),
+                _ => body.push(self.instruction(next, 0)?),
+            }
+        }
+    }
+
     fn captures(&mut self) -> Result<Vec<Capture<'a>>, Diagnostic> {
         let mut slots = Vec::new();
         let mut seen = std::collections::HashSet::new();
@@ -490,29 +522,21 @@ impl<'a> Parser<'a> {
                 return Err(Diagnostic::new(name.span, "duplicate capture name"));
             }
             let kind = self.next()?;
-            if !kind.value.eq_ignore_ascii_case("i32") {
-                return Err(Diagnostic::new(kind.span, "expected i32 capture"));
-            }
-            slots.push(Capture { name });
+            let code = if kind.value.eq_ignore_ascii_case("code(") {
+                Some(self.effect()?)
+            } else if kind.value.eq_ignore_ascii_case("i32") {
+                None
+            } else {
+                return Err(Diagnostic::new(
+                    kind.span,
+                    "expected i32 or code( effect ) capture",
+                ));
+            };
+            slots.push(Capture { name, code });
         }
     }
 
-    fn definition(&mut self, exported: bool, template: bool) -> Result<Definition<'a>, Diagnostic> {
-        let name = self.name()?;
-        let mut open = self.next_token(false)?;
-        let form = if template {
-            let slots = if open.value.eq_ignore_ascii_case("captures(") {
-                let slots = self.captures()?;
-                open = self.next_token(false)?;
-                slots
-            } else {
-                Vec::new()
-            };
-            Form::Template(slots)
-        } else {
-            Form::Plain
-        };
-        open.expect("(")?;
+    fn effect(&mut self) -> Result<Effect, Diagnostic> {
         let mut inputs = Vec::new();
         loop {
             let input = self.next()?;
@@ -532,6 +556,26 @@ impl<'a> Parser<'a> {
             self.next()?.expect(")")?;
             Some(ty)
         };
+        Ok(Effect { inputs, output })
+    }
+
+    fn definition(&mut self, exported: bool, template: bool) -> Result<Definition<'a>, Diagnostic> {
+        let name = self.name()?;
+        let mut open = self.next_token(false)?;
+        let form = if template {
+            let slots = if open.value.eq_ignore_ascii_case("captures(") {
+                let slots = self.captures()?;
+                open = self.next_token(false)?;
+                slots
+            } else {
+                Vec::new()
+            };
+            Form::Template(slots)
+        } else {
+            Form::Plain
+        };
+        open.expect("(")?;
+        let Effect { inputs, output } = self.effect()?;
         let mut body = Vec::new();
         let end = loop {
             let token = self.next()?;

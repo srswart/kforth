@@ -199,3 +199,33 @@ fn malformed_quotations_never_publish_helpers_or_borrow_a_caller_stack() {
     assert!(s.submit(include_str!("fixtures/bad-splice.kf")).is_err());
     assert_eq!(s.submit("[ { 1+ } ] make once good good").unwrap(), "[ 8 ]");
 }
+
+#[test]
+fn private_calls_have_no_dictionary_names_and_count_against_generation_limits() {
+    let mut s = Session::default();
+    s.submit("define: emit-two captures( a code( -- i32 ) b code( -- i32 ) ) ( -- i32 ) splice a splice b - ;").unwrap();
+    s.submit("[ { 10 } { 3 } ] make emit-two seven").unwrap();
+    assert_eq!(s.submit("seven").unwrap(), "[ 7 ]");
+    let src = (0..85)
+        .map(|i| format!("[ {{ 1 }} {{ 2 }} ] make emit-two result{i} "))
+        .collect::<String>();
+    assert!(s.submit(&src).unwrap_err().contains("256"));
+    assert!(s.submit("see result0").is_err());
+    assert_eq!(s.submit("seven").unwrap(), "[ 7, 7 ]");
+    let err = check(include_str!("fixtures/bad-splice.kf")).unwrap_err();
+    assert!(err.message.contains("quotation"));
+    assert!(err.expansion_span.is_some());
+}
+
+#[test]
+fn hidden_dependencies_and_runtime_output_follow_the_fragment() {
+    use kforth::backend::{Target, emit};
+    let src = "define: run captures( task code( -- i32 ) ) ( -- i32 ) splice task ; [ { \"abc\" string & crc32 nip } ] make run digest export : read ( -- i32 ) digest ;";
+    let module = check(src).unwrap();
+    let p = emit(&module, Target::Wasm).unwrap();
+    assert!(p.manifest.contains("crc = "));
+    assert!(!p.source.contains("__kf_output_ptr"));
+    let mut s = Session::default();
+    s.submit(src).unwrap();
+    assert_eq!(s.submit("read").unwrap(), "[ 891568578 ]");
+}

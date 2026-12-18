@@ -8,8 +8,15 @@ pub struct Template<'a> {
 }
 
 #[derive(Debug, Clone)]
+pub enum Captured {
+    Integer(i32),
+    Code(Span),
+}
+
+#[derive(Debug, Clone)]
 pub enum Origin<'a> {
     Source,
+    Quotation,
     Library,
     Template(Template<'a>),
     Generated {
@@ -17,7 +24,7 @@ pub enum Origin<'a> {
         definition: Span,
         invocation: Span,
         argument: Span,
-        values: Vec<(&'a str, i32)>,
+        values: Vec<(&'a str, Captured)>,
     },
 }
 
@@ -36,7 +43,7 @@ impl Budget {
         names: &HashMap<String, usize>,
         words: &[Word<'a>],
         captures: &mut super::Captures,
-    ) -> Result<Word<'a>, Diagnostic> {
+    ) -> Result<(Word<'a>, Vec<Word<'a>>), Diagnostic> {
         let error = |reason| Diagnostic::new(template.span.clone(), reason);
         let index = *names
             .get(&template.value.to_ascii_lowercase())
@@ -47,35 +54,46 @@ impl Budget {
         let Origin::Template(spec) = &source.origin else {
             return Err(error("make requires a defining word"));
         };
-        self.entries += 1;
-        if self.entries > 256 {
-            return Err(error("dictionary exceeds 256 generated words"));
-        }
-        self.instructions += source.instructions.len();
-        if self.instructions > 16384 {
-            return Err(error("generated code exceeds 16384 instructions"));
-        }
-        let integers = captures.resolve(&argument, spec.slots.len().max(1), names, words)?;
-        let values = integers
-            .iter()
-            .enumerate()
-            .map(|(id, &n)| (spec.slots.get(id).map_or("", |c| c.name.value), n))
-            .collect();
+        let span = argument.span.clone();
+        self.charge(source.instructions.len(), &span)?;
+        let bound = super::quotation::bind(spec, argument, names, words, captures, self)?;
         let mut word = source.clone();
         word.name = name.value;
         word.origin = Origin::Generated {
             template: source.name,
             definition: spec.site.clone(),
             invocation: name.span,
-            argument: argument.span.clone(),
-            values,
+            argument: span.clone(),
+            values: bound.values,
         };
         for inst in &mut word.instructions {
-            if let Op::Parameter(id) = inst.op {
-                inst.op = Op::Integer(integers[id]);
-                inst.span = argument.span.clone();
+            match inst.op {
+                Op::Parameter(id) => {
+                    inst.op = bound.ops[id];
+                    inst.span = span.clone();
+                }
+                Op::Splice(id) => inst.op = bound.ops[id],
+                _ => {}
             }
         }
-        Ok(word)
+        Ok((word, bound.helpers))
+    }
+
+    pub(super) fn charge(&mut self, size: usize, span: &Span) -> Result<(), Diagnostic> {
+        self.entries += 1;
+        if self.entries > 256 {
+            return Err(Diagnostic::new(
+                span.clone(),
+                "dictionary exceeds 256 generated words",
+            ));
+        }
+        self.instructions += size;
+        if self.instructions > 16384 {
+            return Err(Diagnostic::new(
+                span.clone(),
+                "generated code exceeds 16384 instructions",
+            ));
+        }
+        Ok(())
     }
 }

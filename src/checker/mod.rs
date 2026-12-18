@@ -2,8 +2,9 @@
 
 mod dictionary;
 mod loans;
+mod quotation;
 mod stage;
-pub use dictionary::Origin;
+pub use dictionary::{Captured, Origin};
 pub(crate) use stage::Captures;
 
 use std::collections::{HashMap, HashSet};
@@ -35,15 +36,15 @@ impl<'a> CheckedModule<'a> {
 
     /// Omit unused library code and its output ABI from standalone programs.
     pub(crate) fn compiled_words(&self) -> &[Word<'a>] {
-        if self
-            .words()
+        let program = &self.words[..self.words.len() - STANDARD.words.len()];
+        if program
             .iter()
             .flat_map(|w| &w.instructions)
-            .any(|i| matches!(i.op, Op::Call(id) if id >= self.user_count))
+            .any(|i| matches!(i.op, Op::Call(id) if id >= program.len()))
         {
             self.linked_words()
         } else {
-            self.words()
+            program
         }
     }
 }
@@ -103,6 +104,7 @@ pub enum Op<'a> {
     WriteByte,
     Store,
     Parameter(usize),
+    Splice(usize),
     Integer(i32),
     Text(&'a str),
     Binding(&'static Binding),
@@ -284,6 +286,12 @@ pub(crate) const BUILTINS: &[Builtin] = &[
         "-- i32",
         "Insert the captured integer inside a defining word.",
         Op::Parameter(0),
+    ),
+    (
+        "splice",
+        "syntax",
+        "Call a named code capture in a defining word.",
+        Op::Splice(0),
     ),
     (
         "take-buffer",
@@ -681,6 +689,7 @@ pub(crate) fn check_submission<'a>(
         .words
         .iter()
         .enumerate()
+        .filter(|(_, w)| !matches!(w.origin, Origin::Quotation))
         .map(|(i, w)| (w.name.to_ascii_lowercase(), i))
         .collect();
     let inputs: Vec<_> = types
@@ -753,18 +762,23 @@ fn lower_with<'a>(
     captures: &mut Captures,
 ) -> Result<CheckedModule<'a>, Diagnostic> {
     let user_count = definitions.len();
-    let helpers = STANDARD.words.len();
     let mut words = check_definitions(definitions, STANDARD.words.clone(), captures)?;
 
-    // Check helpers first, then put user words first to preserve public call IDs.
-    words.rotate_left(helpers);
-    let relocate = |id: usize| {
-        if id < helpers {
-            user_count + id
-        } else {
-            id - helpers
-        }
+    // Public indices must survive an append even when it creates private helpers.
+    let mut positions = vec![0; words.len()];
+    let mut next = [0, user_count, words.len() - STANDARD.words.len()];
+    let group = |w: &Word<'_>| match w.origin {
+        Origin::Quotation => 1,
+        Origin::Library => 2,
+        _ => 0,
     };
+    for (id, word) in words.iter().enumerate() {
+        let cursor = &mut next[group(word)];
+        positions[id] = *cursor;
+        *cursor += 1;
+    }
+    words.sort_by_key(group);
+    let relocate = |id: usize| positions[id];
     for inst in words.iter_mut().flat_map(|word| &mut word.instructions) {
         if let Op::Call(id) | Op::Quote(id) = &mut inst.op {
             *id = relocate(*id);
@@ -788,7 +802,8 @@ fn check_definitions<'a>(
     for (id, word) in words.iter().enumerate() {
         names.insert(word.name.to_ascii_lowercase(), id);
     }
-    for (index, def) in definitions.iter().enumerate() {
+    let mut index = words.len();
+    for def in &definitions {
         let name = def.name.value.to_ascii_lowercase();
         if builtin(&name).is_some()
             || matches!(
@@ -804,11 +819,13 @@ fn check_definitions<'a>(
                     | "'"
                     | "["
                     | "]"
+                    | "{"
+                    | "}"
             )
         {
             return Err(Diagnostic::new(def.name.span.clone(), "reserved word name"));
         }
-        if let Some(previous) = names.insert(name, words.len() + index) {
+        if let Some(previous) = names.insert(name, index) {
             let reason = if previous < words.len() {
                 "standard library word cannot be redefined"
             } else {
@@ -816,6 +833,7 @@ fn check_definitions<'a>(
             };
             return Err(Diagnostic::new(def.name.span.clone(), reason));
         }
+        index += 1 + quotation::count(def);
     }
 
     words.reserve(definitions.len());
@@ -844,13 +862,14 @@ fn check_definitions<'a>(
         }
         if let Form::Make { template, argument } = def.form {
             let site = def.name.span.clone();
-            let word = expansion
+            let (word, helpers) = expansion
                 .make(def.name, template, argument, &names, &words, captures)
                 .map_err(|mut e| {
                     e.expansion_span = Some(site);
                     e
                 })?;
             words.push(word);
+            words.extend(helpers);
         } else if let Some(decl) = def.declaration {
             if def.name.value.eq_ignore_ascii_case("main") {
                 return Err(Diagnostic::new(def.name.span, "main must be a word"));
@@ -933,6 +952,7 @@ fn take_inputs(
     earlier: &[Word<'_>],
     word: &str,
     span: &Span,
+    slots: &[Capture<'_>],
 ) -> Result<Vec<Value>, Diagnostic> {
     let top = stack.last().map(|v| v.ty);
     let mut take = |arity| {
@@ -986,6 +1006,14 @@ fn take_inputs(
         Op::Push => &[Type::Exclusive(Resource::String), Type::Str],
         Op::Len => &[Type::Shared(Resource::String)],
         Op::Append => &[Type::String, Type::Str],
+        Op::Splice(index) => {
+            let effect = slots[index].code.as_ref().unwrap();
+            let args = take(effect.inputs.len())?;
+            for (&arg, param) in args.iter().zip(&effect.inputs) {
+                require_type(arg, param.value, span)?;
+            }
+            return Ok(args);
+        }
         Op::Quote(_) => return Ok(Vec::new()),
         Op::Call(_) | Op::Execute => {
             let (index, extra) = match (op, top) {
@@ -1052,7 +1080,10 @@ fn check_word<'a>(
             ));
         }
         for (id, slot) in slots.iter().enumerate() {
-            if !instructions.iter().any(|i| i.op == Op::Parameter(id)) {
+            if !instructions
+                .iter()
+                .any(|i| matches!(i.op, Op::Parameter(n) | Op::Splice(n) if n==id))
+            {
                 return Err(Diagnostic::new(slot.name.span.clone(), "unused capture"));
             }
         }
@@ -1079,7 +1110,7 @@ fn check_word<'a>(
         require_type(stack[0], result.value, &def.end)?;
     }
     let needs_depth = instructions.iter().any(|inst| match inst.op {
-        Op::Depth | Op::Execute => true,
+        Op::Depth | Op::Execute | Op::Splice(_) => true,
         Op::Call(index) => earlier[index].needs_depth,
         _ => false,
     });
@@ -1224,7 +1255,7 @@ impl<'a> Body<'a, '_> {
         state: &mut State,
     ) -> Result<(), Diagnostic> {
         let op = Op::If { otherwise: 0 };
-        let flag = take_inputs(&mut state.stack, op, self.earlier, self.name, start)?;
+        let flag = take_inputs(&mut state.stack, op, self.earlier, self.name, start, &[])?;
         let head = self.instructions.len();
         self.instructions.push(Instruction {
             op,
@@ -1302,7 +1333,7 @@ impl<'a> Body<'a, '_> {
             .as_ref()
             .map_or(&block.end, |body| &body.span);
         let op = Op::LoopTest { until, after: 0 };
-        let flag = take_inputs(&mut state.stack, op, self.earlier, self.name, marker)?;
+        let flag = take_inputs(&mut state.stack, op, self.earlier, self.name, marker, &[])?;
         let test = self.instructions.len();
         self.instructions[head].op = Op::Begin { test };
         self.instructions.push(Instruction {
@@ -1374,9 +1405,12 @@ impl<'a> Body<'a, '_> {
                 loans,
             } = state;
             let mut op = resolve(token, self.names, self.earlier, stack.last().map(|v| v.ty))?;
-            if let Op::Parameter(_) = op {
+            if matches!(op, Op::Parameter(_) | Op::Splice(_)) {
                 let slots = self.template.ok_or_else(|| {
-                    Diagnostic::new(token.span.clone(), "param requires a defining word")
+                    Diagnostic::new(
+                        token.span.clone(),
+                        "param or splice requires a defining word",
+                    )
                 })?;
                 if !slots.is_empty() {
                     let Some(Spanned {
@@ -1386,17 +1420,44 @@ impl<'a> Body<'a, '_> {
                     else {
                         return Err(Diagnostic::new(
                             token.span.clone(),
-                            "expected capture name after param",
+                            "expected capture name after param or splice",
                         ));
                     };
                     let index = slots
                         .iter()
                         .position(|c| c.name.value.eq_ignore_ascii_case(name))
                         .ok_or_else(|| Diagnostic::new(span.clone(), "unknown capture"))?;
-                    op = Op::Parameter(index);
+                    op = match (op, slots[index].code.is_some()) {
+                        (Op::Parameter(_), false) => Op::Parameter(index),
+                        (Op::Splice(_), true) => Op::Splice(index),
+                        (_, true) => {
+                            return Err(Diagnostic::new(
+                                span.clone(),
+                                "use splice with a code capture",
+                            ));
+                        }
+                        _ => {
+                            return Err(Diagnostic::new(
+                                span.clone(),
+                                "splice requires a code capture",
+                            ));
+                        }
+                    };
+                } else if matches!(op, Op::Splice(_)) {
+                    return Err(Diagnostic::new(
+                        token.span.clone(),
+                        "splice requires a named code capture",
+                    ));
                 }
             }
-            let mut args = take_inputs(stack, op, self.earlier, self.name, &token.span)?;
+            let mut args = take_inputs(
+                stack,
+                op,
+                self.earlier,
+                self.name,
+                &token.span,
+                self.template.unwrap_or_default(),
+            )?;
             if matches!(op, Op::FromReturn | Op::PeekReturn) {
                 let value = saved.last().copied().ok_or_else(|| {
                     Diagnostic::new(token.span.clone(), "return stack underflow in this frame")
@@ -1433,6 +1494,15 @@ impl<'a> Body<'a, '_> {
                     result: Division::Both,
                     ..
                 } => vec![fresh(Type::I32), fresh(Type::I32)],
+                Op::Splice(id) => self.template.unwrap()[id]
+                    .code
+                    .as_ref()
+                    .unwrap()
+                    .output
+                    .as_ref()
+                    .map(|ty| fresh(ty.value))
+                    .into_iter()
+                    .collect(),
                 Op::Parameter(_)
                 | Op::Integer(_)
                 | Op::Depth
@@ -1533,6 +1603,7 @@ fn resolve<'a>(
             }
             return Ok(Op::Quote(id));
         }
+        Token::Fragment(_) => return Err(error("quotation requires a code capture")),
         Token::Word(name) => name,
         Token::Loop(_) | Token::If(_) => unreachable!("handled as a block"),
     };
