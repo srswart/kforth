@@ -81,6 +81,20 @@ A word and a prompt expression each have a private return stack. `9 >R R@ R> +` 
 
 The interpreter charges one instruction for entry, one per test and one per taken jump back, plus the instructions in the test and body. Iteration reuses the same call frame. A budget failure discards the tentative stack, definitions and resource edits. Compiled Rust loops have no submission budget. Use a finite condition or an external execution limit when running compiled programs.
 
+### Program output
+
+| Word | Stack effect | Text |
+| --- | --- | --- |
+| `EMIT` | `i32 --` | One Unicode scalar encoded as UTF-8, including U+0000. Negative numbers, surrogates and values above U+10FFFF fail. |
+| `CR` | `--` | One LF byte (10) on every host. |
+| `.` | `i32 --` | Signed decimal with one trailing ASCII space, including after the last number. |
+
+`99 65 emit -7 . cr` leaves `[ 99 ]` and produces the bytes `41 2d 37 20 0a` in hexadecimal. In a terminal, an expression that prints text writes exactly those bytes in place of its automatic stack echo. Enter `.s` to inspect the stack. Other responses and diagnostics retain their existing behavior. A terminal interprets control characters, so run only trusted source there.
+
+Each complete submission gets 8,192 output bytes shared by all calls. The interpreter buffers text until the session passes its final resource checks. On any error, including an incomplete scalar at the byte limit, the entire tentative output is discarded. Pending input, inspection and dictionary checks produce no program output. A successful retry publishes only its own text.
+
+The Rust host calls `Session::take_output()` once after submitting and before the next input. In the browser the `output` string is separate from the `text` response and typed stack. The console inserts output as plain text and preserves its whitespace. For example, `60 emit 98 emit 62 emit` displays `<b>` literally.
+
 ## Execution and rollback
 
 1. The [session](../../src/repl/mod.rs) retains definition source and appends the new input for checking. Existing definitions are rechecked. Earlier expressions never run again. Diagnostic spans are shifted back to the submitted text before rendering.
@@ -92,7 +106,7 @@ Prototype limits per session include 64 KiB of stored definition source with sep
 
 ## Browser boundary
 
-[The adapter](../../src/web/mod.rs) builds as a separate Rust cdylib. [The JavaScript interface](../../web/engine.js) exposes `connect()`, then `submit(line)`, `run(source)`, `inspect()`, `pushImage(width, height, rgba)` and `preview()`. Each connection instantiates its own module. UTF-8 input is copied into Wasm memory and the JSON reply is copied out before another request. The reply includes the message, error and continuation flags, typed stack, word metadata and version. The compiled program's integer export ABI is unchanged.
+[The adapter](../../src/web/mod.rs) builds as a separate Rust cdylib. [The JavaScript interface](../../web/engine.js) exposes `connect()`, then `submit(line)`, `run(source)`, `inspect()`, `pushImage(width, height, rgba)` and `preview()`. Each connection instantiates its own module. UTF-8 input is copied into Wasm memory and the JSON reply is copied out before another request. The reply includes program output, the message, error and continuation flags, typed stack, word metadata and version. The compiled program's integer export ABI is unchanged.
 
 The image adapter accepts a `Uint8Array` or `Uint8ClampedArray` with exactly four bytes per pixel. A valid import pushes one owner without resetting definitions. Unfinished input blocks import. The JSON stack contains only a summary such as `Image(256×256, RGBA8)`. The separate `preview()` call returns `null` or a snapshot of the highest image as `{width, height, rgba}` with a copied `Uint8ClampedArray`. Editing those bytes cannot mutate the session.
 

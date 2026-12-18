@@ -68,6 +68,9 @@ pub enum Op<'a> {
     PeekReturn,
     Stack(StackWord),
     Depth,
+    Emit,
+    Cr,
+    Print,
     Drop,
     Add,
     Multiply,
@@ -216,6 +219,19 @@ const fn zero_test(name: &'static str, cmp: Comparison, help: &'static str) -> B
 }
 
 pub(crate) const BUILTINS: &[Builtin] = &[
+    (
+        "emit",
+        "i32 --",
+        "Write one Unicode scalar as UTF-8.",
+        Op::Emit,
+    ),
+    ("cr", "--", "Write one line feed.", Op::Cr),
+    (
+        ".",
+        "i32 --",
+        "Write a signed decimal integer followed by a space.",
+        Op::Print,
+    ),
     (
         ">r",
         "T --",
@@ -654,12 +670,12 @@ fn take_inputs(
         Ok(stack.split_off(start))
     };
     let expected: &[Type] = match op {
-        Op::Integer(_) | Op::Text(_) | Op::Depth => return Ok(Vec::new()),
+        Op::Integer(_) | Op::Text(_) | Op::Depth | Op::Cr => return Ok(Vec::new()),
         Op::Stack(rule) => return take(rule.arity()),
         Op::Dup | Op::Drop | Op::ToReturn => return take(1),
         Op::FromReturn | Op::PeekReturn => return Ok(Vec::new()),
         Op::Swap => return take(2),
-        Op::If { .. } | Op::LoopTest { .. } | Op::Unary(_) => &[Type::I32],
+        Op::If { .. } | Op::LoopTest { .. } | Op::Unary(_) | Op::Print | Op::Emit => &[Type::I32],
         Op::Begin { .. } | Op::Repeat { .. } => unreachable!("generated loop markers"),
         Op::Else { .. } | Op::Then => unreachable!("generated branch exits"),
         Op::Add | Op::Multiply | Op::Binary(_) | Op::Divide { scaled: false, .. } => {
@@ -1083,7 +1099,7 @@ impl<'a> Body<'a, '_> {
                     fresh(Type::Exclusive(args[0].ty.resource().unwrap())),
                 ],
                 Op::Len => vec![fresh(Type::I32)],
-                Op::Drop | Op::Push => vec![],
+                Op::Drop | Op::Push | Op::Cr | Op::Emit | Op::Print => vec![],
                 Op::Call(index) => self.earlier[index]
                     .output
                     .map(|v| fresh(v.ty))

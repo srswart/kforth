@@ -21,7 +21,7 @@ function element(tag, text, style = "") {
 }
 
 function print(text, style) {
-  const preview = text.length > 8000 ? text.slice(0, 8000) + "…" : text;
+  const preview = style !== "output" && text.length > 8000 ? text.slice(0, 8000) + "…" : text;
   log.append(element("pre", preview, style));
   while (log.children.length > 200) log.firstElementChild.remove();
   log.scrollTop = log.scrollHeight;
@@ -78,6 +78,7 @@ function handle(reply) {
   if (!showing && !$("#preview").hidden && matchMedia("(max-width: 750px)").matches) {
     $(".stack").scrollIntoView({block: "nearest"});
   }
+  if (reply.output) print(reply.output, "output");
   if (reply.text) print(reply.text, reply.error ? "error" : "result");
 }
 

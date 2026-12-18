@@ -54,6 +54,7 @@ pub extern "C" fn evaluate(mode: u32, size: usize) -> *const u8 {
 
 impl Engine {
     fn respond(&mut self, result: Result<Option<String>, String>) -> *const u8 {
+        let output = self.session.take_output();
         let session = &self.session;
         let error = result.is_err();
         let text = match result {
@@ -72,7 +73,7 @@ impl Engine {
             "name": word.name, "effect": word.effect, "detail": word.detail, "user":word.user
         })).collect::<Vec<_>>();
         let reply = json!({
-            "text":text, "error":error, "stack":stack, "words":words,
+            "text":text, "output":output, "error":error, "stack":stack, "words":words,
             "continuing":session.continuing(), "version":env!("CARGO_PKG_VERSION")
         });
         self.reply = serde_json::to_vec(&reply).unwrap();

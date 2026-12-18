@@ -41,7 +41,15 @@ pub(super) fn run() -> io::Result<()> {
             continue;
         }
         match session.feed(&line) {
-            Ok(Some(text)) => writeln!(output, "{text}")?,
+            Ok(Some(text)) => {
+                let program = session.take_output();
+                if program.is_empty() {
+                    writeln!(output, "{text}")?;
+                } else {
+                    output.write_all(program.as_bytes())?;
+                    output.flush()?;
+                }
+            }
             Ok(None) => (),
             Err(message) => eprintln!("{message}"),
         }

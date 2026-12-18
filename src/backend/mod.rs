@@ -40,6 +40,13 @@ pub struct Package {
 
 pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
     let words = module.words();
+    if words
+        .iter()
+        .flat_map(|w| &w.instructions)
+        .any(|i| matches!(i.op, Op::Emit | Op::Cr | Op::Print))
+    {
+        return Err("compiled output is not yet supported".into());
+    }
     let mut source = String::from("#![allow(dead_code, unused_variables)]\n");
     if words
         .iter()
@@ -229,6 +236,7 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
     for inst in &word.instructions {
         let args = &inst.inputs;
         let expr = match inst.op {
+            Op::Emit | Op::Cr | Op::Print => unreachable!("checked before lowering"),
             Op::Begin { test } => {
                 let exit = &word.instructions[test];
                 let Op::LoopTest { after, .. } = exit.op else {

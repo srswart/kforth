@@ -117,6 +117,7 @@ h2 i { color: var(--accent); }
 .snippets button:hover { border-color: #8972bb; color: #d3bbff; }
 pre, code { font-family: var(--mono); }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#log .output { color: #65e2c4; border-left: 2px solid #39685e; padding-left: 10px; }
 #log .sent { color: var(--muted); margin-top: 10px; }
 #log .sent::before { content: "❯  "; color: var(--accent); }
 .error { color: #ff99a4; }

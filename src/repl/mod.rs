@@ -19,6 +19,7 @@ pub struct Session {
     words: Vec<WordInfo>,
     stack: Vec<Value>,
     pending: String,
+    output: String,
 }
 
 #[derive(Clone)]
@@ -48,6 +49,11 @@ fn check_pixels(stack: &[Value], incoming: usize) -> Result<(), &'static str> {
 }
 
 impl Session {
+    /// Take program text once, before the next submission replaces it.
+    pub fn take_output(&mut self) -> String {
+        std::mem::take(&mut self.output)
+    }
+
     /// The highest committed image, including under scalar results.
     pub fn preview(&self) -> Option<&Image> {
         images(&self.stack).next_back()
@@ -82,6 +88,7 @@ impl Session {
         height: usize,
         rgba: Vec<u8>,
     ) -> Result<String, String> {
+        self.output.clear();
         self.check_image(width, height, rgba.len())?;
         let image = Image::new(width, height, rgba)?;
         self.stack.push(Value::Image(Rc::new(image)));
@@ -190,6 +197,7 @@ impl Session {
 
     /// EOF inside a definition, control block or comment requests another line.
     pub fn feed(&mut self, line: &str) -> Result<Option<String>, String> {
+        self.output.clear();
         if line.trim().eq_ignore_ascii_case("reset") {
             self.pending.clear();
         }
@@ -211,6 +219,7 @@ impl Session {
 
     /// Execute a complete submission, with commands recognized on their own lines.
     pub fn submit(&mut self, input: &str) -> Result<String, String> {
+        self.output.clear();
         if input.len() > MAX_INPUT {
             return Err("input exceeds 64 KiB".into());
         }
@@ -267,6 +276,7 @@ impl Session {
     /// Replace the session only after the whole editor program succeeds.
     /// A definitions-only program with a main word runs that word once.
     pub fn run(&mut self, source: &str) -> Result<String, String> {
+        self.output.clear();
         let mut fresh = Self::default();
         let result = fresh.evaluate(source, true)?;
         *self = fresh;
@@ -294,7 +304,7 @@ impl Session {
         if checked.outputs.len() > STACK_LIMIT {
             return Err("stack exceeds 1024 values".into());
         }
-        let stack = runtime::execute(&checked, &self.stack)?;
+        let (stack, output) = runtime::evaluate(&checked, &self.stack)?;
         check_pixels(&stack, 0)?;
         if stack.iter().map(Value::text_bytes).sum::<usize>() > 1024 * 1024 {
             return Err("stack text exceeds 1 MiB".into());
@@ -326,6 +336,7 @@ impl Session {
             start = stop;
         }
         self.stack = stack;
+        self.output = output;
         if end > prefix {
             self.definitions = source[..end].to_string();
             self.definitions.push('\n');

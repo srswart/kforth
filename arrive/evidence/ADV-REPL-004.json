@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/repl/mod.rs",
+    "quote": "        self.output = output;",
+    "advance": "ADV-REPL-004",
+    "serves": {
+      "advance": "ADV-REPL-004",
+      "question": 2
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "Moving publication just above the retained-pixel check looks safe because execution has succeeded. I tried the same edit with 31 and 32 clones. Only the extra retained copy changes whether the text and the edit can become visible.",
+    "evidence": "In a fresh terminal enter `sample`, then `65 emit &mut invert` followed on the same line by 31 copies of `clone`. A appears and `& 0 0 red nip` leaves 0 on top. With 32 copies the image cap rejects the line, no A appears and the pixel is still 255.",
+    "topic": "resilience"
+  },
+  {
+    "file": "src/driver/terminal.rs",
+    "quote": "                let program = session.take_output();",
+    "advance": "ADV-REPL-004",
+    "serves": {
+      "advance": "ADV-REPL-004",
+      "question": 3
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I ran the new terminal test before adding the words. The executable exited successfully and printed a valid empty stack despite failing both output lines. Looking only at process status would have hidden the missing language feature.",
+    "evidence": "At `6f02fa7` run `cargo test --test terminal terminal_prints`. The first diagnostic is an unknown word at column 7 and stdout contains only the response to `.s`.",
+    "topic": "observability"
+  }
+]

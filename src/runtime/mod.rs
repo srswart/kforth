@@ -1,5 +1,6 @@
 //! Execute the same checked value IDs that the Rust backend lowers to locals.
 mod division;
+mod output;
 
 use crate::{
     bindings::{Image, ImageOp},
@@ -47,11 +48,12 @@ impl Value {
 
 pub(crate) const IMAGE_WORK_LIMIT: usize = 16 * 1024 * 1024;
 
-pub(crate) fn execute(
+pub(crate) fn evaluate(
     program: &Submission<'_>,
     stack: &[Value],
-) -> Result<Vec<Value>, &'static str> {
+) -> Result<(Vec<Value>, String), &'static str> {
     let mut machine = Machine {
+        output: output::Output::default(),
         words: program.module.words(),
         steps: 100_000,
         image_work: IMAGE_WORK_LIMIT,
@@ -59,11 +61,12 @@ pub(crate) fn execute(
     };
     let mut frame = stack.iter().cloned().map(Some).collect();
     machine.run(&program.instructions, &mut frame, 0, 0)?;
-    Ok(program
+    let stack = program
         .outputs
         .iter()
         .map(|v| frame[v.id].take().unwrap())
-        .collect())
+        .collect();
+    Ok((stack, machine.output.into_text()))
 }
 
 type Frame = Vec<Option<Value>>;
@@ -85,6 +88,7 @@ fn transfer(slots: &mut Frame, inputs: &[Slot], outputs: &[Slot]) {
 }
 
 struct Machine<'a> {
+    output: output::Output,
     words: &'a [Word<'a>],
     steps: usize,
     image_work: usize,
@@ -210,6 +214,18 @@ impl Machine<'_> {
                     Some(v) => v,
                     None => continue,
                 },
+                Op::Emit => {
+                    self.output.emit(get(0).integer())?;
+                    continue;
+                }
+                Op::Cr => {
+                    self.output.cr()?;
+                    continue;
+                }
+                Op::Print => {
+                    self.output.number(get(0).integer())?;
+                    continue;
+                }
                 Op::Integer(n) => Int(n),
                 Op::Text(s) => {
                     self.charge(s.len())?;
