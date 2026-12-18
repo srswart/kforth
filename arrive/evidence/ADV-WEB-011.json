@@ -1,0 +1,29 @@
+[
+  {
+    "file": "src/checker/mod.rs",
+    "quote": "                    (Form::Computed(_), Declaration::Constant(n)) => Origin::Computed(n),",
+    "advance": "ADV-WEB-011",
+    "serves": {
+      "advance": "ADV-WEB-011",
+      "question": 2
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered detecting computed constants by looking for an opening bracket at the start of the stored source. A leading comment defeats that shortcut. Showing the evaluated value for every constant would also change the older transcript for literal declarations.",
+    "evidence": "The REPL retained the entire line for ( prefix ) [ 6 7 * ] constant n in see n. The assertion for see bonus in tests/storage.rs requires exactly 7 constant bonus.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/syntax/mod.rs",
+    "quote": "                    value: Token::Word(first.value),",
+    "advance": "ADV-WEB-011",
+    "serves": {
+      "advance": "ADV-WEB-011",
+      "question": 3
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I tried looking up compiler: and captures( with the previous prompt parser. Both failed at column five before the help lookup, so adding more entries to the help table alone could never make either discoverable.",
+    "evidence": "On the v0.7.0 executable, see compiler: and see captures( each produced expected a word or literal. Repeating both on v0.8.0 displayed the syntax help."
+  }
+]

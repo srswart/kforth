@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-18T15:08:19Z'
+  updated_at: '2026-12-18T15:15:36Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -524,7 +524,7 @@ passes:
           - id: ADV-WEB-011
             advance_id: ADV-WEB-011
             title: "Teach and verify compile-time programming on five paths"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-CHECKER-013]
             notes: "Compare independently calculated results in native, WASI, browser Wasm and both REPLs."
