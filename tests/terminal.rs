@@ -48,3 +48,15 @@ fn image_demo_survives_a_bad_edit() {
     let errors = String::from_utf8(result.stderr).unwrap();
     assert!(errors.contains("bounds") && errors.contains("unknown word"));
 }
+
+#[test]
+fn arithmetic_failures_allow_correction_in_the_same_terminal() {
+    let r = terminal("-17\n0 /mod\n5 /MOD\n-\n");
+    assert!(r.status.success());
+    assert_eq!(r.stdout, b"[ -17 ]\n[ -2, -3 ]\n[ 1 ]\n");
+    assert!(
+        String::from_utf8(r.stderr)
+            .unwrap()
+            .contains("division by zero")
+    );
+}

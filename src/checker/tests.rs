@@ -341,3 +341,27 @@ fn dictionary_stack_rules_account_for_every_original_once() {
         );
     }
 }
+
+#[test]
+fn division_produces_distinct_ids_below_the_next_operation() {
+    let s = submission("99 -17 5 /mod -", &[]).unwrap();
+    let division = &s.instructions[3];
+    assert_eq!(division.prefix_len, 1);
+    assert_eq!(division.inputs, [i32_value(1), i32_value(2)]);
+    assert_eq!(division.outputs, [i32_value(3), i32_value(4)]);
+    assert_eq!(s.instructions[4].inputs, division.outputs);
+    assert_eq!(s.outputs, [i32_value(0), i32_value(5)]);
+    assert!(check(": bad ( -- i32 ) 7 3 /mod ;").is_err());
+    assert!(check(": lazy ( -- i32 ) 10 0 / ;").is_ok());
+    for (source, reason) in [
+        ("1 -", "need 2"),
+        ("1 2 */mod", "need 3"),
+        ("sample 1 mod", "expected i32, found Image"),
+        ("sample & abs", "expected i32, found &Image"),
+        (r#"1 "x" 3 */"#, "expected i32, found str"),
+        (": MAX ( -- ) ;", "reserved word"),
+    ] {
+        let error = submission(source, &[]).unwrap_err();
+        assert!(error.message.contains(reason), "{source}: {error:?}");
+    }
+}

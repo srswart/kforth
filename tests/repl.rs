@@ -315,3 +315,50 @@ fn stack_words_copy_only_selected_values_and_drop_top_first() {
     assert!(s.submit("2dup").unwrap_err().contains("1024"));
     assert_eq!(s.stack().count(), 1023);
 }
+
+#[test]
+fn signed_arithmetic_wraps_and_preserves_operand_order() {
+    let mut s = Session::default();
+    for (expr, result) in [
+        ("13 18 -", "-5"),
+        ("2147483647 1+ -2147483648 1-", "-2147483648, 2147483647"),
+        ("8 2+ -5 2-", "10, -7"),
+        ("-9 negate -7 ABS", "9, 7"),
+        (
+            "-2147483648 negate -2147483648 abs",
+            "-2147483648, -2147483648",
+        ),
+        ("1073741824 2* -7 2/ -7 2 /", "-2147483648, -4, -3"),
+        ("-5 2 min -5 2 max", "-5, 2"),
+        ("-17 5 /mod depth", "-2, -3, 3"),
+        ("17 -5 / -17 -5 MOD", "-3, -2"),
+        ("-2147483648 -1 /mod", "0, -2147483648"),
+        ("50000 50000 1000 */", "2500000"),
+        ("50000 50000 1001 */mod", "498, 2497502"),
+        ("-2147483648 -2147483648 -1 */mod", "0, 0"),
+    ] {
+        assert_eq!(
+            s.run(&format!("41 {expr}")).unwrap(),
+            format!("[ 41, {result} ]"),
+            "{expr}"
+        );
+    }
+    assert_eq!(
+        s.run(": split ( i32 -- i32 ) 5 /mod - ; -17 split")
+            .unwrap(),
+        "[ 1 ]"
+    );
+}
+
+#[test]
+fn integer_faults_discard_tentative_definitions_edits_and_results() {
+    let mut s = Session::default();
+    let before = s.submit("99 sample").unwrap();
+    for expr in ["8 0 /", "3 0 mod", "1 0 /mod", "2 3 0 */", "1 2 0 */mod"] {
+        let code = format!(": fresh ( -- ) ; &mut invert {expr}");
+        assert!(s.submit(&code).unwrap_err().contains("division by zero"));
+        assert_eq!(s.submit(".s").unwrap(), before);
+        assert!(s.submit("see fresh").is_err());
+    }
+    assert_eq!(s.submit("& 0 0 red nip").unwrap(), "[ 99, 255 ]");
+}
