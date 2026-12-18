@@ -115,3 +115,13 @@ fn mixed_case_main_and_punctuation_reach_the_correct_hosts() {
     );
     assert!(generate(src, Target::Native).source.contains("word_1()"));
 }
+
+#[test]
+fn stack_destruction_and_depth_stay_internal() {
+    let src = ": level ( -- i32 ) depth ; export : count ( i32 -- i32 ) sample & 2drop level nip ; : main ( -- i32 ) 9 count ;";
+    let lib = generate(src, Target::Wasm);
+    assert!(lib.source.contains("fn export_1(v0: i32) -> i32"));
+    assert_eq!(lib.source.matches("drop(v").count(), 1);
+    assert!(!lib.source.contains(".clone()"));
+    assert!(generate(src, Target::Native).source.contains("fn main()"));
+}

@@ -295,3 +295,24 @@ fn lookup_folds_case_and_preserves_diagnostic_spelling() {
     rejects(": a ( -- ) B ; : b ( -- ) ;", "B", "forward");
     rejects(": MAIN ( -- ) ;", "MAIN", "private");
 }
+
+#[test]
+fn stack_copies_get_new_ids_while_shuffles_only_reorder() {
+    for (word, expected) in [
+        ("over", vec![0, 1, 2, 3, 4]),
+        ("tuck", vec![0, 1, 3, 2, 4]),
+        ("2dup", vec![0, 1, 2, 3, 4, 5]),
+        ("2swap", vec![2, 3, 0, 1]),
+        ("2over", vec![0, 1, 2, 3, 4, 5]),
+        ("nip", vec![0, 1, 3]),
+        ("rot", vec![0, 2, 3, 1]),
+        ("-rot", vec![0, 3, 1, 2]),
+    ] {
+        let result = submission(word, &[Type::I32; 4]).unwrap();
+        assert_eq!(
+            result.outputs.iter().map(|v| v.id).collect::<Vec<_>>(),
+            expected,
+            "{word}"
+        );
+    }
+}

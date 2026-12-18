@@ -228,3 +228,90 @@ fn comments_and_mixed_case_survive_rechecking() {
     assert!(s.run("( unfinished").unwrap_err().contains("comment"));
     assert_eq!(s.submit("7 +").unwrap(), "[ 13 ]");
 }
+
+#[test]
+fn forth_stack_effects_and_underflow_leave_the_prefix_alone() {
+    let mut s = Session::default();
+    for (word, n, answer) in [
+        ("over", 2, "[ 9, 1, 2, 1 ]"),
+        ("ROT", 3, "[ 9, 2, 3, 1 ]"),
+        ("-rot", 3, "[ 9, 3, 1, 2 ]"),
+        ("nip", 2, "[ 9, 2 ]"),
+        ("tuck", 2, "[ 9, 2, 1, 2 ]"),
+        ("2dup", 2, "[ 9, 1, 2, 1, 2 ]"),
+        ("2drop", 2, "[ 9 ]"),
+        ("2swap", 4, "[ 9, 3, 4, 1, 2 ]"),
+        ("2over", 4, "[ 9, 1, 2, 3, 4, 1, 2 ]"),
+    ] {
+        let input = (1..=n).map(|v| format!("{v} ")).collect::<String>();
+        assert_eq!(
+            s.run(&format!("9 {input}{word}")).unwrap(),
+            answer,
+            "{word}"
+        );
+        let err = s.run(&format!("{}{word}", "1 ".repeat(n - 1))).unwrap_err();
+        assert!(
+            err.contains("underflow") && err.contains(&format!("need {n}")),
+            "{err}"
+        );
+        assert_eq!(s.submit(".s").unwrap(), answer);
+        assert!(s.submit(&format!("see {word}")).unwrap().contains("--"));
+    }
+    assert_eq!(
+        s.run(r#""MiX" 2 2dup"#).unwrap(),
+        r#"[ "MiX", 2, "MiX", 2 ]"#
+    );
+}
+
+#[test]
+fn depth_counts_live_stack_values_across_nested_calls() {
+    let mut s = Session::default();
+    assert_eq!(s.submit("DEPTH depth").unwrap(), "[ 0, 1 ]");
+    s.submit(": level ( -- i32 ) depth ; : peek ( i32 -- i32 ) 9 level nip nip ;")
+        .unwrap();
+    assert_eq!(s.submit("8 peek").unwrap(), "[ 0, 1, 4 ]");
+    assert_eq!(s.submit("2drop level").unwrap(), "[ 0, 1 ]");
+    assert_eq!(s.run("sample & depth -rot 2drop").unwrap(), "[ 2 ]");
+}
+
+#[test]
+fn stack_words_copy_only_selected_values_and_drop_top_first() {
+    let mut s = Session::default();
+    assert_eq!(s.run("3 sample over 2drop").unwrap(), "[ 3 ]");
+    assert_eq!(s.run("sample 3 tuck nip").unwrap(), "[ 3, 3 ]");
+    assert_eq!(s.run("1 2 sample & 2over 2drop 2drop").unwrap(), "[ 1, 2 ]");
+    assert_eq!(s.run("sample & 7 rot -rot drop 2drop").unwrap(), "[ ]");
+    assert_eq!(s.run("sample & 1 2 2swap 2drop").unwrap(), "[ 1, 2 ]");
+    assert_eq!(
+        s.run("sample & swap nip &mut invert & 0 0 red nip")
+            .unwrap(),
+        "[ 0 ]"
+    );
+    for code in [
+        "sample 3 over",
+        "3 sample tuck",
+        "1 sample 2dup",
+        "sample 1 2 3 2over",
+        r#""x" string 2 over"#,
+        "sample & tuck",
+        "sample &mut 7 over",
+    ] {
+        let e = s.run(code).unwrap_err();
+        assert!(
+            e.contains("clone") || e.contains("reference"),
+            "{code}: {e}"
+        );
+        assert_eq!(s.submit(".s").unwrap(), "[ 0 ]");
+    }
+    for code in [
+        "sample & nip",
+        "sample & swap 2drop",
+        "sample & swap & 2drop",
+    ] {
+        let e = s.run(code).unwrap_err();
+        assert!(e.contains("1:8: note: shared borrow"), "{code}: {e}");
+    }
+    s.run(&"1 ".repeat(1023)).unwrap();
+    assert!(s.submit("2dup").unwrap_err().contains("1024"));
+    assert_eq!(s.stack().count(), 1023);
+}
