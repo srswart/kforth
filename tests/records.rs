@@ -115,3 +115,34 @@ fn record_owners_cross_calls_branches_loops_and_saved_tokens() {
     s.submit("record: P ( a i32 ) ;").unwrap();
     assert_eq!(s.submit("execute").unwrap(), "[ 2 ]");
 }
+
+#[test]
+fn declarations_continue_and_compiled_templates_relocate_field_operations() {
+    let mut s = Session::default();
+    assert_eq!(s.feed("record: Coord ( x i32").unwrap(), None);
+    assert_eq!(s.feed("y i32 ) ;").unwrap().as_deref(), Some("ok"));
+    s.submit("compiler: first! ( Coord -- i32 ) postpone Coord.x ;")
+        .unwrap();
+    s.submit("define: add-x ( Coord -- i32 ) first! param + ; 2 make add-x plus")
+        .unwrap();
+    assert_eq!(s.submit("3 9 Coord plus").unwrap(), "[ 5 ]");
+    assert!(s.submit("record: Coord ( z i32 ) ;").is_err());
+    assert_eq!(s.submit("8 4 Coord Coord.y").unwrap(), "[ 5, 4 ]");
+    s.submit("reset").unwrap();
+    assert!(s.submit(": stale ( Coord -- ) drop ;").is_err());
+}
+
+#[test]
+fn records_cannot_hide_text_from_the_retained_stack_limit() {
+    let mut s = Session::default();
+    s.submit("record: Message ( text String ) ;").unwrap();
+    let line = format!("\"{}\" string Message", "x".repeat(32768));
+    for _ in 0..32 {
+        s.submit(&line).unwrap();
+    }
+    assert!(
+        s.submit("\"y\" string Message")
+            .unwrap_err()
+            .contains("1 MiB")
+    );
+}

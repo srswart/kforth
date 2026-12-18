@@ -17,6 +17,7 @@ use std::rc::Rc;
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Value {
     Int(i32),
+    Record(crate::syntax::RecordType, Rc<Vec<Value>>),
     Token { target: usize, effect: usize },
     Cell(usize),
     BufferCell(usize),
@@ -37,6 +38,7 @@ impl Value {
     pub fn ty(&self) -> Type {
         match self {
             Self::Int(_) => Type::I32,
+            Self::Record(ty, _) => Type::Record(*ty),
             Self::Token { effect, .. } => Type::Xt(*effect),
             Self::Cell(_) => Type::Cell,
             Self::BufferCell(_) => Type::BufferCell,
@@ -52,9 +54,23 @@ impl Value {
         match self {
             Self::Text(s) => s.len(),
             Self::Owned(s) => s.len(),
+            Self::Record(_, fields) => fields.iter().map(Value::text_bytes).sum(),
             _ => 0,
         }
     }
+}
+
+// Retention limits apply to the leaves even when the outer stack has one item.
+pub(crate) fn leaves(stack: &[Value]) -> impl Iterator<Item = &Value> {
+    let mut pending: Vec<_> = stack.iter().rev().collect();
+    std::iter::from_fn(move || {
+        loop {
+            match pending.pop()? {
+                Value::Record(_, fields) => pending.extend(fields.iter().rev()),
+                other => return Some(other),
+            }
+        }
+    })
 }
 
 pub(crate) const IMAGE_WORK_LIMIT: usize = 16 * 1024 * 1024;
@@ -252,6 +268,38 @@ impl Machine<'_> {
             let id = |n: usize| inst.inputs[n].id;
             let get = |n| slots[id(n)].as_ref().unwrap();
             let value = match inst.op {
+                Op::Pack => {
+                    let Type::Record(ty) = inst.outputs[0].ty else {
+                        unreachable!()
+                    };
+                    let fields = inst
+                        .inputs
+                        .iter()
+                        .map(|v| slots[v.id].take().unwrap())
+                        .collect();
+                    Record(ty, Rc::new(fields))
+                }
+                Op::Field { field, .. } => {
+                    if let Reference(owner) = get(0) {
+                        let Some(Record(_, fields)) = &slots[*owner] else {
+                            unreachable!()
+                        };
+                        fields[field.unwrap()].clone()
+                    } else {
+                        let Some(Record(_, fields)) = slots[id(0)].take() else {
+                            unreachable!()
+                        };
+                        let mut fields = Rc::unwrap_or_clone(fields);
+                        if let Some(i) = field {
+                            fields.swap_remove(i)
+                        } else {
+                            for (out, v) in inst.outputs.iter().zip(fields) {
+                                store(slots, out.id, v);
+                            }
+                            continue;
+                        }
+                    }
+                }
                 Op::Begin { .. } => continue,
                 Op::LoopTest { until, after } => {
                     if (get(0).integer() != 0) == until {

@@ -17,6 +17,8 @@ const HELP: &str = "Enter expressions or define a word with : square ( i32 -- i3
 pub struct Session {
     definitions: String,
     words: Vec<WordInfo>,
+    records: Vec<syntax::RecordType>,
+    fields: Vec<WordInfo>,
     stack: Vec<Value>,
     pending: String,
     output: String,
@@ -59,6 +61,10 @@ impl WordInfo {
             Origin::Compiler(depth) => (
                 "compiler",
                 format!("Compiler word at expansion depth {depth}\n{definition}"),
+            ),
+            Origin::Record(_) => (
+                "record",
+                format!("Record {} ( {effect} )\n{definition}", word.name),
             ),
             Origin::Source => ("word", definition.into()),
             Origin::Library => ("library", format!("\\ standard.kf\n{definition}")),
@@ -116,13 +122,18 @@ fn images(stack: &[Value]) -> impl DoubleEndedIterator<Item = &Image> {
 }
 
 fn check_pixels(stack: &[Value], incoming: usize) -> Result<(), &'static str> {
-    images(stack).try_fold(
-        IMAGE_LIMIT.checked_sub(incoming).ok_or("image too large")?,
-        |left, image| {
-            left.checked_sub(image.pixels().len())
-                .ok_or("stack images exceed 8 MiB")
-        },
-    )?;
+    runtime::leaves(stack)
+        .filter_map(|v| match v {
+            Value::Image(img) => Some(img.as_ref()),
+            _ => None,
+        })
+        .try_fold(
+            IMAGE_LIMIT.checked_sub(incoming).ok_or("image too large")?,
+            |left, image| {
+                left.checked_sub(image.pixels().len())
+                    .ok_or("stack images exceed 8 MiB")
+            },
+        )?;
     Ok(())
 }
 
@@ -235,28 +246,36 @@ impl Session {
 
     /// Bottom to top. Text values include quotes so empty strings remain visible.
     pub fn stack(&self) -> impl Iterator<Item = (Type, String)> {
-        self.stack.iter().map(|v| {
-            (
-                v.ty(),
-                match v {
-                    Value::Int(n) => n.to_string(),
-                    Value::Token { target, .. } => {
-                        let word = &self.words[*target];
-                        format!("' {} ( {} )", word.name, word.effect)
-                    }
-                    Value::Buffer(b) => format!("Buffer({} bytes)", b.len()),
-                    Value::BufferCell(slot) => match &self.storage.buffers[*slot] {
-                        Some(b) => format!("Cell(Buffer({} bytes))", b.len()),
-                        None => "Cell(empty)".into(),
-                    },
-                    Value::Cell(slot) => format!("Cell({})", self.storage.cells[*slot]),
-                    Value::Text(s) => format!("{s:?}"),
-                    Value::Owned(s) => format!("{s:?}"),
-                    Value::Image(img) => format!("Image({}×{}, RGBA8)", img.width(), img.height()),
-                    Value::Reference(_) => unreachable!(),
-                },
-            )
-        })
+        self.stack.iter().map(|v| (v.ty(), self.describe(v)))
+    }
+
+    fn describe(&self, v: &Value) -> String {
+        match v {
+            Value::Record(r, fields) => format!(
+                "{}({})",
+                r.name(),
+                fields
+                    .iter()
+                    .map(|f| self.describe(f))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            Value::Int(n) => n.to_string(),
+            Value::Token { target, .. } => {
+                let word = &self.words[*target];
+                format!("' {} ( {} )", word.name, word.effect)
+            }
+            Value::Buffer(b) => format!("Buffer({} bytes)", b.len()),
+            Value::BufferCell(slot) => match &self.storage.buffers[*slot] {
+                Some(b) => format!("Cell(Buffer({} bytes))", b.len()),
+                None => "Cell(empty)".into(),
+            },
+            Value::Cell(slot) => format!("Cell({})", self.storage.cells[*slot]),
+            Value::Text(s) => format!("{s:?}"),
+            Value::Owned(s) => format!("{s:?}"),
+            Value::Image(img) => format!("Image({}×{}, RGBA8)", img.width(), img.height()),
+            Value::Reference(_) => unreachable!(),
+        }
     }
 
     fn display(&self) -> String {
@@ -279,12 +298,14 @@ impl Session {
         self.words
             .iter()
             .cloned()
+            .chain(self.fields.iter().cloned())
             .chain(
                 checker::library_words()
                     .map(|(word, source)| WordInfo::definition(word, source, source)),
             )
             .chain(
                 [
+                    ("record:", "syntax", "Define named fields with record: Point ( x i32 y i32 ) ; then use Point, Point.x or Point.*."),
                     ("compiler:", "syntax", "Build a checked compiler word. Use literal N and postpone NAME to insert instructions in a definition."),
                     ("captures(", "syntax", "Bind named integers or code in declaration order. End the list with ) before the effect."),
                     ("code(", "syntax", "Declare the stack effect of a { quotation }. Use splice NAME to call it at runtime."),
@@ -390,7 +411,7 @@ impl Session {
             return Err("input exceeds 64 KiB".into());
         }
         input.push_str(line);
-        match syntax::parse_input(&input, true) {
+        match syntax::parse_with_records(&input, true, &self.records) {
             Err(e) if e.span.start == input.len() && input.len() < MAX_INPUT => {
                 input.push('\n');
                 self.pending = input;
@@ -407,7 +428,8 @@ impl Session {
         if input.len() > MAX_INPUT {
             return Err("input exceeds 64 KiB".into());
         }
-        let parsed = syntax::parse_input(input, true).map_err(|e| e.render("input", input))?;
+        let parsed = syntax::parse_with_records(input, true, &self.records)
+            .map_err(|e| e.render("input", input))?;
         self.dispatch(input, parsed)
     }
 
@@ -435,7 +457,9 @@ impl Session {
             "words" if rest.is_empty() => Ok(self
                 .words()
                 .map(|w| match w.kind {
-                    "template" | "generated" | "compiler" => format!("{} [{}]", w.name, w.kind),
+                    "template" | "generated" | "compiler" | "record" => {
+                        format!("{} [{}]", w.name, w.kind)
+                    }
                     _ => w.name,
                 })
                 .collect::<Vec<_>>()
@@ -495,7 +519,7 @@ impl Session {
         let mut storage = self.storage.clone();
         let (stack, output) = runtime::evaluate(&checked, &self.stack, &mut storage)?;
         check_pixels(&stack, 0)?;
-        storage.check_retained(stack.iter().filter_map(|v| match v {
+        storage.check_retained(runtime::leaves(&stack).filter_map(|v| match v {
             Value::Buffer(b) => Some(b),
             _ => None,
         }))?;
@@ -512,8 +536,39 @@ impl Session {
             .skip(self.words.len())
         {
             let definition = source[start..stop].trim();
-            self.words
-                .push(WordInfo::definition(word, definition, &source));
+            let info = WordInfo::definition(word, definition, &source);
+            if let checker::Origin::Record(names) = &word.origin {
+                let Type::Record(ty) = word.output.unwrap().ty else {
+                    unreachable!()
+                };
+                self.records.push(ty);
+                for (field, output) in names
+                    .iter()
+                    .copied()
+                    .zip(word.inputs.iter().map(|v| v.ty.to_string()))
+                    .chain(std::iter::once((
+                        "*",
+                        word.inputs
+                            .iter()
+                            .map(|v| v.ty.to_string())
+                            .collect::<Vec<_>>()
+                            .join(" "),
+                    )))
+                {
+                    let name = format!("{}.{field}", word.name);
+                    let effect = format!("{} -- {output}", word.name);
+                    self.fields.push(WordInfo {
+                        detail: format!("{name} ( {effect} )\n{definition}"),
+                        name,
+                        effect,
+                        user: true,
+                        library: false,
+                        kind: "field",
+                        declaration: None,
+                    });
+                }
+            }
+            self.words.push(info);
             start = stop;
         }
         self.captures = captures;

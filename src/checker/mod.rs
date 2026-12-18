@@ -3,6 +3,7 @@
 mod dictionary;
 mod loans;
 mod quotation;
+mod records;
 mod stage;
 pub use dictionary::{Captured, Origin};
 pub(crate) use stage::Captures;
@@ -98,6 +99,11 @@ pub struct Instruction<'a> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Op<'a> {
+    Pack,
+    Field {
+        record: usize,
+        field: Option<usize>,
+    },
     Cell(usize),
     BufferCell(usize),
     TakeBuffer,
@@ -630,7 +636,7 @@ pub(crate) const BUILTINS: &[Builtin] = &[
     (
         "&",
         "T -- T &T",
-        "Borrow a String, Image or Buffer for reading.",
+        "Borrow a String, Image, Buffer or record for reading.",
         Op::Borrow,
     ),
     (
@@ -785,7 +791,7 @@ fn lower_with<'a>(
     words.sort_by_key(group);
     let relocate = |id: usize| positions[id];
     for inst in words.iter_mut().flat_map(|word| &mut word.instructions) {
-        if let Op::Call(id) | Op::Quote(id) = &mut inst.op {
+        if let Op::Call(id) | Op::Quote(id) | Op::Field { record: id, .. } = &mut inst.op {
             *id = relocate(*id);
         }
         for v in inst.inputs.iter_mut().chain(&mut inst.outputs) {
@@ -841,6 +847,21 @@ fn check_definitions<'a>(
         index += 1 + quotation::count(def);
     }
 
+    let records: HashSet<_> = definitions
+        .iter()
+        .filter(|d| matches!(d.form, Form::Record(_)))
+        .map(|d| d.name.value.to_ascii_lowercase())
+        .collect();
+    for def in &definitions {
+        if let Some((prefix, _)) = def.name.value.split_once('.')
+            && records.contains(&prefix.to_ascii_lowercase())
+        {
+            return Err(Diagnostic::new(
+                def.name.span.clone(),
+                "word name conflicts with a record field",
+            ));
+        }
+    }
     words.reserve(definitions.len());
     let mut expansion = dictionary::Budget::default();
     let mut cells = 0;
@@ -852,6 +873,10 @@ fn check_definitions<'a>(
                 def.name.span,
                 "main must be an ordinary word",
             ));
+        }
+        if matches!(def.form, Form::Record(_)) {
+            words.push(records::constructor(def));
+            continue;
         }
         if let Form::Computed(argument) = &def.form {
             let n = captures
@@ -976,6 +1001,12 @@ fn take_inputs(
         Ok(stack.split_off(start))
     };
     let expected: &[Type] = match op {
+        Op::Pack => unreachable!("record constructor"),
+        Op::Field { record, field } => {
+            let args = take(1)?;
+            records::check_field(&earlier[record], args[0], field, span)?;
+            return Ok(args);
+        }
         Op::Cell(_) | Op::BufferCell(_) => unreachable!("generated cell declaration"),
         Op::Fetch => &[Type::Cell],
         Op::TakeBuffer => &[Type::BufferCell],
@@ -1003,6 +1034,12 @@ fn take_inputs(
         Op::Binding(binding) => binding.inputs,
         Op::Clone | Op::Borrow | Op::BorrowMut => {
             let args = take(1)?;
+            if matches!(args[0].ty, Type::Record(_)) && op != Op::Borrow {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    "use & to read a record or move its fields with Type.*",
+                ));
+            }
             if args[0].ty.resource().is_none() {
                 return Err(Diagnostic::new(
                     span.clone(),
@@ -1156,7 +1193,12 @@ fn check_copy(value: Value, action: &str, span: &Span) -> Result<(), Diagnostic>
     if value.ty.is_copy() {
         return Ok(());
     }
-    let reason = if value.ty.resource().is_some() {
+    let reason = if matches!(value.ty, Type::Record(_)) {
+        format!(
+            "cannot {action} an owned {}, move it or read a copyable field with &",
+            value.ty
+        )
+    } else if value.ty.resource().is_some() {
         format!(
             "cannot {action} an owned {}, use clone for an independent copy",
             value.ty
@@ -1549,6 +1591,15 @@ impl<'a> Body<'a, '_> {
             | Op::Begin { .. }
             | Op::LoopTest { .. }
             | Op::Repeat { .. } => unreachable!("handled as a block"),
+            Op::Pack => unreachable!("record constructor"),
+            Op::Field { record, field } => {
+                let fields = &self.earlier[record].inputs;
+                if let Some(i) = field {
+                    vec![fresh(fields[i].ty)]
+                } else {
+                    fields.iter().map(|v| fresh(v.ty)).collect()
+                }
+            }
             Op::Stack(rule) => rule.apply(&args, loans, span, &mut fresh)?,
             Op::Divide {
                 result: Division::Both,
@@ -1686,6 +1737,9 @@ fn resolve<'a>(
         {
             return Ok(Op::Unary(Unary::Invert));
         }
+        return Ok(op);
+    }
+    if let Some(op) = records::projection(name, names, earlier, &token.span)? {
         return Ok(op);
     }
     match names.get(&name.to_ascii_lowercase()).copied() {

@@ -1,6 +1,9 @@
 //! Parse one source file, borrowing names and literal text from the input.
 
+mod records;
 use crate::{Diagnostic, Span};
+pub use records::RecordType;
+use records::Records;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Spanned<T> {
@@ -10,6 +13,7 @@ pub struct Spanned<T> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Resource {
+    Record(RecordType),
     String,
     Image,
     Buffer,
@@ -17,6 +21,7 @@ pub enum Resource {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Type {
+    Record(RecordType),
     I32,
     Cell,
     BufferCell,
@@ -34,6 +39,7 @@ pub enum Type {
 impl Type {
     pub fn resource(self) -> Option<Resource> {
         match self {
+            Self::Record(r) => Some(Resource::Record(r)),
             Self::Image => Some(Resource::Image),
             Self::Buffer => Some(Resource::Buffer),
             Self::String => Some(Resource::String),
@@ -44,7 +50,12 @@ impl Type {
     pub fn is_copy(self) -> bool {
         matches!(
             self,
-            Self::I32 | Self::Cell | Self::BufferCell | Self::Xt(_) | Self::Str
+            Self::I32
+                | Self::Cell
+                | Self::BufferCell
+                | Self::Xt(_)
+                | Self::Str
+                | Self::Record(RecordType { copy: true, .. })
         )
     }
 }
@@ -52,6 +63,9 @@ impl Type {
 impl std::fmt::Display for Type {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
+            Self::Record(r) => r.name(),
+            Self::Shared(Resource::Record(r)) => return write!(f, "&{}", r.name()),
+            Self::Exclusive(Resource::Record(r)) => return write!(f, "&mut {}", r.name()),
             Self::I32 => "i32",
             Self::Cell => "Cell<i32>",
             Self::Xt(_) => "xt",
@@ -125,6 +139,7 @@ pub struct Effect {
 
 #[derive(Debug)]
 pub enum Form<'a> {
+    Record(Vec<&'a str>),
     Plain,
     Compiler,
     Template(Vec<Capture<'a>>),
@@ -157,6 +172,18 @@ pub(crate) struct Input<'a> {
 }
 
 pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, Diagnostic> {
+    parse_with_records(source, interactive, &[])
+}
+
+pub(crate) fn parse_with_records<'a>(
+    source: &'a str,
+    interactive: bool,
+    prior: &[RecordType],
+) -> Result<Input<'a>, Diagnostic> {
+    let mut records: Records = prior
+        .iter()
+        .map(|&r| (r.name().to_ascii_lowercase(), r))
+        .collect();
     let mut parser = Parser { source, offset: 0 };
     let mut definitions = Vec::new();
     let mut expression = Vec::new();
@@ -171,12 +198,16 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
                 expression,
             });
         }
+        if expression.is_empty() && first.value.eq_ignore_ascii_case("record:") {
+            definitions.push(parser.record(&mut records)?);
+            continue;
+        }
         if expression.is_empty() && first.value.eq_ignore_ascii_case("compiler:") {
-            definitions.push(parser.compiler_word()?);
+            definitions.push(parser.compiler_word(&records)?);
             continue;
         }
         if expression.is_empty() && first.value.eq_ignore_ascii_case("define:") {
-            definitions.push(parser.definition(false, true)?);
+            definitions.push(parser.definition(false, true, &records)?);
             continue;
         }
         if expression.is_empty() && first.value == "[" {
@@ -280,7 +311,7 @@ pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, 
         } else {
             first.expect(":")?;
         }
-        definitions.push(parser.definition(exported, false)?);
+        definitions.push(parser.definition(exported, false, &records)?);
     }
 }
 
@@ -512,7 +543,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn captures(&mut self) -> Result<Vec<Capture<'a>>, Diagnostic> {
+    fn captures(&mut self, records: &Records) -> Result<Vec<Capture<'a>>, Diagnostic> {
         let mut slots = Vec::new();
         let mut seen = std::collections::HashSet::new();
         loop {
@@ -531,7 +562,7 @@ impl<'a> Parser<'a> {
             }
             let kind = self.next()?;
             let code = if kind.value.eq_ignore_ascii_case("code(") {
-                Some(self.effect()?)
+                Some(self.effect(records)?)
             } else if kind.value.eq_ignore_ascii_case("i32") {
                 None
             } else {
@@ -544,7 +575,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn effect(&mut self) -> Result<Effect, Diagnostic> {
+    fn effect(&mut self, records: &Records) -> Result<Effect, Diagnostic> {
         let mut inputs = Vec::new();
         loop {
             let input = self.next()?;
@@ -553,14 +584,14 @@ impl<'a> Parser<'a> {
                 ")" | "" => {
                     return Err(Diagnostic::new(input.span, "expected `--` in stack effect"));
                 }
-                _ => inputs.push(input.ty()?),
+                _ => inputs.push(input.ty(records)?),
             }
         }
         let output = self.next()?;
         let output = if output.value == ")" {
             None
         } else {
-            let ty = output.ty()?;
+            let ty = output.ty(records)?;
             self.next()?.expect(")")?;
             Some(ty)
         };
@@ -569,10 +600,10 @@ impl<'a> Parser<'a> {
 
     // A recipe emits only explicit integer literals, names and quoted targets.
     // No arbitrary control token can enter the straight-line expansion.
-    fn compiler_word(&mut self) -> Result<Definition<'a>, Diagnostic> {
+    fn compiler_word(&mut self, records: &Records) -> Result<Definition<'a>, Diagnostic> {
         let name = self.name()?;
         self.next_token(false)?.expect("(")?;
-        let Effect { inputs, output } = self.effect()?;
+        let Effect { inputs, output } = self.effect(records)?;
         let mut body = Vec::new();
         let end = loop {
             let action = self.next()?;
@@ -610,12 +641,17 @@ impl<'a> Parser<'a> {
         })
     }
 
-    fn definition(&mut self, exported: bool, template: bool) -> Result<Definition<'a>, Diagnostic> {
+    fn definition(
+        &mut self,
+        exported: bool,
+        template: bool,
+        records: &Records,
+    ) -> Result<Definition<'a>, Diagnostic> {
         let name = self.name()?;
         let mut open = self.next_token(false)?;
         let form = if template {
             let slots = if open.value.eq_ignore_ascii_case("captures(") {
-                let slots = self.captures()?;
+                let slots = self.captures(records)?;
                 open = self.next_token(false)?;
                 slots
             } else {
@@ -626,7 +662,7 @@ impl<'a> Parser<'a> {
             Form::Plain
         };
         open.expect("(")?;
-        let Effect { inputs, output } = self.effect()?;
+        let Effect { inputs, output } = self.effect(records)?;
         let mut body = Vec::new();
         let end = loop {
             let token = self.next()?;
@@ -688,16 +724,17 @@ impl<'a> Spanned<&'a str> {
         Ok(())
     }
 
-    fn ty(self) -> Result<Spanned<Type>, Diagnostic> {
+    fn ty(self, records: &Records) -> Result<Spanned<Type>, Diagnostic> {
         let value = match self.value.to_ascii_lowercase().as_str() {
             "i32" => Type::I32,
             "string" => Type::String,
             "image" => Type::Image,
             "buffer" => Type::Buffer,
+            name if records.contains_key(name) => Type::Record(records[name]),
             _ => {
                 return Err(Diagnostic::new(
                     self.span,
-                    "expected type `i32`, `String`, `Image` or `Buffer`",
+                    "expected type `i32`, `String`, `Image`, `Buffer` or an earlier record",
                 ));
             }
         };

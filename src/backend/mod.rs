@@ -111,6 +111,19 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         source.push_str("\n}\n");
     }
     for (index, word) in words.iter().enumerate() {
+        if matches!(word.origin, crate::checker::Origin::Record(_)) {
+            let ty = word.output.unwrap().ty;
+            if ty.is_copy() {
+                source.push_str("#[derive(Clone,Copy)]\n");
+            }
+            let fields = word
+                .inputs
+                .iter()
+                .map(|v| rust_type(v.ty))
+                .collect::<Vec<_>>()
+                .join(", ");
+            writeln!(source, "struct {}({fields});", rust_type(ty)).unwrap();
+        }
         if word.emitted() {
             emit_word(&mut source, index, word, words, managed);
         }
@@ -184,8 +197,11 @@ fn arguments(values: &[Value], base: Option<String>) -> String {
         .join(", ")
 }
 
-fn rust_type(ty: Type) -> &'static str {
+fn rust_type(ty: Type) -> String {
     match ty {
+        Type::Record(r) => return format!("R_{}", r.name()),
+        Type::Shared(Resource::Record(r)) => return format!("&R_{}", r.name()),
+        Type::Exclusive(Resource::Record(r)) => return format!("&mut R_{}", r.name()),
         Type::I32 => "i32",
         Type::Cell | Type::BufferCell | Type::Xt(_) => "usize",
         Type::Buffer => "Buffer",
@@ -199,6 +215,7 @@ fn rust_type(ty: Type) -> &'static str {
         Type::Exclusive(Resource::String) => "&mut String",
         Type::Str => "&'static str",
     }
+    .into()
 }
 
 fn binding(value: &Value, mutable: &HashSet<usize>) -> String {
@@ -213,7 +230,10 @@ fn binding(value: &Value, mutable: &HashSet<usize>) -> String {
 fn signature(word: &Word<'_>, mutable: &HashSet<usize>, internal: bool, managed: bool) -> String {
     let ty = word.output.map(|v| rust_type(v.ty));
     let result = if managed {
-        format!(" -> Result<{}, &'static str>", ty.unwrap_or("()"))
+        format!(
+            " -> Result<{}, &'static str>",
+            ty.as_deref().unwrap_or("()")
+        )
     } else {
         ty.map(|ty| format!(" -> {ty}")).unwrap_or_default()
     };
@@ -321,6 +341,34 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
     for inst in &word.instructions {
         let args = &inst.inputs;
         let expr = match inst.op {
+            Op::Pack => format!(
+                "{}({})",
+                rust_type(inst.outputs[0].ty),
+                arguments(args, None)
+            ),
+            Op::Field { field: Some(i), .. } => format!("v{}.{i}", args[0].id),
+            Op::Field { field: None, .. } => {
+                let pattern = inst
+                    .outputs
+                    .iter()
+                    .map(|v| {
+                        format!(
+                            "{}v{}",
+                            if mutable.contains(&v.id) { "mut " } else { "" },
+                            v.id
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                writeln!(
+                    out,
+                    "{indent}let {}({pattern}) = v{};",
+                    rust_type(args[0].ty),
+                    args[0].id
+                )
+                .unwrap();
+                continue;
+            }
             Op::Emit | Op::Cr | Op::Print => {
                 let write = match inst.op {
                     Op::Emit => format!("emit(v{})", args[0].id),

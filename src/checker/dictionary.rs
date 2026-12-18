@@ -15,6 +15,7 @@ pub enum Captured {
 
 #[derive(Debug, Clone)]
 pub enum Origin<'a> {
+    Record(Vec<&'a str>),
     Source,
     Computed(i32),
     Quotation,
