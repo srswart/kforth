@@ -138,3 +138,96 @@ fn token_checks_cover_both_paths_and_owner_loans() {
         "[ 82, 4 ]"
     );
 }
+
+const STAGED: &str = include_str!("fixtures/staged.kf");
+
+#[test]
+fn staging_runs_once_on_an_isolated_integer_stack() {
+    let m = check(STAGED).unwrap();
+    let add = &m.words()[1].instructions;
+    assert_eq!(add[0].op, Op::Integer(42));
+    assert_eq!(add[1].op, Op::Add);
+    assert_eq!(add.len(), 2);
+    let mut s = Session::default();
+    s.submit("100").unwrap();
+    s.submit(STAGED).unwrap();
+    assert_eq!(s.submit("1 answer").unwrap(), "[ 100, 43 ]");
+    s.submit("clear").unwrap();
+    s.submit(
+        "define: literal ( -- i32 ) param ; 7 constant seven : times ( i32 -- i32 ) seven * ;",
+    )
+    .unwrap();
+    assert_eq!(s.submit("[ 6 ' times execute ] make literal a [ 2147483647 1+ ] make literal b [ -17 5 / ] make literal c a b c").unwrap(),"[ 42, -2147483648, -3 ]");
+    assert_eq!(
+        s.submit("[ depth ] make literal height height").unwrap(),
+        "[ 42, -2147483648, -3, 0 ]"
+    );
+    assert!(s.feed("[ 6").unwrap().is_none());
+    s.feed("7 * ] make literal product").unwrap().unwrap();
+    assert!(s.submit("product").unwrap().ends_with(", 42 ]"));
+}
+
+#[test]
+fn staged_failures_report_the_operation_and_expansion_without_publication() {
+    let mut s = Session::default();
+    s.submit("define: literal ( -- i32 ) param ; 9 variable n : loud ( -- i32 ) 65 emit 1 ; : hidden ( -- i32 ) loud ; : quiet ( -- i32 ) 3 ; : broken ( -- i32 ) 1 0 / ; 77").unwrap();
+    for (body, reason) in [
+        ("", "exactly one i32"),
+        ("6 7", "exactly one i32"),
+        ("' quiet", "exactly one i32"),
+        ("1 +", "underflow"),
+        ("1 0 /", "division by zero"),
+        ("broken", "division by zero"),
+        ("hidden", "not allowed"),
+        ("0 IF hidden ELSE quiet THEN", "not allowed"),
+        ("0 IF ' loud ELSE ' quiet THEN execute", "not allowed"),
+        ("n @", "not allowed"),
+        ("1 n ! 7", "not allowed"),
+        ("1 buffer drop 1", "not allowed"),
+        ("sample drop 1", "not allowed"),
+        ("space 1", "not allowed"),
+        ("BEGIN 0 UNTIL 1", "instruction budget"),
+    ] {
+        let err = s
+            .submit(&format!(
+                "1 make literal sibling [ {body} ] make literal rejected"
+            ))
+            .unwrap_err();
+        assert!(
+            err.contains(reason) && err.contains("generating `rejected`"),
+            "{body}: {err}"
+        );
+        if body == "broken" {
+            assert!(
+                err.contains("dictionary:") && err.contains("at `/`") && err.contains("input:1:"),
+                "{err}"
+            );
+        }
+        assert!(s.take_output().is_empty());
+        assert!(s.submit("see sibling").is_err());
+        assert!(s.submit("see rejected").is_err());
+    }
+    assert_eq!(s.submit("n @").unwrap(), "[ 77, 9 ]");
+    assert!(check(include_str!("fixtures/bad-stage.kf")).is_err());
+}
+
+#[test]
+fn shared_stage_budget_includes_calls_and_committed_expansions() {
+    let mut s = Session::default();
+    s.submit("define: lit ( -- i32 ) param ; : count ( i32 -- i32 ) BEGIN 1- dup 0= UNTIL ;")
+        .unwrap();
+    s.submit("[ 600 count ] make lit a").unwrap();
+    assert!(
+        s.submit("[ 600 count ] make lit b")
+            .unwrap_err()
+            .contains("instruction budget")
+    );
+    assert!(s.submit("see b").is_err());
+    assert_eq!(s.submit("[ 1 ] make lit c a c").unwrap(), "[ 0, 1 ]");
+    let mut src = String::from("define: lit ( -- i32 ) param ; : f0 ( -- i32 ) 0 ; ");
+    for i in 1..70 {
+        src += &format!(": f{i} ( -- i32 ) f{} ; ", i - 1);
+    }
+    src += "[ f69 ] make lit deep";
+    assert!(check(&src).unwrap_err().message.contains("call depth"));
+}

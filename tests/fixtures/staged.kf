@@ -1,0 +1,4 @@
+define: adder ( i32 -- i32 ) param + ;
+[ 6 7 * ] make adder add-answer
+export : answer ( i32 -- i32 ) add-answer ;
+: main ( -- i32 ) 1 answer ;
