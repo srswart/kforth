@@ -176,7 +176,7 @@ def check_parity(page):
             assert results == expected, (name, results, expected)
             print(f"PASS compiled program and both REPLs agree for {name}: {results}")
 
-        for name in ["loan-error", "image-loan-error", "stack-loan-error", "duplicate-owner", "underflow", "syntax-error"]:
+        for name in ["loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
             path = ROOT / "tests" / "fixtures" / f"{name}.kf"
             error = subprocess.run([compiler, "check", path], cwd=work, text=True,
                                    capture_output=True, timeout=10)
@@ -223,6 +223,34 @@ def check_stack_words(page, touch=False):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     press("#reset")
     print("PASS Phase 6A stack words, colors, names and reset", "touch" if touch else "desktop")
+
+
+def check_numbers(page, touch=False):
+    def press(selector):
+        button = page.locator(selector)
+        button.tap() if touch else button.click()
+
+    page.wait_for_selector('#status[data-state="ready"]')
+    press("#examples")
+    press('#choices button:text-is("Numbers and flags")')
+    press("#run")
+    stack = page.locator("#stack .value")
+    assert stack.all_inner_texts() == ["255", "5", "2"]
+    page.locator("#search").fill("INVERT")
+    effect = page.locator("#words summary").inner_text()
+    assert "i32 -- i32" in effect and "&mut Image --" in effect
+    for source, message in [(": lost ( -- ) ; 0 /mod", "division by zero"),
+                            ("32 rshift", "shift count"), ("see lost", "unknown word")]:
+        page.locator("#command").fill(source)
+        press("#prompt button")
+        assert message in page.locator("#log pre").last.inner_text()
+        assert stack.all_inner_texts() == ["255", "5", "2"]
+    page.locator("#command").fill("9 brightness 10 brightness")
+    press("#prompt button")
+    assert stack.all_inner_texts() == ["0", "255", "255", "5", "2"]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    press("#reset")
+    print("PASS timer, dictionary, fault recovery and flag boundaries", "touch" if touch else "desktop")
 
 
 def check_playground(page):
@@ -399,6 +427,7 @@ def main():
             page = browser.new_page()
             page.set_default_timeout(5000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
+            check_numbers(page)
             check_stack_words(page)
             check_image_ui(page)
             check_picker(page)
@@ -421,6 +450,7 @@ def main():
             page.set_default_timeout(5000)
             page.set_content(standalone)
             page.wait_for_selector('#status[data-state="ready"]')
+            check_numbers(page, touch=True)
             check_stack_words(page, touch=True)
             check_image_ui(page, touch=True)
             check_picker(page)

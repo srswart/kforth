@@ -1,0 +1,31 @@
+\ Light the indicator during the first ten seconds of each minute.
+export : brightness ( i32 -- i32 )
+    0 10 within 255 and ;
+
+\ Pack minutes, seconds and brightness as MMSSBBB.
+export : timer ( i32 -- i32 )
+    60 /mod            ( seconds minutes )
+    over brightness    ( seconds minutes brightness )
+    -rot 100 * +       ( brightness MMSS )
+    1000 * + ;
+
+export : signed-pair ( i32 i32 -- i32 )
+    /mod - ;
+
+export : scale ( i32 i32 i32 -- i32 )
+    */mod - ;
+
+export : masked ( i32 i32 -- i32 )
+    < 42 and ;
+
+export : bits ( i32 -- i32 )
+    invert 1 rshift 5 xor ;
+
+export : unsigned? ( i32 i32 -- i32 )
+    u< ;
+
+export : limits ( -- i32 )
+    -2147483648 abs -1 / 1- ;
+
+: main ( -- i32 )
+    125 timer ;

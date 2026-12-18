@@ -18,6 +18,14 @@ CASES = [
         ("Copy-Pairs", [], 3412), ("Turn", [], 1423), ("Pair!", [], 6767),
         ("Weave", [], 2121), ("Caller-Depth", [5], 2), ("Stack-Probe", [], 13726)
     ]),
+    ("examples/numbers.kf", 205255, [
+        ("timer", [125], 205255), ("timer", [70], 110000),
+        ("brightness", [9], 255), ("brightness", [10], 0), ("brightness", [-1], 0),
+        ("signed-pair", [-17, 5], 1), ("signed-pair", [17, -5], 5),
+        ("scale", [50000, 50000, 1001], -2497004),
+        ("masked", [2, 3], 42), ("masked", [3, 2], 0),
+        ("bits", [0], 2147483642), ("unsigned?", [-1, 2], 0), ("limits", [], 2147483647),
+    ]),
     ("examples/text.kf", 4, [("message_size", [], 4)]),
     ("tests/fixtures/borrowed.kf", 10, [
         ("utf8", [], 2), ("reuse", [], 2), ("twice", [], 6), ("wrapped", [], -2147483648)
@@ -131,6 +139,10 @@ def main():
         work = Path(tmp).resolve()
         failures = [
             ("tests/fixtures/image-bounds.kf", "pixel coordinates out of bounds", [("bad_pixel", [], "trap")]),
+            ("tests/fixtures/divide-zero.kf", "division by zero",
+             [("divide-by", [3], 4), ("divide-by", [0], "trap"), ("divide-by", [-2], -6)]),
+            ("tests/fixtures/invalid-shift.kf", "shift count",
+             [("shift-by", [31], -2147483648), ("shift-by", [32], "trap"), ("shift-by", [-1], "trap")]),
         ]
         for source, answer, calls in [*CASES, *failures]:
             for host in ["native", "wasm", "wasi"]:
