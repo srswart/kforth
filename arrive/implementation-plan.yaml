@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-18T11:02:44Z'
+  updated_at: '2026-12-18T11:11:41Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -373,7 +373,7 @@ passes:
           - id: ADV-CORE-006
             advance_id: ADV-CORE-006
             title: "Load and teach a portable standard library written in kforth"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-BACKEND-004]
             notes: "Use `65 emit 3 spaces 66 emit cr` to produce A, three spaces, B and a newline on all five paths. Include zero spaces, a numeric output word, a fresh reset and an offline browser run."
