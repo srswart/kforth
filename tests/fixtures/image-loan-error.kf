@@ -1,0 +1,3 @@
+: bad ( -- )
+    sample & swap & drop
+    drop ;

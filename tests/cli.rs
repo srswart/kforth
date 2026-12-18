@@ -144,3 +144,13 @@ fn rejects_invalid_contract_examples_before_invoking_cargo() {
     }
     std::fs::remove_file(path).unwrap();
 }
+
+#[test]
+fn image_build_diagnoses_the_surviving_loan_before_cargo() {
+    let file = "tests/fixtures/image-loan-error.kf";
+    fails(
+        &["build", file],
+        "3:5: error at `drop`: cannot drop a borrowed Image",
+    );
+    fails(&["build", file], "2:12: note: shared borrow");
+}

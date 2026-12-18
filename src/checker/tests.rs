@@ -227,3 +227,56 @@ fn prompt_rejects_loan_escape_and_reports_input_spans() {
     assert!(submission("&", &[Type::String]).is_err());
     assert!(submission("& len", &[Type::String]).is_ok());
 }
+
+#[test]
+fn image_loans_reject_conflicts_and_mixed_resource_types() {
+    for (expr, bad, loan) in [
+        ("& swap drop", "drop", "&"),
+        ("& swap & drop drop", "drop", "&"),
+        ("& swap & width drop drop", "drop", "&"),
+        ("& swap &mut", "&mut", "&"),
+        ("&mut swap &", "&", "&mut"),
+        ("& swap clone", "clone", "&"),
+        ("& swap grayscale", "grayscale", "&"),
+        ("&mut swap take", "take", "&mut"),
+    ] {
+        let src = format!(": take ( Image -- ) drop ; sample {expr}");
+        let e = submission(&src, &[]).unwrap_err();
+        assert_eq!(e.span.start, src.rfind(bad).unwrap(), "{src} {e:?}");
+        assert_eq!(e.borrow_span.unwrap().start, src.find(loan).unwrap());
+        assert!(e.message.contains("Image"));
+    }
+    for (src, reason) in [
+        ("sample dup", "clone"),
+        ("sample &", "escape"),
+        ("sample & len", "expected &String"),
+        ("sample &mut width", "expected &Image"),
+        ("sample & invert", "expected &mut Image"),
+        ("\"s\" string &mut invert", "found &mut String"),
+        ("sample &mut \"!\" push", "expected &mut String"),
+        ("sample & 0 sample red", "expected i32"),
+        ("sample & 0 0 red drop &mut", "escape"),
+        ("export : bad ( Image -- ) drop ;", "export"),
+        ("export : bad ( -- Image ) sample ;", "export"),
+        (": bad ( -- &Image ) ;", "type"),
+        ("unregistered", "unknown"),
+    ] {
+        let err = submission(src, &[]).unwrap_err();
+        assert!(err.message.contains(reason), "{src}: {err:?}");
+    }
+}
+
+#[test]
+fn image_reads_release_one_loan_and_allow_reuse() {
+    for word in crate::bindings::IMAGES
+        .iter()
+        .map(|w| w.name)
+        .chain(["Image"])
+    {
+        rejects(&format!(": {word} ( -- ) ;"), word, "reserved");
+    }
+    let s = submission(": edit ( Image -- Image ) grayscale &mut invert ; sample & swap & height drop swap width drop edit & 0 0 red",&[]).unwrap();
+    assert_eq!(s.outputs[0].ty, Type::Image);
+    assert_eq!(s.outputs[1].ty, Type::I32);
+    assert!(check(": mixed ( Image String -- Image ) &mut \"b\" push drop &mut invert ;").is_ok());
+}
