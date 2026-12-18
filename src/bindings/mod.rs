@@ -92,3 +92,5 @@ fn bindings_have_unique_names_and_operations() {
         assert!(!crate::checker::BUILTINS.iter().any(|w| w.0 == word.name));
     }
 }
+#[cfg(test)]
+mod tests;
