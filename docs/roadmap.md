@@ -16,6 +16,7 @@ The v0.8.0 prototype implements the language through **Phase 10**. Next is [Phas
 | 11 | User-defined types and generic words | Planned |
 | 12 | Modules, namespaces and reusable libraries | Planned |
 | 13 | Browser interaction through DOM, events and graphics | Planned |
+| 14 | Small language model evaluation using kforth | Planned |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
@@ -121,3 +122,10 @@ The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this mo
 
 1. [ADV-WEB-012](../arrive/systems/081-freecast-core/advances/ADV-WEB-012.md) · Connect DOM controls and events to checked words
 2. [ADV-WEB-013](../arrive/systems/081-freecast-core/advances/ADV-WEB-013.md) · Draw graphics from checked event data
+
+## Phase 14
+
+**Small language model evaluation using kforth.** Measure how well a small language model predicts stacks, diagnoses failures, repairs programs and writes new words. Keep [public exercises](learning/practice.jsonl) for practice. Reserve unseen combinations and their tests for evaluation, and report attempts with compiler feedback separately.
+
+1. [ADV-HOSTS-005](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-005.md) · Verify a scoring harness against known kforth answers
+2. [ADV-HOSTS-006](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-006.md) · Evaluate a small model on held-out kforth tasks

@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-18T15:55:14Z'
+  updated_at: '2026-12-18T15:55:45Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -594,3 +594,25 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-WEB-012]
             notes: "Check coordinate math on the portable paths. In the browser compare expected pixels at asymmetric coordinates before and after input."
+  - id: pass-012
+    title: kforth small language model evaluation
+    order: 12
+    phases:
+      - id: phase-014
+        title: Phase 14 · Small language model evaluation using kforth
+        order: 18
+        items:
+          - id: ADV-HOSTS-005
+            advance_id: ADV-HOSTS-005
+            title: "Verify a scoring harness against known kforth answers"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-WEB-013]
+            notes: "Show that a known answer passes and a well-typed operand reversal fails on asymmetric inputs. Preserve the first failing probe."
+          - id: ADV-HOSTS-006
+            advance_id: ADV-HOSTS-006
+            title: "Evaluate a small model on held-out kforth tasks"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-HOSTS-005]
+            notes: "Report correct attempts and totals by skill for first answers and retries. Separate successful compilation from correct behavior."
