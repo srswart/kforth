@@ -190,3 +190,21 @@ fn conditional_owner_selection_preserves_allocations_and_reference_slots() {
         assert_eq!(current[2], Value::Int(256));
     }
 }
+
+#[test]
+fn return_stack_transfers_reuse_owners_and_select_conditional_results() {
+    let image = run("sample").unwrap();
+    let checked = submission(">R R> & width", &[Type::Image]).unwrap();
+    let out = execute(&checked, &image).unwrap();
+    let (Value::Image(a), Value::Image(b)) = (&image[0], &out[0]) else {
+        panic!()
+    };
+    assert!(Rc::ptr_eq(a, b));
+    assert_eq!(out[1], Value::Int(256));
+    for (flag, expected) in [(0, 7), (1, 5)] {
+        assert_eq!(
+            run(&format!("42 {flag} IF 5 >r ELSE 7 >r THEN depth r>")).unwrap(),
+            [Value::Int(42), Value::Int(1), Value::Int(expected)]
+        );
+    }
+}

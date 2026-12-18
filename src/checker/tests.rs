@@ -426,3 +426,61 @@ fn branches_track_the_identity_and_position_of_each_live_loan() {
         assert_eq!(&src[e.borrow_span.unwrap()], "&");
     }
 }
+
+#[test]
+fn return_stack_slots_keep_loan_identity_and_peeks_are_copies() {
+    let p = submission("9 >r R@ r> +", &[]).unwrap();
+    assert_eq!(p.instructions[2].outputs, [i32_value(1)]);
+    assert_eq!(p.instructions[3].outputs, [i32_value(0)]);
+    assert_eq!(p.instructions[4].inputs, [i32_value(1), i32_value(0)]);
+    for src in [
+        "sample & >r r> width",
+        "sample & swap >r width r>",
+        "sample &mut >r 7 drop r> invert",
+        "sample & >r 0 IF 9 drop THEN r> width",
+        "sample & swap >r 0 IF width ELSE height THEN r>",
+    ] {
+        submission(src, &[]).unwrap_or_else(|e| panic!("{src}: {e:?}"));
+    }
+    for src in [
+        "sample & >r drop r> drop",
+        "sample & >r &mut",
+        "sample &mut >r &",
+    ] {
+        let e = submission(src, &[]).unwrap_err();
+        assert!(e.borrow_span.is_some(), "{src}: {e:?}");
+    }
+}
+
+#[test]
+fn return_stack_is_bounded_balanced_and_private_to_the_current_word() {
+    for (src, why) in [
+        ("R>", "return stack underflow"),
+        ("r@", "return stack underflow"),
+        ("9 >R", "unbalanced return stack"),
+        (": bad ( i32 -- ) >r ;", "unbalanced return stack"),
+        (
+            ": steal ( -- i32 ) r> ; 8 >r steal",
+            "return stack underflow",
+        ),
+        ("sample >r r@ r>", "owned Image"),
+        ("sample & >r r@ r>", "reference"),
+        ("1 IF 5 >R THEN", "return stack height"),
+        ("1 IF 5 >R ELSE sample >R THEN R>", "return stack type"),
+        (
+            "sample sample & >r >r >r 1 IF r> r> swap >r >r THEN",
+            "live loan",
+        ),
+    ] {
+        let err = submission(src, &[]).unwrap_err();
+        assert!(err.message.contains(why), "{src}: {err:?}");
+    }
+    let full = "1 >r ".repeat(1024);
+    assert!(submission(&format!("{full}{}", "r> drop ".repeat(1024)), &[]).is_ok());
+    assert!(
+        submission(&format!("{full}2 >r"), &[])
+            .unwrap_err()
+            .message
+            .contains("1024")
+    );
+}

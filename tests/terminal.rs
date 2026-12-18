@@ -108,3 +108,17 @@ fn multiline_conditionals_skip_traps_and_recover_from_selected_faults() {
         "division by zero"
     );
 }
+
+#[test]
+fn return_stack_operations_are_local_and_errors_preserve_the_data_stack() {
+    let r = terminal("9 >R 4 R> -\n9 >r R@ r> +\n: d ( -- i32 ) depth ;\n7 >r d R>\n>r\nr>\n.s\n");
+    assert_eq!(
+        r.stdout,
+        b"[ -5 ]\n[ -5, 18 ]\nok\n[ -5, 18, 2, 7 ]\n[ -5, 18, 2, 7 ]\n"
+    );
+    let err = String::from_utf8(r.stderr).unwrap();
+    assert!(
+        err.contains("unbalanced return stack") && err.contains("return stack underflow"),
+        "{err}"
+    );
+}

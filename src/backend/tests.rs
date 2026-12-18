@@ -151,3 +151,14 @@ fn branch_results_pass_owners_and_depth_without_cloning() {
     assert!(!empty.source.contains("fn divide("));
     assert!(!empty.source.contains("mod image"));
 }
+
+#[test]
+fn return_stack_uses_existing_locals_and_only_copies_eligible_values() {
+    let rust = generate(
+        ": main ( -- i32 ) sample >r r> & width nip >r r@ r> + ;",
+        Target::Native,
+    )
+    .source;
+    assert!(rust.contains("let v3: i32 = v2;"));
+    assert!(!rust.contains(".clone()"));
+}
