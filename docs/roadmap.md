@@ -15,6 +15,7 @@ The v0.8.0 prototype implements the language through **Phase 10**. Next is [Phas
 | 10 | Advanced compile-time programming | Complete |
 | 11 | User-defined types and generic words | Planned |
 | 12 | Modules, namespaces and reusable libraries | Planned |
+| 13 | Browser interaction through DOM, events and graphics | Planned |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
@@ -113,3 +114,10 @@ The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this mo
 
 1. [ADV-SYNTAX-007](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-007.md) · Resolve qualified names and enforce module visibility
 2. [ADV-CORE-010](../arrive/systems/081-freecast-core/advances/ADV-CORE-010.md) · Load reusable libraries consistently across hosts
+
+## Phase 13
+
+**Browser interaction through DOM, events and graphics.** Connect checked words to page elements and events, then draw with a browser graphics surface. A small example should let a user click a button, see a counter update and watch a shape move. Keep the calculation portable.
+
+1. [ADV-WEB-012](../arrive/systems/081-freecast-core/advances/ADV-WEB-012.md) · Connect DOM controls and events to checked words
+2. [ADV-WEB-013](../arrive/systems/081-freecast-core/advances/ADV-WEB-013.md) · Draw graphics from checked event data
