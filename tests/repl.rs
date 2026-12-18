@@ -583,3 +583,59 @@ fn late_rejection_discards_tentative_output_and_edits() {
     assert!(s.submit("see lost").is_err());
     assert_eq!(s.submit("& 0 0 red nip").unwrap(), "[ 255 ]");
 }
+
+#[test]
+fn library_words_are_inspectable_persistent_and_never_replayed() {
+    let mut s = Session::default();
+    for _ in 0..2 {
+        let info = s.submit("see SPACES").unwrap();
+        assert!(
+            info.contains("standard.kf")
+                && info.contains(": spaces ( i32 -- )")
+                && info.contains("BEGIN")
+        );
+        assert_eq!(
+            s.words().filter(|w| w.name == "space" && !w.user).count(),
+            1
+        );
+        assert_eq!(
+            s.submit("99 65 emit 3 spaces 66 emit cr").unwrap(),
+            "[ 99 ]"
+        );
+        assert_eq!(s.take_output(), "A   B\n");
+        s.submit(": pad ( i32 -- ) 1+ spaces ;").unwrap();
+        assert_eq!(s.take_output(), "");
+        s.submit("-2147483648 spaces 0 spaces 0 pad space").unwrap();
+        assert_eq!(s.take_output(), "  ");
+        let error = s.submit(": SpAcE ( -- ) ;").unwrap_err();
+        assert!(
+            error.contains("input:1:3") && error.contains("standard library word"),
+            "{error}"
+        );
+        assert_eq!(s.submit(".s").unwrap(), "[ 99 ]");
+        assert_eq!(s.take_output(), "");
+        s.submit("reset").unwrap();
+        assert!(s.submit("see pad").is_err());
+    }
+    assert_eq!(s.run("1 spaces 42").unwrap(), "[ 42 ]");
+    assert_eq!(s.take_output(), " ");
+    assert!(
+        s.run("65 emit 8192 spaces")
+            .unwrap_err()
+            .contains("output exceeds")
+    );
+    assert_eq!(s.take_output(), "");
+    assert_eq!(s.submit(".s").unwrap(), "[ 42 ]");
+}
+
+#[test]
+fn formatting_example_prints_exact_lines_and_keeps_its_result() {
+    let mut s = Session::default();
+    let source = std::fs::read_to_string("examples/format.kf").unwrap();
+    assert_eq!(s.run(&source).unwrap(), "[ 7 ]");
+    assert_eq!(s.take_output(), "A   B\nAB\n7 \n");
+    for (n, expected) in [(-3, "AB\n"), (0, "AB\n"), (1, "A B\n"), (3, "A   B\n")] {
+        assert_eq!(s.submit(&format!("{n} gap")).unwrap(), "[ 7 ]");
+        assert_eq!(s.take_output(), expected);
+    }
+}

@@ -563,3 +563,38 @@ fn output_effects_consume_exactly_one_integer_or_nothing() {
         assert!(submission(src, &[]).unwrap_err().message.contains(msg));
     }
 }
+
+#[test]
+fn library_calls_preserve_user_word_order_and_check_ordinary_effects() {
+    let module = check(": a ( -- ) space ; : b ( -- ) a 2 spaces ;").unwrap();
+    assert_eq!(module.words().len(), 2);
+    assert_eq!(module.words()[0].name, "a");
+    assert_eq!(module.words()[1].instructions[0].op, Op::Call(0));
+    assert!(
+        check(": bad ( -- ) spaces ;")
+            .unwrap_err()
+            .message
+            .contains("underflow")
+    );
+    assert!(
+        check(": bad ( -- ) sample spaces ;")
+            .unwrap_err()
+            .message
+            .contains("expected i32")
+    );
+    assert!(
+        check(": a ( -- ) space b ; : b ( -- ) ;")
+            .unwrap_err()
+            .message
+            .contains("forward call")
+    );
+}
+
+#[test]
+fn bundled_definitions_use_their_own_diagnostics() {
+    let err = check_library(": space ( -- ) 32 emit ;\n: spaces ( i32 -- ) twice ;").unwrap_err();
+    assert!(
+        err.contains("standard.kf:2:21") && err.contains("unknown word"),
+        "{err}"
+    );
+}

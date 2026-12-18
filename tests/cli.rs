@@ -164,3 +164,13 @@ fn conditional_loan_errors_precede_cargo_on_every_target() {
         );
     }
 }
+
+#[test]
+fn library_collision_points_at_the_user_name_before_codegen() {
+    for command in ["check", "build"] {
+        fails(
+            &[command, "tests/fixtures/bad-library.kf"],
+            "tests/fixtures/bad-library.kf:2:5: error at `SPaCes`: standard library word",
+        );
+    }
+}

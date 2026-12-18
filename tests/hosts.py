@@ -191,6 +191,13 @@ def main():
     with tempfile.TemporaryDirectory(prefix="kforth-hosts-") as tmp:
         work = Path(tmp).resolve()
         output = [
+            ("examples/format.kf", ("A   B\nAB\n7 \n", 7), [
+                ("report", [], 7, "A   B\nAB\n7 \n"),
+                ("gap", [-3], None, "AB\n"), ("gap", [0], None, "AB\n"),
+                ("gap", [1], None, "A B\n"), ("gap", [3], None, "A   B\n"),
+                ("gap", [8189], None, "A" + " " * 8189 + "B\n"),
+                ("gap", [8190], "trap", ""), ("gap", [2], None, "A  B\n"),
+            ]),
             ("tests/fixtures/output.kf", ("A\n", 7), [
                 ("letter", [], 7, "A\n"), ("quiet", [], 9, ""),
                 ("number", [-2147483648], None, "-2147483648 \n"),

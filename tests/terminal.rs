@@ -158,3 +158,17 @@ fn terminal_prints_program_bytes_once_and_keeps_stack_inspection_explicit() {
     assert_eq!(retry.stdout, b"A\nB");
     assert_eq!(retry.stderr, b"division by zero\n");
 }
+
+#[test]
+fn inspect_library_and_run_it_again_after_reset() {
+    let result = terminal(
+        "see spaces\n99 65 emit 3 spaces 66 emit cr\n.s\nreset\n65 emit 0 spaces 66 emit cr 7 . cr\n",
+    );
+    assert!(result.stderr.is_empty(), "{result:?}");
+    let out = String::from_utf8(result.stdout).unwrap();
+    assert!(out.contains("standard.kf") && out.contains("BEGIN"));
+    assert!(
+        out.ends_with("A   B\n[ 99 ]\nSession reset\nAB\n7 \n"),
+        "{out:?}"
+    );
+}

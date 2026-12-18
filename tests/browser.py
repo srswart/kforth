@@ -29,6 +29,15 @@ def check_engine(page):
                 b.submit('.s'), a.run(': f ( -- i32 ) 7 ; f'), a.submit('see f'),
                 a.submit(' '.repeat(65537)), a.submit('2 *')];
     }""")
+    outputs = page.evaluate("""async source => {
+        const engine = await (await import("./engine.js")).connect();
+        return [engine.run(source), engine.inspect(), engine.submit("0 gap"),
+                engine.submit("65 emit 1 0 /"), engine.submit("3 gap")].map(
+                    ({output, text, error}) => [output, text, error]);
+    }""", (ROOT / "examples/format.kf").read_text())
+    assert outputs == [["A   B\nAB\n7 \n", "[ 7 ]", False], ["", "", False],
+                       ["AB\n", "[ 7 ]", False], ["", "division by zero", True],
+                       ["A   B\n", "[ 7 ]", False]], outputs
     initial, error, read, other, run, see, huge, last = results
     assert initial["stack"] == [{"type": "String", "value": '"é"'}]
     assert error["error"] and "shared borrow" in error["text"]
@@ -182,7 +191,7 @@ def check_parity(page):
             assert results == expected, (name, results, expected)
             print(f"PASS compiled program and both REPLs agree for {name}: {results}")
 
-        for name in ["bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
+        for name in ["bad-library", "bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
             path = ROOT / "tests" / "fixtures" / f"{name}.kf"
             error = subprocess.run([compiler, "check", path], cwd=work, text=True,
                                    capture_output=True, timeout=10)
@@ -315,6 +324,44 @@ def check_conditionals(page, touch=False):
     assert not stack.count() and page.locator("#prefix").inner_text() != "..."
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     print("PASS conditional selection, continuation, joins and nesting", "touch" if touch else "desktop")
+
+
+def check_formatting(page, touch=False):
+    def press(selector):
+        button = page.locator(selector)
+        button.tap() if touch else button.click()
+
+    def submit(source):
+        page.locator("#command").fill(source)
+        press("#prompt button")
+
+    page.wait_for_selector('#status[data-state="ready"]')
+    press("#reset")
+    press("#examples")
+    press('#choices button:text-is("Console output")')
+    press("#run")
+    output = page.locator("#log .output")
+    assert output.all_text_contents() == ["A   B\nAB\n7 \n"]
+    assert page.locator("#stack .value").all_text_contents() == ["7"]
+    assert page.locator("#source").evaluate("e => e.scrollWidth <= e.clientWidth")
+    assert {"spaces", "emit", ".", "cr"} <= set(page.locator("#highlight .keyword").all_text_contents())
+    page.locator("#search").fill("spaces")
+    press("#words summary")
+    definition = page.locator("#words pre").text_content()
+    assert "standard.kf" in definition and "BEGIN" in definition
+    submit("3 gap")
+    assert output.last.text_content() == "A   B\n"
+    submit(": spaces ( i32 -- ) drop ;")
+    assert "standard library word" in page.locator("#log .error").last.inner_text()
+    assert output.count() == 2
+    press("#reset")
+    submit("see SPACES")
+    assert page.locator("#log pre").last.text_content() == definition
+    submit("65 emit 0 spaces 66 emit cr")
+    assert output.all_text_contents() == ["AB\n"]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    press("#reset")
+    print("PASS library, spacing, dictionary and reset", "touch" if touch else "desktop")
 
 
 def check_output(page, touch=False):
@@ -574,6 +621,7 @@ def main():
             page = browser.new_page()
             page.set_default_timeout(5000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
+            check_formatting(page)
             check_output(page)
             check_loops(page)
             check_conditionals(page)
@@ -600,6 +648,7 @@ def main():
             page.set_default_timeout(5000)
             page.set_content(standalone)
             page.wait_for_selector('#status[data-state="ready"]')
+            check_formatting(page, touch=True)
             check_output(page, touch=True)
             check_loops(page, touch=True)
             check_conditionals(page, touch=True)
