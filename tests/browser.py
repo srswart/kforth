@@ -40,6 +40,47 @@ def check_engine(page):
     print("PASS Wasm REPL sessions, UTF-8, atomic errors and dictionary")
 
 
+def check_pixels(page):
+    result = page.evaluate("""async () => {
+        const {connect} = await import("./engine.js");
+        const a = await connect(), b = await connect();
+        const rgba = new Uint8ClampedArray([10,20,30,40,50,60,70,80]);
+        const loaded = a.pushImage(2,1,rgba);
+        const saved = a.preview();
+        const original = [...saved.rgba];
+        saved.rgba[0] = 9;
+        rgba[0] = 8;
+        const invalid = [[0,1,rgba],[2,2,rgba],[1.5,2,rgba],[2**32+2,1,rgba],
+            [1025,1,new Uint8Array(4100)],[2,1,[]]];
+        if (!invalid.every(args => a.pushImage(...args).error)) throw Error("invalid import");
+        if (a.preview().rgba[0] !== 10 || b.preview()) throw Error("shared pixels");
+        a.submit(": foo ( -- )");
+        if (!a.pushImage(2,1,rgba).error || !a.inspect().continuing) throw Error("pending");
+        a.submit(";");
+        a.submit("&mut invert");
+        const inverted = [...a.preview().rgba];
+        const big = new Uint8Array(4*1024*1024).fill(51);
+        if (a.pushImage(1024,1024,big).error || a.preview().rgba.at(-1) !== 51)
+            throw Error("large import");
+        if (JSON.stringify(a.inspect()).length > 16000) throw Error("pixels in JSON");
+        a.submit("drop");
+        if (a.preview().rgba[0] !== 245) throw Error("lost old image");
+        for (const cmd of ["clear","reset","drop"]) {
+            a.run("sample");
+            a.submit(cmd);
+            if (a.preview() !== null) throw Error("stale image");
+        }
+        return [loaded.stack, saved.width, saved.height, original, inverted, [...saved.rgba]];
+    }""")
+    stack, width, height, pixels, inverted, copy = result
+    assert stack == [{"type": "Image", "value": "Image(2×1, RGBA8)"}]
+    assert (width, height) == (2, 1)
+    assert pixels == [10, 20, 30, 40, 50, 60, 70, 80]
+    assert inverted == [245, 235, 225, 40, 205, 195, 185, 80]
+    assert copy == [9, *pixels[1:]]
+    print("PASS binary import, growth, copied previews, alpha and session isolation")
+
+
 def check_parity(page):
     compiler = build_compiler()
     with tempfile.TemporaryDirectory(prefix="kforth-repl-") as work:
@@ -147,6 +188,7 @@ def main():
             page.set_default_timeout(5000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             check_engine(page)
+            check_pixels(page)
             check_parity(page)
             check_playground(page)
             # A pristine origin with no base URL, cache or network access.
