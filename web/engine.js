@@ -108,8 +108,14 @@ export async function connect() {
       if (ready.length >= 8) return request(mode, source);
       for (let start = 0; start < jobs.length; start += 2) {
         const pair = jobs.slice(start, start + 2);
-        const results = await Promise.all(pair.map((job, i) =>
-          launch(epoch, ready.length + i, [dictionary, job])));
+        const results = await Promise.all(pair.map(async (job, i) => {
+          const result = await launch(epoch, ready.length + i, [dictionary, job]);
+          if (result == null && generation === epoch) {
+            // This attempt must run locally. Release the sibling immediately.
+            for (const finish of pending) finish(null);
+          }
+          return result;
+        }));
         if (generation !== epoch) return null;
         if (results.some(value => value == null)) return request(mode, source);
         ready.push(...results);
