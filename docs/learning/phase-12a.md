@@ -75,3 +75,20 @@ Run this as one editor submission. Two isolated Wasm instances receive the defin
 The stack reads `[500,4]` and the console shows one A. Publishing intermediate effects could increment twice or duplicate output. Run `python3 web/build.py` then `python3 tests/task_browser.py`. The test delays genuine worker messages, filters the dictionary and resets before delivering an old reply. A synchronous compiled Wasm export has no JavaScript continuation. It completes the work cooperatively before returning its integer.
 
 </details>
+
+## 53 · A full channel
+
+```forth
+"first" string channel "second" string send >r
+recv swap r> join close recv swap close
+```
+
+Run both lines **together** in the editor. The first owner enters the single queue slot. The stack holds a receiver and a sender. Sending the second owner consumes the sender and returns a pending send. Save it on the return stack. The first `recv` gives `[receiver,"first"]` and moves the blocked message into the empty slot. Restore and join the send, close its sender and receive the second string. Closing the receiver leaves two independent owners in order. A task handle can stand in for a message. The receiver then waits for its result.
+
+**Exercise.** Try `1 channel 2 send join close close`. What is the smallest change that lets the sender finish? What happens if you close the receiver first?
+
+<details><summary>Answer and evidence</summary>
+
+Take the first message before joining. Use `1 channel 2 send >r recv drop r> join close recv swap close` to get 2. Joining immediately would leave the only receiver stuck behind that join. The scheduler reports deadlock. With `swap close join close` in place of `join close close`, closing wakes the blocked sender with a closed-peer error. Run `cargo test --test channels` and `cargo test --lib cancelled_sends`.
+
+</details>

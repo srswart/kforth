@@ -9,7 +9,7 @@ fn a_capacity_one_channel_moves_owned_messages_in_order() {
         recv swap r> join close recv swap close"#,
         )
         .unwrap();
-    assert_eq!(result, r#"[ "first", "second" ]"#);
+    assert_eq!(result, r#"[ String("first"), String("second") ]"#);
     let mut s = Session::default();
     let result = s
         .submit(

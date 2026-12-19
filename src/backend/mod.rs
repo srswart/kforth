@@ -79,13 +79,16 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
             _ => None,
         })
         .collect();
-    let concurrent = words
-        .iter()
-        .filter(|w| w.emitted())
-        .any(|w| w.instructions.iter().any(|i| i.op == Op::Spawn));
+    let concurrent = words.iter().filter(|w| w.emitted()).any(|w| {
+        w.instructions
+            .iter()
+            .any(|i| matches!(i.op, Op::Spawn | Op::Channel))
+    });
     if concurrent {
         source.push_str("mod tasks {\n");
         source.push_str(include_str!("../runtime/tasks.rs"));
+        source.push_str("}\nmod channel {\n");
+        source.push_str(include_str!("../runtime/channel.rs"));
         source.push_str("}\n");
     }
     let managed = concurrent
@@ -223,6 +226,9 @@ fn rust_type(ty: Type) -> String {
         Type::Shared(Resource::Record(r)) => return format!("&{}", record_ident(r.name())),
         Type::Exclusive(Resource::Record(r)) => return format!("&mut {}", record_ident(r.name())),
         Type::Parameter(_) => unreachable!("generic signature cannot reach emission"),
+        Type::Sender(t) | Type::Receiver(t) | Type::Sending(t) => {
+            return format!("channel::Port<'static, {}>", rust_type(t.ty()));
+        }
         Type::Task(t) => return format!("tasks::Job<'static, {}>", rust_type(t.ty())),
         Type::I32 => "i32",
         Type::Cell | Type::BufferCell | Type::Xt(_) => "usize",
@@ -595,6 +601,35 @@ fn emit_word(
                         continue;
                     }
                 }
+            }
+            Op::Channel | Op::Send => {
+                let input = args.last().unwrap();
+                let message = if matches!(input.ty, Type::Task(_)) {
+                    format!("channel::Message::Worker(v{})", input.id)
+                } else {
+                    let bytes = transfer_size(input.ty, &format!("v{}", input.id), words);
+                    writeln!(out, "{indent}tasks::transfer({bytes})?;").unwrap();
+                    format!("channel::Message::Value(v{})", input.id)
+                };
+                if inst.op == Op::Channel {
+                    writeln!(
+                        out,
+                        "{indent}let (v{},v{}) = channel::Port::pair({message});",
+                        inst.outputs[0].id, inst.outputs[1].id
+                    )
+                    .unwrap();
+                    continue;
+                }
+                format!("{{ v{0}.send({message})?; v{0} }}", args[0].id)
+            }
+            Op::Recv => format!("v{}.recv()?", args[0].id),
+            Op::Close => format!(
+                "v{}.close({})?",
+                args[0].id,
+                matches!(args[0].ty, Type::Receiver(_))
+            ),
+            Op::Join if matches!(args[0].ty, Type::Sending(_)) => {
+                format!("{{ v{0}.join()?; v{0} }}", args[0].id)
             }
             Op::Spawn => {
                 let input = args[0];

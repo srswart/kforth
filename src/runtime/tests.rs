@@ -88,6 +88,7 @@ fn charge_each_pass_and_only_one_snapshot_copy() {
     let mut machine = Machine {
         scope: None,
         jobs: Vec::new(),
+        channels: Vec::new(),
         words: &[],
         stage_site: None,
         storage: &mut Store::default(),
@@ -169,6 +170,7 @@ fn conditional_paths_share_one_budget_and_skip_untaken_work() {
     let mut m = Machine {
         scope: None,
         jobs: Vec::new(),
+        channels: Vec::new(),
         words: &[],
         stage_site: None,
         storage: &mut Store::default(),
@@ -231,6 +233,7 @@ fn loop_iterations_reuse_slots_and_share_the_instruction_budget() {
         let mut m = Machine {
             scope: None,
             jobs: Vec::new(),
+            channels: Vec::new(),
             words: &[],
             stage_site: None,
             storage: &mut Store::default(),
@@ -286,6 +289,7 @@ fn loop_image_writes_detach_the_committed_snapshot_only_once() {
     let mut m = Machine {
         scope: None,
         jobs: Vec::new(),
+        channels: Vec::new(),
         words: &[],
         stage_site: None,
         storage: &mut Store::default(),
@@ -305,4 +309,24 @@ fn loop_image_writes_detach_the_committed_snapshot_only_once() {
         panic!()
     };
     assert_eq!(original.red(0, 0), Ok(255));
+}
+
+#[test]
+fn cancelled_sends_and_workers_release_slots_and_snapshot_owners() {
+    let text = Rc::new("hello".to_owned());
+    let stack = [Value::Owned(text.clone())];
+    for _ in 0..3 {
+        let code = submission(": echo ( String -- String ) ; ' echo spawn channel \"two\" string send swap close join close", &[Type::String]).unwrap();
+        assert_eq!(
+            execute(&code, &stack),
+            Err("channel receiver closed during send")
+        );
+        assert_eq!(Rc::strong_count(&text), 2);
+        assert_eq!(tasks::outstanding(), (0, 0));
+        assert_eq!(
+            run("1 channel close recv swap close"),
+            Ok(vec![Value::Int(1)])
+        );
+        assert_eq!(tasks::outstanding(), (0, 0));
+    }
 }

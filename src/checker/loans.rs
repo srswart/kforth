@@ -35,8 +35,11 @@ impl Loans {
         if matches!(op, Op::Swap | Op::ToReturn | Op::FromReturn) {
             return Ok(());
         }
-        if op == Op::Drop && matches!(args[0].ty, crate::syntax::Type::Task(_)) {
-            return Err(Diagnostic::new(span.clone(), "cannot drop a task, join it"));
+        if op == Op::Drop && args[0].ty.linear() {
+            return Err(Diagnostic::new(
+                span.clone(),
+                "cannot drop a task or endpoint, use join or close",
+            ));
         }
         for owner in args.iter().filter(|arg| arg.ty.resource().is_some()) {
             let range = (owner.id, 0)..=(owner.id, usize::MAX);

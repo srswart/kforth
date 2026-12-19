@@ -1,8 +1,8 @@
 //! One session per WebAssembly instance. The host writes only to the input buffer.
 use kforth::repl::{MAX_INPUT, Session};
-use serde_json::json;
 #[cfg(target_arch = "wasm32")]
 use serde_json::Value as Json;
+use serde_json::json;
 use std::cell::RefCell;
 
 #[derive(Default)]

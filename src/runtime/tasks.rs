@@ -89,8 +89,23 @@ pub fn transfer(n: usize) -> ResultOf<()> {
     CURRENT.with_borrow(|b| charge(&b.transfers, n, 1 << 20, "task transfer budget exceeded"))
 }
 
+pub struct Ticket(Arc<Budget>);
+
+impl Drop for Ticket {
+    fn drop(&mut self) {
+        self.0.live.fetch_sub(1, Relaxed);
+    }
+}
+
+pub fn reserve() -> ResultOf<Ticket> {
+    let budget = CURRENT.with_borrow(Arc::clone);
+    charge(&budget.started, 1, 64, "submission task limit exceeded")?;
+    charge(&budget.live, 1, 8, "live task limit exceeded")?;
+    Ok(Ticket(budget))
+}
+
 pub struct Job<'s, T> {
-    budget: Arc<Budget>,
+    ticket: Ticket,
     wait: Option<Wait<'s, T>>,
 }
 
@@ -103,10 +118,9 @@ impl<T> Job<'_, T> {
 impl<T> Drop for Job<'_, T> {
     fn drop(&mut self) {
         if let Some(wait) = self.wait.take() {
-            self.budget.cancelled.store(true, Relaxed);
+            self.ticket.0.cancelled.store(true, Relaxed);
             let _ = wait();
         }
-        self.budget.live.fetch_sub(1, Relaxed);
     }
 }
 
@@ -124,11 +138,11 @@ fn dispatch<'s, T: Send + 's>(
     work: impl FnOnce() -> ResultOf<T> + Send + 's,
     launch: impl FnOnce(Work<'s, T>) -> ResultOf<Wait<'s, T>>,
 ) -> ResultOf<Job<'s, T>> {
-    let budget = CURRENT.with_borrow(Arc::clone);
-    charge(&budget.started, 1, 64, "submission task limit exceeded")?;
-    charge(&budget.live, 1, 8, "live task limit exceeded")?;
-    let mut job = Job { budget, wait: None };
-    let b = &job.budget;
+    let mut job = Job {
+        ticket: reserve()?,
+        wait: None,
+    };
+    let b = &job.ticket.0;
     job.wait = Some(if charge(&b.workers, 1, b.limit, "busy").is_ok() {
         let permit = Permit(b.clone());
         launch(Box::new(move || {
@@ -213,4 +227,9 @@ mod tests {
             }
         }
     }
+}
+
+#[cfg(test)]
+pub fn outstanding() -> (usize, usize) {
+    CURRENT.with_borrow(|b| (b.live.load(Relaxed), b.workers.load(Relaxed)))
 }

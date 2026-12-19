@@ -50,6 +50,7 @@ pub(super) fn run(
         words,
         scope: None,
         jobs: Vec::new(),
+        channels: Vec::new(),
         storage: &mut Store::default(),
         output: Default::default(),
         stage_site: None,

@@ -31,6 +31,9 @@ pub enum Type {
     /// First eligible word with this effect in the current dictionary.
     Xt(usize),
     Task(Transfer),
+    Sender(Transfer),
+    Receiver(Transfer),
+    Sending(Transfer),
     String,
     /// The type of a literal. User-defined signatures cannot name it.
     Str,
@@ -58,6 +61,20 @@ impl Transfer {
 }
 
 impl Type {
+    pub(crate) fn linear(self) -> bool {
+        matches!(
+            self,
+            Self::Task(_) | Self::Sender(_) | Self::Receiver(_) | Self::Sending(_)
+        )
+    }
+
+    pub(crate) fn message(self) -> Option<Transfer> {
+        match self {
+            Self::Task(t) => Some(t),
+            _ => self.transfer(),
+        }
+    }
+
     pub fn transfer(self) -> Option<Transfer> {
         match self {
             Self::I32 => Some(Transfer::Int),
@@ -100,6 +117,9 @@ impl std::fmt::Display for Type {
             Self::I32 => "i32",
             Self::Cell => "Cell<i32>",
             Self::Xt(_) => "xt",
+            Self::Sender(t) => return write!(f, "Sender<{}>", t.ty()),
+            Self::Receiver(t) => return write!(f, "Receiver<{}>", t.ty()),
+            Self::Sending(t) => return write!(f, "Sending<{}>", t.ty()),
             Self::Task(t) => return write!(f, "Task<{}>", t.ty()),
             Self::BufferCell => "Cell<Buffer>",
             Self::String => "String",

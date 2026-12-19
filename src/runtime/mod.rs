@@ -1,4 +1,5 @@
 //! Execute the same checked value IDs that the Rust backend lowers to locals.
+mod channel;
 mod division;
 mod output;
 #[cfg(target_arch = "wasm32")]
@@ -22,6 +23,7 @@ use std::rc::Rc;
 pub(crate) enum Value {
     Int(i32),
     Task(usize),
+    Port(usize),
     Record(crate::syntax::RecordType, Rc<Vec<Value>>),
     Token { target: usize, effect: usize },
     Cell(usize),
@@ -51,7 +53,9 @@ impl Value {
             Self::Owned(_) => Type::String,
             Self::Image(_) => Type::Image,
             Self::Buffer(_) => Type::Buffer,
-            Self::Task(_) | Self::Reference(_) => unreachable!("references are local"),
+            Self::Port(_) | Self::Task(_) | Self::Reference(_) => {
+                unreachable!("references are local")
+            }
         }
     }
 
@@ -116,6 +120,7 @@ pub(crate) fn evaluate(
         let mut machine = Machine {
             scope: Some(scope),
             jobs: Vec::new(),
+            channels: Vec::new(),
             storage,
             output: output::Output::default(),
             words: program.module.linked_words(),
@@ -144,6 +149,7 @@ pub(crate) fn staged_integers(
 ) -> Result<Vec<i32>, crate::Diagnostic> {
     let mut machine = Machine {
         jobs: Vec::new(),
+        channels: Vec::new(),
         scope: None,
         storage: &mut Store::default(),
         output: output::Output::default(),
@@ -188,6 +194,7 @@ fn transfer(slots: &mut Frame, inputs: &[Slot], outputs: &[Slot]) {
 struct Machine<'a, 's, 'env: 's> {
     scope: Option<&'s std::thread::Scope<'s, 'env>>,
     jobs: Vec<Option<tasks::Job<'s, worker::Payload>>>,
+    channels: Vec<channel::Port<'s, worker::Payload>>,
     storage: &'a mut Store,
     output: output::Output,
     words: &'env [Word<'env>],
@@ -531,6 +538,39 @@ impl Machine<'_, '_, '_> {
                         continue;
                     }
                     slots[owner].take().unwrap()
+                }
+                Op::Channel | Op::Send => {
+                    let last = inst.inputs.last().unwrap().id;
+                    let message = match slots[last].take().unwrap() {
+                        Task(index) => channel::Message::Worker(self.jobs[index].take().unwrap()),
+                        value => channel::Message::Value(worker::Payload::take(value)?),
+                    };
+                    if inst.op == Op::Channel {
+                        let index = self.channels.len();
+                        self.channels.push(channel::Port::pair(message).0);
+                        store(slots, inst.outputs[0].id, Port(index));
+                        Port(index)
+                    } else {
+                        let Some(Port(index)) = slots[id(0)] else {
+                            unreachable!()
+                        };
+                        self.channels[index].send(message)?;
+                        Port(index)
+                    }
+                }
+                Op::Recv => {
+                    let Port(index) = *get(0) else { unreachable!() };
+                    self.channels[index].recv()?.unpack()
+                }
+                Op::Close => {
+                    let Port(index) = *get(0) else { unreachable!() };
+                    self.channels[index].close(matches!(inst.inputs[0].ty, Type::Receiver(_)))?;
+                    continue;
+                }
+                Op::Join if matches!(inst.inputs[0].ty, Type::Sending(_)) => {
+                    let Port(index) = *get(0) else { unreachable!() };
+                    self.channels[index].join()?;
+                    Port(index)
                 }
                 Op::Spawn => {
                     let Token { target, .. } = *get(1) else {

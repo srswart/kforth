@@ -193,6 +193,10 @@ pub enum Op<'a> {
     Call(usize),
     Quote(usize),
     Execute,
+    Channel,
+    Send,
+    Recv,
+    Close,
     Spawn,
     Join,
 }
@@ -307,6 +311,30 @@ const fn zero_test(name: &'static str, cmp: Comparison, help: &'static str) -> B
 }
 
 pub(crate) const BUILTINS: &[Builtin] = &[
+    (
+        "channel",
+        "T -- Receiver<T> Sender<T>",
+        "Start a capacity-one channel with a message or task.",
+        Op::Channel,
+    ),
+    (
+        "send",
+        "Sender<T> T -- Sending<T>",
+        "Move a message or task, then join the send after space is available.",
+        Op::Send,
+    ),
+    (
+        "recv",
+        "Receiver<T> -- Receiver<T> T",
+        "Receive the oldest message and wake a waiting sender.",
+        Op::Recv,
+    ),
+    (
+        "close",
+        "endpoint --",
+        "Close this end of a channel.",
+        Op::Close,
+    ),
     (
         "spawn",
         "A xt -- Task<B>",
@@ -1162,6 +1190,45 @@ fn take_inputs(
             }
             return Ok(args);
         }
+        Op::Channel => {
+            let args = take(1)?;
+            if args[0].ty.message().is_none() {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    "channel requires a transferable message",
+                ));
+            }
+            return Ok(args);
+        }
+        Op::Send => {
+            let args = take(2)?;
+            let Type::Sender(t) = args[0].ty else {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    "send requires a sender below its message",
+                ));
+            };
+            if args[1].ty.message() != Some(t) {
+                require_type(args[1], t.ty(), span)?;
+            }
+            return Ok(args);
+        }
+        Op::Recv | Op::Close => {
+            let args = take(1)?;
+            match (op, args[0].ty) {
+                (_, Type::Receiver(_)) | (Op::Close, Type::Sender(_)) => return Ok(args),
+                _ => {
+                    return Err(Diagnostic::new(
+                        span.clone(),
+                        if op == Op::Recv {
+                            "recv requires a receiver endpoint"
+                        } else {
+                            "close requires an endpoint"
+                        },
+                    ));
+                }
+            }
+        }
         Op::Spawn => {
             let Some(Type::Xt(effect)) = top else {
                 return Err(Diagnostic::new(
@@ -1188,7 +1255,7 @@ fn take_inputs(
         }
         Op::Join => {
             let args = take(1)?;
-            if !matches!(args[0].ty, Type::Task(_)) {
+            if !matches!(args[0].ty, Type::Task(_) | Type::Sending(_)) {
                 return Err(Diagnostic::new(span.clone(), "join requires a task"));
             }
             return Ok(args);
@@ -1336,8 +1403,8 @@ fn check_copy(value: Value, action: &str, span: &Span) -> Result<(), Diagnostic>
     if value.ty.is_copy() {
         return Ok(());
     }
-    let reason = if matches!(value.ty, Type::Task(_)) {
-        "cannot copy a task, join it once".to_string()
+    let reason = if value.ty.linear() {
+        "cannot copy a task or endpoint".to_string()
     } else if matches!(value.ty, Type::Record(_)) {
         format!(
             "cannot {action} an owned {}, move it or read a copyable field with &",
@@ -1395,10 +1462,10 @@ fn check_body<'a>(
         ));
     }
     state.loans.finish(end)?;
-    if state.stack.iter().any(|v| matches!(v.ty, Type::Task(_))) {
+    if state.stack.iter().any(|v| v.ty.linear()) {
         return Err(Diagnostic::new(
             end.clone(),
-            "task cannot escape, join it before returning",
+            "task or endpoint cannot escape, use join or close before returning",
         ));
     }
     workers::validate(
@@ -1867,6 +1934,18 @@ impl<'a> Body<'a, '_> {
             Op::BufferLen | Op::ReadByte | Op::Fetch | Op::Len => vec![fresh(Type::I32)],
             Op::Store | Op::PutBuffer => vec![],
             Op::Drop | Op::Push | Op::Cr | Op::Emit | Op::Print => vec![],
+            Op::Channel => {
+                let t = args[0].ty.message().unwrap();
+                vec![fresh(Type::Receiver(t)), fresh(Type::Sender(t))]
+            }
+            Op::Send => vec![fresh(Type::Sending(args[1].ty.message().unwrap()))],
+            Op::Recv => {
+                let Type::Receiver(t) = args[0].ty else {
+                    unreachable!()
+                };
+                vec![args[0], fresh(t.ty())]
+            }
+            Op::Close => vec![],
             Op::Spawn => {
                 let Type::Xt(effect) = args[1].ty else {
                     unreachable!()
@@ -1875,10 +1954,11 @@ impl<'a> Body<'a, '_> {
                 vec![fresh(Type::Task(result))]
             }
             Op::Join => {
-                let Type::Task(result) = args[0].ty else {
-                    unreachable!()
-                };
-                vec![fresh(result.ty())]
+                vec![fresh(match args[0].ty {
+                    Type::Task(t) => t.ty(),
+                    Type::Sending(t) => Type::Sender(t),
+                    _ => unreachable!(),
+                })]
             }
             Op::Quote(target) => {
                 let effect = self

@@ -285,7 +285,7 @@ impl Session {
             Value::Text(s) => format!("{s:?}"),
             Value::Owned(s) => format!("{s:?}"),
             Value::Image(img) => format!("Image({}×{}, RGBA8)", img.width(), img.height()),
-            Value::Task(_) | Value::Reference(_) => unreachable!(),
+            Value::Port(_) | Value::Task(_) | Value::Reference(_) => unreachable!(),
         }
     }
 
