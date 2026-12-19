@@ -126,22 +126,10 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
     fs::remove_dir_all(dir).unwrap();
 }
 
-#[test]
-fn dispatch_only_calls_matching_quotations_in_its_own_body() {
-    let source = "
-        define: unused ( i32 -- i32 ) param + ;
-        compiler: double! ( i32 -- i32 ) postpone dup postpone + ;
-        generic: identity ( T -- T ) ;
-        : decoy ( i32 -- i32 ) 99 + ;
-        : sink ( i32 -- ) drop ;
-        : bump ( i32 -- i32 ) 1+ ;
-        export : route ( i32 -- i32 )
-            ' sink drop ' bump drop ' bump execute ;";
-    let module = kforth::check(source).unwrap();
-    let bytes = kforth::backend::emit_wasm(&module).unwrap();
+fn call_graph(bytes: &[u8]) -> (Vec<(&str, u32)>, Vec<Vec<u32>>) {
     let mut exports = vec![];
     let mut callees = vec![];
-    for section in Parser::new(0).parse_all(&bytes) {
+    for section in Parser::new(0).parse_all(bytes) {
         match section.unwrap() {
             Payload::ExportSection(entries) => {
                 for entry in entries {
@@ -161,6 +149,23 @@ fn dispatch_only_calls_matching_quotations_in_its_own_body() {
             _ => {}
         }
     }
+    (exports, callees)
+}
+
+#[test]
+fn dispatch_only_calls_matching_quotations_in_its_own_body() {
+    let source = "
+        define: unused ( i32 -- i32 ) param + ;
+        compiler: double! ( i32 -- i32 ) postpone dup postpone + ;
+        generic: identity ( T -- T ) ;
+        : decoy ( i32 -- i32 ) 99 + ;
+        : sink ( i32 -- ) drop ;
+        : bump ( i32 -- i32 ) 1+ ;
+        export : route ( i32 -- i32 )
+            ' sink drop ' bump drop ' bump execute ;";
+    let module = kforth::check(source).unwrap();
+    let bytes = kforth::backend::emit_wasm(&module).unwrap();
+    let (exports, callees) = call_graph(&bytes);
     // Compile-only entries occupy no functions. Of the three private words,
     // decoy is unquoted, sink has no result and bump is quoted twice.
     assert_eq!(exports, [("route", 4)]);

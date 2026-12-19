@@ -65,11 +65,7 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
     for (word, callee) in module.linked_words().iter().zip(&callees) {
         let Some(callee) = callee else { continue };
         let error = |reason: &str| format!("wasm-direct: unsupported {reason} in `{}`", word.path);
-        let values = word.inputs.iter().chain(&word.output).chain(
-            word.instructions
-                .iter()
-                .flat_map(|i| i.inputs.iter().chain(&i.outputs)),
-        );
+        let values = values(word);
         if let Some(value) = values.clone().find(|v| {
             !matches!(
                 v.ty,
@@ -157,7 +153,10 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
             shared: false,
             page_size_log2: None,
         });
-        wasm.section(&memory).section(&globals);
+        wasm.section(&memory);
+    }
+    if !globals.is_empty() {
+        wasm.section(&globals);
     }
     wasm.section(&exports).section(&code);
     if !data.is_empty() {
@@ -195,6 +194,18 @@ fn declare(
     );
     funcs.function(index);
     index
+}
+
+fn values<'a>(word: &'a Word<'_>) -> impl Iterator<Item = &'a Value> + Clone {
+    word.inputs.iter().chain(&word.output).chain(
+        word.instructions
+            .iter()
+            .flat_map(|i| i.inputs.iter().chain(&i.outputs)),
+    )
+}
+
+fn transfer(out: &mut InstructionSink<'_>, from: Value, to: Value) {
+    out.local_get(from.id as u32).local_set(to.id as u32);
 }
 
 fn lower(
@@ -249,7 +260,7 @@ fn lower(
                 out.if_(BlockType::Empty);
                 // The test can leave both stacks different from the loop header.
                 for (value, result) in inst.inputs[1..].iter().zip(&inst.outputs) {
-                    out.local_get(value.id as u32).local_set(result.id as u32);
+                    transfer(out, *value, *result);
                 }
                 out.br(2).end(); // Cross the if and loop to exit the block.
                 continue;
@@ -274,7 +285,7 @@ fn lower(
                 // Each arm ends with its own inputs and the same fresh join IDs.
                 // Write them before closing the arm, including return-stack values.
                 for (input, result) in inst.inputs.iter().zip(&inst.outputs) {
-                    out.local_get(input.id as u32).local_set(result.id as u32);
+                    transfer(out, *input, *result);
                 }
                 if matches!(inst.op, Op::Else { .. }) {
                     out.else_();
@@ -325,7 +336,7 @@ fn lower(
                     release(out, i);
                 }
                 for (&i, result) in rule.copy.iter().zip(&inst.outputs[rule.keep.len()..]) {
-                    out.local_get(arg(i)).local_set(result.id as u32);
+                    transfer(out, inst.inputs[i], *result);
                 }
                 continue;
             }
