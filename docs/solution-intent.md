@@ -202,6 +202,8 @@ The second advance uses a Wasm block for the exit and a loop for the next iterat
 
 The third advance separates checked word IDs from Wasm function indices. Compile-time definitions have no runtime function. Generated bodies, quotation helpers and concrete integer specializations get indices before any call is lowered. Both backends use the same list of compatible targets quoted in the current body. [Lesson 73](learning/phase-16.md#73--which-word-does-execute-call) shows how a token selects one of those targets.
 
+The fourth advance gives each direct Wasm instance with output a bounded byte buffer. Only the public wrapper starts and finishes a call. A trap skips publication, so the two getters stay at zero until another call succeeds with text. [Lesson 74](learning/phase-16.md#74--when-does-output-become-visible) traces the result and bytes independently.
+
 | Phase | How to tell when it works |
 | --- | --- |
 | [16 · Direct Wasm](roadmap.md#phase-16) | Both routes pass the portable browser tests, including failures and recovery. Publish updated cost measurements. |

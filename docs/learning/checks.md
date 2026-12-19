@@ -236,6 +236,17 @@ Use [lesson 73](phase-16.md#73--which-word-does-execute-call) and a fresh REPL f
 | R31 | `: apply ( i32 -- i32 ) ' plus-seven execute ;` | Inputs 5 and −7 give 12 and 0. The number 7 cannot select a word. The template produces a word that you can quote. |
 | W31 | `: inc ( i32 -- i32 ) 1+ ; : dec ( i32 -- i32 ) 1- ; export : adjust ( i32 i32 -- i32 ) IF ' inc ELSE ' dec THEN execute ;` | `adjust(8,0)` gives 7. Flags 1 and −1 both yield 9. Adding `0>` before `IF` misclassifies −1. |
 
+## Phase 16 · Publishing output
+
+Use [lesson 74](phase-16.md#74--when-does-output-become-visible) for the REPL trace and the Node reader. Compile each export with `--target wasm-direct`.
+
+| ID | Answer or example solution | Probes and controls |
+| --- | --- | --- |
+| T32 | `2d 37 20 c3 a9 0a` and `[ -7 ]`. The space after 7 counts and é takes two bytes. | Omitting `dup` prints the same text and leaves `[ ]`. |
+| D32 | The scalar takes four bytes. Adding 8,189 spaces needs 8,193 bytes. Both getters return zero. | With 8,188 spaces the pointer is nonzero and the length is 8,192. An ASCII A still fits with 8,189 spaces. |
+| R32 | `export : show ( i32 -- i32 ) dup . cr ;` | The original lacks its result. Inputs 65 and −2147483648 return unchanged with `"65 \n"` and `"-2147483648 \n"`. Using `emit` instead prints A for 65 and traps on the negative value. |
+| W32 | `export : mark ( i32 -- i32 ) 65 emit dup . 12 swap / ;` | Expect 4 with `"A3 "`, a trap with empty text, then −6 with `"A-2 "`. Omitting `swap` divides the input by 12 and loses the zero-divisor trap. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

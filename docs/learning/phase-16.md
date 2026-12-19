@@ -222,3 +222,96 @@ Try `kforth check tests/fixtures/bad-private.kf` and `kforth check tests/fixture
 </details>
 
 Try T31, D31, R31 and W31 in the [public prompts](practice.jsonl) before opening the [answer key](checks.md#phase-16--linking-and-tokens).
+
+## 74 · When does output become visible?
+
+[ADV-BACKEND-010](../../arrive/systems/081-freecast-core/advances/ADV-BACKEND-010.md) gives direct Wasm the [compiled output interface](../tech-direction/prototype-contract.md#phase-6e-output). Can an export return 7, print 7 and leave only one integer on the stack? Predict the bytes before running this in a fresh REPL.
+
+```forth
+7 dup . cr
+.s
+```
+
+<details><summary>Follow the last three bytes of report</summary>
+
+| After | Data stack | Bytes written in hex |
+| --- | --- | --- |
+| `7 dup` | `[ 7, 7 ]` | None |
+| `.` | `[ 7 ]` | `37 20` |
+| `cr` | `[ 7 ]` | `37 20 0a` |
+
+The checker knows that `.` consumes one integer. At runtime it writes decimal digits followed by a space. The second line inspects the surviving 7. A traditional Forth console can display each character immediately. Here a failed call publishes no text.
+
+In [format.kf](../../examples/format.kf), `report` calls `gap` twice before those final three bytes. Even though `gap` is exported, the internal calls go straight to its body. All three portions share one buffer. A host call starts a fresh buffer.
+
+</details>
+
+### See a trap on the same instance
+
+Build both examples with the updated CLI from the repository root. Read each result and its text separately. Predict what `quiet` will publish after `risky(0)` has written an X and trapped on division by zero.
+
+```sh
+format=$(kforth build examples/format.kf --target wasm-direct)
+output=$(kforth build tests/fixtures/output.kf --target wasm-direct)
+node - "$format" "$output" <<'JS'
+const fs = require("node:fs")
+function load(file) {
+  return new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(file))).exports
+}
+function run(words, name, ...args) {
+  let result
+  try { result = words[name](...args) }
+  catch (error) {
+    if (!(error instanceof WebAssembly.RuntimeError)) throw error
+    result = "trap"
+  }
+  const p = words.__kf_output_ptr(), n = words.__kf_output_len()
+  const bytes = new Uint8Array(words.memory.buffer, p, n)
+  console.log(name, result, p, n, JSON.stringify(Buffer.from(bytes).toString("utf8")))
+}
+run(load(process.argv[2]), "report")
+const words = load(process.argv[3])
+run(words, "letter")
+run(words, "risky", 0)
+run(words, "quiet")
+run(words, "risky", 2)
+JS
+```
+
+<details><summary>Inspect the published bytes and recovery</summary>
+
+| Call | Result | Byte count | Text |
+| --- | --- | ---: | --- |
+| `report()` | 7 | 12 | `"A   B\nAB\n7 \n"` |
+| `letter()` | 7 | 2 | `"A\n"` |
+| `risky(0)` | Trap | 0 | `""` |
+| `quiet()` | 9 | 0 | `""` |
+| `risky(2)` | 4 | 1 | `"X"` |
+
+The [host wrapper](../../src/backend/direct.rs) clears both counts at entry. The [byte writer](../../src/backend/direct/output.rs) advances `WRITTEN`. A normal return copies that count to `PUBLISHED` while leaving the result in place. A trap skips the copy. Both getters return zero when the published count is zero. Read a fresh view each time. Copy any bytes you need to keep.
+
+Why test both `risky(0)` and `quiet()`? If the old published length survives the trap, the host could read an X followed by the newline from `letter`. If only the write count survives, the trap could look correct and the next silent call could publish X. Inspect each call before continuing.
+
+Try the sequence with `--target wasm`. Both builds agree on results and bytes. A nonzero address can differ. The host must use the getters. Raw memory can still contain an interrupted write.
+
+</details>
+
+### Fit one more character
+
+In [output.kf](../../tests/fixtures/output.kf), `suffix` accepts a scalar and a space count. Predict `suffix(128578, 8188)` and `suffix(128578, 8189)`. Replace the last four calls in the Node example with these lines.
+
+```js
+for (const spaces of [8188, 8189]) {
+  try { words.suffix(128578, spaces) }
+  catch (error) { if (!(error instanceof WebAssembly.RuntimeError)) throw error }
+  console.log(spaces, words.__kf_output_ptr(), words.__kf_output_len())
+}
+```
+
+<details><summary>Count bytes at the boundary</summary>
+
+The smiley uses four UTF-8 bytes, `f0 9f 99 82`. The first call fills all 8,192 bytes. The second needs one more byte, traps and leaves both getters at zero. Growing Wasm memory cannot change this limit. Compare the [host tests](../../tests/hosts.py) for `padded`, where the final space after a number can cause the same failure.
+
+</details>
+
+Try T32, D32, R32 and W32 in the [public prompts](practice.jsonl) before opening the [answer key](checks.md#phase-16--publishing-output).

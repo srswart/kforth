@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [73 lessons and 124 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [74 lessons and 128 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -281,6 +281,8 @@ After building or installing kforth, try `kforth build examples/math.kf --target
 Build `examples/guard.kf` with `--target wasm-direct` and call `share(0)`, `share(4)` and `share(-5)`. Expect 0, 25 and −20. [Lesson 71](learning/phase-16.md) compares a skipped division with a trap. Try `kforth build examples/loops.kf --target wasm-direct` next. Calling `exports["sum-to"](4)` returns 10. [Lesson 72](learning/phase-16.md#72--what-survives-one-more-iteration) covers stack transfers and `depth`. Use `--target wasm` for programs outside the [direct subset](tech-direction/prototype-contract.md#direct-wasm-experiment). Read the [measurements and reproduction steps](evaluations/phase-15.md) and [lessons 67–70](learning/phase-15.md).
 
 For [lesson 73](learning/phase-16.md#73--which-word-does-execute-call), build `examples/dispatch.kf` with `--target wasm-direct`. Its only export selects between two generated words. For an imported module try `kforth build examples/position.kf --lib examples/grid.kf --target wasm-direct`. Calling `locate(3,7)` returns 171.
+
+Build `examples/format.kf` with `--target wasm-direct`. The `report` export returns 7 and publishes 12 UTF-8 bytes. [Lesson 74](learning/phase-16.md#74--when-does-output-become-visible) reads the bytes from Node and tests the next call after a trap.
 
 ## Test all three hosts
 
