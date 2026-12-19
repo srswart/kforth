@@ -5,7 +5,7 @@ advance:
   system: "081-freecast-core"
   primary_component: "hosts"
   components: ["hosts", "backend", "core", "web"]
-  started_at: "2026-12-18T15:53:09.930960616+00:00"
+  started_at: "2026-12-19T12:35:19Z"
   implementation_completed_at: ~
   review_time_estimate_minutes: 0
   review_time_actual_minutes: ~
@@ -20,7 +20,7 @@ advance:
   mode: evaluation
   facets: [performance]
   work_products: [performance_harness]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -35,7 +35,7 @@ A repeatable run reports build latency, artifact bytes, startup and steady-state
 
 ## Planned Work
 
-- [ ] Confirm the working branch for ADV-HOSTS-007.
+- [x] Confirm the working branch for ADV-HOSTS-007.
 - [ ] Select portable examples with known results and supply several input sizes at run time. Include an arithmetic kernel suitable for a direct emitter.
 - [ ] Measure cold and warm builds separately. Record binaries, build settings, browser or engine versions and raw observations.
 - [ ] Explain how a compiler can fold a constant benchmark. Include an input-dependent control in the learning material.
@@ -83,7 +83,7 @@ Record local checks and link any CI run during implementation.
 
 ## Changes Made
 
-Planned. Work has not started.
+Working on branch `work`.
 
 ## Check for Understanding
 
