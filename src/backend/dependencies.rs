@@ -4,7 +4,8 @@ use super::{Op, Operation, Type, Word};
 #[derive(Default)]
 pub(super) struct Dependencies {
     pub images: bool,
-    pub crc32: bool,
+    pub operations: Vec<Operation>,
+    pub clone_image: bool,
 }
 
 impl Dependencies {
@@ -17,18 +18,24 @@ impl Dependencies {
             used.images |= word.inputs.iter().any(|v| v.ty == Type::Image);
             for inst in &word.instructions {
                 if let Op::Binding(binding) = inst.op {
-                    match binding.op {
-                        Operation::Image(_) => used.images = true,
-                        Operation::Crc32 => used.crc32 = true,
+                    used.images |= matches!(binding.op, Operation::Image(_));
+                    if !used.operations.contains(&binding.op) {
+                        used.operations.push(binding.op);
                     }
+                } else if inst.op == Op::Clone && inst.inputs[0].ty == Type::Image {
+                    used.clone_image = true;
                 }
             }
         }
         used
     }
 
+    pub fn crc32(&self) -> bool {
+        self.operations.contains(&Operation::Crc32)
+    }
+
     pub fn manifest(&self) -> &'static str {
-        if self.crc32 {
+        if self.crc32() {
             "\n[dependencies]\ncrc = { version = \"=3.4.0\", default-features = false }\n"
         } else {
             ""
@@ -36,7 +43,7 @@ impl Dependencies {
     }
 
     pub fn lockfile(&self) -> &'static str {
-        if self.crc32 {
+        if self.crc32() {
             return include_str!("crc32.lock");
         }
         "version = 4\n\n[[package]]\nname = \"program\"\nversion = \"0.0.0\"\n"

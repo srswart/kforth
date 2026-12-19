@@ -52,6 +52,7 @@ pub(super) struct Storage<'a> {
     cursor: u32,
     remaining: u32,
     pub(super) copy: u32,
+    reserve: Option<u32>,
     allocate: u32,
     write: u32,
     commit: u32,
@@ -115,6 +116,7 @@ impl<'a> Storage<'a> {
             cursor: global(globals, 0),
             remaining: global(globals, 0),
             copy: declare(types, funcs, 3, false),
+            reserve: None,
             allocate: declare(types, funcs, 2, true),
             write: declare(types, funcs, 3, false),
             commit: declare(types, funcs, 0, false),
@@ -123,8 +125,8 @@ impl<'a> Storage<'a> {
         code.function(&store.allocator());
         code.function(&store.writer());
         code.function(&store.committer(first as i32, second as i32));
-        store.strings =
-            literals.map(|pool| strings::Strings::build(pool, &store, types, funcs, code, globals));
+        store.strings = literals
+            .map(|pool| strings::Strings::build(pool, &mut store, types, funcs, code, globals));
         Ok(Some(store))
     }
 
@@ -148,9 +150,19 @@ impl<'a> Storage<'a> {
         out.call(self.commit);
     }
 
-    // (size) -> previous cursor. Text reservations are positive and bounded
-    // by twice the text limit. Check before advancing the shared cursor.
-    pub(super) fn reserve_text(&self) -> Function {
+    // Emit a single (size) -> previous cursor helper for the shared arena.
+    // Callers charge their resource budget before requesting these bytes.
+    pub(super) fn reserve(
+        &mut self,
+        types: &mut TypeSection,
+        funcs: &mut FunctionSection,
+        code: &mut CodeSection,
+    ) -> u32 {
+        if let Some(id) = self.reserve {
+            return id;
+        }
+        let id = declare(types, funcs, 1, true);
+        self.reserve = Some(id);
         const PAGES: u32 = 1;
         let mut f = Function::new([(1, ValType::I32)]);
         let out = &mut f.instructions();
@@ -167,7 +179,8 @@ impl<'a> Storage<'a> {
             .global_set(self.cursor);
         grow(out, self.cursor, PAGES);
         out.end();
-        f
+        code.function(&f);
+        id
     }
 
     // (length, source or zero) -> fresh handle. Never refund drops in this call.

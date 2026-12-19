@@ -8,6 +8,13 @@ pub struct Image {
 
 impl Image {
     pub const SAMPLE_SIZE: usize = 256;
+    pub const QUADRANTS: [[u8; 4]; 4] = [
+        [255, 0, 0, 255],
+        [0, 255, 0, 255],
+        [0, 0, 255, 255],
+        [255; 4],
+    ];
+    pub const GRAY_WEIGHTS: [u32; 3] = [77, 150, 29];
     pub const MAX_EDGE: usize = 1024;
 
     pub fn byte_len(width: usize, height: usize) -> Result<usize, &'static str> {
@@ -38,13 +45,8 @@ impl Image {
         let mut pixels = Vec::with_capacity(size * size * 4);
         for y in 0..size {
             for x in 0..size {
-                let color = match (x < size / 2, y < size / 2) {
-                    (true, true) => [255, 0, 0, 255],
-                    (false, true) => [0, 255, 0, 255],
-                    (true, false) => [0, 0, 255, 255],
-                    (false, false) => [255; 4],
-                };
-                pixels.extend_from_slice(&color);
+                let quadrant = usize::from(y >= size / 2) * 2 + usize::from(x >= size / 2);
+                pixels.extend_from_slice(&Self::QUADRANTS[quadrant]);
             }
         }
         Self {
@@ -72,10 +74,11 @@ impl Image {
     }
 
     pub fn grayscale(&mut self) {
+        let [red, green, blue] = Self::GRAY_WEIGHTS;
         for rgba in self.pixels.as_chunks_mut::<4>().0 {
-            let gray = (77 * u32::from(rgba[0])
-                + 150 * u32::from(rgba[1])
-                + 29 * u32::from(rgba[2])
+            let gray = (red * u32::from(rgba[0])
+                + green * u32::from(rgba[1])
+                + blue * u32::from(rgba[2])
                 + 128)
                 >> 8;
             rgba[..3].fill(gray as u8);

@@ -134,7 +134,7 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         }
     }
     let dependencies = dependencies::Dependencies::collect(words);
-    if dependencies.crc32 {
+    if dependencies.crc32() {
         source.push_str(include_str!("../bindings/crc32.rs"));
     }
     if dependencies.images {

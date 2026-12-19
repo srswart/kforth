@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-19T16:59:02Z'
+  updated_at: '2026-12-19T22:30:43Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -777,7 +777,7 @@ passes:
           - id: ADV-BINDINGS-004
             advance_id: ADV-BINDINGS-004
             title: "Supply portable implementations of reviewed crate bindings"
-            status: planned
+            status: in_progress
             owner: 081-freecast
             dependencies: [ADV-BACKEND-012]
             notes: "Match `ascii() = -873187034`, `empty() = 0`, the UTF-8 checksum and `image_probe() = 178`. Verify a direct build without Cargo or network access."

@@ -58,7 +58,7 @@ pub(super) struct Strings<'a> {
 impl<'a> Strings<'a> {
     pub fn build(
         literals: Literals<'a>,
-        store: &Storage<'_>,
+        store: &mut Storage<'_>,
         types: &mut TypeSection,
         funcs: &mut FunctionSection,
         code: &mut CodeSection,
@@ -67,8 +67,6 @@ impl<'a> Strings<'a> {
         let remaining = global(globals, 0);
         let free = global(globals, 0);
         let charge = declare(types, funcs, 1, false);
-        let reserve = declare(types, funcs, 1, true);
-        let extend = declare(types, funcs, 2, true);
         let mut f = Function::new([]);
         let out = &mut f.instructions();
         out.local_get(0).global_get(remaining).i32_gt_u();
@@ -79,7 +77,8 @@ impl<'a> Strings<'a> {
             .global_set(remaining)
             .end();
         code.function(&f);
-        code.function(&store.reserve_text());
+        let reserve = store.reserve(types, funcs, code);
+        let extend = declare(types, funcs, 2, true);
         code.function(&extend_string(free, charge, reserve, store.copy));
         Self {
             literals,

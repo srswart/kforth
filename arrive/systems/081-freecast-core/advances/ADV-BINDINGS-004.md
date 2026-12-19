@@ -4,10 +4,10 @@ advance:
   title: "Supply portable implementations of reviewed crate bindings"
   system: "081-freecast-core"
   primary_component: "bindings"
-  components: ["bindings", "backend", "hosts"]
+  components: ["bindings", "backend", "hosts", "core"]
   started_at: "2026-12-19T13:07:24Z"
   implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  review_time_estimate_minutes: 110
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
