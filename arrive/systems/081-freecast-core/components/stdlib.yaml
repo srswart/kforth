@@ -1,0 +1,19 @@
+component:
+  id: stdlib
+  name: "Standard library words and collections"
+  type: library
+  owners:
+    - team: 081-freecast
+  stage: incubating
+
+selectors:
+  paths:
+    - "stdlib/**"
+    - "src/stdlib/**"
+  build_modules: []
+  tags: []
+  contracts: []
+
+interfaces: []
+
+invariants: []

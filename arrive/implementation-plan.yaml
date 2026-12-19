@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-19T12:49:57Z'
+  updated_at: '2026-12-19T13:11:00Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -717,3 +717,274 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-HOSTS-007]
             notes: "Compare an exported integer calculation against independent answers and the Rust route. Include negative inputs and wrapping at the signed limit."
+  - id: pass-014
+    title: kforth full direct Wasm backend
+    order: 15
+    phases:
+      - id: phase-016
+        title: Phase 16 · Full direct Wasm backend
+        order: 23
+        items:
+          - id: ADV-BACKEND-007
+            advance_id: ADV-BACKEND-007
+            title: "Lower checked conditionals to direct Wasm"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BACKEND-005]
+            notes: "Check separate `share` calls with 0, 4 and −5 for 0, 25 and −20 on both Wasm targets."
+          - id: ADV-BACKEND-008
+            advance_id: ADV-BACKEND-008
+            title: "Preserve both stacks across loops and nested calls"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BACKEND-007]
+            notes: "Compare `sum-to` on −1, 0 and 4 for 0, 0 and 10. Check a one-iteration `UNTIL` and an inner call with an extra data item below its input."
+          - id: ADV-BACKEND-009
+            advance_id: ADV-BACKEND-009
+            title: "Link generated words, modules and typed execution tokens"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BACKEND-008]
+            notes: "Verify `dispatch(1) = 43`, `dispatch(0) = 3` and `calculate(1) = 42` in the staged example. Compare the public export set."
+          - id: ADV-BACKEND-010
+            advance_id: ADV-BACKEND-010
+            title: "Publish bounded UTF-8 output from direct exports"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BACKEND-009]
+            notes: "Check that `report()` returns 7 and writes exactly `\"A   B\\nAB\\n7 \\n\"`. Verify the 8 KiB boundary and a multibyte scalar."
+          - id: ADV-BACKEND-011
+            advance_id: ADV-BACKEND-011
+            title: "Implement per-instance cells, owned buffers and rollback"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BACKEND-009]
+            notes: "Run `checksum`, `first` and `last` in `examples/storage.kf` for 10, 1 and 4. Check independent state in a second instance."
+          - id: ADV-BACKEND-012
+            advance_id: ADV-BACKEND-012
+            title: "Lower owned strings and temporary loans"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BACKEND-011]
+            notes: "Check `message_size() = 4` and a separate `\"é\" string & len nip` result of 2. Repeat across fresh instances and calls."
+          - id: ADV-BACKEND-013
+            advance_id: ADV-BACKEND-013
+            title: "Represent records and ownership-aware specializations"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BACKEND-012]
+            notes: "Compare `pack(3,7) = 37`, `score(3,7) = 40` and `measure(37) = 42`. Verify library exports `combined(4) = 20` and `difference(4) = 4`."
+          - id: ADV-BINDINGS-004
+            advance_id: ADV-BINDINGS-004
+            title: "Supply portable implementations of reviewed crate bindings"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BACKEND-012]
+            notes: "Match `ascii() = -873187034`, `empty() = 0`, the UTF-8 checksum and `image_probe() = 178`. Verify a direct build without Cargo or network access."
+          - id: ADV-BACKEND-014
+            advance_id: ADV-BACKEND-014
+            title: "Execute scoped tasks with a bounded Wasm scheduler"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BACKEND-013]
+            notes: "Match `total() = 500` and `difference() = -300` from the task definitions in `examples/tasks.kf` using a focused fixture until channels land."
+          - id: ADV-BACKEND-015
+            advance_id: ADV-BACKEND-015
+            title: "Transfer owned messages across bounded Wasm channels"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BACKEND-014]
+            notes: "Run the complete `examples/tasks.kf` on both Wasm targets. Require `ordered() = -300` and `sizes() = 41` with the other two exports unchanged."
+          - id: ADV-HOSTS-011
+            advance_id: ADV-HOSTS-011
+            title: "Verify direct Wasm against the portable language contract"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BACKEND-010, ADV-BINDINGS-004, ADV-BACKEND-015]
+            notes: "Publish a coverage table with zero unexplained gaps for the compiled browser contract, including helpers, library graphs, traps and repeated calls."
+          - id: ADV-HOSTS-012
+            advance_id: ADV-HOSTS-012
+            title: "Measure the full backend and document the target decision"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-HOSTS-011]
+            notes: "Publish matched cold, warm, startup, repeated-call and byte measurements for both routes, plus the parity report and a reasoned recommendation."
+  - id: pass-015
+    title: kforth interactive browser-based compiler
+    order: 16
+    phases:
+      - id: phase-017
+        title: Phase 17 · Interactive browser-based compiler
+        order: 24
+        items:
+          - id: ADV-WEB-015
+            advance_id: ADV-WEB-015
+            title: "Compile an in-memory project inside browser Wasm"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-HOSTS-012]
+            notes: "Compile `examples/math.kf` and the shared library project offline. Verify an independent instance returns 49 for `calculate(3,4)` and agrees with the CLI."
+          - id: ADV-WEB-016
+            advance_id: ADV-WEB-016
+            title: "Connect editor revisions to compile diagnostics"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-WEB-015]
+            notes: "Build a valid program, introduce an error in a library, navigate to the highlighted source and recover on editing. Check keyboard access and narrow layouts."
+          - id: ADV-WEB-017
+            advance_id: ADV-WEB-017
+            title: "Isolate compilation and exported calls in cancellable workers"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-WEB-015]
+            notes: "Stop an endless loop, interact with the console during the wait and run a short successful export afterward without reloading."
+          - id: ADV-WEB-018
+            advance_id: ADV-WEB-018
+            title: "Run typed exports and download the current module"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-WEB-016, ADV-WEB-017]
+            notes: "Run `calculate(3,4)` for 49 and `report()` for text plus 7. Save bytes, instantiate outside the playground and compare export results."
+          - id: ADV-HOSTS-013
+            advance_id: ADV-HOSTS-013
+            title: "Exercise the browser compiler offline and on narrow screens"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-WEB-018]
+            notes: "Complete the workflow at desktop and phone widths in both distributions. Run the downloaded module independently with networking disabled."
+  - id: pass-016
+    title: kforth expanded standard library and data structures
+    order: 17
+    phases:
+      - id: phase-018
+        title: Phase 18 · Expanded standard library and data structures
+        order: 25
+        items:
+          - id: ADV-STDLIB-001
+            advance_id: ADV-STDLIB-001
+            title: "Establish opt-in standard modules and numeric helpers"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-HOSTS-013]
+            notes: "Check the proposed clamp operation on −2, 5 and 11 between 0 and 10 for 0, 5 and 10. Test both endpoints and document reversed bounds."
+          - id: ADV-STDLIB-002
+            advance_id: ADV-STDLIB-002
+            title: "Add UTF-8 text and checked byte-buffer helpers"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-STDLIB-001]
+            notes: "Check that the first two bytes of `\"é!\"` form a valid text prefix, the first byte alone fails, and an empty prefix works. Verify the original remains usable."
+          - id: ADV-STDLIB-003
+            advance_id: ADV-STDLIB-003
+            title: "Introduce bounded typed sequences with move semantics"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-STDLIB-001]
+            notes: "Store 3 and 7, remove 7 and observe length 1. Move a record containing a string through a sequence and recover the exact bytes once."
+          - id: ADV-STDLIB-004
+            advance_id: ADV-STDLIB-004
+            title: "Provide deterministic string-keyed maps"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-STDLIB-003, ADV-STDLIB-002]
+            notes: "Insert two keys, replace the first and verify count, iteration order and new value. Remove a record and use its string once."
+          - id: ADV-STDLIB-005
+            advance_id: ADV-STDLIB-005
+            title: "Publish collection algorithms and cross-host examples"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-STDLIB-004]
+            notes: "Sum 3, 7 and −2 to 8 and an empty sequence to 0. Count two equal UTF-8 keys and one distinct key on every supported route."
+  - id: pass-017
+    title: kforth package management and reusable libraries
+    order: 18
+    phases:
+      - id: phase-019
+        title: Phase 19 · Package management and reusable libraries
+        order: 26
+        items:
+          - id: ADV-PACKAGES-001
+            advance_id: ADV-PACKAGES-001
+            title: "Define source package manifests and module ownership"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-STDLIB-005]
+            notes: "Load a valid local library and report its version, declared sources and public names. Confirm the same module calls work with explicit `--lib` files."
+          - id: ADV-PACKAGES-002
+            advance_id: ADV-PACKAGES-002
+            title: "Resolve shared dependencies and lock exact sources"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-PACKAGES-001]
+            notes: "Resolve `Double` and `Triple` to one compatible `Base`. Reverse discovery order and relocate the project. Require byte-identical locks and equivalent assembly."
+          - id: ADV-PACKAGES-003
+            advance_id: ADV-PACKAGES-003
+            title: "Bundle and verify portable offline dependencies"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-PACKAGES-002]
+            notes: "Produce identical bundles in two relocated checkouts. Reopen on a clean host with an empty cache and verify the dependency list offline."
+          - id: ADV-CORE-012
+            advance_id: ADV-CORE-012
+            title: "Integrate locked projects into the CLI and terminal"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-PACKAGES-003]
+            notes: "Build the two consumers for native, WASI and both Wasm targets. Get 20 and 4 from their entry points and reproduce each calculation in the terminal."
+          - id: ADV-WEB-019
+            advance_id: ADV-WEB-019
+            title: "Reopen locked libraries in the offline playground"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CORE-012]
+            notes: "Verify `combined(4) = 20` and `difference(4) = 4` in the browser REPL and downloaded modules. Check the returned bundles against the CLI lock offline."
+  - id: pass-018
+    title: kforth language server, debugger and editor integration
+    order: 19
+    phases:
+      - id: phase-020
+        title: Phase 20 · Language server, debugger and editor integration
+        order: 27
+        items:
+          - id: ADV-TOOLING-001
+            advance_id: ADV-TOOLING-001
+            title: "Map checked workspace revisions back to source files"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-WEB-019]
+            notes: "Map both sites of `tests/fixtures/loan-error.kf` through edits involving an emoji and CRLF. Round-trip byte spans and UTF-16 positions in root and library files."
+          - id: ADV-TOOLING-002
+            advance_id: ADV-TOOLING-002
+            title: "Publish live compiler diagnostics over the Language Server Protocol"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-TOOLING-001]
+            notes: "Replay a recorded session that opens a bad loan, follows its related location, fixes the source and receives an empty diagnostic set for the new revision."
+          - id: ADV-TOOLING-003
+            advance_id: ADV-TOOLING-003
+            title: "Expose stack effects, visible completions and definitions"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-TOOLING-002]
+            notes: "Navigate from both `scale` calls in `examples/library/combined.kf` to the proper files and show their effects. Show the borrow requirement of `len` and the concrete type of `keep`."
+          - id: ADV-RUNTIME-009
+            advance_id: ADV-RUNTIME-009
+            title: "Step through checked words and inspect both stacks"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-TOOLING-001]
+            notes: "Trace `9 4 >r 2 + r> *` through both stacks to 44. Step through a nested word and a temporary string loan and compare with uninterrupted execution."
+          - id: ADV-TOOLING-004
+            advance_id: ADV-TOOLING-004
+            title: "Support source breakpoints through the Debug Adapter Protocol"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-RUNTIME-009]
+            notes: "Replay a launch against `examples/guard.kf`. Stop in `share`, verify the argument, step over the zero case, resume and observe the final result 5."
+          - id: ADV-TOOLING-005
+            advance_id: ADV-TOOLING-005
+            title: "Ship and verify a first editor integration"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-TOOLING-003, ADV-TOOLING-004]
+            notes: "From a clean installation, fix a loan diagnostic, follow a library call, inspect both stacks at a breakpoint and finish with the same result as the CLI."

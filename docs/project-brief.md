@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.12.0 prototype · **Status** Implemented and evaluated locally through Phase 14A
+**Working name** kforth · **Version** v0.12.0 prototype · **Status** Implemented and evaluated locally through Phase 15 · Phases 16–20 planned
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -100,6 +100,14 @@ On a private set of 48 tasks, Qwen3-0.6B correctly classified three valid progra
 
 Both Qwen3 sizes solved 1/32 tasks with the short reference and 3/32 with eleven additional worked examples. On the 16 code tasks the larger model solved one with the reference and two with the lesson. See the [matched comparison](evaluations/phase-14a.md) for paired results and limitations. [Lessons 63–66](learning/phase-14a.md) explain how to check for hidden regressions.
 
+## Phase 15 results
+
+The [direct Wasm experiment](evaluations/phase-15.md) compiled two small integer programs to smaller modules. For `math.kf`, the median cold build fell from 135.58 ms with Rust to 2.79 ms with direct emission. Repeated-call timings overlapped on both programs. Rust remains the default. [Lessons 67–70](learning/phase-15.md) show how to interpret these results.
+
+## Planned work through Phase 20
+
+The next question is whether direct Wasm can preserve the same ownership rules, output and recovery as Rust across the portable language. The [roadmap](roadmap.md#phase-16) then takes compilation into the browser, expands the standard library, adds reusable source packages and connects editors to the checker and interpreter. The [five preparatory exercises](learning/roadmap-16-20.md) run with the current compiler.
+
 ## Where to start
 
-Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [roadmap](roadmap.md) separates the completed prototype from [the remaining phases](roadmap.md#phase-15). Performance and direct Wasm experiments are next. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks scheduled advances. Freecast is the existing repository. Its identifiers remain stable until a separate rename.
+Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [first planned advance](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-007.md) uses guarded division to test conditional execution. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks scheduled advances. Freecast is the existing repository. Its identifiers remain stable until a separate rename.

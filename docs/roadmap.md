@@ -1,6 +1,6 @@
 # kforth roadmap
 
-All planned advances through **[Phase 15](#phase-15)** are complete. The CLI now includes an experimental direct Wasm target.
+**Next up is [Phase 16](#phase-16)**, starting with [checked conditionals in direct Wasm](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-007.md). Work through [Phase 15](#phase-15) is complete. The five planned phases contain 33 advances. Try [five experiments with the current CLI](learning/roadmap-16-20.md) to see what each phase builds on.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -20,6 +20,11 @@ All planned advances through **[Phase 15](#phase-15)** are complete. The CLI now
 | 14 | Small language model evaluation using kforth | Complete |
 | 14A | Model size and structured kforth teaching | Complete |
 | 15 | Performance and direct Wasm generation experiments | Complete |
+| 16 | Full direct Wasm backend | Planned |
+| 17 | Interactive browser-based compiler | Planned |
+| 18 | Expanded standard library and data structures | Planned |
+| 19 | Package management and reusable libraries | Planned |
+| 20 | Language server, debugger and editor integration | Planned |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
@@ -31,7 +36,7 @@ For each new concept, add a worked trace, a counterexample and a runnable exerci
 
 The examples and acceptance checks for planned work are proposals. The dependency order preserves the roadmap sequence. It does not imply that every phase needs features from every earlier one.
 
-For portable language changes, check a complete program on native, WASI, compiled browser Wasm, the terminal REPL and the browser REPL. Use `python3 tests/hosts.py` and `python3 tests/browser.py` alongside the Rust tests. Check rejected inputs and the state left after failure as well as successful results. Test browser-specific behavior in the browser. For evaluation and performance work, record the inputs, environment and limitations alongside the results.
+For portable language changes, check a complete program on native, WASI, compiled browser Wasm, the terminal REPL and the browser REPL. Compare both browser compilers wherever direct emission is supported. Phase 16 aims to extend this comparison to the full portable browser contract. Use `python3 tests/hosts.py` and `python3 tests/browser.py` alongside the Rust tests. Check rejected inputs and the state left after failure as well as successful results. Test browser-specific behavior in the browser. For evaluation and performance work, record the inputs, environment and limitations alongside the results.
 
 Three observations from v0.4.1 supply regression cases. Each CFUNote links to a question in its advance.
 
@@ -157,3 +162,61 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 1. [ADV-HOSTS-007](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-007.md) · Establish a reproducible performance baseline
 2. [ADV-BACKEND-005](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-005.md) · Experiment with direct Wasm emission from checked instructions
+
+## Phase 16
+
+**Full direct Wasm backend.** Extend the direct compiler to the portable programs accepted by the Rust-backed browser target. Start with checked conditionals and require agreement on results, output, state and traps. Keep the Rust backend as the default and reference while measuring the larger programs. This scope excludes native executables, WASI entry points and interactive-only UI words. [Learning exercise](learning/roadmap-16-20.md#direct-wasm).
+
+1. [ADV-BACKEND-007](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-007.md) · Lower checked conditionals to direct Wasm
+2. [ADV-BACKEND-008](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-008.md) · Preserve both stacks across loops and nested calls
+3. [ADV-BACKEND-009](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-009.md) · Link generated words, modules and typed execution tokens
+4. [ADV-BACKEND-010](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-010.md) · Publish bounded UTF-8 output from direct exports
+5. [ADV-BACKEND-011](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-011.md) · Implement per-instance cells, owned buffers and rollback
+6. [ADV-BACKEND-012](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-012.md) · Lower owned strings and temporary loans
+7. [ADV-BACKEND-013](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-013.md) · Represent records and ownership-aware specializations
+8. [ADV-BINDINGS-004](../arrive/systems/081-freecast-core/advances/ADV-BINDINGS-004.md) · Supply portable implementations of reviewed crate bindings
+9. [ADV-BACKEND-014](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-014.md) · Execute scoped tasks with a bounded Wasm scheduler
+10. [ADV-BACKEND-015](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-015.md) · Transfer owned messages across bounded Wasm channels
+11. [ADV-HOSTS-011](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-011.md) · Verify direct Wasm against the portable language contract
+12. [ADV-HOSTS-012](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-012.md) · Measure the full backend and document the target decision
+
+## Phase 17
+
+**Interactive browser-based compiler.** Compile edited files and their libraries entirely in the browser. Run exports in isolation, inspect results and download a fresh module. Keep the existing interpreter available for interactive work. [Learning exercise](learning/roadmap-16-20.md#browser-compiler).
+
+1. [ADV-WEB-015](../arrive/systems/081-freecast-core/advances/ADV-WEB-015.md) · Compile an in-memory project inside browser Wasm
+2. [ADV-WEB-016](../arrive/systems/081-freecast-core/advances/ADV-WEB-016.md) · Connect editor revisions to compile diagnostics
+3. [ADV-WEB-017](../arrive/systems/081-freecast-core/advances/ADV-WEB-017.md) · Isolate compilation and exported calls in cancellable workers
+4. [ADV-WEB-018](../arrive/systems/081-freecast-core/advances/ADV-WEB-018.md) · Run typed exports and download the current module
+5. [ADV-HOSTS-013](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-013.md) · Exercise the browser compiler offline and on narrow screens
+
+## Phase 18
+
+**Expanded standard library and data structures.** Ship reusable kforth words and ownership-aware collections. Test values, bounds, moves and recovery through the interpreter and both compilers. [Learning exercise](learning/roadmap-16-20.md#standard-library).
+
+1. [ADV-STDLIB-001](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-001.md) · Establish opt-in standard modules and numeric helpers
+2. [ADV-STDLIB-002](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-002.md) · Add UTF-8 text and checked byte-buffer helpers
+3. [ADV-STDLIB-003](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-003.md) · Introduce bounded typed sequences with move semantics
+4. [ADV-STDLIB-004](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-004.md) · Provide deterministic string-keyed maps
+5. [ADV-STDLIB-005](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-005.md) · Publish collection algorithms and cross-host examples
+
+## Phase 19
+
+**Package management and reusable libraries.** Declare and resolve versioned kforth source packages. Lock repeatable builds, share a library between projects and reopen the same dependency set offline in the playground. [Learning exercise](learning/roadmap-16-20.md#packages).
+
+1. [ADV-PACKAGES-001](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-001.md) · Define source package manifests and module ownership
+2. [ADV-PACKAGES-002](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-002.md) · Resolve shared dependencies and lock exact sources
+3. [ADV-PACKAGES-003](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-003.md) · Bundle and verify portable offline dependencies
+4. [ADV-CORE-012](../arrive/systems/081-freecast-core/advances/ADV-CORE-012.md) · Integrate locked projects into the CLI and terminal
+5. [ADV-WEB-019](../arrive/systems/081-freecast-core/advances/ADV-WEB-019.md) · Reopen locked libraries in the offline playground
+
+## Phase 20
+
+**Language server, debugger and editor integration.** Use the compiler for live diagnostics and navigation. Step through checked words, inspect both stacks and loans, and connect an editor to those services. [Learning exercise](learning/roadmap-16-20.md#editor-tools).
+
+1. [ADV-TOOLING-001](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-001.md) · Map checked workspace revisions back to source files
+2. [ADV-TOOLING-002](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-002.md) · Publish live compiler diagnostics over the Language Server Protocol
+3. [ADV-TOOLING-003](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-003.md) · Expose stack effects, visible completions and definitions
+4. [ADV-RUNTIME-009](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-009.md) · Step through checked words and inspect both stacks
+5. [ADV-TOOLING-004](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-004.md) · Support source breakpoints through the Debug Adapter Protocol
+6. [ADV-TOOLING-005](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-005.md) · Ship and verify a first editor integration

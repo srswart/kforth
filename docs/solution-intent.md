@@ -13,6 +13,7 @@ For example, `"Hi" string "!" append` leaves one owned string. The caller can im
     → syntax     words, signatures and source locations
     → checker    virtual stacks and loans → checked instructions
     ├─ backend   Rust functions and target wrappers → Cargo → executable or .wasm
+    ├─ direct    checked integer subset → validated browser .wasm
     └─ runtime   interpreted call frames → session → terminal or browser
 ```
 
@@ -24,11 +25,19 @@ The [ARRIVE system](../arrive/systems/081-freecast-core/system.yaml) represents 
 | [syntax](../arrive/systems/081-freecast-core/components/syntax.yaml) | Turn UTF-8 input into definitions and tokens with byte spans. Retain source spelling for errors. |
 | [checker](../arrive/systems/081-freecast-core/components/checker.yaml) | Resolve names, simulate each word, enforce types and loan rules, and produce target-independent intermediate representation (IR). |
 | [bindings](../arrive/systems/081-freecast-core/components/bindings.yaml) | Describe reviewed Rust operations and own the portable RGBA8 library and UTF-8 checksum wrapper. |
-| [backend](../arrive/systems/081-freecast-core/components/backend.yaml) | Lower checked instructions to Rust locals, calls and drops. Generate executable entry points or browser exports. |
+| [backend](../arrive/systems/081-freecast-core/components/backend.yaml) | Emit Rust for all three hosts or directly encode and validate a subset of browser Wasm. |
 | [hosts](../arrive/systems/081-freecast-core/components/hosts.yaml) | Own examples, acceptance tests and host runners. Compare fresh artifacts against known answers. |
 | [runtime](../arrive/systems/081-freecast-core/components/runtime.yaml) | Interpret checked instructions with per-call slots and execution limits. |
 | [repl](../arrive/systems/081-freecast-core/components/repl.yaml) | Maintain session state and commit successful submissions. |
 | [web](../arrive/systems/081-freecast-core/components/web.yaml) | Connect the browser editor, console and inspectors to the Wasm interpreter. |
+
+Three additional components organize planned work. Their responsibilities describe proposed features.
+
+| Component | Planned responsibility |
+| --- | --- |
+| [stdlib](../arrive/systems/081-freecast-core/components/stdlib.yaml) | Package opt-in kforth words, typed sequences and maps with documented costs and ownership effects. |
+| [packages](../arrive/systems/081-freecast-core/components/packages.yaml) | Extend the existing library loader with manifests, locked dependencies and offline bundles. |
+| [tooling](../arrive/systems/081-freecast-core/components/tooling.yaml) | Present checked source locations, stack effects and interpreter stops through editor protocols. |
 
 The syntax and checker modules take data in memory. They do not run Cargo or consult the filesystem. The compiler and interpreter consume the same instructions.
 
@@ -39,11 +48,11 @@ The syntax and checker modules take data in memory. They do not run Cargo or con
 3. [Track each loan](../src/checker/loans.rs) by owner ID and reference ID, independently of stack position. A reverse lookup finds the owner when a reference is consumed. Shared loans can coexist. An exclusive loan requires no active loan. Reject moves, destruction and conflicting access while a loan remains, reporting both the operation and the original borrow site.
 4. Require the data stack to match the declared outputs exactly, the return stack to be empty and all local loans to have ended. Keep references local to built-ins for this experiment. No lifetime parameters or escaping references are needed.
 
-Lower the IDs to distinct Rust locals. A shuffle emits no physical move. Use ordinary Rust borrows, explicit destruction for `drop` of an owner, and Rust scope cleanup on normal exits. Consuming a reference ends its use. Avoid generating a destructor call on a reference. A Rust borrow-check failure on an accepted program is a compiler defect to investigate.
+On the Rust path, lower the IDs to distinct Rust locals. A shuffle emits no physical move. Use ordinary Rust borrows, explicit destruction for `drop` of an owner, and Rust scope cleanup on normal exits. Consuming a reference ends its use. Avoid generating a destructor call on a reference. A Rust borrow-check failure on an accepted program is a compiler defect to investigate.
 
 ## Portability and Rust integration
 
-Generate a disposable Cargo package per build. Keep word bodies identical across targets. Native and WASI commands separate printed bytes from the result of `main`. Browser callers invoke named exports directly and can read published UTF-8 through a pointer and length. The module owns its memory and requires no imports.
+For Rust-backed targets, generate a disposable Cargo package per build. Keep word bodies identical across targets. Native and WASI commands separate printed bytes from the result of `main`. Browser callers invoke named exports directly and can read published UTF-8 through a pointer and length. The module owns its memory and requires no imports.
 
 Each built-in needs a checked signature and a corresponding Rust implementation. For example, `push` consumes an exclusive string reference and a literal, calls `String::push_str` and returns nothing. Keep Rust implementation details out of the IR. Use compiler-assigned local names, validated export names and escaped literal data.
 
@@ -151,11 +160,15 @@ The [scorer](../tests/evaluation/score.py) uses the existing import-free Wasm mo
 
 The [comparison runner](../tests/evaluation/compare.py) reuses the definition scorer, reference prompt and inference adapter. It pairs the same new task across two model sizes with and without an executable [lesson](../tests/evaluation/primer.json). Correctness and checker acceptance are reported independently. Count gains and losses on the same task before interpreting a difference in totals. See the [design](tech-direction/model-comparison.md).
 
+## Phase 15 · Direct Wasm experiment
+
+The [direct emitter](../src/backend/direct.rs) takes checked instructions, maps integer values to Wasm locals and validates the completed module before publishing it. Unsupported operations produce a diagnostic. The [paired measurements](evaluations/phase-15.md) justify testing more language features while keeping the existing Rust path available for comparison.
+
 ## Delivery and review
 
-The [roadmap](roadmap.md) links the objectives through Phase 15 to individual advances and their acceptance checks. [Phase 12A](roadmap.md#phase-12a) places [safe concurrency](tech-direction/safe-concurrency.md) after modules so the checker can inspect worker access to state before browser events use tasks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
+The [roadmap](roadmap.md) links the objectives through Phase 20 to individual advances and their acceptance checks. [Phase 12A](roadmap.md#phase-12a) places [safe concurrency](tech-direction/safe-concurrency.md) after modules so the checker can inspect worker access to state before browser events use tasks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
 
-### Implemented through Phase 14A
+### Implemented through Phase 15
 
 | Phase | Advances in order | Exit condition |
 | --- | --- | --- |
@@ -179,6 +192,19 @@ The [roadmap](roadmap.md) links the objectives through Phase 15 to individual ad
 | Respond to page events | [Typed controls and canvas graphics](roadmap.md#phase-13) | Verify the portable grid calculation, inspect actual pixels, reject a partial frame and discard stale events on reset. |
 | Evaluate a small model | [Scorer controls and private trial](roadmap.md#phase-14) | Distinguish accepted code from correct behavior and replay the full tally without invoking the model. |
 | Measure transfer from examples | [Model size and worked examples](roadmap.md#phase-14a) | Verify the lesson and measure paired changes on the same tasks for both model sizes. |
+| Measure direct Wasm | [Benchmark and experimental emitter](roadmap.md#phase-15) | Check independent integer and trap cases, then compare matched builds, sizes and calls. |
+
+### Planned through Phase 20
+
+| Phase | How to tell when it works |
+| --- | --- |
+| [16 · Direct Wasm](roadmap.md#phase-16) | Both routes pass the portable browser tests, including failures and recovery. Publish updated cost measurements. |
+| [17 · Browser compiler](roadmap.md#phase-17) | Edit, compile and run offline, then open the saved module in an independent host. |
+| [18 · Standard library](roadmap.md#phase-18) | Calculate a sum and frequency table across hosts. Reject an invalid move during traversal. |
+| [19 · Packages](roadmap.md#phase-19) | Move two projects with a shared locked library to another machine and reproduce both answers offline. |
+| [20 · Editor tools](roadmap.md#phase-20) | Repair a loan error, navigate to a library word and inspect both stacks while stepping through checked source. |
+
+### Design tradeoffs
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
 
