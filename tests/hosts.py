@@ -38,9 +38,16 @@ def library_args(source):
 
 
 DIRECT = {"examples/math.kf", "examples/numbers.kf", "tests/fixtures/direct.kf",
+          "examples/guard.kf", "tests/fixtures/direct-branches.kf", "tests/fixtures/branch-trap.kf",
           "tests/fixtures/invalid-shift.kf", "tests/fixtures/divide-zero.kf"}
 
 CASES = [
+    ("tests/fixtures/direct-branches.kf", 4, [
+        ("nested", [-1, 2], 7), ("nested", [0, -1], 8), ("nested", [1, 0], 9),
+        ("transfer", [3, 7, 0], 4), ("transfer", [3, 7, 1], -4),
+        ("paired", [1], -1), ("paired", [0], 2),
+        ("unchanged", [17, 0], 17), ("unchanged", [-1, 1], -1),
+    ]),
     ("tests/fixtures/direct.kf", 9, [
         ("bump", [2147483647], -2147483648), ("bump", [-2], -1),
         ("quotient", [-2147483648, -1], -2147483648), ("quotient", [-17, 5], -3),
@@ -411,7 +418,7 @@ def main():
                 ("read-large", [1048576], "trap"), ("read-large", [0], 0),
             ]),
             ("tests/fixtures/branch-trap.kf", "division by zero",
-             [("trap-if", [0], 42), ("trap-if", [2], "trap")]),
+             [("trap-if", [0], 42), ("trap-if", [2], "trap"), ("trap-if", [0], 42)]),
             ("tests/fixtures/image-bounds.kf", "pixel coordinates out of bounds", [("bad_pixel", [], "trap")]),
             ("tests/fixtures/divide-zero.kf", "division by zero",
              [("divide-by", [3], 4), ("divide-by", [0], "trap"), ("divide-by", [-2], -6)]),

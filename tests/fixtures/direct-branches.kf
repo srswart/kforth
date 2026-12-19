@@ -1,0 +1,18 @@
+: twice ( i32 -- i32 ) 2* ;
+
+export : nested ( i32 i32 -- i32 )
+    5 >r
+    IF IF 1 twice ELSE 3 THEN ELSE drop 4 THEN
+    r> + ;
+
+\ The implicit false arm keeps both stacks. The true arm exchanges their values.
+export : transfer ( i32 i32 i32 -- i32 )
+    rot >r IF r> swap >r THEN r> - ;
+
+export : paired ( i32 -- i32 )
+    IF 11 3 /mod ELSE 8 6 THEN - ;
+
+export : unchanged ( i32 i32 -- i32 )
+    IF dup drop THEN ;
+
+: main ( -- i32 ) 3 7 1 transfer 0 -1 nested + ;

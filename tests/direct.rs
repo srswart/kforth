@@ -21,6 +21,9 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         include_str!("../examples/math.kf"),
         include_str!("../examples/numbers.kf"),
         include_str!("fixtures/direct.kf"),
+        include_str!("../examples/guard.kf"),
+        include_str!("fixtures/branch-trap.kf"),
+        include_str!("fixtures/direct-branches.kf"),
     ] {
         let result = run(source);
         assert!(result.status.success(), "{result:?}");
@@ -41,7 +44,11 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
             "unexpected delimiter",
         ),
         (include_str!("fixtures/loan-error.kf"), "shared borrow"),
-        (include_str!("../examples/guard.kf"), "unsupported"),
+        (include_str!("fixtures/bad-join.kf"), "different live loans"),
+        (
+            "export : dead ( -- i32 ) 0 IF depth ELSE 42 THEN ;",
+            "unsupported",
+        ),
         (include_str!("../examples/text.kf"), "unsupported"),
         (include_str!("../examples/loops.kf"), "unsupported"),
         (
