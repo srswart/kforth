@@ -2,7 +2,7 @@
 use super::declare;
 use wasm_encoder::{
     BlockType, CodeSection, ExportKind, ExportSection, Function, FunctionSection, GlobalSection,
-    InstructionSink, MemArg, TypeSection, ValType,
+    InstructionSink, MemArg, TypeSection,
 };
 
 // Reserve byte zero for a null pointer. The two lengths live in private globals.

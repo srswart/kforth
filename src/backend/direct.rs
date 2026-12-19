@@ -1,14 +1,16 @@
 //! Direct Wasm MVP emission. Link checked word IDs to private function indices.
 mod output;
+mod storage;
+use crate::syntax::Resource;
 
 use super::{
-    Binary, CheckedModule, Comparison, Declaration, Division, Op, Type, Unary, Value, Word,
-    check_export_name, quoted_targets, uses_output,
+    Binary, CheckedModule, Comparison, Division, Op, Type, Unary, Value, Word, check_export_name,
+    quoted_targets, uses_output,
 };
 use wasm_encoder::{
-    BlockType, CodeSection, ConstExpr, ExportKind, ExportSection, Function, FunctionSection,
-    GlobalSection, GlobalType, InstructionSink, MemorySection, MemoryType, Module, TypeSection,
-    ValType,
+    BlockType, CodeSection, ConstExpr, DataSection, ExportKind, ExportSection, Function,
+    FunctionSection, GlobalSection, GlobalType, InstructionSink, MemorySection, MemoryType, Module,
+    TypeSection, ValType,
 };
 use wasmparser::{Validator, WasmFeatures};
 
@@ -18,7 +20,7 @@ struct Callee {
     needs_depth: bool,
 }
 
-/// Compile a checked integer program without invoking Cargo or emitting Rust.
+/// Compile a checked program in the direct subset without invoking Cargo or emitting Rust.
 pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
     let mut types = TypeSection::new();
     let mut funcs = FunctionSection::new();
@@ -26,11 +28,25 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
     let mut code = CodeSection::new();
     let mut exports = ExportSection::new();
     let mut globals = GlobalSection::new();
-    let output = uses_output(module.compiled_words()).then(|| {
+    let words = module.compiled_words();
+    let mut data = DataSection::new();
+    let output = uses_output(words).then(|| {
         exports.export("memory", ExportKind::Memory, 0);
         output::globals(&mut globals);
         output::helpers(&mut types, &mut funcs, &mut code, &mut exports)
     });
+
+    let store = storage::Storage::build(
+        words,
+        &mut types,
+        &mut funcs,
+        &mut code,
+        &mut globals,
+        &mut data,
+    )?;
+    if store.is_some() && output.is_none() {
+        exports.export("memory", ExportKind::Memory, 0);
+    }
 
     // Templates, compiler words and generic definitions have no runtime body.
     // Declare all bodies first: a call can reference a later private instance.
@@ -48,19 +64,24 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
     for (word, callee) in module.linked_words().iter().zip(&callees) {
         let Some(callee) = callee else { continue };
         let error = |reason: &str| format!("wasm-direct: unsupported {reason} in `{}`", word.path);
-        if !matches!(word.declaration, None | Some(Declaration::Constant(_))) {
-            return Err(error("declaration"));
-        }
         let values = word.inputs.iter().chain(&word.output).chain(
             word.instructions
                 .iter()
                 .flat_map(|i| i.inputs.iter().chain(&i.outputs)),
         );
-        if values
-            .clone()
-            .any(|v| !matches!(v.ty, Type::I32 | Type::Xt(_)))
-        {
-            return Err(error("type (expected i32 or an execution token)"));
+        if values.clone().any(|v| {
+            !matches!(
+                v.ty,
+                Type::I32
+                    | Type::Xt(_)
+                    | Type::Cell
+                    | Type::BufferCell
+                    | Type::Buffer
+                    | Type::Shared(Resource::Buffer)
+                    | Type::Exclusive(Resource::Buffer)
+            )
+        }) {
+            return Err(error("type"));
         }
         if word.exported {
             check_export_name(word.name)?;
@@ -73,6 +94,7 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
             word,
             &callees,
             output,
+            store.as_ref(),
             slots as u32,
             &mut body.instructions(),
         )
@@ -85,7 +107,7 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         return Err("wasm-direct requires at least one exported word".into());
     }
     for (index, word) in public {
-        let target = if word.needs_depth || output.is_some() {
+        let target = if word.needs_depth || output.is_some() || store.is_some() {
             let wrapper = declare(
                 &mut types,
                 &mut funcs,
@@ -97,6 +119,9 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
             if output.is_some() {
                 output::start(&mut out);
             }
+            if let Some(store) = &store {
+                store.start(&mut out);
+            }
             for input in &word.inputs {
                 out.local_get(input.id as u32);
             }
@@ -104,6 +129,9 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
                 out.i32_const(0);
             }
             out.call(index);
+            if let Some(store) = &store {
+                store.finish(&mut out);
+            }
             if output.is_some() {
                 output::finish(&mut out);
             }
@@ -117,10 +145,10 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
     }
     let mut wasm = Module::new();
     wasm.section(&types).section(&funcs);
-    if output.is_some() {
+    if output.is_some() || store.is_some() {
         let mut memory = MemorySection::new();
         memory.memory(MemoryType {
-            minimum: 1,
+            minimum: store.as_ref().map_or(1, storage::Storage::pages),
             maximum: None,
             memory64: false,
             shared: false,
@@ -129,6 +157,9 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         wasm.section(&memory).section(&globals);
     }
     wasm.section(&exports).section(&code);
+    if !data.is_empty() {
+        wasm.section(&data);
+    }
     let bytes = wasm.finish();
     Validator::new_with_features(WasmFeatures::MVP)
         .validate_all(&bytes)
@@ -167,6 +198,7 @@ fn lower(
     word: &Word<'_>,
     callees: &[Option<Callee>],
     output: Option<output::Helpers>,
+    store: Option<&storage::Storage>,
     base: u32,
     out: &mut InstructionSink<'_>,
 ) -> Result<(), String> {
@@ -262,7 +294,7 @@ fn lower(
             }
             // Moves only change which IDs the next instruction uses.
             Op::Swap | Op::Drop | Op::ToReturn | Op::FromReturn => continue,
-            Op::Dup | Op::PeekReturn => {
+            Op::Dup | Op::PeekReturn | Op::Borrow | Op::BorrowMut => {
                 out.local_get(arg(0));
             }
             Op::Stack(rule) => {
@@ -305,7 +337,9 @@ fn lower(
                 }
                 continue;
             }
-            op => return Err(format!("operation {op:?}")),
+            op => store
+                .ok_or_else(|| format!("operation {op:?}"))?
+                .lower(op, arg, out)?,
         }
         if let Some(value) = inst.outputs.last() {
             out.local_set(value.id as u32);

@@ -13,7 +13,7 @@ const HELP: &str = "Usage:
 
 Print the resulting path on success. Native, wasm and wasi build through Cargo.
 Experimental wasm-direct builds integer programs with branches, loops, modules,
-generated words, typed execution tokens and UTF-8 output without Cargo.
+generated words, typed tokens, UTF-8 output, cells and owned buffers without Cargo.
 Supply each library explicitly. The default build target is native.";
 
 fn read(path: &Path) -> Result<String, String> {
