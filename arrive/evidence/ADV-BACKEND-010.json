@@ -1,0 +1,44 @@
+[
+  {
+    "file": "src/backend/direct/output.rs",
+    "quote": "    out.i32_const(0).global_set(PUBLISHED);",
+    "advance": "ADV-BACKEND-010",
+    "serves": {
+      "advance": "ADV-BACKEND-010",
+      "question": 3
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I removed only this reset in an isolated build. After letter(), a trap in pair(-1,128578) left a length of two. Those two bytes had already changed to f0 9f, the start of the smiley. The strict decoder rejected a range that had held valid text one call earlier.",
+    "evidence": "At d9d1e31 I ran the direct output.kf exports on one Node instance. The altered module returned pointer 1 and length 2 after the trap. A later quiet() hid the failure.",
+    "topic": "resilience"
+  },
+  {
+    "file": "src/backend/direct/output.rs",
+    "quote": "    out.i32_const(0).global_set(WRITTEN);",
+    "advance": "ADV-BACKEND-010",
+    "serves": {
+      "advance": "ADV-BACKEND-010",
+      "question": 4
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I omitted the write-count reset and called suffix(128578,8189) on a fresh instance. Both getters correctly read zero after the trap. The next quiet() returned 9 but published 8,192 bytes ending in f0 9f 99. Even letter() then trapped because no space remained.",
+    "evidence": "At d9d1e31 I removed just this instruction in an isolated direct compiler and checked the three calls in Node. The shorter risky(0) probe also left an X that appeared on the next silent call.",
+    "topic": "resilience"
+  },
+  {
+    "file": "src/backend/direct/output.rs",
+    "quote": "    out.local_get(0).i32_const(10).i32_div_u().call(digits);",
+    "advance": "ADV-BACKEND-010",
+    "serves": {
+      "advance": "ADV-BACKEND-010",
+      "question": 5
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I changed only the recursive quotient to signed division. The altered formatter passed −123 and −2147483647. For the next lower input it printed -04529283028 followed by a space and LF. Small negatives and even the near-limit test missed the error.",
+    "evidence": "In a disposable copy of d9d1e31 I used i32_div_s and invoked number(-2147483648) from tests/fixtures/output.kf in Node. The bad length was 14 bytes and the original was 13.",
+    "topic": "change-safety"
+  }
+]
