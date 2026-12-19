@@ -542,13 +542,26 @@ impl Session {
         let source = format!("{}{input}", self.definitions);
         let types: Vec<_> = self.stack.iter().map(Value::ty).collect();
         let mut captures = self.captures.clone();
-        let checked = checker::check_submission(&source, &types, &mut captures).map_err(|e| {
-            if let Some(linked) = project {
-                linked.render(e, "editor")
-            } else {
-                e.render_input("input", &source, prefix)
-            }
-        })?;
+        let tokens = self
+            .stack
+            .iter()
+            .enumerate()
+            .filter_map(|(slot, v)| {
+                if let Value::Token { target, .. } = v {
+                    Some((slot, *target))
+                } else {
+                    None
+                }
+            })
+            .collect::<Vec<_>>();
+        let checked =
+            checker::check_submission(&source, &types, &mut captures, &tokens).map_err(|e| {
+                if let Some(linked) = project {
+                    linked.render(e, "editor")
+                } else {
+                    e.render_input("input", &source, prefix)
+                }
+            })?;
         let end = checked.end;
         if end >= MAX_INPUT {
             return Err("dictionary exceeds 64 KiB".into());

@@ -14,6 +14,7 @@ pub struct RecordType {
     name: [u8; 50],
     size: u8,
     pub(crate) copy: bool,
+    pub(crate) transfer: bool,
 }
 
 impl RecordType {
@@ -66,6 +67,7 @@ impl<'a> Parser<'a> {
             name: [0; 50],
             size: 1,
             copy: true,
+            transfer: true,
         };
         record.name[..path.len()].copy_from_slice(path.as_bytes());
         loop {
@@ -97,6 +99,7 @@ impl<'a> Parser<'a> {
                 ));
             }
             record.copy &= ty.value.is_copy();
+            record.transfer &= ty.value.transfer().is_some();
             inputs.push(ty);
             fields.push(field.value);
         }

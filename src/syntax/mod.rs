@@ -30,6 +30,7 @@ pub enum Type {
     BufferCell,
     /// First eligible word with this effect in the current dictionary.
     Xt(usize),
+    Task(Transfer),
     String,
     /// The type of a literal. User-defined signatures cannot name it.
     Str,
@@ -39,7 +40,33 @@ pub enum Type {
     Exclusive(Resource),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Transfer {
+    Int,
+    Text,
+    Record(RecordType),
+}
+
+impl Transfer {
+    pub fn ty(self) -> Type {
+        match self {
+            Self::Int => Type::I32,
+            Self::Text => Type::String,
+            Self::Record(r) => Type::Record(r),
+        }
+    }
+}
+
 impl Type {
+    pub fn transfer(self) -> Option<Transfer> {
+        match self {
+            Self::I32 => Some(Transfer::Int),
+            Self::String => Some(Transfer::Text),
+            Self::Record(r) if r.transfer => Some(Transfer::Record(r)),
+            _ => None,
+        }
+    }
+
     pub fn resource(self) -> Option<Resource> {
         match self {
             Self::Record(r) => Some(Resource::Record(r)),
@@ -73,6 +100,7 @@ impl std::fmt::Display for Type {
             Self::I32 => "i32",
             Self::Cell => "Cell<i32>",
             Self::Xt(_) => "xt",
+            Self::Task(t) => return write!(f, "Task<{}>", t.ty()),
             Self::BufferCell => "Cell<Buffer>",
             Self::String => "String",
             Self::Str => "str",

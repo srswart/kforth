@@ -37,6 +37,7 @@ pub enum Origin<'a> {
 pub(super) struct Budget<'a> {
     pub(super) instances: Vec<Word<'a>>,
     pub(super) base: usize,
+    pub(super) tokens: Vec<(usize, usize)>,
     depth: usize,
     entries: usize,
     instructions: usize,

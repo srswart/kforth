@@ -210,6 +210,7 @@ fn rust_type(ty: Type) -> String {
         Type::Shared(Resource::Record(r)) => return format!("&{}", record_ident(r.name())),
         Type::Exclusive(Resource::Record(r)) => return format!("&mut {}", record_ident(r.name())),
         Type::Parameter(_) => unreachable!("generic signature cannot reach emission"),
+        Type::Task(_) => unreachable!("task lowering pending"),
         Type::I32 => "i32",
         Type::Cell | Type::BufferCell | Type::Xt(_) => "usize",
         Type::Buffer => "Buffer",
@@ -541,6 +542,7 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
                     }
                 }
             }
+            Op::Spawn | Op::Join => unreachable!("task lowering pending"),
             Op::Quote(id) => format!("{id}usize"),
             Op::Call(_) | Op::Execute => {
                 let call = |id: usize, inputs: &[Value]| {

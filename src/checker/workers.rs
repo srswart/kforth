@@ -1,0 +1,113 @@
+//! An xt names an effect class. Recover targets from value flow, including
+//! loop back edges, before checking the reachable dictionary.
+use super::*;
+
+pub(super) fn validate(
+    code: &[Instruction<'_>],
+    words: &[Word<'_>],
+    budget: Option<&dictionary::Budget<'_>>,
+    prompt: bool,
+) -> Result<(), Diagnostic> {
+    if !code.iter().any(|i| i.op == Op::Spawn) {
+        return Ok(());
+    }
+    let mut edges = HashMap::<usize, Vec<usize>>::new();
+    let mut quotes = Vec::new();
+    let mut pending = Vec::new();
+    for i in code {
+        let mut link = |dst: &Value, src: &Value| {
+            if matches!(dst.ty, Type::Xt(_)) {
+                edges.entry(dst.id).or_default().push(src.id);
+            }
+        };
+        match i.op {
+            Op::Spawn => pending.push(i.inputs[1].id),
+            Op::Quote(id) => quotes.push((i.outputs[0].id, id)),
+            Op::Dup | Op::PeekReturn => link(i.outputs.last().unwrap(), &i.inputs[0]),
+            Op::Stack(rule) => {
+                for (dst, &n) in i.outputs[rule.keep.len()..].iter().zip(rule.copy) {
+                    link(dst, &i.inputs[n]);
+                }
+            }
+            Op::Else { .. } | Op::Then | Op::Repeat { .. } | Op::LoopTest { .. } => {
+                let offset = usize::from(matches!(i.op, Op::LoopTest { .. }));
+                for (dst, src) in i.outputs.iter().zip(&i.inputs[offset..]) {
+                    link(dst, src);
+                }
+            }
+            _ => {}
+        }
+    }
+    if prompt {
+        quotes.extend_from_slice(&budget.unwrap().tokens);
+    }
+    let mut reached = HashSet::new();
+    while let Some(slot) = pending.pop() {
+        if reached.insert(slot) {
+            pending.extend(edges.remove(&slot).unwrap_or_default());
+        }
+    }
+    let targets = quotes
+        .into_iter()
+        .filter_map(|(slot, id)| reached.contains(&slot).then_some(id));
+    validate_targets(targets, words, budget)
+}
+
+fn validate_targets(
+    targets: impl Iterator<Item = usize>,
+    words: &[Word<'_>],
+    budget: Option<&dictionary::Budget<'_>>,
+) -> Result<(), Diagnostic> {
+    let mut pending: Vec<_> = targets.collect();
+    let mut seen = HashSet::new();
+    while let Some(id) = pending.pop() {
+        if !seen.insert(id) {
+            continue;
+        }
+        let word = callee(id, words, budget);
+        for i in &word.instructions {
+            match i.op {
+                Op::Call(id) | Op::Quote(id) => pending.push(id),
+                Op::Pack
+                | Op::Field { .. }
+                | Op::Integer(_)
+                | Op::Text(_)
+                | Op::MakeString
+                | Op::Append
+                | Op::Clone
+                | Op::Borrow
+                | Op::BorrowMut
+                | Op::Push
+                | Op::Len
+                | Op::Dup
+                | Op::Swap
+                | Op::ToReturn
+                | Op::FromReturn
+                | Op::PeekReturn
+                | Op::Stack(_)
+                | Op::Depth
+                | Op::Drop
+                | Op::Add
+                | Op::Multiply
+                | Op::Unary(_)
+                | Op::Binary(_)
+                | Op::Within
+                | Op::Divide { .. }
+                | Op::If { .. }
+                | Op::Else { .. }
+                | Op::Then
+                | Op::Begin { .. }
+                | Op::LoopTest { .. }
+                | Op::Repeat { .. }
+                | Op::Execute => {}
+                _ => {
+                    return Err(Diagnostic::new(
+                        i.span.clone(),
+                        format!("worker cannot use {:?} in {}", i.op, word.path),
+                    ));
+                }
+            }
+        }
+    }
+    Ok(())
+}

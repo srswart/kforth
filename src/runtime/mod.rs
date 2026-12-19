@@ -513,6 +513,7 @@ impl Machine<'_> {
                     }
                     slots[owner].take().unwrap()
                 }
+                Op::Spawn | Op::Join => return Err("task execution unavailable"),
                 Op::Quote(target) => {
                     let Type::Xt(effect) = inst.outputs[0].ty else {
                         unreachable!()

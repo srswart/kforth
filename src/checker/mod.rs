@@ -8,6 +8,7 @@ use names::Names;
 mod quotation;
 mod records;
 mod stage;
+mod workers;
 pub use dictionary::{Captured, Origin};
 pub(crate) use stage::Captures;
 
@@ -182,6 +183,8 @@ pub enum Op<'a> {
     Call(usize),
     Quote(usize),
     Execute,
+    Spawn,
+    Join,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -294,6 +297,18 @@ const fn zero_test(name: &'static str, cmp: Comparison, help: &'static str) -> B
 }
 
 pub(crate) const BUILTINS: &[Builtin] = &[
+    (
+        "spawn",
+        "A xt -- Task<B>",
+        "Move an input into a checked worker.",
+        Op::Spawn,
+    ),
+    (
+        "join",
+        "Task<B> -- B",
+        "Collect a task once in its spawning frame.",
+        Op::Join,
+    ),
     (
         "execute",
         "… xt -- …",
@@ -695,13 +710,14 @@ pub(crate) fn submission<'a>(
     source: &'a str,
     types: &[Type],
 ) -> Result<Submission<'a>, Diagnostic> {
-    check_submission(source, types, &mut Captures::default())
+    check_submission(source, types, &mut Captures::default(), &[])
 }
 
 pub(crate) fn check_submission<'a>(
     source: &'a str,
     types: &[Type],
     captures: &mut Captures,
+    tokens: &[(usize, usize)],
 ) -> Result<Submission<'a>, Diagnostic> {
     let input = crate::syntax::parse_input(source, true)?;
     let definition_ends = input.definitions.iter().map(|d| d.end.end).collect();
@@ -712,6 +728,7 @@ pub(crate) fn check_submission<'a>(
     };
     let mut module = lower_with(input.definitions, captures, &mut budget, &mut names)?;
     budget.base = module.words.len();
+    budget.tokens.extend_from_slice(tokens);
     names.ids = module
         .words
         .iter()
@@ -1131,6 +1148,37 @@ fn take_inputs(
             }
             return Ok(args);
         }
+        Op::Spawn => {
+            let Some(Type::Xt(effect)) = top else {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    "spawn requires an execution token",
+                ));
+            };
+            let target = &earlier[effect];
+            let ([input], Some(result)) = (target.inputs.as_slice(), target.output) else {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    "worker requires one input and one result",
+                ));
+            };
+            if input.ty.transfer().is_none() || result.ty.transfer().is_none() {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    "worker input and result must be transferable",
+                ));
+            }
+            let args = take(2)?;
+            require_type(args[0], input.ty, span)?;
+            return Ok(args);
+        }
+        Op::Join => {
+            let args = take(1)?;
+            if !matches!(args[0].ty, Type::Task(_)) {
+                return Err(Diagnostic::new(span.clone(), "join requires a task"));
+            }
+            return Ok(args);
+        }
         Op::Quote(_) => return Ok(Vec::new()),
         Op::Call(_) | Op::Execute => {
             let (index, extra) = match (op, top) {
@@ -1331,6 +1379,12 @@ fn check_body<'a>(
         ));
     }
     state.loans.finish(end)?;
+    workers::validate(
+        &checker.instructions,
+        earlier,
+        checker.budget.as_deref(),
+        checker.prompt,
+    )?;
     Ok((checker.instructions, state.stack))
 }
 
@@ -1791,6 +1845,19 @@ impl<'a> Body<'a, '_> {
             Op::BufferLen | Op::ReadByte | Op::Fetch | Op::Len => vec![fresh(Type::I32)],
             Op::Store | Op::PutBuffer => vec![],
             Op::Drop | Op::Push | Op::Cr | Op::Emit | Op::Print => vec![],
+            Op::Spawn => {
+                let Type::Xt(effect) = args[1].ty else {
+                    unreachable!()
+                };
+                let result = self.earlier[effect].output.unwrap().ty.transfer().unwrap();
+                vec![fresh(Type::Task(result))]
+            }
+            Op::Join => {
+                let Type::Task(result) = args[0].ty else {
+                    unreachable!()
+                };
+                vec![fresh(result.ty())]
+            }
             Op::Quote(target) => {
                 let effect = self
                     .earlier
