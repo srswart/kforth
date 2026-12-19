@@ -1,0 +1,66 @@
+"""Exercise real Web Workers in the self-contained, offline playground."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+PROGRAM = """: sq ( i32 -- i32 ) dup * ;
+3 variable cell-x
+cell-x @ 1+ cell-x ! 65 emit
+10 ' sq spawn 20 ' sq spawn join swap join +"""
+
+
+def check_workers(browser):
+    page = browser.new_page(offline=True)
+    page.set_default_timeout(6000)
+    page.evaluate("""() => {
+        const Real = Worker;
+        window.held = [];
+        window.active = 0;
+        window.Worker = class {
+            constructor(url) {
+                this.worker = new Real(url);
+                ++active;
+                this.worker.onmessage = e => held.push(() => this.onmessage(e));
+                this.worker.onerror = e => this.onerror(e);
+            }
+            postMessage(m) { this.worker.postMessage(m); }
+            terminate() { --active; this.worker.terminate(); }
+        };
+    }""")
+    page.set_content(Path("target/kforth.html").read_text())
+    page.wait_for_selector('#status[data-state="ready"]')
+    page.locator("#source").fill(PROGRAM)
+    page.locator("#run").click()
+    page.wait_for_function("held.length === 2")
+    page.locator("#search").fill("dup")
+    assert page.locator("#words summary").count() > 0
+    assert page.locator("#depth").inner_text() == "0"
+    page.evaluate("held.pop()(); held.pop()()")
+    page.wait_for_function("document.querySelector('#depth').textContent === '1'")
+    assert page.locator("#stack .value").inner_text() == "500"
+    assert page.locator("#log .output").all_inner_texts() == ["A"]
+    page.locator("#command").fill("cell-x @")
+    page.locator("#command").press("Enter")
+    assert page.locator("#stack .value").all_inner_texts() == ["4", "500"]
+    page.locator("#command").fill("4 ' sq spawn join")
+    page.locator("#command").press("Enter")
+    page.wait_for_function("held.length === 1")
+    page.locator("#reset").click()
+    page.evaluate("held.pop()()")
+    assert page.evaluate("active") == 0
+    assert page.locator("#depth").inner_text() == "0"
+    for unavailable in ["class { constructor() { throw Error('blocked') } }", "undefined"]:
+        page.evaluate(f"window.Worker = {unavailable}")
+        page.locator("#run").click()
+        page.wait_for_function("document.querySelector('#depth').textContent === '1'")
+        assert page.locator("#stack .value").inner_text() == "500"
+        page.locator("#reset").click()
+    page.close()
+    print("PASS offline workers, suspended UI, single commit, reset, startup failure and fallback")
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+        check_workers(browser)
+        browser.close()
