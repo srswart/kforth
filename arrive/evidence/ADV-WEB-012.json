@@ -8,5 +8,61 @@
     "topic": "change-safety",
     "body": "I inserted Phase 12A in display order while the first browser advance still depended directly on the module loader. Both ARRIVE checks passed, yet that ordering would have let browser work start before task cleanup was verified.",
     "evidence": "The initial plan passed arrive plan check and arrive doctor artifacts --strict. Walking the dependencies from ADV-WEB-012 exposed the skip to ADV-CORE-010. The corrected path reaches all six Phase 12A advances before the module loader."
+  },
+  {
+    "file": "src/repl/mod.rs",
+    "quote": "        let target = self.view.handler(event).ok_or(\"no handler registered\")?;",
+    "advance": "ADV-WEB-012",
+    "serves": {
+      "advance": "ADV-WEB-012",
+      "question": 2
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered submitting the original handler name on each event. A later definition in the root can shadow a word imported earlier. A button could then start invoking a different function without anyone changing its registration.",
+    "evidence": "The test click_keeps_the_bound_target_and_does_not_leak_the_event imports A::tick and defines a second tick after binding. The two choices compute 1 and 11.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "web/controls.js",
+    "quote": "      if (signal.aborted) return;",
+    "advance": "ADV-WEB-012",
+    "serves": {
+      "advance": "ADV-WEB-012",
+      "question": 4
+    },
+    "kind": "keep",
+    "basis": "reasoned",
+    "body": "Removing a listener cannot revoke an already captured function. Worker cancellation alone would also leave the saved click capable of starting a brand new request against the replacement dictionary.",
+    "evidence": "The held click test in tests/controls.py deliberately saves the listener itself. It invokes that old function after reset and a successful new registration, independently of releasing the old worker reply.",
+    "topic": "resilience"
+  },
+  {
+    "file": "web/controls.js",
+    "quote": "      if (queue.length >= 32) {",
+    "advance": "ADV-WEB-012",
+    "serves": {
+      "advance": "ADV-WEB-012",
+      "question": 5
+    },
+    "kind": "unsure",
+    "basis": "guessed",
+    "body": "I chose 32 queued events as a small burst allowance. There is no measurement yet of the delay a person would tolerate when each event starts a fresh worker on a phone.",
+    "evidence": "The overflow control injects 33 clicks behind a held worker. That verifies the bound without calibrating its usability.",
+    "topic": "performance"
+  },
+  {
+    "file": "web/engine.js",
+    "quote": "    wasm.controls(...available());",
+    "advance": "ADV-WEB-012",
+    "serves": {
+      "advance": "ADV-WEB-012",
+      "question": 3
+    },
+    "kind": "coupled",
+    "basis": "reasoned",
+    "body": "Checking element availability only once at connection time would make a removed button look usable. Even checking at the start of a click misses a removal while a worker is running. Every retry needs the current host inventory.",
+    "evidence": "Trace the two paths through attempt and request in web/engine.js. The browser test removes the original button before attempting a replacement that also writes a label.",
+    "topic": "resilience"
   }
 ]
