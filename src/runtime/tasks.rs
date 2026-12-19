@@ -47,6 +47,31 @@ fn charge(counter: &AtomicUsize, n: usize, limit: usize, message: &'static str) 
         .map_err(|_| message)
 }
 
+#[cfg(target_arch = "wasm32")]
+pub fn usage() -> [usize; 3] {
+    CURRENT.with_borrow(|b| {
+        [
+            b.instructions.load(Relaxed),
+            b.text.load(Relaxed),
+            b.transfers.load(Relaxed),
+        ]
+    })
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn absorb([steps, bytes, moved]: [usize; 3]) -> ResultOf<()> {
+    CURRENT.with_borrow(|b| {
+        charge(
+            &b.instructions,
+            steps,
+            100_000,
+            "instruction budget exceeded",
+        )
+    })?;
+    text(bytes)?;
+    transfer(moved)
+}
+
 pub fn tick() -> ResultOf<()> {
     CURRENT.with_borrow(|b| {
         if b.cancelled.load(Relaxed) {

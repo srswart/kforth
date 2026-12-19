@@ -13,7 +13,7 @@ const IMAGE_LIMIT: usize = 8 * 1024 * 1024;
 pub const MAX_INPUT: usize = 64 * 1024;
 const HELP: &str = "Enter expressions or define a word with : square ( i32 -- i32 ) dup * ;\n.s   Show the stack\nwords   List words\nsee NAME   Inspect a word\nclear   Empty the stack\nreset   Start over\nhelp   Show commands";
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Session {
     definitions: String,
     words: Vec<WordInfo>,

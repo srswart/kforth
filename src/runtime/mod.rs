@@ -1,6 +1,8 @@
 //! Execute the same checked value IDs that the Rust backend lowers to locals.
 mod division;
 mod output;
+#[cfg(target_arch = "wasm32")]
+pub mod remote;
 pub(crate) mod storage;
 mod tasks;
 mod worker;
@@ -84,6 +86,8 @@ pub(crate) fn evaluate(
     storage: &mut Store,
 ) -> Result<(Vec<Value>, String), &'static str> {
     tasks::begin();
+    #[cfg(target_arch = "wasm32")]
+    remote::dictionary(program.dictionary);
     storage.begin();
     // Existing declarations keep their values across dictionary rechecks.
     let prior = storage.cells.len();
@@ -535,7 +539,14 @@ impl Machine<'_, '_, '_> {
                     let input = worker::Payload::take(slots[id(0)].take().unwrap())?;
                     let words = self.words;
                     let job = tasks::scoped(self.scope.unwrap(), move || {
-                        worker::run(words, target, input)
+                        #[cfg(target_arch = "wasm32")]
+                        {
+                            remote::dispatch(words, target, input)
+                        }
+                        #[cfg(not(target_arch = "wasm32"))]
+                        {
+                            worker::run(words, target, input)
+                        }
                     })?;
                     self.jobs.push(Some(job));
                     Task(self.jobs.len() - 1)

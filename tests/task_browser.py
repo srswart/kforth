@@ -14,13 +14,13 @@ def check_workers(browser):
     page.set_default_timeout(6000)
     page.evaluate("""() => {
         const Real = Worker;
-        window.held = [];
+        window.held = []; window.results = [];
         window.active = 0;
         window.Worker = class {
             constructor(url) {
                 this.worker = new Real(url);
                 ++active;
-                this.worker.onmessage = e => held.push(() => this.onmessage(e));
+                this.worker.onmessage = e => { results.push(e.data.value); held.push(() => this.onmessage(e)); };
                 this.worker.onerror = e => this.onerror(e);
             }
             postMessage(m) { this.worker.postMessage(m); }
@@ -32,6 +32,7 @@ def check_workers(browser):
     page.locator("#source").fill(PROGRAM)
     page.locator("#run").click()
     page.wait_for_function("held.length === 2")
+    assert page.evaluate("results.map(r => r[2]).sort((a,b) => a-b)") == [100, 400]
     page.locator("#search").fill("dup")
     assert page.locator("#words summary").count() > 0
     assert page.locator("#depth").inner_text() == "0"
@@ -50,7 +51,7 @@ def check_workers(browser):
     assert page.evaluate("active") == 0
     assert page.locator("#depth").inner_text() == "0"
     for unavailable in ["class { constructor() { throw Error('blocked') } }", "undefined"]:
-        page.evaluate(f"window.Worker = {unavailable}")
+        page.evaluate(f"() => {{ window.Worker = {unavailable} }}")
         page.locator("#run").click()
         page.wait_for_function("document.querySelector('#depth').textContent === '1'")
         assert page.locator("#stack .value").inner_text() == "500"

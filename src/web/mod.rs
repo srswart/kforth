@@ -1,6 +1,6 @@
 //! One session per WebAssembly instance. The host writes only to the input buffer.
 use kforth::repl::{MAX_INPUT, Session};
-use serde_json::json;
+use serde_json::{Value as Json, json};
 use std::cell::RefCell;
 
 #[derive(Default)]
@@ -35,33 +35,70 @@ pub extern "C" fn prepare(size: usize) -> *mut u8 {
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn prepare_task(size: usize) -> *mut u8 {
+    if size > 8 << 20 {
+        return std::ptr::null_mut();
+    }
+    ENGINE.with_borrow_mut(|engine| {
+        engine.input.resize(size, 0);
+        engine.input.as_mut_ptr()
+    })
+}
+
+fn apply(session: &mut Session, mode: u32, input: &str) -> Result<Option<String>, String> {
+    match mode {
+        0 => session.feed(input),
+        1 => session.run(input).map(Some),
+        3 => serde_json::from_str::<(String, Vec<String>)>(input)
+            .map_err(|_| "Expected editor text and a list of library sources".to_string())
+            .and_then(|(root, libs)| {
+                let files = libs.iter().map(String::as_str).collect::<Vec<_>>();
+                session.run_with_libraries(&root, &files)
+            })
+            .map(Some),
+        _ => Ok(None),
+    }
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn evaluate(mode: u32, size: usize) -> *const u8 {
     ENGINE.with_borrow_mut(|engine| {
-        let session = &mut engine.session;
-        let result = match engine
+        let Some(input) = engine
             .input
             .get(..size)
             .and_then(|s| str::from_utf8(s).ok())
-        {
-            None => Err("Expected valid UTF-8 input up to 64 KiB".to_string()),
-            Some(input) => match mode {
-                0 => session.feed(input),
-                1 => session.run(input).map(Some),
-                3 => serde_json::from_str::<(String, Vec<String>)>(input)
-                    .map_err(|_| "Expected editor text and a list of library sources".to_string())
-                    .and_then(|(root, libs)| {
-                        let files = libs.iter().map(String::as_str).collect::<Vec<_>>();
-                        session.run_with_libraries(&root, &files)
-                    })
-                    .map(Some),
-                _ => Ok(None),
-            },
+        else {
+            return engine.respond(Err("Expected valid UTF-8 input up to 64 KiB".into()));
+        };
+        if mode == 5 {
+            let response = kforth::remote::execute(input);
+            return engine.json(&response.unwrap_or(Json::Null));
+        }
+        let result = if mode == 4 {
+            let Ok((op, source, ready)) = serde_json::from_str::<(u32, String, Vec<Json>)>(input)
+            else {
+                return engine.respond(Err("invalid task request".into()));
+            };
+            let mut candidate = engine.session.clone();
+            match kforth::remote::attempt(ready, || apply(&mut candidate, op, &source)) {
+                Err(request) => return engine.json(&request),
+                Ok(result) => {
+                    engine.session = candidate;
+                    result
+                }
+            }
+        } else {
+            apply(&mut engine.session, mode, input)
         };
         engine.respond(result)
     })
 }
 
 impl Engine {
+    fn json(&mut self, value: &Json) -> *const u8 {
+        self.reply = serde_json::to_vec(value).unwrap();
+        self.reply.as_ptr()
+    }
     fn respond(&mut self, result: Result<Option<String>, String>) -> *const u8 {
         let output = self.session.take_output();
         let session = &self.session;

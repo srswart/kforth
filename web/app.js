@@ -11,6 +11,7 @@ const history = [];
 let historyIndex = 0;
 let draft = "";
 let engine;
+let waiting = false;
 let dictionary = [];
 
 function element(tag, text, style = "") {
@@ -48,6 +49,7 @@ function renderWords() {
 }
 
 const updateImage = setupImages(({width, height, data}) => {
+  if (waiting) return;
   print("Open image", "sent");
   handle(engine.pushImage(width, height, data));
 }, message => print(message, "error"));
@@ -106,9 +108,27 @@ function handle(reply) {
   if (reply.text) print(reply.text, reply.error ? "error" : "result");
 }
 
-function submit(text) {
+function busy(value) {
+  waiting = value;
+  $("#status").textContent = value ? "Waiting for workers…" : "Wasm ready";
+  $("#run").disabled = $("#prompt button").disabled = value;
+  command.readOnly = value;
+}
+
+async function submit(text) {
   if (!engine || !text.trim()) return;
-  const reply = engine.submit(text);
+  if (waiting) {
+    if (text.trim().toLowerCase() !== "reset") return;
+    engine.cancel();
+    busy(false);
+  }
+  let reply = engine.enter(text);
+  if (reply instanceof Promise) {
+    busy(true);
+    reply = await reply;
+    if (!reply) return;
+    busy(false);
+  }
   if (!reply.error && reply.text === "Session reset") {
     log.replaceChildren();
     command.value = draft = search.value = "";
@@ -122,10 +142,17 @@ function submit(text) {
   handle(reply);
 }
 
-function run() {
-  if (!engine) return;
+async function run() {
+  if (!engine || waiting) return;
   print("Run " + $("#filename").textContent, "sent");
-  handle(engine.run($("#source").value, librarySources()));
+  let reply = engine.play($("#source").value, librarySources());
+  if (reply instanceof Promise) {
+    busy(true);
+    reply = await reply;
+    if (!reply) return;
+    busy(false);
+  }
+  handle(reply);
 }
 
 setupEditor(run, message => print(message, "error"));

@@ -9,6 +9,16 @@ mod quotation;
 mod records;
 mod stage;
 mod workers;
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn worker_target(id: usize, words: &[Word<'_>]) -> bool {
+    let w = &words[id];
+    w.quotable()
+        && w.inputs.len() == 1
+        && w.inputs[0].ty.transfer().is_some()
+        && w.output.and_then(|v| v.ty.transfer()).is_some()
+        && workers::validate_targets(std::iter::once(id), words, None).is_ok()
+}
 pub use dictionary::{Captured, Origin};
 pub(crate) use stage::Captures;
 
@@ -697,6 +707,8 @@ fn builtin(name: &str) -> Option<Op<'static>> {
 /// A checked prompt can leave any number of results. Its references must all end.
 #[derive(Debug)]
 pub(crate) struct Submission<'a> {
+    #[cfg(target_arch = "wasm32")]
+    pub dictionary: &'a str,
     pub module: CheckedModule<'a>,
     pub definition_ends: Vec<usize>,
     pub end: usize,
@@ -757,6 +769,8 @@ pub(crate) fn check_submission<'a>(
     )?;
     module.words.append(&mut budget.instances);
     Ok(Submission {
+        #[cfg(target_arch = "wasm32")]
+        dictionary: &source[..input.end],
         module,
         definition_ends,
         end: input.end,

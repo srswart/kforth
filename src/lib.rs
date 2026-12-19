@@ -43,6 +43,8 @@ pub fn check(source: &str) -> Result<checker::CheckedModule<'_>, Diagnostic> {
 }
 
 mod runtime;
+#[cfg(target_arch = "wasm32")]
+pub use runtime::remote;
 
 impl Diagnostic {
     pub fn render(self, path: &str, source: &str) -> String {

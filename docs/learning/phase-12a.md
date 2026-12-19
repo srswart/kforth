@@ -56,3 +56,22 @@ Trace `["hi","hi"] → ["hi",h] → ["hi","hi!"]`. The checker permits the move 
 Only the gated test proves overlap. It observes two different thread IDs before releasing either job. A one-thread limit allows the parent to run another job inline. With `clone` removed the parent receives just `"hi!"`. To make the move illegal, use `& swap` in place of `clone`.
 
 </details>
+
+## 52 · The browser can wait
+
+```forth
+: sq ( i32 -- i32 ) dup * ;
+3 variable cell-x
+cell-x @ 1+ cell-x ! 65 emit
+10 ' sq spawn 20 ' sq spawn join swap join +
+```
+
+Run this as one editor submission. Two isolated Wasm instances receive the definitions ending at `cell-x` and a typed input each. Neither receives the cell's current contents. The first unresolved join returns a batch request. While the page waits, the committed stack and output are still unchanged. The adapter retries with results in spawn order, even if the second message arrives first.
+
+**Exercise.** Enter `cell-x @` after Run. How many copies of A appear? What would happen if the adapter replayed against its tentative state?
+
+<details><summary>Answer and evidence</summary>
+
+The stack reads `[500,4]` and the console shows one A. Publishing intermediate effects could increment twice or duplicate output. Run `python3 web/build.py` then `python3 tests/task_browser.py`. The test delays genuine worker messages, filters the dictionary and resets before delivering an old reply. A synchronous compiled Wasm export has no JavaScript continuation. It completes the work cooperatively before returning its integer.
+
+</details>

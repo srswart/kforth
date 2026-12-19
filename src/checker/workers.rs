@@ -53,7 +53,7 @@ pub(super) fn validate(
     validate_targets(targets, words, budget)
 }
 
-fn validate_targets(
+pub(super) fn validate_targets(
     targets: impl Iterator<Item = usize>,
     words: &[Word<'_>],
     budget: Option<&dictionary::Budget<'_>>,

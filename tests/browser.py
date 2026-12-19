@@ -11,6 +11,7 @@ from threading import Thread
 
 from playwright.sync_api import sync_playwright
 
+from task_browser import check_workers
 from hosts import ASCII, CASES, build_compiler, library_args, library_files, run
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -927,6 +928,7 @@ def main():
                 return WebAssembly.Module.imports(await WebAssembly.compile(bytes));
             }""")
             assert imports == [], imports
+            check_workers(browser)
             check_library_engine(page)
             check_libraries(page)
             check_generics(page)

@@ -2,14 +2,14 @@
 export async function connect() {
   const response = await fetch(new URL("./kforth.wasm", import.meta.url));
   if (!response.ok) throw new Error("Cannot load kforth.wasm");
-  const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), {});
+  const { instance, module } = await WebAssembly.instantiate(await response.arrayBuffer(), {});
   const wasm = instance.exports;
   const encoder = new TextEncoder();
   const decoder = new TextDecoder("utf-8", { fatal: true });
 
   function request(mode, source) {
     const input = encoder.encode(source);
-    const ptr = wasm.prepare(input.length);
+    const ptr = mode === 4 ? wasm.prepare_task(input.length) : wasm.prepare(input.length);
     if (ptr) {
       new Uint8Array(wasm.memory.buffer, ptr, input.length).set(input);
     }
@@ -43,8 +43,88 @@ export async function connect() {
     return {width, height, rgba};
   }
 
+  // This function runs in a separate realm, including in the offline HTML.
+  function workerMain() {
+    self.onmessage = ({data: {module, generation, id, job}}) => {
+      const vm = new WebAssembly.Instance(module, {}).exports;
+      const bytes = new TextEncoder().encode(JSON.stringify(job));
+      const ptr = vm.prepare_task(bytes.length);
+      if (!ptr) throw Error("worker input limit");
+      new Uint8Array(vm.memory.buffer, ptr, bytes.length).set(bytes);
+      const out = vm.evaluate(5, bytes.length);
+      const result = new Uint8Array(vm.memory.buffer, out, vm.reply_size());
+      self.postMessage({generation, id, value: JSON.parse(new TextDecoder().decode(result))});
+    };
+  }
+
+  let generation = 0;
+  const pending = new Set();
+  function cancel() {
+    generation++;
+    for (const finish of pending) finish(null);
+  }
+
+  function launch(epoch, id, job) {
+    return new Promise(resolve => {
+      let worker, url, timer;
+      function finish(value) {
+        if (!pending.delete(finish)) return;
+        clearTimeout(timer);
+        worker?.terminate();
+        if (url) URL.revokeObjectURL(url);
+        resolve(value);
+      }
+      pending.add(finish);
+      try {
+        const code = "(" + workerMain.toString() + ")()";
+        url = URL.createObjectURL(new Blob([code], {type: "text/javascript"}));
+        worker = new Worker(url);
+        worker.onmessage = ({data}) => {
+          if (epoch === generation && data.generation === epoch && data.id === id) finish(data.value);
+        };
+        worker.onerror = worker.onmessageerror = () => finish(null);
+        timer = setTimeout(() => finish(null), 10000);
+        worker.postMessage({module, generation: epoch, id, job});
+      } catch {
+        finish(null);
+      }
+    });
+  }
+
+  function schedule(mode, source) {
+    cancel();
+    const epoch = generation;
+    if (typeof Worker !== "function") return request(mode, source);
+    const ready = [];
+    function attempt() {
+      const reply = request(4, JSON.stringify([mode, source, ready]));
+      if (!reply.jobs) return reply;
+      return resume(reply);
+    }
+
+    async function resume({jobs, dictionary}) {
+      // Each retry begins at the same committed snapshot. Cap retries when
+      // the next spawn depends on the preceding join.
+      if (ready.length >= 8) return request(mode, source);
+      for (let start = 0; start < jobs.length; start += 2) {
+        const pair = jobs.slice(start, start + 2);
+        const results = await Promise.all(pair.map((job, i) =>
+          launch(epoch, ready.length + i, [dictionary, job])));
+        if (generation !== epoch) return null;
+        if (results.some(value => value == null)) return request(mode, source);
+        ready.push(...results);
+      }
+      return attempt();
+    }
+    return attempt();
+  }
+
   return {
-    pushImage, preview,
+    pushImage, preview, cancel,
+    enter: source => schedule(0, source),
+    play: (source, libraries = []) => libraries.length
+      ? schedule(3, JSON.stringify([source, libraries]))
+      : schedule(1, source),
     submit: source => request(0, source),
     run: (source, libraries = []) => libraries.length
       ? request(3, JSON.stringify([source, libraries]))
