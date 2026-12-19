@@ -750,17 +750,9 @@ fn emit_word(
     out.push_str("}\n");
 }
 
-fn emit_export(
-    out: &mut String,
-    index: usize,
-    word: &Word<'_>,
-    output: bool,
-    managed: bool,
-    concurrent: bool,
-) -> Result<(), String> {
+fn check_export_name(name: &str) -> Result<(), String> {
     // Checked names are unique ASCII words. Only this linker attribute uses
     // their spelling, so even Rust keywords cannot shadow generated functions.
-    let name = word.name;
     if name.starts_with("__")
         || matches!(
             name.to_ascii_lowercase().as_str(),
@@ -781,6 +773,19 @@ fn emit_export(
     {
         return Err(format!("reserved WebAssembly export name `{name}`"));
     }
+    Ok(())
+}
+
+fn emit_export(
+    out: &mut String,
+    index: usize,
+    word: &Word<'_>,
+    output: bool,
+    managed: bool,
+    concurrent: bool,
+) -> Result<(), String> {
+    let name = word.name;
+    check_export_name(name)?;
     writeln!(out, "\n#[unsafe(export_name = {name:?})]").unwrap();
     writeln!(
         out,

@@ -5,7 +5,7 @@ advance:
   system: "081-freecast-core"
   primary_component: "backend"
   components: ["backend", "core", "hosts", "checker"]
-  started_at: "2026-12-18T15:52:42.017335220+00:00"
+  started_at: "2026-12-19T12:37:57Z"
   implementation_completed_at: ~
   review_time_estimate_minutes: 0
   review_time_actual_minutes: ~
@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -35,7 +35,7 @@ An opt-in experiment produces a validated Wasm module for a documented integer s
 
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch for ADV-BACKEND-005.
+- [x] Confirm the working branch for ADV-BACKEND-005.
 - [ ] Choose the supported instruction set and export signatures. Consume the same checked operations as the Rust backend and preserve the existing validation boundary.
 - [ ] Emit and validate the module. Run matching browser exports through both routes and compare results, traps and artifact characteristics.
 - [ ] Repeat the baseline measurements and document what the experiment supports, where it fails and whether to extend it.
@@ -60,7 +60,7 @@ Record local checks and link any CI run during implementation.
 
 ## Changes Made
 
-Planned. Work has not started.
+Working on branch `work`.
 
 ## Check for Understanding
 

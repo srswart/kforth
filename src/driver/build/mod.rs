@@ -17,14 +17,16 @@ pub(super) fn run(
     target: Target,
 ) -> Result<PathBuf, String> {
     let package = emit(module, target).map_err(|e| format!("{}: {e}", input.display()))?;
+    build(&output_dir(input, target.name())?, &package, target)
+}
+
+fn output_dir(input: &Path, name: &str) -> Result<PathBuf, String> {
     let path = fs::canonicalize(input).map_err(|e| format!("{}: {e}", input.display()))?;
     let mut hash = DefaultHasher::new();
     path.hash(&mut hash);
-    let dir = Path::new("target/kforth")
+    Ok(Path::new("target/kforth")
         .join(format!("{:016x}", hash.finish()))
-        .join(target.name());
-
-    build(&dir, &package, target)
+        .join(name))
 }
 
 fn build(dir: &Path, package: &Package, target: Target) -> Result<PathBuf, String> {

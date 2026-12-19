@@ -713,7 +713,7 @@ passes:
           - id: ADV-BACKEND-005
             advance_id: ADV-BACKEND-005
             title: "Experiment with direct Wasm emission from checked instructions"
-            status: planned
+            status: in_progress
             owner: 081-freecast
             dependencies: [ADV-HOSTS-007]
             notes: "Compare an exported integer calculation against independent answers and the Rust route. Include negative inputs and wrapping at the signed limit."
