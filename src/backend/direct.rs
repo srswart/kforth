@@ -34,11 +34,7 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
             check_export_name(word.name)?;
             exports.export(word.name, ExportKind::Func, index as u32);
         }
-        types.ty().function(
-            std::iter::repeat_n(ValType::I32, word.inputs.len()),
-            word.output.map(|_| ValType::I32),
-        );
-        funcs.function(index as u32);
+        declare(&mut types, &mut funcs, word.inputs.len(), word);
         let slots = values.map(|v| v.id + 1).max().unwrap_or(0);
         let locals = slots - word.inputs.len();
         let mut body = Function::new([(locals as u32, ValType::I32)]);
@@ -58,6 +54,22 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         .validate_all(&bytes)
         .map_err(|e| format!("wasm-direct generated an invalid module: {e}"))?;
     Ok(bytes)
+}
+
+// Each body has one type entry in the same order as the function section.
+fn declare(
+    types: &mut TypeSection,
+    funcs: &mut FunctionSection,
+    arity: usize,
+    word: &Word<'_>,
+) -> u32 {
+    let index = funcs.len();
+    types.ty().function(
+        std::iter::repeat_n(ValType::I32, arity),
+        word.output.map(|_| ValType::I32),
+    );
+    funcs.function(index);
+    index
 }
 
 fn lower(word: &Word<'_>, out: &mut InstructionSink<'_>) -> Result<(), String> {

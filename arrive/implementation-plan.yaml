@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-19T13:28:23Z'
+  updated_at: '2026-12-19T14:42:50Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -735,7 +735,7 @@ passes:
           - id: ADV-BACKEND-008
             advance_id: ADV-BACKEND-008
             title: "Preserve both stacks across loops and nested calls"
-            status: planned
+            status: in_progress
             owner: 081-freecast
             dependencies: [ADV-BACKEND-007]
             notes: "Compare `sum-to` on −1, 0 and 4 for 0, 0 and 10. Check a one-iteration `UNTIL` and an inner call with an extra data item below its input."
