@@ -1,0 +1,182 @@
+//! String owners and their temporary loans share a stable descriptor. Only
+//! the payload moves on growth. No String survives the enclosing export.
+use super::storage::{Storage, mem, trap_if};
+use super::{Op, Type, Word, declare, global};
+use crate::runtime::TEXT_WORK_LIMIT;
+use std::collections::BTreeMap;
+use wasm_encoder::{
+    BlockType, CodeSection, ConstExpr, DataSection, Function, FunctionSection, GlobalSection,
+    InstructionSink, TypeSection, ValType,
+};
+
+type Literals<'a> = BTreeMap<&'a str, i32>;
+
+// Literal and owner handles both start with (byte count, payload address).
+// Intern the bytes once, but charge each execution of the literal.
+pub(super) fn literals<'a>(
+    words: &[Word<'a>],
+    arena: &mut u64,
+    data: &mut DataSection,
+) -> Result<Option<Literals<'a>>, String> {
+    let mut used = false;
+    let mut literals = Literals::new();
+    let mut bytes = Vec::new();
+    let base = *arena;
+    for word in words.iter().filter(|w| w.emitted()) {
+        used |= word.inputs.iter().any(|v| v.ty == Type::String);
+        for inst in &word.instructions {
+            let Op::Text(text) = inst.op else { continue };
+            if literals.contains_key(text) {
+                continue;
+            }
+            let at = *arena;
+            *arena += 8 + text.len() as u64;
+            if *arena > super::storage::ARENA_LIMIT as u64 {
+                return Err("wasm-direct: string literals exceed address space".into());
+            }
+            literals.insert(text, at as i32);
+            bytes.extend((text.len() as i32).to_le_bytes());
+            bytes.extend((at as i32 + 8).to_le_bytes());
+            bytes.extend(text.as_bytes());
+        }
+    }
+    if !bytes.is_empty() {
+        data.active(0, &ConstExpr::i32_const(base as i32), bytes);
+        used = true;
+    }
+    Ok(used.then_some(literals))
+}
+
+pub(super) struct Strings<'a> {
+    literals: Literals<'a>,
+    remaining: u32,
+    free: u32,
+    charge: u32,
+    extend: u32,
+}
+
+impl<'a> Strings<'a> {
+    pub fn build(
+        literals: Literals<'a>,
+        store: &Storage<'_>,
+        types: &mut TypeSection,
+        funcs: &mut FunctionSection,
+        code: &mut CodeSection,
+        globals: &mut GlobalSection,
+    ) -> Self {
+        let remaining = global(globals, 0);
+        let free = global(globals, 0);
+        let charge = declare(types, funcs, 1, false);
+        let reserve = declare(types, funcs, 1, true);
+        let extend = declare(types, funcs, 2, true);
+        let mut f = Function::new([]);
+        let out = &mut f.instructions();
+        out.local_get(0).global_get(remaining).i32_gt_u();
+        trap_if(out);
+        out.global_get(remaining)
+            .local_get(0)
+            .i32_sub()
+            .global_set(remaining)
+            .end();
+        code.function(&f);
+        code.function(&store.reserve_text());
+        code.function(&extend_string(free, charge, reserve, store.copy));
+        Self {
+            literals,
+            remaining,
+            free,
+            charge,
+            extend,
+        }
+    }
+
+    pub fn start(&self, out: &mut InstructionSink<'_>) {
+        out.i32_const(TEXT_WORK_LIMIT as i32)
+            .global_set(self.remaining);
+        out.i32_const(0).global_set(self.free);
+    }
+
+    pub fn literal(&self, out: &mut InstructionSink<'_>, text: &str) {
+        out.i32_const(text.len() as i32).call(self.charge);
+        out.i32_const(self.literals[text]);
+    }
+
+    pub fn extend(&self, out: &mut InstructionSink<'_>, owner: Option<u32>, source: u32) {
+        if let Some(owner) = owner {
+            out.local_get(owner);
+        } else {
+            out.i32_const(0);
+        }
+        out.local_get(source).call(self.extend);
+    }
+
+    // Recycle even zero-byte owners, which cost no work. Their first field
+    // becomes the next free handle until acquired again in this call.
+    pub fn release(&self, out: &mut InstructionSink<'_>, local: u32) {
+        out.local_get(local).global_get(self.free).i32_store(mem(0));
+        out.local_get(local).global_set(self.free);
+    }
+}
+
+// (owner or zero, source) -> owner. The source is immutable literal data
+// except for clone, which always takes a fresh destination.
+fn extend_string(free: u32, charge: u32, reserve: u32, copy: u32) -> Function {
+    const OWNER: u32 = 0;
+    const SOURCE: u32 = 1;
+    const OLD: u32 = 2;
+    const LEN: u32 = 3;
+    const CAP: u32 = 4;
+    const PTR: u32 = 5;
+    let mut f = Function::new([(4, ValType::I32)]);
+    let out = &mut f.instructions();
+    out.local_get(SOURCE).i32_load(mem(0)).call(charge);
+    out.local_get(OWNER).i32_eqz().if_(BlockType::Empty);
+    out.global_get(free).if_(BlockType::Empty);
+    out.global_get(free)
+        .local_tee(OWNER)
+        .i32_load(mem(0))
+        .global_set(free);
+    out.else_();
+    out.i32_const(12).call(reserve).local_set(OWNER);
+    out.local_get(OWNER).i64_const(0).i64_store(mem(4)); // pointer and capacity
+    out.end();
+    out.local_get(OWNER).i32_const(0).i32_store(mem(0));
+    out.end();
+
+    // Geometric growth keeps repeated short pushes linear. Both lengths
+    // together fit the text budget, so doubling an insufficient capacity fits.
+    out.local_get(OWNER).i32_load(mem(0)).local_tee(OLD);
+    out.local_get(SOURCE)
+        .i32_load(mem(0))
+        .i32_add()
+        .local_tee(LEN);
+    out.local_get(OWNER)
+        .i32_load(mem(8))
+        .local_tee(CAP)
+        .i32_gt_u();
+    out.if_(BlockType::Empty);
+    out.local_get(CAP).i32_const(2).i32_mul().local_tee(CAP);
+    out.local_get(LEN)
+        .local_get(CAP)
+        .local_get(LEN)
+        .i32_gt_u()
+        .select();
+    out.local_tee(CAP).call(reserve).local_tee(PTR);
+    out.local_get(OWNER)
+        .i32_load(mem(4))
+        .local_get(OLD)
+        .call(copy);
+    out.local_get(OWNER).local_get(PTR).i32_store(mem(4));
+    out.local_get(OWNER).local_get(CAP).i32_store(mem(8));
+    out.end();
+
+    out.local_get(OWNER)
+        .i32_load(mem(4))
+        .local_get(OLD)
+        .i32_add();
+    out.local_get(SOURCE).i32_load(mem(4));
+    out.local_get(SOURCE).i32_load(mem(0)).call(copy);
+    out.local_get(OWNER).local_get(LEN).i32_store(mem(0));
+    out.local_get(OWNER).end();
+    f
+}

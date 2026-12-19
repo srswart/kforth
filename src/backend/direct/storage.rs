@@ -1,5 +1,5 @@
 //! Per-instance transactions. See docs/tech-direction/storage.md for the layout.
-use super::{Op, Word, declare, global};
+use super::{Op, Word, declare, global, strings};
 use crate::backend::{storage_declarations, uses_buffers};
 use crate::runtime::{
     output::OUTPUT_LIMIT,
@@ -15,8 +15,11 @@ const EMPTY: i32 = (OUTPUT_LIMIT + 1).next_multiple_of(4) as i32;
 const TABLE: i32 = EMPTY + 8;
 const SLOT: i32 = 12; // Handle, length, payload address.
 const PAGE: i32 = 65536;
+// Leave room for all remaining buffer work (up to 8 descriptor bytes per
+// payload byte) and page rounding, even when text and buffers interleave.
+pub(super) const ARENA_LIMIT: i32 = i32::MAX - PAGE - 9 * WORK as i32;
 
-fn mem(offset: u64) -> MemArg {
+pub(super) fn mem(offset: u64) -> MemArg {
     // A temporary descriptor may follow an odd number of payload bytes.
     MemArg {
         offset,
@@ -25,7 +28,7 @@ fn mem(offset: u64) -> MemArg {
     }
 }
 
-fn trap_if(out: &mut InstructionSink<'_>) {
+pub(super) fn trap_if(out: &mut InstructionSink<'_>) {
     out.if_(BlockType::Empty).unreachable().end();
 }
 
@@ -40,22 +43,23 @@ fn grow(out: &mut InstructionSink<'_>, cursor: u32, pages: u32) {
     out.end();
 }
 
-pub(super) struct Storage {
+pub(super) struct Storage<'a> {
+    pub strings: Option<strings::Strings<'a>>,
     cells: i32, // bytes before the first buffer slot
     table: i32, // total bytes in one metadata table
-    arena: i32, // first byte after the two committed banks
+    arena: i32, // first temporary byte after banks and literals
     active: u32,
     cursor: u32,
     remaining: u32,
-    copy: u32,
+    pub(super) copy: u32,
     allocate: u32,
     write: u32,
     commit: u32,
 }
 
-impl Storage {
+impl<'a> Storage<'a> {
     pub fn build(
-        words: &[Word<'_>],
+        words: &[Word<'a>],
         types: &mut TypeSection,
         funcs: &mut FunctionSection,
         code: &mut CodeSection,
@@ -63,11 +67,6 @@ impl Storage {
         data: &mut DataSection,
     ) -> Result<Option<Self>, String> {
         let (values, lengths) = storage_declarations(words);
-        if values.is_empty() && lengths.is_empty() && !uses_buffers(words) {
-            return Ok(None);
-        }
-        // Prove all offsets (including page rounding) fit a positive Wasm i32.
-        // Each 8-byte temporary descriptor accompanies at least one charged byte.
         let cells = values.len() as u64 * 4;
         let table = cells + lengths.len() as u64 * SLOT as u64;
         let bank = table
@@ -78,8 +77,12 @@ impl Storage {
             };
         let first = TABLE as u64 + table;
         let second = first + bank;
-        let arena = second + bank;
-        if arena + 9 * WORK as u64 + PAGE as u64 > i32::MAX as u64 {
+        let mut arena = second + bank;
+        let literals = strings::literals(words, &mut arena, data)?;
+        if literals.is_none() && table == 0 && !uses_buffers(words) {
+            return Ok(None);
+        }
+        if arena > ARENA_LIMIT as u64 {
             return Err("wasm-direct: storage layout exceeds address space".into());
         }
 
@@ -103,7 +106,8 @@ impl Storage {
             );
         }
 
-        let store = Self {
+        let mut store = Self {
+            strings: None,
             cells: cells as i32,
             table: table as i32,
             arena: arena as i32,
@@ -119,6 +123,8 @@ impl Storage {
         code.function(&store.allocator());
         code.function(&store.writer());
         code.function(&store.committer(first as i32, second as i32));
+        store.strings =
+            literals.map(|pool| strings::Strings::build(pool, &store, types, funcs, code, globals));
         Ok(Some(store))
     }
 
@@ -128,6 +134,9 @@ impl Storage {
 
     pub fn start(&self, out: &mut InstructionSink<'_>) {
         out.i32_const(self.arena).global_set(self.cursor);
+        if let Some(strings) = &self.strings {
+            strings.start(out);
+        }
         out.i32_const(WORK as i32).global_set(self.remaining);
         out.i32_const(TABLE)
             .global_get(self.active)
@@ -137,6 +146,28 @@ impl Storage {
 
     pub fn finish(&self, out: &mut InstructionSink<'_>) {
         out.call(self.commit);
+    }
+
+    // (size) -> previous cursor. Text reservations are positive and bounded
+    // by twice the text limit. Check before advancing the shared cursor.
+    pub(super) fn reserve_text(&self) -> Function {
+        const PAGES: u32 = 1;
+        let mut f = Function::new([(1, ValType::I32)]);
+        let out = &mut f.instructions();
+        out.global_get(self.cursor)
+            .i32_const(ARENA_LIMIT)
+            .local_get(0)
+            .i32_sub()
+            .i32_gt_u();
+        trap_if(out);
+        out.global_get(self.cursor);
+        out.global_get(self.cursor)
+            .local_get(0)
+            .i32_add()
+            .global_set(self.cursor);
+        grow(out, self.cursor, PAGES);
+        out.end();
+        f
     }
 
     // (length, source or zero) -> fresh handle. Never refund drops in this call.
@@ -294,7 +325,7 @@ impl Storage {
             Op::BufferCell(i) => {
                 out.i32_const(TABLE + self.cells + i as i32 * SLOT);
             }
-            Op::Fetch | Op::BufferLen => {
+            Op::Fetch | Op::BufferLen | Op::Len => {
                 out.local_get(arg(0)).i32_load(mem(0));
             }
             Op::Store | Op::PutBuffer => {

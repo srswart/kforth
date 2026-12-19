@@ -1,6 +1,7 @@
 //! Direct Wasm MVP emission. Link checked word IDs to private function indices.
 mod output;
 mod storage;
+mod strings;
 
 use super::{
     Binary, CheckedModule, Comparison, Division, Op, Type, Unary, Value, Word, check_export_name,
@@ -77,8 +78,10 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
                     | Type::Cell
                     | Type::BufferCell
                     | Type::Buffer
-                    | Type::Shared(Resource::Buffer)
-                    | Type::Exclusive(Resource::Buffer)
+                    | Type::Str
+                    | Type::String
+                    | Type::Shared(Resource::Buffer | Resource::String)
+                    | Type::Exclusive(Resource::Buffer | Resource::String)
             )
         }) {
             return Err(error(&format!("type {}", value.ty)));
@@ -208,9 +211,28 @@ fn lower(
     if word.needs_depth && param != base {
         out.local_get(param).local_set(base);
     }
+    let strings = || {
+        store
+            .and_then(|s| s.strings.as_ref())
+            .expect("checked string operation")
+    };
     for inst in &word.instructions {
         let arg = |i: usize| inst.inputs[i].id as u32;
+        let release = |out: &mut InstructionSink<'_>, i: usize| {
+            if inst.inputs[i].ty == Type::String {
+                strings().release(out, arg(i));
+            }
+        };
         match inst.op {
+            Op::Text(text) => strings().literal(out, text),
+            Op::MakeString => strings().extend(out, None, arg(0)),
+            Op::Clone if inst.inputs[0].ty == Type::String => strings().extend(out, None, arg(0)),
+            Op::Append | Op::Push => {
+                strings().extend(out, Some(arg(0)), arg(1));
+                if inst.op == Op::Push {
+                    out.drop();
+                }
+            }
             Op::Integer(n) => {
                 out.i32_const(n);
             }
@@ -293,11 +315,15 @@ fn lower(
                 out.unreachable().end();
             }
             // Moves only change which IDs the next instruction uses.
-            Op::Swap | Op::Drop | Op::ToReturn | Op::FromReturn => continue,
+            Op::Swap | Op::ToReturn | Op::FromReturn => continue,
+            Op::Drop => release(out, 0),
             Op::Dup | Op::PeekReturn | Op::Borrow | Op::BorrowMut => {
                 out.local_get(arg(0));
             }
             Op::Stack(rule) => {
+                for &i in rule.discard {
+                    release(out, i);
+                }
                 for (&i, result) in rule.copy.iter().zip(&inst.outputs[rule.keep.len()..]) {
                     out.local_get(arg(i)).local_set(result.id as u32);
                 }

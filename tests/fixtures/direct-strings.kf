@@ -11,6 +11,10 @@ export : repeat-text ( i32 -- i32 )
 export : loans ( -- i32 )
     "é" string & drop "" string >r &mut "!" push & len nip
     r> & len nip + ;
+export : mixed ( -- i32 )
+    3 buffer &mut 2 41 b! >r
+    "" string clone &mut "!" push & len nip swap & len nip +
+    r> & 2 b@ nip + ;
 export : recycle ( i32 -- i32 )
     BEGIN dup 0> WHILE "" string clone 2drop 1- REPEAT ;
 : main ( -- i32 ) independent ;

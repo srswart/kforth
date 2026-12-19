@@ -181,7 +181,7 @@ CASES = [
     ("tests/fixtures/direct-strings.kf", 26, [
         ("independent", [], 26), ("choice", [1], 6), ("choice", [0], 8),
         ("repeat-text", [0], 0), ("repeat-text", [1000], 2000),
-        ("loans", [], 3), ("recycle", [100000], 0), ("independent", [], 26),
+        ("loans", [], 3), ("mixed", [], 42), ("recycle", [100], 0), ("independent", [], 26),
     ]),
     ("examples/text.kf", 4, [("message_size", [], 4)]),
     ("tests/fixtures/borrowed.kf", 10, [
@@ -244,7 +244,7 @@ def command(path, host, work, answer):
     return f"stdout = {output!r}"
 
 
-async def browser(path, calls):
+async def browser(path, calls, direct):
     from playwright.async_api import async_playwright
 
     async with async_playwright() as playwright:
@@ -255,7 +255,7 @@ async def browser(path, calls):
             print("Chromium", chromium.version)
             page = await chromium.new_page()
             result = await page.evaluate(
-                """async ([bytes, calls]) => {
+                """async ([bytes, calls, direct]) => {
                     const module = await WebAssembly.compile(new Uint8Array(bytes));
                     if (WebAssembly.Module.imports(module).length)
                         throw new Error("unexpected browser imports");
@@ -273,6 +273,29 @@ async def browser(path, calls):
                     }
                     const other = (withOutput || exports.observe || exports.checksum) && (await WebAssembly.instantiate(module, {})).exports;
                     if (withOutput && (read(exports) || read(other))) throw Error("initial text");
+                    if (direct && exports.independent) {
+                        // Length alone cannot expose a missing prefix copy on relocation.
+                        const pages = exports.memory.buffer.byteLength;
+                        exports.independent();
+                        if (!new TextDecoder().decode(exports.memory.buffer).includes("é🙂"))
+                            throw Error("wrong bytes after string growth");
+                        exports.recycle(100000);
+                        if (exports.memory.buffer.byteLength !== pages)
+                            throw Error("empty owners leaked descriptors");
+                    }
+                    if (direct && exports["copy-size"]) {
+                        let size;
+                        for (let i = 0; i < 4; i++) {
+                            try { exports.grow(65537); throw Error("missing text trap"); }
+                            catch (e) { if (!(e instanceof WebAssembly.RuntimeError)) throw e; }
+                            if (read(exports) || exports.current() !== 0 || exports.grow(1) !== 32)
+                                throw Error("text trap leaked state");
+                            if (i && exports.memory.buffer.byteLength !== size)
+                                throw Error("text calls grew memory after warmup");
+                            size = exports.memory.buffer.byteLength;
+                            exports.grow(0);
+                        }
+                    }
                     if (exports["read-large"]) {
                         let afterWarmup;
                         for (let i = 0; i < 64; i++) {
@@ -306,7 +329,7 @@ async def browser(path, calls):
                         return [value ?? null, text];
                     });
                 }""",
-                [list(path.read_bytes()), [[name, args, value == "trap", *output] for name, args, value, *output in calls]],
+                [list(path.read_bytes()), [[name, args, value == "trap", *output] for name, args, value, *output in calls], direct],
             )
             expected = [[v, *out] if out else v for _, _, v, *out in calls]
             if result != expected:
@@ -335,7 +358,7 @@ def check_host(compiler, host, work, source, answer, calls):
     if host not in ("wasm", "wasm-direct"):
         return command(path, host, work, answer)
     try:
-        return asyncio.run(asyncio.wait_for(browser(path, calls), timeout=45))
+        return asyncio.run(asyncio.wait_for(browser(path, calls, host == "wasm-direct"), timeout=45))
     except RuntimeError:
         raise
     except Exception as error:
