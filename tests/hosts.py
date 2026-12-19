@@ -264,7 +264,7 @@ async def browser(path, calls):
                         const view = new Uint8Array(e.memory.buffer, ptr, length);
                         return new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(view);
                     }
-                    const other = (withOutput || exports.observe) && (await WebAssembly.instantiate(module, {})).exports;
+                    const other = (withOutput || exports.observe || exports.checksum) && (await WebAssembly.instantiate(module, {})).exports;
                     if (withOutput && (read(exports) || read(other))) throw Error("initial text");
                     if (exports["read-large"]) {
                         let afterWarmup;
@@ -290,6 +290,8 @@ async def browser(path, calls):
                             value = "trap";
                         }
                         if (exports.observe && other.observe() !== 300) throw Error("shared storage");
+                        if (exports.checksum && exports.first && (other.first() || other.last()))
+                            throw Error("shared checksum bytes");
                         if (!withOutput) return value;
                         const text = read(exports);
                         if (!index) exports.memory.grow(1);
@@ -467,6 +469,7 @@ def main():
                 ("size", [], "trap"), ("replace", [1], None), ("swap-owners", [], None),
                 ("size", [], 2), ("remove", [], 1), ("reset-byte", [], 0),
                 ("replace", [-1], "trap"), ("replace", [1048577], "trap"), ("size", [], 2),
+                ("replace", [0], None), ("size", [], 0), ("copy-byte", [], 53),
             ]),
             ("tests/fixtures/retained.kf", 404, [
                 ("observe", [], 300), ("update", [0], 404), ("update", [4], "trap"),

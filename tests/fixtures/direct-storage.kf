@@ -21,4 +21,7 @@ export : swap-owners ( -- )
 export : reset-byte ( -- i32 )
     2 buffer & 1 b@ nip ;
 
+export : copy-byte ( -- i32 )
+    1 buffer &mut 0 42 b! clone &mut 0 11 b!
+    & 0 b@ nip swap & 0 b@ nip + ;
 : main ( -- i32 ) transfer drop peek ;
