@@ -1,0 +1,20 @@
+record: Picture ( data Image caption String ) ;
+generic: keep ( T -- T ) ;
+: negative ( Image -- Image ) &mut invert ;
+: digest ( String -- i32 ) & CRC32 nip ;
+export : composed ( -- i32 )
+    "é" string "🙂" append &mut "!" push ' digest execute ;
+export : caption ( -- i32 )
+    sample "abc" string Picture keep Picture.caption digest ;
+export : dimensions ( -- i32 )
+    sample & width swap & height nip + ;
+export : pixel ( i32 i32 -- i32 )
+    sample grayscale & 2swap red nip ;
+export : independent ( -- i32 )
+    sample clone grayscale ' negative execute & 0 0 red nip
+    swap & 0 0 red nip 1000 * + ;
+export : mixed ( -- i32 )
+    1 buffer &mut 0 7 b! >r
+    sample "é" string Picture keep Picture.* & crc32 nip
+    swap & 0 0 red nip + r> & 0 b@ nip + ;
+: main ( -- i32 ) independent ;

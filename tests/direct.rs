@@ -12,6 +12,8 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         Command::new(env!("CARGO_BIN_EXE_kforth"))
             .current_dir(&dir)
             .env("PATH", "")
+            .env("CARGO_HOME", dir.join("empty cargo home"))
+            .env("CARGO_NET_OFFLINE", "true")
             .env_remove("CARGO")
             .args(["build", "input.kf", "--target", "wasm-direct"])
             .output()
@@ -45,6 +47,14 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         include_str!("../examples/records.kf"),
         include_str!("../examples/generics.kf"),
         include_str!("fixtures/direct-records.kf"),
+        include_str!("../examples/checksum.kf"),
+        include_str!("../examples/image.kf"),
+        include_str!("../examples/stack.kf"),
+        include_str!("fixtures/branch.kf"),
+        include_str!("fixtures/loops.kf"),
+        include_str!("fixtures/image-bounds.kf"),
+        include_str!("fixtures/direct-bindings.kf"),
+        include_str!("fixtures/binding-work.kf"),
         include_str!("../examples/text.kf"),
         include_str!("fixtures/owned.kf"),
         include_str!("fixtures/borrowed.kf"),
@@ -96,9 +106,19 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
             "record: P ( x i32 ) ; export : leak ( -- P ) 1 P ;",
             "export",
         ),
+        (include_str!("fixtures/bad-crc.kf"), "&String"),
         (
-            "record: Picture ( data Image ) ; export : run ( -- i32 ) 1 ;",
-            "unsupported",
+            include_str!("fixtures/image-loan-error.kf"),
+            "borrowed Image",
+        ),
+        ("export : bad ( -- ) sample dup 2drop ;", "owned Image"),
+        (
+            r#"export : bad ( -- i32 ) "abc" string & crc32c nip ;"#,
+            "unknown",
+        ),
+        (
+            "export : bad ( -- i32 ) sample & 0 0 green nip ;",
+            "unknown",
         ),
         (include_str!("fixtures/loan-error.kf"), "shared borrow"),
         (
@@ -112,7 +132,7 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
             "execution token effects differ",
         ),
         (
-            "define: print-one ( i32 -- i32 ) param drop sample drop ;
+            "define: print-one ( i32 -- i32 ) param drop 1 channel close close ;
              65 make print-one unused export : ok ( -- i32 ) 2 ;",
             "unsupported",
         ),
@@ -129,7 +149,7 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         ("1048577 buffer: x export : bad ( -- ) ;", "buffer length"),
         (include_str!("fixtures/bad-join.kf"), "different live loans"),
         (
-            "export : dead ( -- i32 ) 0 IF sample drop 1 ELSE 42 THEN ;",
+            "export : dead ( -- i32 ) 0 IF 1 channel close close 1 ELSE 42 THEN ;",
             "unsupported",
         ),
         (include_str!("fixtures/duplicate-owner.kf"), "owned String"),
@@ -139,7 +159,7 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
             "return stack height mismatch",
         ),
         (
-            ": private ( -- ) sample drop ; export : ok ( -- i32 ) 2 ;",
+            ": private ( -- ) 1 channel close close ; export : ok ( -- i32 ) 2 ;",
             "unsupported",
         ),
     ] {
@@ -260,5 +280,44 @@ fn specialization_reuse_respects_qualified_record_identity() {
         !Parser::new(0)
             .parse_all(&bytes)
             .any(|p| matches!(p.unwrap(), Payload::MemorySection(_)))
+    );
+}
+
+#[test]
+fn direct_bindings_are_selected_by_emitted_operations() {
+    fn build(source: &str) -> Vec<u8> {
+        let module = kforth::check(source).unwrap();
+        let bytes = kforth::backend::emit_wasm(&module).unwrap();
+        assert!(
+            !Parser::new(0)
+                .parse_all(&bytes)
+                .any(|p| matches!(p.unwrap(), Payload::ImportSection(_)))
+        );
+        bytes
+    }
+    let integer = "export : probe ( -- i32 ) 1 invert ;";
+    let template = r#"define: helper ( -- i32 ) param drop "abc" string & crc32 nip ;"#;
+    assert_eq!(
+        build(integer),
+        build(&format!(
+            "{template} define: photo ( -- i32 ) param drop sample & width nip ; {integer}"
+        ))
+    );
+    let count = |source: &str| call_graph(&build(source)).1.len();
+    let text = count(r#"export : probe ( -- i32 ) "abc" string & len nip ;"#);
+    let checksum = count(r#"export : probe ( -- i32 ) "abc" string & crc32 drop & crc32 nip ;"#);
+    assert_eq!(checksum, text + 1);
+    let generated = format!(
+        "{template} 0 make helper private-hash export : probe ( -- i32 ) ' private-hash execute ;"
+    );
+    assert_eq!(count(&generated), checksum + 1);
+    let sample = count("export : probe ( -- ) sample drop ;");
+    assert_eq!(
+        count("export : probe ( -- ) sample grayscale grayscale drop ;"),
+        sample + 1
+    );
+    assert_eq!(
+        count("export : probe ( -- ) sample &mut invert drop ;"),
+        sample + 1
     );
 }

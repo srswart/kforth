@@ -50,6 +50,9 @@ DIRECT = {"examples/math.kf", "examples/numbers.kf", "tests/fixtures/direct.kf",
           "examples/storage.kf", "tests/fixtures/cells.kf", "tests/fixtures/buffer.kf",
           "tests/fixtures/tokens.kf", "tests/fixtures/retained.kf",
           "tests/fixtures/direct-storage.kf", "tests/fixtures/storage-work.kf",
+          CHECKSUM, "examples/image.kf", "examples/stack.kf", "tests/fixtures/branch.kf",
+          "tests/fixtures/loops.kf", "tests/fixtures/image-bounds.kf",
+          "tests/fixtures/direct-bindings.kf", "tests/fixtures/binding-work.kf",
           "examples/records.kf", "examples/generics.kf", "examples/library/combined.kf",
           "examples/library/difference.kf", "tests/fixtures/direct-records.kf",
           "tests/fixtures/direct-fields.kf",
@@ -113,6 +116,13 @@ CASES = [
     ]),
     ("tests/fixtures/recipe.kf", 42, [("recipe", [x], x * x + 6) for x in (6, -2, 0)]),
     (CHECKSUM, ASCII, CRC_CALLS),
+    ("tests/fixtures/direct-bindings.kf", 255178, [
+        ("composed", [], signed_crc("é🙂!".encode())), ("caption", [], signed_crc(b"abc")),
+        ("dimensions", [], 512), ("independent", [], 255178),
+        ("pixel", [127, 127], 77), ("pixel", [128, 127], 149),
+        ("pixel", [127, 128], 29), ("pixel", [255, 255], 255),
+        ("mixed", [], signed_crc("é".encode()) + 262),
+    ]),
     ("tests/fixtures/direct-link.kf", 11, [
         ("select-pair", [3, 7, 1], 3), ("select-pair", [3, 7, 0], 7),
         ("select-pair", [-5, 6, -1], -5), ("both", [3, 7], 4), ("both", [7, 3], -4),
@@ -369,6 +379,18 @@ def check_host(compiler, host, work, source, answer, calls):
     path = Path(raw.decode().rstrip("\r\n"))
     if not path.is_file() or not path.resolve().is_relative_to(work / "target" / "kforth"):
         raise RuntimeError(f"build: unexpected artifact path {path}")
+    if source == "tests/fixtures/binding-work.kf" and host in ("wasm", "wasm-direct"):
+        direct = host == "wasm-direct"
+        calls = list(calls)
+        for name, limit, result, over in [
+            ("filters", 63, 0, 255), ("copies", 63, 255, 255), ("reads", 131070, 32, 32),
+        ]:
+            calls += [
+                (name, [limit], result, "A"),
+                (name, [limit+1], "trap" if direct else over, "" if direct else "A"),
+                ("current", [], limit if direct else limit+1, ""),
+                ("read-pixel", [0, 0], 0, "A"),
+            ]
     if source == "tests/fixtures/text-work.kf" and host in ("wasm", "wasm-direct"):
         # Ordinary Rust exports have no text meter. Direct uses the interpreter's 4 MiB.
         direct = host == "wasm-direct"
@@ -481,6 +503,12 @@ def main():
                 print(f"PASS {host} {case}: {result}")
         print("Native uses up to two threads by default. Compiled Wasm and WASI run cooperatively.")
         output = [
+            ("tests/fixtures/binding-work.kf", ("A", 0), [
+                ("read-pixel", [128, 127], 255, "A"),
+                ("read-pixel", [-1, 0], "trap", ""), ("read-pixel", [256, 0], "trap", ""),
+                ("read-pixel", [0, -1], "trap", ""), ("read-pixel", [0, 256], "trap", ""),
+                ("current", [], 127, ""), ("read-pixel", [0, 0], 0, "A"),
+            ]),
             ("tests/fixtures/text-work.kf", ("A", 64), [
                 ("grow", [65536], 2097152, "A"), ("current", [], 65536, ""),
                 ("copy-size", [43690], 1398080, ""),

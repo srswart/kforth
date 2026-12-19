@@ -1,0 +1,18 @@
+0 variable saved
+: mark ( i32 -- ) saved ! 65 emit ;
+export : current ( -- i32 ) saved @ ;
+export : read-pixel ( i32 i32 -- i32 )
+    dup mark sample &mut invert & 2swap red nip ;
+export : filters ( i32 -- i32 )
+    dup mark >r sample
+    BEGIN r@ 0> WHILE &mut invert r> 1- >r REPEAT
+    r> drop & 0 0 red nip ;
+export : copies ( i32 -- i32 )
+    dup mark >r sample
+    BEGIN r@ 0> WHILE clone drop r> 1- >r REPEAT
+    r> drop & 0 0 red nip ;
+export : reads ( i32 -- i32 )
+    dup mark >r "0123456789abcdef0123456789abcdef" string
+    BEGIN r@ 0> WHILE & crc32 drop r> 1- >r REPEAT
+    r> drop & len nip ;
+: main ( -- i32 ) 1 filters ;
