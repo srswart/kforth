@@ -1,0 +1,29 @@
+[
+  {
+    "file": "src/runtime/channel.rs",
+    "quote": "                \"channel deadlock: no sender can run\"",
+    "advance": "ADV-RUNTIME-008",
+    "serves": {
+      "advance": "ADV-RUNTIME-008",
+      "question": 4
+    },
+    "kind": "assumption",
+    "basis": "reasoned",
+    "body": "The deadlock verdict depends on the only two endpoint owners being in this frame. A running worker can supply a reserved slot, but cannot independently obtain the sender. If future signatures accept endpoints, an empty queue alone will no longer establish deadlock.",
+    "evidence": "Look at Type::message and the signature parser. Permitting Sender in a worker signature would require replacing this local decision with a wait graph.",
+    "topic": "resilience"
+  },
+  {
+    "file": "tests/channels.rs",
+    "quote": "    assert_eq!(result, r#\"[ String(\"first\"), String(\"second\") ]\"#);",
+    "advance": "ADV-RUNTIME-008",
+    "serves": {
+      "advance": "ADV-RUNTIME-008",
+      "question": 1
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "My first oracle expected two bare quoted strings. Those spell literals in the terminal display, so that assertion would accidentally demand that delivery lose the ownership type.",
+    "evidence": "The first channel run reported two String wrappers. Checking the wrappers and the order now distinguishes moving an owner from returning a literal."
+  }
+]
