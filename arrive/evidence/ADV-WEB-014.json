@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/runtime/remote.rs",
+    "quote": "pub fn attempt(",
+    "advance": "ADV-WEB-014",
+    "serves": {
+      "advance": "ADV-WEB-014",
+      "question": 2
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered WebAssembly.Suspending around a host join. It would have required imported functions even for synchronous callers, breaking the existing embedding contract and introducing a browser capability check. A bounded replay keeps the same import-free binary for both entry paths.",
+    "evidence": "The import inventory in tests/browser.py checks the actual Wasm binary. The standalone worker can instantiate the very same compiled module with an empty import object.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "tests/task_browser.py",
+    "quote": "    assert page.evaluate(\"results.map(r => r[2]).sort((a,b) => a-b)\") == [100, 400]",
+    "advance": "ADV-WEB-014",
+    "serves": {
+      "advance": "ADV-WEB-014",
+      "question": 4
+    },
+    "kind": "keep",
+    "basis": "reasoned",
+    "body": "Waiting for two messages and a final 500 would pass if both workers returned null and triggered a complete local retry. Inspect the payloads before release so a broken worker dictionary cannot hide behind the recovery path.",
+    "evidence": "The null branch in resume in web/engine.js recomputes the original operation, including the 500 oracle, without using a remote value.",
+    "topic": "change-safety"
+  }
+]
