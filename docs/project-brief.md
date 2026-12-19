@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.10.0 prototype · **Status** Implemented and tested locally through Phase 12
+**Working name** kforth · **Version** v0.11.0 prototype · **Status** Implemented and tested locally through Phase 12A
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -83,6 +83,10 @@ The [records program](../examples/records.kf) combined 3 and 7 into a point and 
 
 Two callers use [the same three library files](../examples/library). Both import Double and Triple. Their public words have the same local spelling. The [sum](../examples/library/combined.kf) returns 20 for input 4. The [difference](../examples/library/difference.kf) returns 4. Both libraries depend on the same Base module, which the loader checks once per project check. A failed import preserves the old interactive session. [Lessons 45–48](learning/phase-12.md) cover name resolution and recovery.
 
+## Phase 12A results
+
+The [tasks program](../examples/tasks.kf) computes two squares in isolated frames. Joining gives 500. Subtracting the results in input order gives −300 even if the second job finishes first. A capacity-one channel preserves the same order. Native execution supports two Rust workers. The playground can use isolated Wasm Web Workers. Synchronous Wasm exports and WASI execute cooperatively. [Lessons 49–54](learning/phase-12a.md) show how to check what a worker may do and recover from failures.
+
 ## Where to start
 
-Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [roadmap](roadmap.md) separates the completed prototype from [the remaining phases](roadmap.md#phase-12a). Phase 12A introduces safe concurrency before browser interaction. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks scheduled advances. Freecast is the existing repository. Its identifiers remain stable until a separate rename.
+Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [roadmap](roadmap.md) separates the completed prototype from [the remaining phases](roadmap.md#phase-13). Browser interaction is next. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks scheduled advances. Freecast is the existing repository. Its identifiers remain stable until a separate rename.

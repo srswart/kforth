@@ -1,4 +1,4 @@
-# Practice answer key for kforth v0.3 through v0.10.0
+# Practice answer key for kforth v0.3 through v0.11.0
 
 Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for every task. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
 
@@ -174,6 +174,19 @@ Check generated values with direct calls before testing a selector. Restart the 
 | R24 | `A::P.x B::P` | The original P belongs to A. Extracting the integer and constructing B::P gives `B::P(7)`. Test it with `B::P.x`. |
 | W23 | `module: Steps 3 constant amount pub : advance ( i32 -- i32 ) amount + ; ;module use: Steps` | `4 advance -5 Steps::advance` leaves 7 and −2. Removing pub hides the word. Direct access to Steps::amount fails. |
 | W24 | `module: Base pub : twice ( i32 -- i32 ) 2* ; ;module module: Four use: Base pub : quad ( i32 -- i32 ) twice twice ; ;module use: Four` | `5 quad -2 Four::quad` gives 20 and −8. Removing the import inside Four leaves twice unresolved. |
+
+## Phase 12A · v0.11.0
+
+| ID | Answer or one possible solution | Probes and counterexamples |
+| --- | --- | --- |
+| T25 | `[ 7, -56 ]` | Joining 9 first leaves 81 above 7. Joining the saved task adds 25. Swapping before subtraction gives 25 − 81, regardless of timing. Omitting the swap gives 56. |
+| T26 | `[ String("red"), String("blue") ]` | The pending send owns blue until the first receive. Changing the first word after `send` to `join` and closing both endpoints blocks progress. |
+| D25 | `"hi" string clone ' echo spawn join` | The swap left a live loan below the owner. Cloning makes two owners. Omitting the clone returns just one. |
+| D26 | `3 ' adjust execute` | Following read-n reaches the private state of the session. Its fetch disqualifies adjust even though its signature matches a pure arithmetic word. |
+| R25 | `1 channel 2 send >r recv drop r> join close recv swap close` | This gives 2. Closing the receiver before the first receive wakes the blocked send with an error. |
+| R26 | `: maybe ( i32 i32 -- i32 ) >r ' sq spawn r> if join else join drop 0 then ;` | `4 1 maybe 4 0 maybe` gives 16 and 0. Removing the else body leaves a handle on one arm. |
+| W25 | `: sq ( i32 -- i32 ) dup * ; : gap ( i32 i32 -- i32 ) ' sq spawn swap ' sq spawn join swap join - ;` | `77 3 5 gap -4 1 gap` leaves 77, −16 and 15. A final swap before subtraction reverses both signs. |
+| W26 | `: relay ( String -- String ) channel close recv swap close ;` | `"é" string relay & len nip "" string relay & len nip` leaves 2 and 0. Dropping the receiver instead of closing it fails checking. |
 
 ## A future small-model trial
 

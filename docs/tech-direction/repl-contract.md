@@ -1,4 +1,4 @@
-# kforth v0.10.0 interactive sessions
+# kforth v0.11.0 interactive sessions
 
 [Run the playground or terminal](../development.md#start-a-repl) · [Language rules](prototype-contract.md#source-and-stack-rules)
 
@@ -139,6 +139,10 @@ The [terminal](../development.md#try-modules-and-libraries) accepts repeated `--
 
 The Rust API `Session::run_with_libraries(source, &[lib_a, lib_b])` and JavaScript `engine.run(source, [libA, libB])` accept source strings. Omitting the JavaScript list preserves single-file behavior. An invalid header, dependency failure, checker error or runtime failure leaves the previous dictionary, tokens, stack and storage available. A successful run starts a fresh session. An edit to library attachments affects the next Run.
 
+## Tasks in an interactive session
+
+A quoted word may survive between prompts. A [task handle or channel endpoint](prototype-contract.md#phase-12a-tasks-and-channels) must be consumed before the submitting frame ends. Enter `: sq ( i32 -- i32 ) dup * ; 10 ' sq spawn 20 ' sq spawn join swap join +` in one submission. The answer is 500. The worker sees only its input, with an empty return stack. A failed job, exhausted budget, closed peer or deadlock discards tentative output, changes and definitions.
+
 ## Execution and rollback
 
 1. The [session](../../src/repl/mod.rs) retains definition source and appends the new input for checking. Existing definitions are rechecked. Earlier expressions never run again. Diagnostics resolve each span against either the retained dictionary or the submitted text.
@@ -151,6 +155,8 @@ Prototype limits per session include 64 KiB of stored definition source with sep
 ## Browser boundary
 
 [The adapter](../../src/web/mod.rs) builds as a separate Rust cdylib. [The JavaScript interface](../../web/engine.js) exposes `connect()`, then `submit(line)`, `run(source, libraries = [])`, `inspect()`, `pushImage(width, height, rgba)` and `preview()`. Each connection instantiates its own module. UTF-8 input is copied into Wasm memory and the JSON reply is copied out before another request. The reply includes program output, the message, error and continuation flags, typed stack, storage, word metadata and version. Each `storage` row has `name`, `type`, nullable `value` and `length`, and a copied `preview` byte array. Changing that array has no effect on the session. The compiled program's integer export ABI is unchanged.
+
+The playground uses `await engine.enter(line)` and `await engine.play(source, libraries)`. They return an immediate reply when possible and a promise during [worker waits](safe-concurrency.md#browser-resumption). A cancelled request resolves to `null`. The UI keeps reset and dictionary search available during the wait. A reset or a new execution invalidates earlier work. `submit` and `run` remain synchronous for existing callers. All paths use the same checker.
 
 The image adapter accepts a `Uint8Array` or `Uint8ClampedArray` with exactly four bytes per pixel. A valid import pushes one owner without resetting definitions. Unfinished input blocks import. The JSON stack contains only a summary such as `Image(256×256, RGBA8)`. The separate `preview()` call returns `null` or a snapshot of the highest image as `{width, height, rgba}` with a copied `Uint8ClampedArray`. Editing those bytes cannot mutate the session.
 

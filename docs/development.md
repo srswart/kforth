@@ -1,6 +1,6 @@
 # Working on kforth
 
-**Learning how the compiler works?** Start with [48 lessons and 96 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [54 lessons and 104 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -120,6 +120,23 @@ Run `check` directly to verify source without invoking Cargo or rustc.
 The [math example](../examples/math.kf) declares `square`, `calculate` and `main` in dependency order. The checker verifies the number and types of values each word consumes and returns. You can check a library without defining `main`.
 
 The Rust API `kforth::check(source)` returns a checked module or a diagnostic with a byte span and an optional `borrow_span`. The CLI displays one-based line and character positions. Use `kforth::syntax::parse(source)` to inspect syntax alone.
+
+## Try tasks and channels
+
+Choose **Examples → Tasks and channels** in the playground and press **Run**. The program leaves 500. Enter `difference`, `ordered` and `sizes` at the prompt. Look for −300, −300 and 34. The last result encodes two text lengths in delivery order. Use **Reset session** to cancel an outstanding request.
+
+```sh
+cargo run --locked -- check examples/tasks.kf
+cargo run --locked -- build examples/tasks.kf
+KFORTH_WORKERS=0 cargo test --test tasks
+KFORTH_WORKERS=1 cargo test --test tasks
+cargo test --lib overlap_and_select
+cargo test --test channels
+python3 web/build.py
+python3 tests/task_browser.py
+```
+
+Run the binary at the path printed by `build`. Set `KFORTH_WORKERS` when running the binary or the terminal REPL. The default and maximum are two native workers per execution. With zero, the parent runs each job inline. The gated Rust test explicitly provisions two slots. The [offline test](../tests/task_browser.py) uses the same Playwright setup as the [host tests](#test-all-three-hosts). See [the executor matrix](tech-direction/safe-concurrency.md#execution-paths) for the limits of the evidence.
 
 ## Try modules and libraries
 
@@ -304,3 +321,5 @@ Phase 10 records [computed constants](../arrive/evidence/ADV-SYNTAX-006.json), [
 Phase 11 records [record ownership](../arrive/evidence/ADV-CHECKER-014.json) and [generic word specialization](../arrive/evidence/ADV-CHECKER-015.json).
 
 Phase 12 records [namespace observations](../arrive/evidence/ADV-SYNTAX-007.json) and [library loading experiments](../arrive/evidence/ADV-CORE-010.json).
+
+Phase 12A records [worker eligibility](../arrive/evidence/ADV-CHECKER-016.json), [scope limits](../arrive/evidence/ADV-RUNTIME-007.json), [native overlap](../arrive/evidence/ADV-BACKEND-006.json), [browser replay](../arrive/evidence/ADV-WEB-014.json), [channel waits](../arrive/evidence/ADV-RUNTIME-008.json) and [host controls](../arrive/evidence/ADV-HOSTS-008.json).

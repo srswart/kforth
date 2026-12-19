@@ -1,4 +1,4 @@
-# kforth v0.10.0 prototype contract
+# kforth v0.11.0 prototype contract
 
 The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
 
@@ -297,6 +297,22 @@ A local declaration takes precedence from its declaration onward. Otherwise one 
 The CLI reads each library from an explicit `--lib FILE` argument. The browser receives text supplied by the user or the built-in example. No host searches paths, fetches packages or imports Rust crates through `use:`. Every supplied file contains exactly one module with its imports at the beginning. Inline modules in the root appear in dependency order. A supplied library may depend only on other supplied libraries.
 
 The [loader](../../src/libraries.rs) considers all supplied modules, even unused ones, in case-folded name order. It follows each header's imports in source order and emits dependencies before their consumer. Reaching a finished dependency reuses it. Reaching a pending dependency reports a cycle such as `A -> B -> A`. Missing modules report an import path. Duplicate identities are rejected even when the file names differ. Module errors identify the module, line and column, while root errors use the caller's filename or editor. Loading and checking happen afresh for each project. See [the two callers](../../examples/library) and [interactive loading](repl-contract.md#project-libraries).
+
+### Phase 12A tasks and channels
+
+`A` and `B` below range over `i32`, `String` and records made entirely from transferable fields. The checker infers these internal types. User signatures cannot name handles or endpoints.
+
+| Word | Stack effect | Rule |
+| --- | --- | --- |
+| `spawn` | `A xt -- Task<B>` | All possible targets must be eligible words with one input and one result. |
+| `join` | `Task<B> -- B` | Consume one handle and collect the result. A failed job fails the submission. |
+| `channel` | `A -- Receiver<A> Sender<A>` | The first message sets the type and fills the only queue slot. |
+| `send` | `Sender<A> A -- Sending<A>` | The sender moves into a send operation. If the slot is full the operation waits. |
+| `join` | `Sending<A> -- Sender<A>` | Recover the sender after delivery into the slot. |
+| `recv` | `Receiver<A> -- Receiver<A> A` | Move out the oldest message and wake a pending send. |
+| `close` | `endpoint --` | Consume either endpoint. Only a completed send returns a sender. |
+
+Both `channel` and `send` also consume a `Task<A>` in place of `A`. Its result occupies the slot in send order. Receiving or discarding that slot collects the job. The creator must consume every handle or endpoint in its own frame, including on every branch and loop exit. Duplicating or dropping one is an error. See [worker rules, limits and failures](safe-concurrency.md) and [the example](../../examples/tasks.kf).
 
 ## Build and host contract
 

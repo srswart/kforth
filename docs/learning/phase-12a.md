@@ -92,3 +92,22 @@ Run both lines **together** in the editor. The first owner enters the single que
 Take the first message before joining. Use `1 channel 2 send >r recv drop r> join close recv swap close` to get 2. Joining immediately would leave the only receiver stuck behind that join. The scheduler reports deadlock. With `swap close join close` in place of `join close close`, closing wakes the blocked sender with a closed-peer error. Run `cargo test --test channels` and `cargo test --lib cancelled_sends`.
 
 </details>
+
+## 54 · A test that can catch a reversal
+
+```forth
+: sq ( i32 -- i32 ) dup * ;
+10 ' sq spawn 20 ' sq spawn join swap join swap -
+```
+
+On a fresh stack the two joins leave `[400,100]`. The last swap gives `[100,400]`. Now `-` consumes the right operand first and leaves −300. Compare that with the sum of the same squares. You can reverse both arguments and still get 500.
+
+**Exercise.** Remove just the last `swap`. Which output should a test reject? Can either answer establish that separate CPUs did the work?
+
+<details><summary>Answer and evidence</summary>
+
+The changed program produces +300. The [host suite](../../tests/hosts.py) builds this wrong version and requires the arithmetic oracle to reject it. A sequential interpreter could produce the right answer. Only an independent concurrency probe like the two-thread gate in lesson 51 can demonstrate overlap.
+
+</details>
+
+Try the eight v0.11.0 [practice prompts](practice.jsonl) before opening the [answer key](checks.md#phase-12a--v0110).

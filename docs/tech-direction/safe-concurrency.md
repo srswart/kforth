@@ -1,16 +1,16 @@
 # Safe concurrency in kforth
 
-**[Phase 12A](../roadmap.md#phase-12a) · Planned.** The current v0.10.0 runtime runs a session on one thread. All new word names and effects below are proposals.
+**[Phase 12A](../roadmap.md#phase-12a) · Implemented in v0.11.0.** See the [stack effects](prototype-contract.md#phase-12a-tasks-and-channels), [runnable program](../../examples/tasks.kf) and [lessons 49–54](../learning/phase-12a.md).
 
 ## Why after modules
 
 Phase 11 gives the checker enough information to inspect record fields and concrete generic arguments. Phase 12 resolves which word each call reaches, including private helpers that read module state. A safe worker needs both checks. Phase 13 can then use the task interface to run a calculation while the page still handles input.
 
-For example, two words may both declare `( i32 -- i32 )`. One squares its input. The other adds a number from a mutable module variable. Only the first qualifies for the proposed initial worker model. Checking the signature alone misses the hidden read.
+For example, two words may both declare `( i32 -- i32 )`. One squares its input. The other adds a number from a mutable module variable. Only the first qualifies for a worker. Checking the signature alone misses the hidden read.
 
 ## Two tasks on one parent stack
 
-The existing [execution token](prototype-contract.md#phase-8-execution-tokens) tells the checker what a word consumes and returns. Start with one input and one result. For a worker from A to B, `spawn` consumes A and the token, and produces one handle for B. Joining consumes that handle exactly once.
+The existing [execution token](prototype-contract.md#phase-8-execution-tokens) tells the checker what a word consumes and returns. A worker takes one input and returns one result. For a worker from A to B, `spawn` consumes A and the token, and produces one handle for B. Joining consumes that handle exactly once.
 
 ```forth
 : square ( i32 -- i32 ) dup * ;
@@ -34,23 +34,44 @@ Addition hides a scheduling bug. To check which result belongs to which handle, 
 
 ## What can cross the boundary
 
-- Check both inputs and results. Start with integers, owned strings and records made entirely of permitted fields. Passing an owner moves it. Reject an owner with an active loan, a reference, a cell, a live DOM handle or an unclassified resource, even inside a record.
-- For example, `"hi" string & swap ' echo spawn` must fail for an identity word `echo ( String -- String )`. After `swap` the reference is still below its owner. A shuffle does not release a loan.
-- Prove that all possible worker targets and their callees use only permitted operations. Reject access to the parent’s storage, output, UI or compile-time state. Bind the selected definition to the same checked dictionary revision on every executor.
-- Keep copy, transfer and simultaneous sharing distinct. Rust calls the latter two properties `Send` and `Sync`. The [interpreter](../../src/runtime/mod.rs) uses `Rc` for some values. Convert eligible values to independent owned payloads at the boundary, accounting for snapshot copies. Keep `Rc` and references to session memory local. Shared mutable memory and locks are outside this phase.
+The [checker](../../src/checker/workers.rs) follows the token slot back to its quotes through copies, branch joins, saved values and loop edges. A retained token supplies its actual target ID. Two tokens can have the same effect while calling different code. From each candidate, the checker visits direct callees and all quotations in those callees, including private helpers and concrete generic instances. It conservatively rejects even an unused quotation of a forbidden helper inside a worker.
+
+| Allowed | Rejected |
+| --- | --- |
+| `i32`, owned `String` and records whose fields all transfer | References, owners with outstanding loans, cells, buffers, images, raw literals and handles |
+| Arithmetic, stack and control words, local string and record operations, local loans, pure calls and execution tokens | Session state, output, crate bindings, nested tasks, channel operations inside workers and compiler-only operations |
+
+For example, `"hi" string & swap ' echo spawn` fails for `echo ( String -- String )`. The reference is still below its owner. Release the loan first. The checker decides whether data can move separately from whether it can be copied. The [interpreter](../../src/runtime/worker.rs) moves each string into an owned payload, copying it when another snapshot needs the original allocation. Rust checks `Send` on the closure and its result. Session-local reference counts, storage, and both stacks stay on their originating thread.
 
 ## Lifetimes and progress
 
-A word that spawns a child owns its handle until a join. Track handles on both stacks through branches and loops. Reject duplication, silent drops, escape from the scope and paths that skip cleanup. A failed child cancels its siblings. On an interactive error, discard tentative changes under the [rollback contract](repl-contract.md#execution-and-rollback). On reset, cancel work and ignore late replies from the previous session.
+The checker rejects duplication, silent drops, unbalanced paths and escape on both stacks. One handle can move into a channel, which then owns the obligation to collect it. A failed join fails the scope. Dropping an outstanding job cancels the budget and reaps its worker. Interactive failure discards tentative changes under the [rollback contract](repl-contract.md#execution-and-rollback).
 
-Bound tasks, queued bytes and total work per scope. A child draws from the parent’s remaining submission budget. Typed channels move eligible messages through bounded queues. A full queue suspends a sender. Closing an endpoint or cancelling the scope wakes waiters. The scheduler needs to distinguish a closed cycle of waits from a worker that can still reply. Ownership alone cannot guarantee progress.
+The [scheduler](../../src/runtime/tasks.rs) allows eight simultaneous jobs and 64 starts per execution, including sends. The parent and children share 100,000 instruction steps and 4 MiB of text work. A further 1 MiB cumulative transfer limit counts text in task inputs, outputs and direct messages, including nested fields. Fixed-size values are bounded by the instruction, stack and record limits. Releasing a job frees its live slot. It never refunds work already performed. All these counters start fresh at the next interactive submission or generated entry into a program using tasks or channels.
+
+### Capacity and closure
+
+`channel` seeds one queue slot with an owner or the future result of a task. Its two endpoints stay in the creating frame. `send` moves the sender and the next message into a send operation. The operation can wait behind the slot without blocking a thread. A pending send owns its payload until a receive makes space. Joining the send returns the sender. At most one send can be outstanding per channel.
+
+```forth
+1 channel 2 send >r recv swap r> join close recv swap close
+```
+
+This leaves `[1,2]`. If a slot holds a running job, `recv` waits for its result. If it is empty, only the current frame could initiate a send. Waiting there or joining a blocked send before making space reports deadlock. Closing the sender allows the receiver to drain the slot. The next receive fails. Closing the receiver discards queued messages, collects their jobs and wakes a blocked send with a closed-peer error. A completed send stays joinable. See [channel tests](../../tests/channels.rs).
+
+## Browser resumption
+
+1. The [adapter](../../src/web/mod.rs) tries the input on a candidate session. If a join needs a result, [the interpreter](../../src/runtime/remote.rs) returns the definition prefix and a batch of requests. The original session is unchanged.
+2. The [host](../../web/engine.js) launches at most two workers at once. Each receives the compiled engine module, the checked dictionary source, the target index and plain data. A fresh instance checks the dictionary and decodes records by their declared field types. No DOM object or shared Wasm memory crosses this boundary.
+3. The host matches the generation and job ID and replays from the same snapshot in spawn order. Each successful reply supplies its work counts. The parent charges them to the submission before using the typed result. Only the final attempt publishes changes. Reset invalidates the generation and terminates outstanding workers.
+4. Missing Worker support, startup failure, a missing result, worker failure or a ten-second timeout selects cooperative execution from the original snapshot. Once eight results have been cached, further dependent batches also use this fallback. The replay and dictionary checks cost additional work. Independent worker instances enforce local limits while the parent enforces the total on replay. A failed child can be recomputed locally to report its error. A fallback can occupy the UI thread.
 
 ## Execution paths
 
-| Path | Proposed executor | Verification |
+| Path | Executor | Evidence |
 | --- | --- | --- |
-| Native binary and terminal REPL | Bounded Rust threads with a cooperative fallback | Force overlapping work on two workers and check progress with only one available. |
-| Browser REPL | Isolated Wasm instances in Web Workers, with resumable host requests | Handle UI input during a wait. Reset during a task and reject its stale reply. Test offline and without workers. |
-| Compiled browser Wasm and WASI Preview 1 | Cooperative execution for the existing synchronous interfaces | Preserve the [build and host contract](prototype-contract.md#build-and-host-contract) and compare values and failures. |
+| Native binary and terminal REPL | At most two Rust workers per execution. `KFORTH_WORKERS=0` runs inline. With one or two slots, overflow runs inline. | `cargo test --lib overlap_and_select` gates two distinct thread IDs and forces both completion orders. The task suite also runs with a single slot. |
+| Browser playground | Isolated Web Workers with bounded transaction replay | [Offline controls](../../tests/task_browser.py) hold two actual replies, verify input handling, inspect payloads, then test reset and startup failure. They establish isolation and responsiveness without measuring simultaneous CPU execution. |
+| Synchronous browser API, compiled browser Wasm and WASI Preview 1 | Cooperative execution | [Host tests](../../tests/hosts.py) and [REPL comparisons](../../tests/browser.py) check values and failure recovery. |
 
-A cooperative run can establish correct task semantics. Only an observed overlap on separate workers establishes parallel execution. Keep those results separate in the host report.
+The portable oracles are 500, −300 for both subtraction paths and 34 for lengths 3 then 4. The reversed subtraction control must fail with +300. These tests measure correctness. They establish no speedup.

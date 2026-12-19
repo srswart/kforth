@@ -1,6 +1,6 @@
 # kforth roadmap
 
-The v0.10.0 prototype implements the language through **Phase 12**. Next is [Phase 12A](#phase-12a), safe concurrency.
+The v0.11.0 prototype implements the language through **Phase 12A**. Next is [Phase 13](#phase-13), browser interaction.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ The v0.10.0 prototype implements the language through **Phase 12**. Next is [Pha
 | 10 | Advanced compile-time programming | Complete |
 | 11 | User-defined types and generic words | Complete |
 | 12 | Modules, namespaces and reusable libraries | Complete |
-| 12A | Safe concurrency | Planned |
+| 12A | Safe concurrency | Complete |
 | 13 | Browser interaction through DOM, events and graphics | Planned |
 | 14 | Small language model evaluation using kforth | Planned |
 | 15 | Performance and direct Wasm generation experiments | Planned |
@@ -120,7 +120,7 @@ The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this mo
 
 ## Phase 12A
 
-**Safe concurrency.** Phase 11 supplies field types and Phase 12 resolves module access. Use both to check what can move into an isolated task before Phase 13 connects events to background work. See the [proposed task rules and stack trace](tech-direction/safe-concurrency.md).
+**Safe concurrency.** Completed in v0.11.0. The checker uses record layouts and resolved calls to verify worker inputs, outputs and access to state. Try the [two-task example](../examples/tasks.kf), [task rules and stack trace](tech-direction/safe-concurrency.md) and [lessons 49–54](learning/phase-12a.md).
 
 1. [ADV-CHECKER-016](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-016.md) · Check which values and words can enter a task
 2. [ADV-RUNTIME-007](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-007.md) · Give spawn and join scoped ownership rules
