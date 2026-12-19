@@ -1,0 +1,44 @@
+[
+  {
+    "file": "src/backend/direct.rs",
+    "quote": "    out.call(target.function);",
+    "advance": "ADV-BACKEND-009",
+    "serves": {
+      "advance": "ADV-BACKEND-009",
+      "question": 3
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I tried the old numeric shortcut in an isolated compiler. The module passed validation and loaded in Node. Its public routed(5) silently gave 4. In this ordering the raw index landed on a different word with the same signature, so a validation-only check missed the error.",
+    "evidence": "At 71ee484 I substituted id as u32 for target.function. My source was define: unused ( i32 -- i32 ) param + ; : inc ( i32 -- i32 ) 1+ ; : dec ( i32 -- i32 ) 1- ; export : routed ( i32 -- i32 ) inc ;. Both unmodified routes returned 6.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/backend/direct.rs",
+    "quote": "                out.i32_const(id as i32);",
+    "advance": "ADV-BACKEND-009",
+    "serves": {
+      "advance": "ADV-BACKEND-009",
+      "question": 2
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I stored the representative of the checked effect as the token in a disposable build. The example main and the true-arm probe still gave 43. Only the false arm exposed that the second target had collapsed into the first.",
+    "evidence": "At 71ee484 I took the constant from the Type::Xt payload of the quote output. In Node, examples/dispatch.kf built with wasm-direct returned 43 for both flags 1 and 0. The unmodified answers were 43 and 3.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/backend/direct.rs",
+    "quote": "                    call(out, callees, id, inputs, base, inst.prefix_len)?;",
+    "advance": "ADV-BACKEND-009",
+    "serves": {
+      "advance": "ADV-BACKEND-009",
+      "question": 4
+    },
+    "kind": "reason",
+    "basis": "observed",
+    "body": "I zeroed the local prefix just for calls through execute. Calling the depth-sensitive target through choose(8,0) still gave 9, so that comparison alone could not show the missing contribution. With 8 below the arguments of a second dispatch, nested(10) fell from 12 to 11.",
+    "evidence": "An isolated build of 71ee484 passed zero in place of inst.prefix_len for Op::Execute. I compared the two exports of tests/fixtures/direct-tokens.kf in Node against the original direct module.",
+    "topic": "change-safety"
+  }
+]

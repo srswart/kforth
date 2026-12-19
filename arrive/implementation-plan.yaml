@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-19T14:52:52Z'
+  updated_at: '2026-12-19T15:01:45Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -742,7 +742,7 @@ passes:
           - id: ADV-BACKEND-009
             advance_id: ADV-BACKEND-009
             title: "Link generated words, modules and typed execution tokens"
-            status: in_progress
+            status: done
             owner: 081-freecast
             dependencies: [ADV-BACKEND-008]
             notes: "Verify `dispatch(1) = 43`, `dispatch(0) = 3` and `calculate(1) = 42` in the staged example. Compare the public export set."
