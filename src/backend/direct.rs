@@ -1,7 +1,9 @@
 //! Direct Wasm MVP emission. Link checked word IDs to private function indices.
+mod output;
+
 use super::{
     Binary, CheckedModule, Comparison, Declaration, Division, Op, Type, Unary, Value, Word,
-    check_export_name, quoted_targets,
+    check_export_name, quoted_targets, uses_output,
 };
 use wasm_encoder::{
     BlockType, CodeSection, ExportKind, ExportSection, Function, FunctionSection, InstructionSink,
@@ -21,6 +23,9 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
     let mut funcs = FunctionSection::new();
     let mut public = Vec::new();
     let mut code = CodeSection::new();
+    let mut exports = ExportSection::new();
+    let output = uses_output(module.compiled_words())
+        .then(|| output::helpers(&mut types, &mut funcs, &mut code, &mut exports));
 
     // Templates, compiler words and generic definitions have no runtime body.
     // Declare all bodies first: a call can reference a later private instance.
@@ -59,14 +64,23 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         let slots = values.map(|v| v.id + 1).max().unwrap_or(0);
         let locals = slots - word.inputs.len();
         let mut body = Function::new([(locals as u32, ValType::I32)]);
-        lower(word, &callees, slots as u32, &mut body.instructions()).map_err(|op| error(&op))?;
+        lower(
+            word,
+            &callees,
+            output,
+            slots as u32,
+            &mut body.instructions(),
+        )
+        .map_err(|op| error(&op))?;
         code.function(&body);
     }
     // Append wrappers after all checked bodies so internal calls keep their
     // linked indices. A host call starts with no data below its arguments.
-    let mut exports = ExportSection::new();
+    if public.is_empty() {
+        return Err("wasm-direct requires at least one exported word".into());
+    }
     for (index, word) in public {
-        let target = if word.needs_depth {
+        let target = if word.needs_depth || output.is_some() {
             let wrapper = declare(
                 &mut types,
                 &mut funcs,
@@ -75,10 +89,20 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
             );
             let mut body = Function::new([]);
             let mut out = body.instructions();
+            if output.is_some() {
+                output::start(&mut out);
+            }
             for input in &word.inputs {
                 out.local_get(input.id as u32);
             }
-            out.i32_const(0).call(index).end();
+            if word.needs_depth {
+                out.i32_const(0);
+            }
+            out.call(index);
+            if output.is_some() {
+                output::finish(&mut out);
+            }
+            out.end();
             code.function(&body);
             wrapper
         } else {
@@ -86,14 +110,12 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         };
         exports.export(word.name, ExportKind::Func, target);
     }
-    if exports.is_empty() {
-        return Err("wasm-direct requires at least one exported word".into());
-    }
     let mut wasm = Module::new();
-    wasm.section(&types)
-        .section(&funcs)
-        .section(&exports)
-        .section(&code);
+    wasm.section(&types).section(&funcs);
+    if output.is_some() {
+        output::storage(&mut wasm);
+    }
+    wasm.section(&exports).section(&code);
     let bytes = wasm.finish();
     Validator::new_with_features(WasmFeatures::MVP)
         .validate_all(&bytes)
@@ -120,6 +142,7 @@ fn declare(
 fn lower(
     word: &Word<'_>,
     callees: &[Option<Callee>],
+    output: Option<output::Helpers>,
     base: u32,
     out: &mut InstructionSink<'_>,
 ) -> Result<(), String> {
@@ -181,6 +204,14 @@ fn lower(
                     out.end();
                 }
                 continue;
+            }
+            Op::Emit | Op::Cr | Op::Print => {
+                let helpers = output.expect("output instruction in an emitted body");
+                match inst.op {
+                    Op::Emit => out.local_get(arg(0)).call(helpers.emit),
+                    Op::Print => out.local_get(arg(0)).call(helpers.number),
+                    _ => out.i32_const(10).call(helpers.byte),
+                };
             }
             Op::Depth => depth(out, base, inst.prefix_len),
             Op::Call(id) => call(out, callees, id, &inst.inputs, base, inst.prefix_len)?,
