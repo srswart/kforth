@@ -39,3 +39,20 @@ Read `h10` as the handle for the first task. From `[77,h10,h20]` the first join 
 The arithmetic leaves −300 above the prefix. The conditional fails before execution because one arm leaves an integer and the other a handle. Put `join` after `then` instead. Run `cargo test --test tasks linear_handles` and `cargo test --test tasks child_fault`. The latter checks a different boundary. A child divides by zero at runtime, so its parent discards a tentative cell write and output and reaps every outstanding job.
 
 </details>
+
+## 51 · Where an owner goes
+
+```forth
+: loud ( String -- String ) &mut "!" push ;
+"hi" string clone ' loud spawn join
+```
+
+Trace `["hi","hi"] → ["hi",h] → ["hi","hi!"]`. The checker permits the move of one owner. [Payload](../../src/runtime/worker.rs) unwraps an unshared Rust allocation or copies a snapshot that the parent still needs for rollback. The new interpreter frame builds its own local reference counts. A Rust `Send` value can move between threads. A `Sync` value also allows shared references across threads. The worker needs only the first guarantee for its payload.
+
+**Exercise.** Compare `KFORTH_WORKERS=1 cargo test --test tasks` with `cargo test --lib overlap_and_select`. Which test establishes simultaneous work? Try removing `clone` in the prompt.
+
+<details><summary>Answer and evidence</summary>
+
+Only the gated test proves overlap. It observes two different thread IDs before releasing either job. A one-thread limit allows the parent to run another job inline. With `clone` removed the parent receives just `"hi!"`. To make the move illegal, use `& swap` in place of `clone`.
+
+</details>

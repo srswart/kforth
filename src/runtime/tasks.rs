@@ -14,6 +14,8 @@ struct Budget {
     transfers: AtomicUsize,
     started: AtomicUsize,
     live: AtomicUsize,
+    workers: AtomicUsize,
+    limit: usize,
     cancelled: AtomicBool,
 }
 
@@ -22,7 +24,18 @@ thread_local! {
 }
 
 pub fn begin() {
-    CURRENT.set(Arc::default());
+    #[cfg(target_arch = "wasm32")]
+    let limit = 0;
+    #[cfg(not(target_arch = "wasm32"))]
+    let limit = std::env::var("KFORTH_WORKERS")
+        .ok()
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or(2)
+        .min(2);
+    CURRENT.set(Arc::new(Budget {
+        limit,
+        ..Budget::default()
+    }));
 }
 
 fn charge(counter: &AtomicUsize, n: usize, limit: usize, message: &'static str) -> ResultOf<()> {
@@ -53,7 +66,7 @@ pub fn transfer(n: usize) -> ResultOf<()> {
 
 pub struct Job<'s, T> {
     budget: Arc<Budget>,
-    wait: Option<Box<dyn FnOnce() -> ResultOf<T> + 's>>,
+    wait: Option<Wait<'s, T>>,
 }
 
 impl<T> Job<'_, T> {
@@ -72,16 +85,66 @@ impl<T> Drop for Job<'_, T> {
     }
 }
 
-pub fn start<'s, T: Send + 's>(
+type Work<'s, T> = Box<dyn FnOnce() -> ResultOf<T> + Send + 's>;
+type Wait<'s, T> = Box<dyn FnOnce() -> ResultOf<T> + 's>;
+
+struct Permit(Arc<Budget>);
+impl Drop for Permit {
+    fn drop(&mut self) {
+        self.0.workers.fetch_sub(1, Relaxed);
+    }
+}
+
+fn dispatch<'s, T: Send + 's>(
     work: impl FnOnce() -> ResultOf<T> + Send + 's,
+    launch: impl FnOnce(Work<'s, T>) -> ResultOf<Wait<'s, T>>,
 ) -> ResultOf<Job<'s, T>> {
     let budget = CURRENT.with_borrow(Arc::clone);
     charge(&budget.started, 1, 64, "submission task limit exceeded")?;
     charge(&budget.live, 1, 8, "live task limit exceeded")?;
-    let value = work();
-    Ok(Job {
-        budget,
-        wait: Some(Box::new(move || value)),
+    let mut job = Job { budget, wait: None };
+    let b = &job.budget;
+    job.wait = Some(if charge(&b.workers, 1, b.limit, "busy").is_ok() {
+        let permit = Permit(b.clone());
+        launch(Box::new(move || {
+            CURRENT.set(permit.0.clone());
+            let answer = work();
+            drop(permit);
+            answer
+        }))?
+    } else {
+        // Never queue behind another job whose parent might be waiting.
+        let value = work();
+        Box::new(move || value)
+    });
+    Ok(job)
+}
+
+#[allow(dead_code)]
+pub fn start<T: Send + 'static>(
+    work: impl FnOnce() -> ResultOf<T> + Send + 'static,
+) -> ResultOf<Job<'static, T>> {
+    dispatch(work, |run| {
+        let child = std::thread::Builder::new()
+            .spawn(run)
+            .map_err(|_| "worker startup failed")?;
+        Ok(Box::new(move || {
+            child.join().unwrap_or(Err("worker panicked"))
+        }))
+    })
+}
+
+pub fn scoped<'s, 'env: 's, T: Send + 's>(
+    scope: &'s std::thread::Scope<'s, 'env>,
+    work: impl FnOnce() -> ResultOf<T> + Send + 's,
+) -> ResultOf<Job<'s, T>> {
+    dispatch(work, |run| {
+        let child = std::thread::Builder::new()
+            .spawn_scoped(scope, run)
+            .map_err(|_| "worker startup failed")?;
+        Ok(Box::new(move || {
+            child.join().unwrap_or(Err("worker panicked"))
+        }))
     })
 }
 
@@ -94,7 +157,10 @@ mod tests {
     #[test]
     fn overlap_and_select_by_handle_in_both_orders() {
         for order in [[0, 1], [1, 0]] {
-            begin();
+            CURRENT.set(Arc::new(Budget {
+                limit: 2,
+                ..Budget::default()
+            }));
             let (events, seen) = mpsc::channel();
             let mut jobs = Vec::new();
             let mut gates = Vec::new();

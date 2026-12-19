@@ -108,24 +108,27 @@ pub(crate) fn evaluate(
                 _ => None,
             }),
     )?;
-    let mut machine = Machine {
-        jobs: Vec::new(),
-        storage,
-        output: output::Output::default(),
-        words: program.module.linked_words(),
-        stage_site: None,
-        steps: 100_000,
-        image_work: IMAGE_WORK_LIMIT,
-        bytes: 4 * 1024 * 1024,
-    };
-    let mut frame = stack.iter().cloned().map(Some).collect();
-    machine.run(&program.instructions, &mut frame, 0, 0)?;
-    let stack = program
-        .outputs
-        .iter()
-        .map(|v| frame[v.id].take().unwrap())
-        .collect();
-    Ok((stack, machine.output.into_text()))
+    std::thread::scope(|scope| {
+        let mut machine = Machine {
+            scope: Some(scope),
+            jobs: Vec::new(),
+            storage,
+            output: output::Output::default(),
+            words: program.module.linked_words(),
+            stage_site: None,
+            steps: 100_000,
+            image_work: IMAGE_WORK_LIMIT,
+            bytes: 4 * 1024 * 1024,
+        };
+        let mut frame = stack.iter().cloned().map(Some).collect();
+        machine.run(&program.instructions, &mut frame, 0, 0)?;
+        let stack = program
+            .outputs
+            .iter()
+            .map(|v| frame[v.id].take().unwrap())
+            .collect();
+        Ok((stack, machine.output.into_text()))
+    })
 }
 
 /// The checker has validated every reachable operation, including quotations.
@@ -137,6 +140,7 @@ pub(crate) fn staged_integers(
 ) -> Result<Vec<i32>, crate::Diagnostic> {
     let mut machine = Machine {
         jobs: Vec::new(),
+        scope: None,
         storage: &mut Store::default(),
         output: output::Output::default(),
         words,
@@ -177,18 +181,19 @@ fn transfer(slots: &mut Frame, inputs: &[Slot], outputs: &[Slot]) {
     }
 }
 
-struct Machine<'a> {
-    jobs: Vec<Option<tasks::Job<'a, worker::Payload>>>,
+struct Machine<'a, 's, 'env: 's> {
+    scope: Option<&'s std::thread::Scope<'s, 'env>>,
+    jobs: Vec<Option<tasks::Job<'s, worker::Payload>>>,
     storage: &'a mut Store,
     output: output::Output,
-    words: &'a [Word<'a>],
+    words: &'env [Word<'env>],
     stage_site: Option<crate::Span>,
     steps: usize,
     image_work: usize,
     bytes: usize,
 }
 
-impl Machine<'_> {
+impl Machine<'_, '_, '_> {
     fn charge(&mut self, bytes: usize) -> Result<(), &'static str> {
         tasks::text(bytes)?;
         self.bytes = self
@@ -529,7 +534,9 @@ impl Machine<'_> {
                     };
                     let input = worker::Payload::take(slots[id(0)].take().unwrap())?;
                     let words = self.words;
-                    let job = tasks::start(move || worker::run(words, target, input))?;
+                    let job = tasks::scoped(self.scope.unwrap(), move || {
+                        worker::run(words, target, input)
+                    })?;
                     self.jobs.push(Some(job));
                     Task(self.jobs.len() - 1)
                 }
