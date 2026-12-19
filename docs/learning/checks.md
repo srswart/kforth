@@ -269,6 +269,17 @@ Use [lesson 76](phase-16.md#76--what-moves-when-a-string-grows) for the trace an
 | R34 | `export : extend ( -- i32 ) "é" string & drop &mut "!" push & len nip ;` | Returns 3. The original `swap` moves the loan below the owner and the checker rejects `&mut`. |
 | W34 | `export : widths ( i32 -- i32 ) IF "é" ELSE "!" THEN string clone &mut "🙂" push & len nip swap & len nip 10 * + ;` | The results are 15, 26 and 26. Omitting `swap` tries to borrow an integer. Reversing the weighting gives 51 and 62. |
 
+## Phase 16 · Records and specializations
+
+Use [lesson 77](phase-16.md#77--how-many-stack-items-is-a-record) for the REPL trace and the Node host. Compile W35 with `--target wasm-direct`.
+
+| ID | Answer or example solution | Probes and controls |
+| --- | --- | --- |
+| T35 | The data stack is `[ 11, 1 ]` and the return stack is empty. The shared projection copies the pair. `Boxed.title` consumes the record and moves out its string. | `depth` counts one record. The integer 9 plus two bytes gives 11. Replacing `é` with `🙂` gives `[ 13, 1 ]`. |
+| D35 | The first coordinate arrived correctly. The extra argument field in a private global still holds 9. Check the send before `execute`. With 5 there, expect 53 and 35. | A correct build returns 73 and 37 in both cases. In a separate build skipping the result transfer, the new second field stayed zero, giving 70 and 30. |
+| R35 | `: price ( Label -- i32 ) & Label.id swap Label.text & len nip + ;` | Returns 10. The shared read leaves the owner available. The original tries to duplicate a label that owns a string. |
+| W35 | `record: Ticket ( n i32 name String ) ; generic: keep ( T -- T ) ; export : bill ( i32 -- i32 ) keep "café" string Ticket keep keep Ticket.* & len nip + ;` | Two concrete bodies. One for `i32` and one shared by both ticket calls. Inputs 37, −5 and 0 give 42, 0 and 5. Replacing the second ticket call with `dup drop` fails ownership checking. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

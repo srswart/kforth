@@ -491,3 +491,81 @@ Change both builds to `--target wasm`. The ordinary Rust-backed export has no te
 </details>
 
 Try T34, D34, R34 and W34 in the [practice set](practice.jsonl) before opening the [answers](checks.md#phase-16--strings-and-loans).
+
+## 77 · How many stack items is a record?
+
+Try this in a fresh REPL. Predict what `depth` will count, then predict the final stack.
+
+```forth
+record: Point ( x i32 y i32 ) ;
+record: Label ( at Point text String ) ;
+3 7 Point "hé" string Label
+depth >r & Label.at Point.y swap Label.text & len nip + r>
+```
+
+<details>
+<summary>Check the two stacks</summary>
+
+Keep the last line together. Ending the submission just after `Point.y` fails because the return stack still holds a saved value. Each REPL submission must restore it.
+
+`depth` sees one label. The return stack saves 1. The shared loan copies the point, then `Point.y` produces 7. The label still owns the text. `swap Label.text` consumes that label and moves out its string. The UTF-8 length is 3. Adding 7 and 3 and restoring the saved depth leaves **`[ 10, 1 ]`**.
+
+Try `3 7 Point "hé" string Label & Label.text`. The checker refuses to move owned text through a shared loan. Remove `&` if you want to consume the label. A conventional Forth program might pass the address of a structure and read at an offset. Here the type and the kind of access determine which operation is legal.
+
+</details>
+
+### Follow the fields in `score`
+
+In [records.kf](../../examples/records.kf), `digits` computes `10 × x + y`. It can duplicate a point because both coordinates are copyable. Duplicating a label would also duplicate the right to release its string.
+
+The [emitter](../../src/backend/direct/records.rs) gives a label three private Wasm locals for x, y and a string handle H. The checker still gives it one ID. This trace uses the actual IDs in `score` for inputs 3 and 7.
+
+| After | Data stack | What the compiler knows |
+| --- | --- | --- |
+| `Point "hé" string Label` | `Label(3,7,H)` | Value 5 owns the label. H refers to the bytes `68 C3 A9`. |
+| `& Label.at` | `Label(3,7,H) Point(3,7)` | Loan 6 ends and value 7 holds a copy of the first two fields. |
+| `digits` | `Label(3,7,H) 37` | Value 8 holds 37. The label remains intact across the call. |
+| `swap Label.text` | `37 H` | Selecting the last field consumes value 5 and moves H to value 9. |
+| `& len nip +` | `40` | Loan 10 reads the byte count. `nip` releases the string. Value 12 holds the sum. |
+
+Selecting a field from an owner discards its siblings. If a sibling owns text, the compiler releases that handle too. `Label.*` moves **all** fields onto the stack in declaration order. The shared form `& Label.at` keeps the entire label alive.
+
+### What crosses a private call?
+
+Wasm MVP allows one result. In this backend the first field travels as the normal integer result. Any remaining fields travel in private globals that the caller immediately copies to locals. The same convention carries extra input fields into the callee. A later call can overwrite those globals. The [route example](../../tests/fixtures/direct-records.kf) constructs `Pair(3,7)`, constructs and drops `Pair(8,9)`, then calls the selected word through `execute`. Predict which pair it will see.
+
+```sh
+a=$(kforth build examples/records.kf --target wasm-direct)
+b=$(kforth build examples/generics.kf --target wasm-direct)
+c=$(kforth build tests/fixtures/direct-records.kf --target wasm-direct)
+node - "$a" "$b" "$c" <<'JS'
+const load = path => new WebAssembly.Instance(
+  new WebAssembly.Module(require("node:fs").readFileSync(path))
+).exports
+const [r,g,p] = process.argv.slice(2).map(load)
+console.log(r.pack(3,7), r.score(3,7), g.measure(37))
+console.log(p.route(1), p.route(0), p["level-pairs"]())
+console.log([0,1,2].map(n => p["cycle-pairs"](n)).join(" "))
+JS
+```
+
+<details>
+<summary>Compare the calls and diagnose two broken builds</summary>
+
+```text
+37 40 42
+73 37 2
+1234 3412 1234
+```
+
+The [generic example](../../examples/generics.kf) uses `keep` with an integer and a different, one-field `Label`. The [checker](../../src/checker/generic.rs) builds a private body for each concrete input list and reuses it at later matching calls. Both representations fit one `i32`. Only one owns a string. The five bytes of `café` turn 37 into 42.
+
+The chosen word receives 3 and 7. Reversing them gives 73. Preserving them gives 37. The depth probe counts two pairs. The loop exchanges two complete records per iteration. A broken compiler that restored the fields in forward order gave 4321 after one trip, yet still produced 1234 after two. Always try an odd count too.
+
+In another faulty build, omitting the input transfer before `execute` gave 93 and 39. The 9 belonged to the discarded pair. The first pair's 7 was still safe in a local but the selected function read the wrong global. Change `8 9 Pair drop` to `8 5 Pair drop` in a copy. Both correct answers should stay the same.
+
+Rebuild all three files with `--target wasm` to compare the Rust route. For a library exercise, build [combined.kf](../../examples/library/combined.kf) and [difference.kf](../../examples/library/difference.kf) with `--lib examples/library/triple.kf --lib examples/library/double.kf --lib examples/library/base.kf`. At 4 the exports return 20 and 4. Both modules use the same `Base::Factor`. The checker refuses to pass `A::Tag` as `B::Tag` even if the fields match exactly.
+
+</details>
+
+Try T35, D35, R35 and W35 in the [practice set](practice.jsonl) before opening the [answers](checks.md#phase-16--records-and-specializations).

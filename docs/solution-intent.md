@@ -208,6 +208,8 @@ The fifth advance gives each instance its own [cells and owned buffers](tech-dir
 
 The sixth advance moves owned UTF-8 strings through private calls. The checker decides when a loan ends. Direct Wasm can then reuse one stable handle for the owner and its temporary loans, even when the bytes move. [Lesson 76](learning/phase-16.md#76--what-moves-when-a-string-grows) tests clone independence and records a remaining difference between backends at the 4 MiB text limit.
 
+The seventh advance represents nested records in private locals. A record occupies one logical stack position regardless of its field count. The checker specializes generic words by concrete input type and the direct backend reuses those checked bodies. [Lesson 77](learning/phase-16.md#77--how-many-stack-items-is-a-record) traces an integer pair and an owned string through a shared read and a consuming projection.
+
 | Phase | How to tell when it works |
 | --- | --- |
 | [16 · Direct Wasm](roadmap.md#phase-16) | Both routes pass the portable browser tests, including failures and recovery. Publish updated cost measurements. |
