@@ -662,20 +662,38 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-HOSTS-005]
             notes: "Report correct attempts and totals by skill for first answers and retries. Separate successful compilation from correct behavior."
+      - id: phase-014a
+        title: Phase 14A · Model size and structured kforth teaching
+        order: 20
+        items:
+          - id: ADV-HOSTS-009
+            advance_id: ADV-HOSTS-009
+            title: "Verify matched comparisons of model size and teaching material"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-HOSTS-006]
+            notes: "Freeze the same inputs for each condition and detect missing, mismatched or repeated answers."
+          - id: ADV-HOSTS-010
+            advance_id: ADV-HOSTS-010
+            title: "Compare Qwen3 sizes with and without worked kforth lessons"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-HOSTS-009]
+            notes: "Publish paired changes and complete denominators without disclosing private cases."
   - id: pass-013
     title: kforth performance and direct Wasm experiments
     order: 13
     phases:
       - id: phase-015
         title: Phase 15 · Performance and direct Wasm generation experiments
-        order: 20
+        order: 21
         items:
           - id: ADV-HOSTS-007
             advance_id: ADV-HOSTS-007
             title: "Establish a reproducible performance baseline"
             status: planned
             owner: 081-freecast
-            dependencies: [ADV-HOSTS-006]
+            dependencies: [ADV-HOSTS-010]
             notes: "Rerun a pinned workload with independent expected answers. Keep timings only for correct results and provide the command and environment."
           - id: ADV-BACKEND-005
             advance_id: ADV-BACKEND-005

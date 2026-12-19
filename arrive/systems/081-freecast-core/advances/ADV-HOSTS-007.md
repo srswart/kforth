@@ -25,7 +25,7 @@ advance:
 
 ## Objective
 
-[Phase 15](../../../../docs/roadmap.md#phase-15) · [Build and host contract](../../../../docs/tech-direction/prototype-contract.md#build-and-host-contract) · Follows [ADV-HOSTS-006](ADV-HOSTS-006.md)
+[Phase 15](../../../../docs/roadmap.md#phase-15) · [Build and host contract](../../../../docs/tech-direction/prototype-contract.md#build-and-host-contract) · Follows [ADV-HOSTS-010](ADV-HOSTS-010.md)
 
 Identify where time and space go when compiling, loading and executing a kforth program.
 
