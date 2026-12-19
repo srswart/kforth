@@ -8,10 +8,12 @@ export : project ( -- i32 )
 export : unpack ( -- i32 )
     label Tags::wrap Tags::Parcel.* & 0 b@ nip >r
     Tags::Label.* & len nip swap Tags::Point.x + swap & len nip + r> + ;
+: blank ( -- Tags::Label ) 3 7 Tags::Point "" string Tags::Label ;
 export : discard-fields ( i32 -- i32 )
     BEGIN dup 0> WHILE
-        "" string 3 7 Tags::Point "" string Tags::Label 0 buffer Tags::Parcel
+        "" string blank 0 buffer Tags::Parcel
         Tags::Parcel.tag Tags::Label.at drop
-        3 7 Tags::Point "" string Tags::Label drop 1-
+        blank drop
+        "" string blank 0 buffer Tags::Parcel blank 2drop 1-
     REPEAT ;
 : main ( -- i32 ) project ;
