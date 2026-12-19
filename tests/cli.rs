@@ -24,6 +24,20 @@ fn fails(args: &[&str], expected: &str) {
 }
 
 #[test]
+fn version_matches_the_installed_package_without_cargo() {
+    for option in ["-V", "--version"] {
+        let result = run(&[option]);
+        assert!(result.status.success());
+        assert!(result.stderr.is_empty());
+        assert_eq!(
+            result.stdout,
+            concat!("kforth ", env!("CARGO_PKG_VERSION"), "\n").as_bytes()
+        );
+    }
+    fails(&["--version", "extra"], "Usage");
+}
+
+#[test]
 fn help_lists_commands_and_targets() {
     let result = run(&["--help"]);
     assert!(result.status.success());
