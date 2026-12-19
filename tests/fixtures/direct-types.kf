@@ -1,0 +1,8 @@
+module: Tags
+    pub record: Point ( x i32 y i32 ) ;
+    pub record: Label ( at Point text String ) ;
+    pub record: Parcel ( spare String tag Label data Buffer ) ;
+    pub generic: carry ( T -- T ) ;
+    pub : wrap ( Label -- Parcel )
+        "discard" string swap 1 buffer &mut 0 42 b! Parcel carry ;
+;module

@@ -26,6 +26,8 @@ CRC_CALLS = [("ascii", [], ASCII), ("empty", [], signed_crc(b"")),
 
 # Each case gives a source, command result and browser calls with independent answers.
 def library_files(source):
+    if source == "tests/fixtures/direct-fields.kf":
+        return [ROOT / "tests/fixtures/direct-types.kf"]
     if source == "examples/position.kf":
         return [ROOT / "examples/grid.kf"]
     if Path(source).parent != Path("examples/library"):
@@ -48,6 +50,9 @@ DIRECT = {"examples/math.kf", "examples/numbers.kf", "tests/fixtures/direct.kf",
           "examples/storage.kf", "tests/fixtures/cells.kf", "tests/fixtures/buffer.kf",
           "tests/fixtures/tokens.kf", "tests/fixtures/retained.kf",
           "tests/fixtures/direct-storage.kf", "tests/fixtures/storage-work.kf",
+          "examples/records.kf", "examples/generics.kf", "examples/library/combined.kf",
+          "examples/library/difference.kf", "tests/fixtures/direct-records.kf",
+          "tests/fixtures/direct-fields.kf",
           "examples/text.kf", "tests/fixtures/owned.kf", "tests/fixtures/borrowed.kf",
           "tests/fixtures/direct-strings.kf", "tests/fixtures/text-work.kf",
           "tests/fixtures/invalid-shift.kf", "tests/fixtures/divide-zero.kf"}
@@ -82,6 +87,16 @@ CASES = [
     ("examples/library/combined.kf", 20, [("combined", [4], 20), ("combined", [-3], -15)]),
     ("examples/library/difference.kf", 4, [("difference", [4], 4), ("difference", [-3], -3)]),
     ("examples/modules.kf", 20, [("twice", [4], 8), ("thrice", [4], 12), ("twice", [-3], -6)]),
+    ("tests/fixtures/direct-records.kf", 73, [
+        ("route", [1], 73), ("route", [0], 37), ("nested", [], 1234),
+        ("cycle-pairs", [0], 1234), ("cycle-pairs", [1], 3412), ("cycle-pairs", [2], 1234),
+        ("tags", [4], 11), ("stack-pairs", [], 1212), ("level-pairs", [], 2),
+        ("branch-pairs", [0], 34), ("branch-pairs", [-1], 12),
+    ]),
+    ("tests/fixtures/direct-fields.kf", 10, [
+        ("project", [], 10), ("unpack", [], 54), ("discard-fields", [100], 0),
+        ("project", [], 10),
+    ]),
     ("examples/generics.kf", 42, [("measure", [x], x + 5) for x in (37, -5, 0, 6)]),
     ("examples/records.kf", 37, [
         ("pack", [x, y], 10 * x + y) for x, y in [(3, 7), (7, 3), (-2, 8)]
@@ -273,6 +288,11 @@ async def browser(path, calls, direct_source):
                     }
                     const other = (withOutput || exports.observe || exports.checksum) && (await WebAssembly.instantiate(module, {})).exports;
                     if (withOutput && (read(exports) || read(other))) throw Error("initial text");
+                    if (directSource === "tests/fixtures/direct-fields.kf") {
+                        const size = exports.memory.buffer.byteLength;
+                        if (exports["discard-fields"](100000) || exports.memory.buffer.byteLength !== size)
+                            throw Error("discarded record fields leaked string descriptors");
+                    }
                     if (directSource === "tests/fixtures/direct-strings.kf") {
                         // A free list left over from another arena can overlap a growing string.
                         if (exports.recycle(1) || exports["repeat-text"](20) !== 40 ||

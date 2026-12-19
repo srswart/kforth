@@ -42,6 +42,9 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         include_str!("fixtures/tokens.kf"),
         include_str!("fixtures/retained.kf"),
         include_str!("fixtures/direct-storage.kf"),
+        include_str!("../examples/records.kf"),
+        include_str!("../examples/generics.kf"),
+        include_str!("fixtures/direct-records.kf"),
         include_str!("../examples/text.kf"),
         include_str!("fixtures/owned.kf"),
         include_str!("fixtures/borrowed.kf"),
@@ -71,6 +74,31 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         (
             include_str!("fixtures/syntax-error.kf"),
             "unexpected delimiter",
+        ),
+        (include_str!("fixtures/bad-record.kf"), "owned Note"),
+        (include_str!("fixtures/bad-generic.kf"), "owned String"),
+        (
+            "record: Label ( text String ) ; generic: twice ( T -- T ) dup drop ;
+             : bad ( Label -- Label ) twice ;",
+            "owned Label",
+        ),
+        (
+            "record: Label ( text String ) ; : bad ( Label -- String ) & Label.text nip ;",
+            "copyable field",
+        ),
+        (
+            "module: A pub record: Tag ( n i32 ) ; ;module
+             module: B pub record: Tag ( n i32 ) ; ;module
+             use: A use: B export : bad ( -- i32 ) 1 A::Tag B::Tag.n ;",
+            "expected B::Tag, found A::Tag",
+        ),
+        (
+            "record: P ( x i32 ) ; export : leak ( -- P ) 1 P ;",
+            "export",
+        ),
+        (
+            "record: Picture ( data Image ) ; export : run ( -- i32 ) 1 ;",
+            "unsupported",
         ),
         (include_str!("fixtures/loan-error.kf"), "shared borrow"),
         (
@@ -206,4 +234,31 @@ fn only_runtime_output_adds_memory_and_getters() {
         assert_eq!(names, expected);
         assert_eq!(memories, u32::from(output));
     }
+}
+
+#[test]
+fn specialization_reuse_respects_qualified_record_identity() {
+    let source = "
+        module: A pub record: Tag ( x i32 y i32 ) ; ;module
+        module: B pub record: Tag ( x i32 y i32 ) ; ;module
+        use: A use: B
+        generic: keep ( T -- T ) ;
+        export : read-tags ( -- i32 )
+            1 2 A::Tag keep keep A::Tag.x
+            3 4 B::Tag keep B::Tag.y + ;";
+    let module = kforth::check(source).unwrap();
+    let bytes = kforth::backend::emit_wasm(&module).unwrap();
+    let (exports, bodies) = call_graph(&bytes);
+    assert_eq!(exports.len(), 1);
+    let calls = &bodies[exports[0].1 as usize];
+    // Two constructors, one export and exactly two concrete keep bodies.
+    assert_eq!(bodies.len(), 5);
+    assert_eq!(calls.len(), 5);
+    assert_eq!(calls[1], calls[2]);
+    assert_ne!(calls[1], calls[4]);
+    assert!(
+        !Parser::new(0)
+            .parse_all(&bytes)
+            .any(|p| matches!(p.unwrap(), Payload::MemorySection(_)))
+    );
 }

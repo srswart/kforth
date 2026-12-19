@@ -1,0 +1,36 @@
+module: East
+    pub record: Tag ( n i32 ) ;
+;module
+module: West
+    pub record: Tag ( k i32 n i32 ) ;
+;module
+use: East
+use: West
+
+record: Pair ( a i32 b i32 ) ;
+record: Frame ( first i32 middle Pair last i32 ) ;
+generic: keep ( T -- T ) ;
+: digits ( Pair -- i32 ) Pair.* swap 10 * + ;
+: reverse ( Pair -- Pair ) Pair.* swap Pair ;
+: unchanged ( Pair -- Pair ) keep ;
+: both ( Pair Pair -- i32 ) digits swap digits 100 * + ;
+: level ( Pair -- i32 ) depth nip ;
+
+export : nested ( -- i32 )
+    1 2 3 Pair 4 Frame keep keep
+    & Frame.middle digits >r Frame.* >r drop 100 * r> swap r> + 10 * + ;
+export : route ( i32 -- i32 )
+    >r 3 7 Pair r> IF ' reverse ELSE ' unchanged THEN execute digits ;
+export : cycle-pairs ( i32 -- i32 )
+    >r 1 2 Pair 3 4 Pair
+    BEGIN r@ 0> WHILE swap r> 1- >r REPEAT
+    r> drop both ;
+export : stack-pairs ( -- i32 )
+    1 2 Pair >r r@ r> over both nip ;
+export : level-pairs ( -- i32 )
+    1 2 Pair dup ' level execute nip ;
+export : tags ( i32 -- i32 )
+    dup East::Tag keep East::Tag.n swap 7 West::Tag keep West::Tag.n + ;
+export : branch-pairs ( i32 -- i32 )
+    IF 1 2 Pair >r ELSE 3 4 Pair >r THEN r> digits ;
+: main ( -- i32 ) 1 route ;
