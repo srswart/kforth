@@ -210,6 +210,8 @@ The sixth advance moves owned UTF-8 strings through private calls. The checker d
 
 The seventh advance represents nested records in private locals. A record occupies one logical stack position regardless of its field count. The checker specializes generic words by concrete input type and the direct backend reuses those checked bodies. [Lesson 77](learning/phase-16.md#77--how-many-stack-items-is-a-record) traces an integer pair and an owned string through a shared read and a consuming projection.
 
+The eighth advance gives the seven [reviewed bindings](tech-direction/rust-bindings.md#direct-wasm-helpers) self-contained implementations. The direct compiler emits only the operations used in compiled bodies. [Lesson 78](learning/phase-16.md#78--what-crosses-the-binding-boundary) follows a shared string through a checksum and an image through a consuming filter, an exclusive mutation and a shared read.
+
 | Phase | How to tell when it works |
 | --- | --- |
 | [16 · Direct Wasm](roadmap.md#phase-16) | Both routes pass the portable browser tests, including failures and recovery. Publish updated cost measurements. |

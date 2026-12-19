@@ -569,3 +569,87 @@ Rebuild all three files with `--target wasm` to compare the Rust route. For a li
 </details>
 
 Try T35, D35, R35 and W35 in the [practice set](practice.jsonl) before opening the [answers](checks.md#phase-16--records-and-specializations).
+
+## 78 · What crosses the binding boundary?
+
+Predict both stacks before running these lines in the REPL. Does reading a checksum consume the string? Which image changes?
+
+```forth
+"é" string & crc32 >r & len nip r> swap
+clear
+sample clone grayscale &mut invert & 0 0 red nip swap & 0 0 red nip
+```
+
+<details>
+<summary>Follow the owners</summary>
+
+The first line gives **`[ 235179326, 2 ]`**. The shared loan ends at `crc32`. The owner can lend its two UTF-8 bytes, `C3 A9`, to `len`. The return stack temporarily holds the checksum. `nip` then discards the owner and `r> swap` leaves the two integers in the requested order.
+
+The last line gives **`[ 178, 255 ]`**. The top of the stack is on the right.
+
+| After | Data stack | Effect on the first pixel |
+| --- | --- | --- |
+| `sample clone` | original, copy | Both start at `FF 00 00 FF`. |
+| `grayscale` | original, filtered copy | Moving the copy through the filter gives `4D 4D 4D FF`. |
+| `&mut invert` | original, filtered copy | The exclusive loan changes RGB to `B2 B2 B2`. Alpha stays `FF`. |
+| `& 0 0 red nip` | original, 178 | The shared read finishes. The copy is dropped. |
+| `swap & 0 0 red nip` | 178, 255 | The original is still red. Both owners are now gone. |
+
+Try changing `clone` to `dup`. kforth rejects the implicit copy of an owner. Removing `&mut` also fails. The same spelling `invert` on a number instead flips every bit, so `0 invert` gives −1.
+
+</details>
+
+### Where does Rust run?
+
+With `--target wasm`, Rust compiles a program that calls the reviewed wrappers. With `--target wasm-direct`, the installed compiler recognizes the same checked operations and writes private Wasm functions for them. Your browser runs those functions. A program can use the seven [registered operations](../tech-direction/rust-bindings.md#direct-wasm-helpers). Writing the name of another Rust function in the source grants no access to it.
+
+### Run a checksum and recover from an invalid pixel
+
+From the repository root, use the installed CLI and Node. Predict the saved cell after the second read. Pay attention to the x coordinate of 256.
+
+```sh
+a=$(kforth build examples/checksum.kf --target wasm-direct)
+b=$(kforth build tests/fixtures/binding-work.kf --target wasm-direct)
+node - "$a" "$b" <<'JS'
+function load(path) {
+  const module = new WebAssembly.Module(require("node:fs").readFileSync(path))
+  console.log("imports", WebAssembly.Module.imports(module).length)
+  return new WebAssembly.Instance(module).exports
+}
+const [c,p] = process.argv.slice(2).map(load)
+console.log(c.ascii(), c.empty(), c.accent(), c.reuse())
+for (const [x,y] of [[128,127], [256,0], [0,0]]) {
+  let value
+  try { value = p["read-pixel"](x,y) }
+  catch (e) {
+    if (!(e instanceof WebAssembly.RuntimeError)) throw e
+    value = "trap"
+  }
+  console.log(value, p.__kf_output_len(), p.current())
+}
+JS
+```
+
+<details>
+<summary>Reveal the output and the counterexample</summary>
+
+```text
+imports 0
+imports 0
+-873187034 0 235179326 9
+255 1 127
+trap 0 127
+0 1 0
+```
+
+[The checksum program](../../examples/checksum.kf) reads exactly the bytes of `123456789`. CRC-32/ISO-HDLC gives `CBF43926`. Read those same 32 bits as a signed integer and you get −873187034. The final 9 is the byte count after a checksum read.
+
+[The pixel program](../../tests/fixtures/binding-work.kf) stages y in a cell, emits A, inverts the image and reads the requested pixel. Each row reports the result, published byte count and saved cell. The middle attempt traps. Its output stays hidden, the cell still holds 127 and the next call succeeds. Read the output length before `current()` because the latter starts another export.
+
+A flat address alone cannot check a two-dimensional coordinate. Pixel (256,0) would have the same byte offset as (0,1). Check x and y separately before multiplying. A successful memory load at that offset would silently return a different pixel and commit the wrong cell.
+
+Repeat with both builds changed to `--target wasm`. The rows agree. To explore a difference, try `p.filters(63)` and `p.filters(64)`. A sample and 63 inversions spend exactly 16 MiB of direct image work. The next inversion traps on the direct route. Ordinary Rust-backed Wasm has no equivalent meter.
+
+</details>
+
+Try T36, D36, R36 and W36 in the [practice set](practice.jsonl) before opening the [answers](checks.md#phase-16--portable-bindings).

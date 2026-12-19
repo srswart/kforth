@@ -21,11 +21,34 @@ A binding is an entry in a closed Rust table. Use the same [registry](../../src/
 3. Implement the runtime and generated calls. Shared wrappers should keep byte representation and error behavior aligned. Charge work before performing it. An interactive error abandons the candidate submission. Compiled failures follow the [host contract](prototype-contract.md#build-and-host-contract).
 4. Exercise case folding, ownership conflicts, help and indirect calls. Generated words use the same checker. Compile-time evaluation has a separate allowlist. Check an independent reference on every host before approving the word.
 
+## Direct Wasm helpers
+
+[ADV-BINDINGS-004](../../arrive/systems/081-freecast-core/advances/ADV-BINDINGS-004.md) covers all seven registry entries in v0.12.0. Rust and Cargo build the kforth compiler itself. Once installed, `kforth build file.kf --target wasm-direct` generates Wasm MVP instructions in process with `wasm-encoder` 0.240.0 and validates the module with `wasmparser` 0.240.0. It needs no registry access, helper downloads, generated Cargo workspace or host imports.
+
+The [dependency scan](../../src/backend/dependencies.rs) visits emitted bodies in order, including private, generated and specialized words. The [direct emitter](../../src/backend/direct/bindings.rs) declares one private function per distinct checked operation. It emits an image copy helper only for an image `clone`. A string mentioning `crc32`, an unused template and integer `invert` add no binding code. The registry supplies the signature. A missing implementation must fail the build. A new operation requires an explicit Rust match arm. The checker rejects unregistered words such as `crc32c`.
+
+### Source and licensing
+
+| Source | What the direct compiler uses |
+| --- | --- |
+| [CRC wrapper](../../src/bindings/crc32.rs) and [workspace lock](../../Cargo.lock) | The compiler reads the named ISO-HDLC constants from `crc` 3.4.0 and `crc-catalog` 2.5.0. The project’s instruction emitter processes the bytes with a reflected right shift and the reversed polynomial. No precompiled crate binary is linked into the generated module. The compiler itself includes these crates. Distribute their [MIT notices](../../src/bindings/NOTICE) with it. |
+| [kforth-image 0.1.0](../../crates/kforth-image/src/lib.rs) | This repository supplies the quadrant palette, sample size and grayscale weights shared by both routes. The emitter writes the loops directly. Both are project source. The image crate is unpublished and declares no separate license. No external image library or asset is bundled. |
+
+The shared constants and dependency selection are recorded in `e762859` and the portable code in `731b48d`. Review changes to the registry, crate pins, local image source and emitter together. Run `cargo test --locked --test bindings --test direct` and `python3 tests/hosts.py`. The CLI test removes Cargo from the path and uses an empty, offline Cargo home. The host suite checks the actual exports, absence of imports, independent checksums from Python zlib and all four channels of the filtered sample. Suspend the affected direct operation if the reference tests diverge.
+
+### Ownership and work
+
+A checksum consumes a shared loan, loads the string length and payload address, charges the live byte count and preserves the result bits in a signed cell. A capacity larger than the current length contributes no extra bytes. Direct calls share the 4 MiB text budget across literals, string operations and reads.
+
+Compiled images begin as a 256 × 256 sample. The checked API cannot resize them or accept a host image. Each owner points to 262,144 row-major RGBA8 bytes in the call arena. `clone` reserves and copies fresh bytes. `grayscale` consumes and returns an owner. Exclusive `invert` changes only RGB. `red` checks x and y separately as unsigned integers before computing `4 × (256 × y + x)`. This catches negative indices as well as both upper edges.
+
+A sample, a clone or a full transform spends one frame of the 16 MiB allowance. Dimension and pixel reads cost no image bytes. Dropping an owner gives no refund. An export reuses the arena from the beginning on each call, including after a trap. Memory may stay at its high-water mark. The [work fixture](../../tests/fixtures/binding-work.kf) checks that traps leave output unpublished and saved cells unchanged. Ordinary Rust-backed exports have no equivalent work meters. Interactive image loading and snapshot retention remain [REPL features](image-resources.md).
+
 ## Frozen packages
 
 Install the Rust targets with `rustup target add wasm32-unknown-unknown wasm32-wasip1`. From this checkout, run `cargo fetch --locked` with registry access. Keep the same Cargo home when switching offline. Build the CLI with `cargo build --frozen` and the separate browser interpreter with `python3 web/build.py`. The interpreter includes all approved operations because its future source is unknown.
 
-Each `kforth build` creates an independent Cargo workspace. Its [dependency scan](../../src/backend/dependencies.rs) sees all emitted definitions, including generated words and private execution-token targets. Skip uninstantiated templates. A source comment, a Rust-looking string and a user word's spelling confer no Cargo permissions. Arithmetic needs only `program`. Image operations embed the reviewed local `kforth-image` source. Neither requires an external crate.
+Each Rust-backed `kforth build` creates an independent Cargo workspace. Its [dependency scan](../../src/backend/dependencies.rs) sees all emitted definitions, including generated words and private execution-token targets. Skip uninstantiated templates. A source comment, a Rust-looking string and a user word's spelling confer no Cargo permissions. Arithmetic needs only `program`. Image operations embed the reviewed local `kforth-image` source. Neither requires an external crate.
 
 Under a single build lock the [driver](../../src/driver/build/mod.rs) refreshes `program.rs`, `Cargo.toml` and `Cargo.lock` and runs Cargo with `--frozen` (locked and offline). Cargo must succeed and report the requested artifact for this invocation before the CLI prints a path. Old build files may survive failure. Treat stdout from the successful invocation as authoritative. A stale or unavailable dependency requires matching the compiler to its checkout and repeating preparation. A missing standard library requires the indicated Rust target.
 
@@ -46,7 +69,7 @@ The [workspace lock](../../Cargo.lock) and [program lock](../../src/backend/crc3
 
 `crc32 ( &String -- i32 )` consumes one shared loan. The [wrapper](../../src/bindings/crc32.rs) reads the exact UTF-8 bytes without normalization, terminator or trailing newline. CRC-32/ISO-HDLC uses polynomial 0x04C11DB7, reflected input and output, initial state and final XOR 0xFFFFFFFF. The result preserves the 32 bits in a signed cell. Use CRC for accidental corruption checks only. It provides no authenticity.
 
-The algorithm cannot fail and needs no host imports. Work is linear in the byte length. The REPL charges that many bytes on every call against its shared 4 MiB text budget, before hashing. Exhaustion rolls back the submission. The generated command and browser exports use the same wrapper without the interactive budget. Staging stays restricted to its existing integer subset.
+The algorithm cannot fail and needs no host imports. Work is linear in the byte length. The REPL charges that many bytes on every call against its shared 4 MiB text budget, before hashing. Exhaustion rolls back the submission. The ordinary Rust-backed command and browser exports use the same wrapper without the interactive budget. Direct Wasm charges the bytes read. Staging stays restricted to its existing integer subset.
 
 ### Measured footprint
 

@@ -280,6 +280,17 @@ Use [lesson 77](phase-16.md#77--how-many-stack-items-is-a-record) for the REPL t
 | R35 | `: price ( Label -- i32 ) & Label.id swap Label.text & len nip + ;` | Returns 10. The shared read leaves the owner available. The original tries to duplicate a label that owns a string. |
 | W35 | `record: Ticket ( n i32 name String ) ; generic: keep ( T -- T ) ; export : bill ( i32 -- i32 ) keep "café" string Ticket keep keep Ticket.* & len nip + ;` | Two concrete bodies. One for `i32` and one shared by both ticket calls. Inputs 37, −5 and 0 give 42, 0 and 5. Replacing the second ticket call with `dup drop` fails ownership checking. |
 
+## Phase 16 · Portable bindings
+
+Use [lesson 78](phase-16.md#78--what-crosses-the-binding-boundary) to run the trace and compare both builds. Test R36 and W36 as separate direct modules.
+
+| ID | Answer or example solution | Probes and controls |
+| --- | --- | --- |
+| T36 | `[ 1149489673, 7 ]`. The payload is `C3 A9 F0 9F 99 82 21`. Each loan ends at its consumer. The string survives `crc32` until `nip` discards it after `len`. | The UTF-8 text is `é🙂!`. Omitting the push gives six bytes and a checksum of −2003498389. |
+| D36 | The red channel alone cannot detect an alpha change. Check the full first pixel for `B2 B2 B2 FF`. A four-byte inversion produces `B2 B2 B2 00`. | Check the green and blue quadrants separately as well. After grayscale and inversion the expected red values are 106 and 226. |
+| R36 | `export : brightness ( -- i32 ) sample grayscale &mut invert & 0 0 red nip ;` | Returns 178. The original gives the image owner to an operation requiring an exclusive loan. Integer `invert` has a different effect. |
+| W36 | `export : read-gray ( i32 i32 -- i32 ) sample grayscale & 2swap red nip ;` | The two off-diagonal results are 149 and 29. Both bad coordinates trap. The final call gives 77. Swapping x and y first reverses the first two answers and leaves the last one unchanged. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.
