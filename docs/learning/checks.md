@@ -1,6 +1,6 @@
-# Practice answer key for kforth v0.3 through v0.11.0
+# Practice answer key for kforth v0.3 through v0.12.0
 
-Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for every task. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
+Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for portable tasks and a fresh browser playground for Phase 13. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
 
 ## Predict and diagnose
 
@@ -187,6 +187,21 @@ Check generated values with direct calls before testing a selector. Restart the 
 | R26 | `: maybe ( i32 i32 -- i32 ) >r ' sq spawn r> if join else join drop 0 then ;` | `4 1 maybe 4 0 maybe` gives 16 and 0. Removing the else body leaves a handle on one arm. |
 | W25 | `: sq ( i32 -- i32 ) dup * ; : gap ( i32 i32 -- i32 ) ' sq spawn swap ' sq spawn join swap join - ;` | `77 3 5 gap -4 1 gap` leaves 77, −16 and 15. A final swap before subtraction reverses both signs. |
 | W26 | `: relay ( String -- String ) channel close recv swap close ;` | `"é" string relay & len nip "" string relay & len nip` leaves 2 and 0. Dropping the receiver instead of closing it fails checking. |
+
+## Phase 13 · v0.12.0
+
+Use **Run** for setup, then submit probes in the console. Read the label, stack, storage and actual marker separately. A click supplies 1, and a tap supplies column then row. All coordinates start at zero.
+
+| ID | Answer or example solution | Probes and controls |
+| --- | --- | --- |
+| T27 | Label 6, stack `[ 81, 6 ]`. | A single click yields 5 and `[ 81, 5 ]`. A leaked event would add another stack item. |
+| T28 | Label 171, marker (3, 7), stack `[ ]`. | Swapping the inputs gives 79 at (7, 3). The checker accepts both. |
+| D27 | `: inc ( i32 -- i32 ) 1+ ; : tick ( i32 -- ) inc ui-label text! ; ui-button ' tick on-click` | inc leaves an extra integer. The handler must consume the event. A click displays 2. |
+| D28 | `99 ui-label text! 0 11 ui-canvas marker!` | Row 12 fails at runtime and leaves 4 at (4, 0). The repair commits 99 and (0, 11). |
+| R27 | `: add ( i32 -- i32 ) 1+ ; 8 ' add spawn join ui-label text!` | A worker cannot write the label. The parent displays 9, or 0 for input −1. Both leave the stack empty. |
+| R28 | `: draw ( i32 i32 -- ) ui-canvas marker! ; ui-canvas ' draw on-point` | Taps at (3, 7) and (7, 3) light those points in order. Fixing the control alone leaves them reversed. |
+| W27 | `0 variable n : tick ( i32 -- ) n @ + 3 mod dup n ! ui-label text! ; 0 ui-label text! ui-button ' tick on-click 44` | Four clicks give 1, 2, 0, 1 on the label and in storage. The stack stays `[ 44 ]`. Modulo 4 fails on click three. |
+| W28 | `: mirror ( i32 i32 -- ) swap 23 swap - dup ui-label text! swap ui-canvas marker! ; ui-canvas ' mirror on-point` | (0, 7) gives 23 at (23, 7). (23, 3) gives 0 at (0, 3). Subtracting from 24 sends the first tap out of bounds. |
 
 ## A future small-model trial
 

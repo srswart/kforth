@@ -1,6 +1,6 @@
 # kforth solution intent
 
-**v0.11.0 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
+**v0.12.0 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
 
 Treat the data stack as a compiler model of who owns each value. A word consumes its inputs and leaves only its declared outputs. Most operations on a resource take the owner and return it. A word that needs temporary access can consume a reference instead.
 
@@ -139,11 +139,15 @@ The [worker checker](../src/checker/workers.rs) follows value IDs back to the ac
 
 [Task budgets](../src/runtime/tasks.rs) and [channel scheduling](../src/runtime/channel.rs) are shared with the generated program. A handle and either channel endpoint live only in the creating frame. One pending message can wait behind a full slot. Ownership makes the wait relationships small enough to detect deadlock locally. The browser uses [bounded transaction replay](tech-direction/safe-concurrency.md#browser-resumption) so the Wasm binary can still run without imports.
 
+## Phase 13 · Browser interaction
+
+The [controls adapter](../web/controls.js) owns the DOM objects and the event queue. The [Wasm session](../src/repl/mod.rs) owns the checked token for each event and a tentative view. A successful event commits that view with storage. The [browser contract](tech-direction/browser-controls.md) explains how a worker can compute a number while the parent retains exclusive access to the page. The [grid library](../examples/grid.kf) has no UI dependencies.
+
 ## Delivery and review
 
 The [roadmap](roadmap.md) links the objectives through Phase 15 to individual advances and their acceptance checks. [Phase 12A](roadmap.md#phase-12a) places [safe concurrency](tech-direction/safe-concurrency.md) after modules so the checker can inspect worker access to state before browser events use tasks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
 
-### Implemented through Phase 12A
+### Implemented through Phase 13
 
 | Phase | Advances in order | Exit condition |
 | --- | --- | --- |
@@ -164,6 +168,7 @@ The [roadmap](roadmap.md) links the objectives through Phase 15 to individual ad
 | Define types and generic words | [Records and concrete calls](roadmap.md#phase-11) | Return 37 and 42, reject illegal field moves and verify type-specific checks across five paths. |
 | Reuse modules | [Visibility and source loading](roadmap.md#phase-12) | Run both library callers on five paths, diagnose ambiguous names and cyclic imports, then execute a saved token after a failed load. |
 | Run isolated tasks | [Eligibility, lifetimes, executors, channels and controls](roadmap.md#phase-12a) | Verify 500 and −300 across hosts, distinguish transfer from copying and recover from a blocked sender or failed child. |
+| Respond to page events | [Typed controls and canvas graphics](roadmap.md#phase-13) | Verify the portable grid calculation, inspect actual pixels, reject a partial frame and discard stale events on reset. |
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
 

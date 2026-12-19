@@ -1,0 +1,57 @@
+[
+  {
+    "file": "web/controls.js",
+    "quote": "      const rect = canvas.getBoundingClientRect();",
+    "advance": "ADV-WEB-013",
+    "serves": {
+      "advance": "ADV-WEB-013",
+      "question": 2
+    },
+    "kind": "assumption",
+    "basis": "reasoned",
+    "body": "A visible frame made with a CSS border would move the hit area. The rectangle includes the border and padding while the bitmap occupies the content box. A centre tap could keep passing even as taps near the edges select a neighbour.",
+    "evidence": "The grid uses an outside shadow in web/style.css. At 240 CSS pixels each column occupies only ten pixels. A two-pixel inset already consumes a fifth of an edge cell.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "tests/controls.py",
+    "quote": "            activate = page.touchscreen.tap if touch else page.mouse.click",
+    "advance": "ADV-WEB-013",
+    "serves": {
+      "advance": "ADV-WEB-013",
+      "question": 2
+    },
+    "kind": "unverified",
+    "basis": "not-verified",
+    "body": "I could exercise narrow layouts with touch emulation. I did not verify how a physical phone synthesizes a click after scrolling or zooming near a cell boundary.",
+    "evidence": "Chromium 156 on Linux with Playwright has_touch and is_mobile. The pointer probes target cell centres."
+  },
+  {
+    "file": "web/editor.js",
+    "quote": "        : name === markerExample ? [\"marker.kf\", \"grid.kf\"] : [\"main.kf\"];",
+    "advance": "ADV-WEB-013",
+    "serves": {
+      "advance": "ADV-WEB-013",
+      "question": 4
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered concatenating the portable program and an interactive suffix in the editor. That would put the unrelated entry word main in the learner's dictionary, where a newly declared main could collide with it. Using an explicit library also lets the learner inspect the arithmetic separately.",
+    "evidence": "The portable caller in examples/position.kf needs an entry word. The browser caller in examples/marker.kf runs a top-level expression. The existing Libraries panel accepts a named module for either caller.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "tests/browser.py",
+    "quote": "        const expected = {...before, stack: [",
+    "advance": "ADV-WEB-013",
+    "serves": {
+      "advance": "ADV-WEB-013",
+      "question": 5
+    },
+    "kind": "tried",
+    "basis": "measured",
+    "body": "The former 16,000-character test reported pixels in JSON. My before and after measurements were 17,074 and 17,125 characters. The response exceeded the threshold even before the large import. Only the stack field changed.",
+    "evidence": "In check_pixels on 1f65c0f with Chromium 156 I compared JSON.stringify lengths and differing top-level fields around the 1024 by 1024 import. The 51 extra characters matched the second image summary.",
+    "topic": "observability"
+  }
+]

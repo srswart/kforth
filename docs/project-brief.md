@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.11.0 prototype · **Status** Implemented and tested locally through Phase 12A
+**Working name** kforth · **Version** v0.12.0 prototype · **Status** Implemented and tested locally through Phase 13
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -16,6 +16,7 @@ The first users are the people building and evaluating the language. The prototy
 2. **Ownership.** Build a string, pass it through a word that returns the owner, mutate it through an exclusive borrow and measure its length through a shared borrow. Only an integer crosses the host boundary. Reject a second program that tries to destroy the owner while borrowed. Show both the borrow and the offending operation in the diagnostic.
 3. **Interaction.** Define a word in a [terminal or browser session](tech-direction/repl-contract.md), run it on existing stack values and recover from a rejected borrow without losing either the word or its data. Inspect the stack and dictionary as the program runs.
 4. **Live images.** Choose **Examples → Image studio** and press **Run**. Use the console to filter the sample or a local PNG or JPEG. Verify the pixels with the same Rust operations as a compiled program.
+5. **Events.** Choose **Examples → Moving marker** and press **Run**. Tap a cell and press **Next cell**. Compare the displayed count with the position of the marker.
 
 ## What counts as success?
 
@@ -87,6 +88,10 @@ Two callers use [the same three library files](../examples/library). Both import
 
 The [tasks program](../examples/tasks.kf) computes two squares in isolated frames. Joining gives 500. Subtracting the results in input order gives −300 even if the second job finishes first. A capacity-one channel preserves the same order. Native execution supports two Rust workers. The playground can use isolated Wasm Web Workers. Synchronous Wasm exports and WASI execute cooperatively. [Lessons 49–54](learning/phase-12a.md) show how to check what a worker may do and recover from failures.
 
+## Phase 13 results
+
+The [browser controls](tech-direction/browser-controls.md) give checked words a button, a label and a canvas. A click can start a worker with an integer. Only the parent can change the page. A failed draw leaves the last label, marker and stored count intact. [Lessons 55–58](learning/phase-13.md) follow the event from the stack to the screen.
+
 ## Where to start
 
-Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [roadmap](roadmap.md) separates the completed prototype from [the remaining phases](roadmap.md#phase-13). Browser interaction is next. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks scheduled advances. Freecast is the existing repository. Its identifiers remain stable until a separate rename.
+Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [roadmap](roadmap.md) separates the completed prototype from [the remaining phases](roadmap.md#phase-14). Small language model evaluation is next. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks scheduled advances. Freecast is the existing repository. Its identifiers remain stable until a separate rename.

@@ -1,4 +1,4 @@
-# kforth v0.11.0 interactive sessions
+# kforth v0.12.0 interactive sessions
 
 [Run the playground or terminal](../development.md#start-a-repl) · [Language rules](prototype-contract.md#source-and-stack-rules)
 
@@ -157,6 +157,8 @@ Prototype limits per session include 64 KiB of stored definition source with sep
 [The adapter](../../src/web/mod.rs) builds as a separate Rust cdylib. [The JavaScript interface](../../web/engine.js) exposes `connect()`, then `submit(line)`, `run(source, libraries = [])`, `inspect()`, `pushImage(width, height, rgba)` and `preview()`. Each connection instantiates its own module. UTF-8 input is copied into Wasm memory and the JSON reply is copied out before another request. The reply includes program output, the message, error and continuation flags, typed stack, storage, word metadata and version. Each `storage` row has `name`, `type`, nullable `value` and `length`, and a copied `preview` byte array. Changing that array has no effect on the session. The compiled program's integer export ABI is unchanged.
 
 The playground uses `await engine.enter(line)` and `await engine.play(source, libraries)`. They return an immediate reply when possible and a promise during [worker waits](safe-concurrency.md#browser-resumption). A cancelled request resolves to `null`. The UI keeps reset and dictionary search available during the wait. A reset or a new execution invalidates earlier work. `submit` and `run` remain synchronous for existing callers. All paths use the same checker.
+
+For [browser controls](browser-controls.md), `connect(available)` accepts a function returning three flags in button, label, canvas order. All are off by default. The host calls `await engine.event("click")` or `await engine.event(JSON.stringify([x,y]))`. The `ui` reply contains nullable button and label strings, click and point registration flags, grid dimensions and a nullable marker pair. Publish the view only on success. A failed event preserves the caller stack, previous bindings, storage and visible view.
 
 The image adapter accepts a `Uint8Array` or `Uint8ClampedArray` with exactly four bytes per pixel. A valid import pushes one owner without resetting definitions. Unfinished input blocks import. The JSON stack contains only a summary such as `Image(256×256, RGBA8)`. The separate `preview()` call returns `null` or a snapshot of the highest image as `{width, height, rgba}` with a copied `Uint8ClampedArray`. Editing those bytes cannot mutate the session.
 

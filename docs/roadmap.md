@@ -1,6 +1,6 @@
 # kforth roadmap
 
-The v0.11.0 prototype implements the language through **Phase 12A**. Next is [Phase 13](#phase-13), browser interaction.
+The v0.12.0 prototype implements the language through **Phase 13**. Next is [Phase 14](#phase-14), small language model evaluation.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ The v0.11.0 prototype implements the language through **Phase 12A**. Next is [Ph
 | 11 | User-defined types and generic words | Complete |
 | 12 | Modules, namespaces and reusable libraries | Complete |
 | 12A | Safe concurrency | Complete |
-| 13 | Browser interaction through DOM, events and graphics | Planned |
+| 13 | Browser interaction through DOM, events and graphics | Complete |
 | 14 | Small language model evaluation using kforth | Planned |
 | 15 | Performance and direct Wasm generation experiments | Planned |
 
@@ -131,7 +131,7 @@ The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this mo
 
 ## Phase 13
 
-**Browser interaction through DOM, events and graphics.** Connect checked words to page elements and events, then draw with a browser graphics surface. A small example should let a user click a button, see a counter update and watch a shape move. Keep the calculation portable. Send plain data to workers and keep DOM objects on the UI thread.
+**Browser interaction through DOM, events and graphics.** Completed in v0.12.0. Try the [counter](../examples/counter.kf) and [moving marker](../examples/marker.kf) in the playground. Their checked handlers update the page after a successful submission. The [grid calculation](../examples/grid.kf) runs on all five paths. See [browser controls](tech-direction/browser-controls.md) and [lessons 55–58](learning/phase-13.md).
 
 1. [ADV-WEB-012](../arrive/systems/081-freecast-core/advances/ADV-WEB-012.md) · Connect DOM controls and events to checked words
 2. [ADV-WEB-013](../arrive/systems/081-freecast-core/advances/ADV-WEB-013.md) · Draw graphics from checked event data

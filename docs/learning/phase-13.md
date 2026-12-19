@@ -51,3 +51,48 @@ This is the **Click counter** example. If the cell holds 99, a click supplies 1.
 The first click wraps to zero. The edit preserves the arithmetic stack effect, but now the worker needs a page element. The checker rejects the worker when the program is checked. Keep the text update after `join`. Run `python3 web/build.py` and `python3 tests/controls.py`. The test holds an actual reply, resets and delivers the old callback and reply after a new Run.
 
 </details>
+
+## 57 · From two coordinates to one cell
+
+```forth
+: cell-id ( i32 i32 -- i32 ) 24 * + ;
+: column ( i32 -- i32 ) 24 mod ;
+: row ( i32 -- i32 ) 24 / ;
+3 7 cell-id dup column over row
+```
+
+Predict the stack first. Each row has 24 columns, numbered from zero. In `[3,7]` the row is on top. `24 *` gives `[3,168]`. Addition produces 171. The remainder after dividing by 24 gives column 3. `over` retrieves another copy of 171, so division returns row 7. The stack is `[171,3,7]`. A Forth effect with two integer inputs cannot tell a row from a column. The checker can accept an accidental swap.
+
+**Exercise.** Swap the inputs to `7 3`. Then try `23 11`. How can you check the calculation without a browser?
+
+<details><summary>Answer and evidence</summary>
+
+The results are `[79,7,3]` and `[287,23,11]`. Run `cargo run --locked -- repl --lib examples/grid.kf`. Enter `use: Grid`, then use the expression above with each pair. Clear the stack between trials. The [portable caller](../../examples/position.kf) and **Moving marker** share this [library](../../examples/grid.kf). [Host tests](../../tests/hosts.py) also verify that the cell after 287 is 0.
+
+</details>
+
+## 58 · A whole frame or none
+
+```forth
+3 variable n
+: place ( i32 i32 -- )
+    dup n !
+    dup ui-label text!
+    ui-canvas marker! ;
+
+3 ui-label text!
+0 3 ui-canvas marker!
+ui-canvas ' place on-point
+```
+
+Tap column 3, row 7 or enter `3 7 place`. The first `dup` copies the row. `n !` stores the copy, leaving `[3,7]`. The next copy becomes the text “7”. The final three values are `[3,7,Canvas]`. The interpreter validates the coordinates and saves a tentative point. The browser draws the marker after the whole submission succeeds.
+
+**Exercise.** Enter `24 5 place`, then `n @`. Which number appears on the stack? Which point is lit? Try `23 5 place` next.
+
+<details><summary>Answer and evidence</summary>
+
+The first call passes type checking. Column 24 is outside the grid, so the label and cell remain 7 and only (3, 7) is lit. The valid call sets both to 5 and lights (23, 5). The earlier 7 on the console stack is still there. Run `cargo test --test ui failed_pointer_events` and `python3 tests/controls.py` after building the playground. The tests also attempt a valid draw immediately before a failed one in the same handler.
+
+</details>
+
+Try the eight v0.12.0 [practice prompts](practice.jsonl) before reading the [answers](checks.md#phase-13--v0120). Follow each event through the [browser contract](../tech-direction/browser-controls.md) and compare the questions for [controls](../../arrive/systems/081-freecast-core/advances/ADV-WEB-012.md#check-for-understanding) and [graphics](../../arrive/systems/081-freecast-core/advances/ADV-WEB-013.md#check-for-understanding).

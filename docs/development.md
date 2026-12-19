@@ -1,6 +1,6 @@
 # Working on kforth
 
-**Learning how the compiler works?** Start with [54 lessons and 104 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [58 lessons and 112 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -49,6 +49,12 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory target/playground
 Select **Run** or press Ctrl/⌘ + Enter in the editor. The starter leaves `[ 49, String("Hello, kforth!"), 14 ]`. In the console, enter `square` to turn 14 into 196. Use ↑ and ↓ for command history. Click a word for details or press `/` outside a text field to search. The folder and download controls open and save local files. Download edited source before leaving or switching examples.
 
 Each successful editor run starts a fresh session. The console continues that session. The [REPL contract](tech-direction/repl-contract.md) explains commands, continuation, limits and recovery.
+
+### Try the browser controls
+
+Choose **Examples → Click counter**, press **Run** and activate **Add 1** twice. Enter `count @` for 2. Choose **Moving marker** and run it. Press **Next cell**, tap the grid, then try the arrow keys with the grid focused. The menu loads `grid.kf` automatically. Open **Libraries** to inspect the calculation.
+
+See the [browser contract](tech-direction/browser-controls.md) and [lessons 55–58](learning/phase-13.md). After building, run `python3 tests/controls.py` for focused offline Chromium checks or `python3 tests/browser.py` for the full suite.
 
 ### Try the stack words
 
@@ -323,3 +329,5 @@ Phase 11 records [record ownership](../arrive/evidence/ADV-CHECKER-014.json) and
 Phase 12 records [namespace observations](../arrive/evidence/ADV-SYNTAX-007.json) and [library loading experiments](../arrive/evidence/ADV-CORE-010.json).
 
 Phase 12A records [worker eligibility](../arrive/evidence/ADV-CHECKER-016.json), [scope limits](../arrive/evidence/ADV-RUNTIME-007.json), [native overlap](../arrive/evidence/ADV-BACKEND-006.json), [browser replay](../arrive/evidence/ADV-WEB-014.json), [channel waits](../arrive/evidence/ADV-RUNTIME-008.json) and [host controls](../arrive/evidence/ADV-HOSTS-008.json).
+
+Phase 13 records [event registration and replay](../arrive/evidence/ADV-WEB-012.json) and [coordinate mapping and independent checks](../arrive/evidence/ADV-WEB-013.json).

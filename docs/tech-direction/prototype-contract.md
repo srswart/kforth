@@ -1,4 +1,4 @@
-# kforth v0.11.0 prototype contract
+# kforth v0.12.0 prototype contract
 
 The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
 
@@ -313,6 +313,10 @@ The [loader](../../src/libraries.rs) considers all supplied modules, even unused
 | `close` | `endpoint --` | Consume either endpoint. Only a completed send returns a sender. |
 
 Both `channel` and `send` also consume a `Task<A>` in place of `A`. Its result occupies the slot in send order. Receiving or discarding that slot collects the job. The creator must consume every handle or endpoint in its own frame, including on every branch and loop exit. Duplicating or dropping one is an error. See [worker rules, limits and failures](safe-concurrency.md) and [the example](../../examples/tasks.kf).
+
+### Phase 13 browser interaction
+
+In an interactive browser, `ui-button`, `ui-label` and `ui-canvas` yield handles confined to the current frame. `text!` and `marker!` stage view changes. `on-click` and `on-point` require a checked token consuming one or two integers respectively and returning no value. See [browser controls](browser-controls.md) for host availability, bounds, event data, replay and reset. The [coordinate library](../../examples/grid.kf) also works in compiled programs.
 
 ## Build and host contract
 
