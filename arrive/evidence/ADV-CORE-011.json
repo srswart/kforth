@@ -1,0 +1,21 @@
+[
+  {
+    "file": "install.py",
+    "quote": "    if not (ROOT / \"Cargo.toml\").is_file():",
+    "advance": "ADV-CORE-011",
+    "kind": "rejected",
+    "basis": "observed",
+    "body": "I considered downloading master automatically when the source was missing. GitHub reported a private repository. That would make an extracted kit depend on credentials even for a learner who only wants the REPL.",
+    "evidence": "Repository visibility at installer design time. The kit was extracted into a temporary home and installed with an empty executable search path."
+  },
+  {
+    "file": "install.py",
+    "quote": "        staged.chmod(0o755)",
+    "advance": "ADV-CORE-011",
+    "serves": {"advance": "ADV-CORE-011", "question": 5},
+    "kind": "keep",
+    "basis": "measured",
+    "body": "Preserving the source file mode would have made a working Linux program fail the launch check. In a kit round trip, the original had mode 0755 and Python ZIP extraction produced mode 0600 with identical bytes.",
+    "evidence": "Archive the kit with zip, extract it with python3 -m zipfile -e and compare mode bits and contents before installing."
+  }
+]
