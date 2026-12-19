@@ -1,4 +1,5 @@
 """Exercise install.py in a disposable prefix, outside the source tree."""
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -60,8 +61,27 @@ class Installer(unittest.TestCase):
         self.install(source=kit)
         self.install(source=kit)
         self.assertEqual(self.run_tool(self.exe, "-V"), version)
+        original = self.exe.read_bytes()
+        self.exe.write_bytes(b"replaced by another program")
+        self.install("--uninstall", source=kit, error="refusing")
+        self.install(source=kit, error="refusing")
+        self.assertEqual(self.exe.read_bytes(), b"replaced by another program")
+        self.exe.write_bytes(original)
         self.install("--uninstall", source=kit)
         self.assertFalse(self.exe.exists())
+
+    def test_update_and_removal_preserve_other_files(self):
+        self.exe.parent.mkdir(parents=True)
+        other = self.exe.parent / "keep me"
+        other.write_text("another tool")
+        self.exe.write_bytes(b"old version")
+        receipt = self.exe.parent / ".kforth.sha256"
+        receipt.write_text(hashlib.sha256(b"old version").hexdigest())
+        self.install("--offline", path=os.environ["PATH"])
+        self.run_tool(self.exe, "--version")
+        self.install("--uninstall")
+        self.install("--uninstall")
+        self.assertEqual(list(self.exe.parent.iterdir()), [other])
 
     def test_unrelated_file_is_never_overwritten_or_deleted(self):
         self.exe.parent.mkdir(parents=True)

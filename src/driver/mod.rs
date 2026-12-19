@@ -5,6 +5,7 @@ use kforth::{backend::Target, libraries, repl::Session};
 use std::{ffi::OsString, fs, path::Path};
 
 const HELP: &str = "Usage:
+  kforth --version
   kforth repl [--lib module.kf]...
   kforth check <file.kf> [--lib module.kf]...
   kforth build <file.kf> [--target native|wasm|wasi] [--lib module.kf]...
@@ -17,6 +18,10 @@ fn read(path: &Path) -> Result<String, String> {
 }
 
 pub fn run(args: &[OsString]) -> Result<(), String> {
+    if matches!(args, [arg] if arg == "--version" || arg == "-V") {
+        println!("kforth {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
     if matches!(args, [arg] if arg == "--help" || arg == "-h") {
         println!("{HELP}");
         return Ok(());
