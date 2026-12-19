@@ -36,3 +36,21 @@ No candidate is executed as Python, sent to a shell or built by Cargo. Wasm cann
 | Entire JSON response | 256 KiB |
 
 A budget timeout fails the attempt. Unexpected traps, broken controls, invalid records, incomplete logs and mismatched hashes invalidate replay. A missing completion returned as an empty string counts as a failed attempt. An inference exception stops collection. Never compute a headline score from a partial log.
+
+## Phase 14A matched comparison
+
+Use the same Python environment as above. Run `python -m unittest discover -s tests/evaluation` for the original scorer and the additional controls. These exercise all examples in the [short lesson](primer.json) and reject incorrect stacks, diagnoses, output, duplicate answers, broken definitions that already pass, changed questions and incomplete logs.
+
+The [comparison runner](compare.py) reads a fresh set in the private record format. It reuses the original protocol for the small reference model, changes three fields identifying the larger checkpoint, and appends the same rendered lesson to either system prompt when requested. The original scorer and Phase 14 logs remain usable. No attempt receives an earlier completion.
+
+```sh
+python tests/evaluation/compare.py freeze "$PRIVATE"
+python tests/evaluation/compare.py run "$PRIVATE" --arm small --weights "$SMALL"
+python tests/evaluation/compare.py run "$PRIVATE" --arm small_lesson --weights "$SMALL"
+python tests/evaluation/compare.py run "$PRIVATE" --arm large --weights "$LARGE"
+python tests/evaluation/compare.py run "$PRIVATE" --arm large_lesson --weights "$LARGE"
+python tests/evaluation/compare.py score "$PRIVATE"
+python tests/evaluation/compare.py replay "$PRIVATE"
+```
+
+Freeze requires the exact [pinned Wasm file](comparison.json) and an owner-only directory outside the repository with `tasks.json`. Use `llama-cpp-python==0.3.16` and the specified GGUF files for generation only. Each command creates its log once. A failed or interrupted trial must be set aside. Replay verifies the saved inputs, response order, question text, full item scores, totals and digests without inference. The sealed archive includes the interpreter, so no rebuild is needed for replay.

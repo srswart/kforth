@@ -1,0 +1,44 @@
+[
+  {
+    "file": "tests/evaluation/compare.py",
+    "quote": "from trial import SKILLS, digest, encode, hashes, question, save_or_compare",
+    "advance": "ADV-HOSTS-009",
+    "serves": {
+      "advance": "ADV-HOSTS-009",
+      "question": 5
+    },
+    "kind": "keep",
+    "basis": "reasoned",
+    "body": "I considered adding the comparison switches to the Phase 14 trial runner. That file is itself an input to the old freeze. Even an unused optional flag there would cause the original saved run to reject a replay from this checkout.",
+    "evidence": "The Phase 14 hashes function includes trial.py and model.py. The new comparison imports them unchanged.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "tests/evaluation/compare.py",
+    "quote": "        for field in (\"name\", \"weights\", \"sha256\"):",
+    "advance": "ADV-HOSTS-009",
+    "serves": {
+      "advance": "ADV-HOSTS-009",
+      "question": 2
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered a 1.1B TinyLlama chat package when the first larger Qwen download was denied. It would have changed the chat template, tokenizer family and quantization along with size. Using the Docker model catalog made a closer comparison possible.",
+    "evidence": "The available TinyLlama package was IQ2_XXS. The two selected Qwen3 artifacts both identify unsloth GGUF Q4_K_M weights and use the original non-thinking ChatML adapter.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "tests/evaluation/compare.py",
+    "quote": "    manifest[\"requests\"] = digest(encode([conditions, questions]))",
+    "advance": "ADV-HOSTS-009",
+    "serves": {
+      "advance": "ADV-HOSTS-009",
+      "question": 3
+    },
+    "kind": "assumption",
+    "basis": "reasoned",
+    "body": "Hashing only the task record would miss a change in the text presented to the model, such as moving the lesson into the user question. The manifest captures the rendered inputs. Replaying the precise token sequence also depends on the tokenizer in the recorded GGUF.",
+    "evidence": "The adapter adds ChatML around the system and user messages and delegates tokenization to the loaded model. The model file digest is checked during generation and replay needs only the recorded text.",
+    "topic": "data"
+  }
+]

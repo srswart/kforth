@@ -6,21 +6,24 @@ advance:
   primary_component: "hosts"
   components: ["hosts", "core"]
   started_at: "2026-12-19T09:46:21.358928537+00:00"
-  implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  implementation_completed_at: 2026-12-19T09:50:19.570751112Z
+  review_time_estimate_minutes: 57
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 30
   risk_flags: []
-  evidence: []
+  evidence: [tests:unit, tests:integration, automation:controls, docs:updated]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [quality]
   work_products: [test_automation]
-  status: planned
+  practices:
+    automation_control_validation:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -35,14 +38,14 @@ The scorer pairs each task across four conditions and can verify the whole run o
 
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch for ADV-HOSTS-009.
-- [ ] Verify a short public lesson using the same Wasm interpreter as the evaluations.
-- [ ] Separate visible questions from private data. Hold the original reference and question fixed.
-- [ ] Check paired changes, denominator integrity and replay with public controls.
+- [x] Confirm the working branch for ADV-HOSTS-009.
+- [x] Verify a short public lesson using the same Wasm interpreter as the evaluations.
+- [x] Separate visible questions from private data. Hold the original reference and question fixed.
+- [x] Check paired changes, denominator integrity and replay with public controls.
 
 ## Bug Fixes
 
-None recorded at planning time.
+None recorded.
 
 ## Automation Design and Oracle
 
@@ -66,20 +69,25 @@ Quarantine an incomplete or contaminated run. Keep the original Phase 14 scorer 
 
 ## Evidence
 
-- [ ] Freeze the same inputs for each condition and detect missing, mismatched or repeated answers.
-- [ ] Demonstrate reproducibility and record remaining limitations.
+- [x] Freeze the same inputs for each condition and detect missing, mismatched or repeated answers.
+- [x] Demonstrate reproducibility and record remaining limitations.
 
 ## CI Evidence Notes
 
-Record local checks and link any CI run during implementation.
+Verified locally. No remote CI run recorded.
 
 ## Changes Made
 
-Planned. Work has not started.
+### 2026-12-19
+
+- On `work` the public comparison controls and executable tutorial landed at dd0f2fe. Run `python -m unittest discover -s tests/evaluation` with the documented dependencies. All nine tests passed. The new controls caught a reversed subtraction answer, a misclassified copy, a trailing space, duplicate and missing responses, changed questions and an already-correct repair.
+- The same total of 1/4 in two scripted runs hid a gain and a loss. Pairing by task identified both. All 11 worked examples ran in the pinned v0.12.0 Wasm interpreter. Both GGUF checkpoints loaded locally and returned an answer to a public arithmetic smoke test.
+- The separate runner verifies the four matched inputs before generation and preserves the original replay path. The original protocol, adapter and scoring code are unchanged.
 
 ## Check for Understanding
 
-1. What must be identical across the four runs?
-2. When do equal scores conceal a change?
-3. What reaches the model?
-4. Which drift must invalidate replay?
+1. What stack should the first worked example leave after swap and subtraction?
+2. Which differences between the two models are controlled, and why would another tokenizer family matter?
+3. What do the request and checkpoint digests establish about what each model saw?
+4. How can an unchanged total hide both improvement and regression?
+5. Why keep the new comparison in a separate file when the old trial already has a replay command?
