@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/checker/workers.rs",
+    "quote": "    let mut edges = HashMap::<usize, Vec<usize>>::new();",
+    "advance": "ADV-CHECKER-016",
+    "serves": {
+      "advance": "ADV-CHECKER-016",
+      "question": 2
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered checking the first definition with the token’s effect. That makes a change to an unrelated earlier word silently change whether spawning a later word is safe. Checking every word of that shape would instead make adding one debugging helper break previously legal programs.",
+    "evidence": "Compare both declaration orders for add-x and square in lesson 49. Only their quote sites should matter.",
+    "topic": "change-safety"
+  }
+]
