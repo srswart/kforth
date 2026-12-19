@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/runtime/tasks.rs",
+    "quote": "            let mut gates = Vec::new();",
+    "advance": "ADV-BACKEND-006",
+    "serves": {
+      "advance": "ADV-BACKEND-006",
+      "question": 3
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "A bare three-party barrier would turn a regression to cooperative execution into a hung test. Independent gates also let the test select each finish order without relying on sleeps or relative CPU speed.",
+    "evidence": "In the red run both jobs reported the caller’s ThreadId(2) after the bounded waits expired. A single elapsed-time threshold could also fail on a busy machine.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/runtime/worker.rs",
+    "quote": "            Value::Owned(s) => Self::Text(Rc::unwrap_or_clone(s)),",
+    "advance": "ADV-BACKEND-006",
+    "serves": {
+      "advance": "ADV-BACKEND-006",
+      "question": 1
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "Replacing just the outer Rc by Arc would leave a vector of interpreter values that might still contain nested Rc or reference slots. The owned tree makes a future field addition fail closed at the transfer boundary.",
+    "evidence": "A Note containing a String is a two-level example. Compare the type of the record fields here with the Rc<Vec<Value>> in runtime/mod.rs.",
+    "topic": "change-safety"
+  }
+]
