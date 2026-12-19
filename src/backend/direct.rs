@@ -1,13 +1,19 @@
-//! Opt-in Wasm MVP emission. Keep the checker's word and value indices intact.
+//! Direct Wasm MVP emission. Link checked word IDs to private function indices.
 use super::{
-    Binary, CheckedModule, Comparison, Division, Op, Type, Unary, Word, check_export_name,
+    Binary, CheckedModule, Comparison, Declaration, Division, Op, Type, Unary, Value, Word,
+    check_export_name, quoted_targets,
 };
-use crate::checker::Origin;
 use wasm_encoder::{
     BlockType, CodeSection, ExportKind, ExportSection, Function, FunctionSection, InstructionSink,
     Module, TypeSection, ValType,
 };
 use wasmparser::{Validator, WasmFeatures};
+
+#[derive(Clone, Copy)]
+struct Callee {
+    function: u32,
+    needs_depth: bool,
+}
 
 /// Compile a checked integer program without invoking Cargo or emitting Rust.
 pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
@@ -16,10 +22,23 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
     let mut public = Vec::new();
     let mut code = CodeSection::new();
 
-    // No imports or skipped definitions. A checked Call(i) names function i.
+    // Templates, compiler words and generic definitions have no runtime body.
+    // Declare all bodies first: a call can reference a later private instance.
+    let mut callees = vec![None; module.linked_words().len()];
     for (index, word) in module.compiled_words().iter().enumerate() {
+        if word.emitted() {
+            let arity = word.inputs.len() + usize::from(word.needs_depth);
+            callees[index] = Some(Callee {
+                function: declare(&mut types, &mut funcs, arity, word),
+                needs_depth: word.needs_depth,
+            });
+        }
+    }
+
+    for (word, callee) in module.linked_words().iter().zip(&callees) {
+        let Some(callee) = callee else { continue };
         let error = |reason: &str| format!("wasm-direct: unsupported {reason} in `{}`", word.path);
-        if !matches!(word.origin, Origin::Source) || word.declaration.is_some() {
+        if !matches!(word.declaration, None | Some(Declaration::Constant(_))) {
             return Err(error("declaration"));
         }
         let values = word.inputs.iter().chain(&word.output).chain(
@@ -27,29 +46,24 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
                 .iter()
                 .flat_map(|i| i.inputs.iter().chain(&i.outputs)),
         );
-        if values.clone().any(|v| v.ty != Type::I32) {
-            return Err(error("type (expected i32)"));
+        if values
+            .clone()
+            .any(|v| !matches!(v.ty, Type::I32 | Type::Xt(_)))
+        {
+            return Err(error("type (expected i32 or an execution token)"));
         }
         if word.exported {
             check_export_name(word.name)?;
-            public.push((index as u32, word));
+            public.push((callee.function, word));
         }
-        let arity = word.inputs.len() + usize::from(word.needs_depth);
-        declare(&mut types, &mut funcs, arity, word);
         let slots = values.map(|v| v.id + 1).max().unwrap_or(0);
         let locals = slots - word.inputs.len();
         let mut body = Function::new([(locals as u32, ValType::I32)]);
-        lower(
-            word,
-            module.linked_words(),
-            slots as u32,
-            &mut body.instructions(),
-        )
-        .map_err(|op| error(&op))?;
+        lower(word, &callees, slots as u32, &mut body.instructions()).map_err(|op| error(&op))?;
         code.function(&body);
     }
     // Append wrappers after all checked bodies so internal calls keep their
-    // original indices. A host call starts with no data below its arguments.
+    // linked indices. A host call starts with no data below its arguments.
     let mut exports = ExportSection::new();
     for (index, word) in public {
         let target = if word.needs_depth {
@@ -100,7 +114,7 @@ fn declare(
 
 fn lower(
     word: &Word<'_>,
-    words: &[Word<'_>],
+    callees: &[Option<Callee>],
     base: u32,
     out: &mut InstructionSink<'_>,
 ) -> Result<(), String> {
@@ -164,14 +178,27 @@ fn lower(
                 continue;
             }
             Op::Depth => depth(out, base, inst.prefix_len),
-            Op::Call(id) => {
-                for input in &inst.inputs {
-                    out.local_get(input.id as u32);
+            Op::Call(id) => call(out, callees, id, &inst.inputs, base, inst.prefix_len)?,
+            Op::Quote(id) => {
+                // A token carries the checked target ID. Its type names the
+                // effect shared by compatible targets, not the chosen word.
+                out.i32_const(id as i32);
+            }
+            Op::Execute => {
+                let (token, inputs) = inst.inputs.split_last().unwrap();
+                let result = if inst.outputs.is_empty() {
+                    BlockType::Empty
+                } else {
+                    BlockType::Result(ValType::I32)
+                };
+                out.block(result);
+                for id in quoted_targets(word, token.ty) {
+                    out.local_get(token.id as u32).i32_const(id as i32).i32_eq();
+                    out.if_(BlockType::Empty);
+                    call(out, callees, id, inputs, base, inst.prefix_len)?;
+                    out.br(1).end(); // Deliver the selected result to the block.
                 }
-                if words[id].needs_depth {
-                    depth(out, base, inst.prefix_len);
-                }
-                out.call(id as u32);
+                out.unreachable().end();
             }
             // Moves only change which IDs the next instruction uses.
             Op::Swap | Op::Drop | Op::ToReturn | Op::FromReturn => continue,
@@ -228,6 +255,27 @@ fn lower(
         out.local_get(value.id as u32);
     }
     out.end();
+    Ok(())
+}
+
+fn call(
+    out: &mut InstructionSink<'_>,
+    callees: &[Option<Callee>],
+    id: usize,
+    inputs: &[Value],
+    base: u32,
+    prefix: usize,
+) -> Result<(), String> {
+    let Some(Some(target)) = callees.get(id) else {
+        return Err(format!("call to non-emitted word {id}"));
+    };
+    for input in inputs {
+        out.local_get(input.id as u32);
+    }
+    if target.needs_depth {
+        depth(out, base, prefix);
+    }
+    out.call(target.function);
     Ok(())
 }
 
