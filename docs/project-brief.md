@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.12.0 prototype · **Status** Implemented and evaluated locally through Phase 14
+**Working name** kforth · **Version** v0.12.0 prototype · **Status** Implemented and evaluated locally through Phase 14A
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -95,6 +95,10 @@ The [browser controls](tech-direction/browser-controls.md) give checked words a 
 ## Phase 14 results
 
 On a private set of 48 tasks, Qwen3-0.6B correctly classified three valid programs. None of its 24 first code answers solved the assigned task. One repair passed after the checker identified an illegal copy. See the [trial report](evaluations/phase-14.md) for denominators, limitations and [lessons 59–62](learning/phase-14.md) for public examples.
+
+## Phase 14A results
+
+Both Qwen3 sizes solved 1/32 tasks with the short reference and 3/32 with eleven additional worked examples. On the 16 code tasks the larger model solved one with the reference and two with the lesson. See the [matched comparison](evaluations/phase-14a.md) for paired results and limitations. [Lessons 63–66](learning/phase-14a.md) explain how to check for hidden regressions.
 
 ## Where to start
 

@@ -1,0 +1,42 @@
+[
+  {
+    "file": "docs/tech-direction/model-comparison.md",
+    "quote": "1. Keep one owner-only working directory outside Git and the web root. Check for duplicate prompts and compare normalized source and reference bodies against Phase 14, the public corpus and worked examples. Reject pure renamings or literal changes. Manually inspect the intent of close matches. Verify all keys, require different probe inputs and check that each broken program fails.",
+    "advance": "ADV-HOSTS-010",
+    "serves": {
+      "advance": "ADV-HOSTS-010",
+      "question": 1
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "A draft writing problem sounded new to me and had a new word name. Removing the signature and replacing numeric literals by one placeholder revealed an exact match to an earlier solution. I replaced the computation before the freeze.",
+    "evidence": "The private preparation check compared token sequences with the previous answer bodies and the public examples. The first pass found an exact normalized duplicate and several shorter overlaps. The final pass found none under that check."
+  },
+  {
+    "file": "docs/tech-direction/model-comparison.md",
+    "quote": "| Qwen3-1.7B | Phase 14 system message | Same message plus the same 11 examples |",
+    "advance": "ADV-HOSTS-010",
+    "serves": {
+      "advance": "ADV-HOSTS-010",
+      "question": 3
+    },
+    "kind": "reason",
+    "basis": "observed",
+    "body": "In the public setup check the larger model wrapped the correct number in a JSON object with a stack property. The smaller one gave an array containing both original operands. Accepting objects after seeing the first output would have silently changed the format rule applied in Phase 14.",
+    "evidence": "Both models received the public input 1 3 + with the lesson. The original prediction parser accepts a bare integer array or one within a single fence. The setup answers were excluded from the trial.",
+    "topic": "observability"
+  },
+  {
+    "file": "docs/tech-direction/model-comparison.md",
+    "quote": "Use the [comparison runner](../../tests/evaluation/compare.py) at `d6f5292`. Score eight fresh hand-written tasks in each of trace, diagnose, repair and write. For every task use one independent first answer in each of four conditions. No attempt receives an earlier answer, compiler output, hidden probe or key. This gives 128 completions. There is no weight update or fine-tuning.",
+    "advance": "ADV-HOSTS-010",
+    "serves": {
+      "advance": "ADV-HOSTS-010",
+      "question": 5
+    },
+    "kind": "unsure",
+    "basis": "guessed",
+    "body": "Eight per skill was a practical CPU budget for four full conditions with fresh contexts. I made no power calculation for distinguishing an improvement of one or two answers.",
+    "evidence": "The 32 items are the independent comparison units in this design. The 128 completions include the same items four times."
+  }
+]

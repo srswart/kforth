@@ -1,0 +1,369 @@
+{
+  "freeze": "041ec9743cdba444a591347a6dcd5957cd14f24d57b8f6328e1edd99c09e47a2",
+  "logs": {
+    "large": "0278d34d8f215beb4f49129ee13322010cf836f011ded18e9483bfd445a6e7e0",
+    "large_lesson": "dc885ad24327305325811d57213f09ce5bb3a5176128a02582bba8e5f467ca82",
+    "small": "4fc78f7629e68dc91481fe69cc089bc5d01f0fc394b8068ee3abf4c13457971f",
+    "small_lesson": "330ff6f1f962da4ac21c9e7cf3048cd02c5227846f8f5f633e16b03b4b6e9a64"
+  },
+  "results": {
+    "diagnose": {
+      "arms": {
+        "large": {
+          "accepted": 0,
+          "correct": 0,
+          "failures": {
+            "diagnosis": 8
+          },
+          "truncated": 0
+        },
+        "large_lesson": {
+          "accepted": 0,
+          "correct": 1,
+          "failures": {
+            "diagnosis": 7
+          },
+          "truncated": 0
+        },
+        "small": {
+          "accepted": 0,
+          "correct": 1,
+          "failures": {
+            "diagnosis": 7
+          },
+          "truncated": 0
+        },
+        "small_lesson": {
+          "accepted": 0,
+          "correct": 2,
+          "failures": {
+            "diagnosis": 6
+          },
+          "truncated": 0
+        }
+      },
+      "code": 0,
+      "pairs": {
+        "lesson_large": {
+          "both": 0,
+          "gained": 1,
+          "lost": 0,
+          "neither": 7
+        },
+        "lesson_small": {
+          "both": 1,
+          "gained": 1,
+          "lost": 0,
+          "neither": 6
+        },
+        "size_lesson": {
+          "both": 1,
+          "gained": 0,
+          "lost": 1,
+          "neither": 6
+        },
+        "size_reference": {
+          "both": 0,
+          "gained": 0,
+          "lost": 1,
+          "neither": 7
+        }
+      },
+      "total": 8
+    },
+    "overall": {
+      "arms": {
+        "large": {
+          "accepted": 5,
+          "correct": 1,
+          "failures": {
+            "copy": 2,
+            "diagnosis": 8,
+            "format": 2,
+            "output": 1,
+            "stack": 9,
+            "type": 9
+          },
+          "truncated": 0
+        },
+        "large_lesson": {
+          "accepted": 3,
+          "correct": 3,
+          "failures": {
+            "copy": 1,
+            "diagnosis": 7,
+            "format": 8,
+            "stack": 1,
+            "type": 12
+          },
+          "truncated": 0
+        },
+        "small": {
+          "accepted": 4,
+          "correct": 1,
+          "failures": {
+            "copy": 2,
+            "diagnosis": 7,
+            "format": 1,
+            "stack": 11,
+            "syntax": 1,
+            "type": 9
+          },
+          "truncated": 1
+        },
+        "small_lesson": {
+          "accepted": 3,
+          "correct": 3,
+          "failures": {
+            "copy": 2,
+            "diagnosis": 6,
+            "format": 3,
+            "stack": 7,
+            "type": 11
+          },
+          "truncated": 0
+        }
+      },
+      "code": 16,
+      "pairs": {
+        "lesson_large": {
+          "both": 0,
+          "gained": 3,
+          "lost": 1,
+          "neither": 28
+        },
+        "lesson_small": {
+          "both": 1,
+          "gained": 2,
+          "lost": 0,
+          "neither": 29
+        },
+        "size_lesson": {
+          "both": 2,
+          "gained": 1,
+          "lost": 1,
+          "neither": 28
+        },
+        "size_reference": {
+          "both": 0,
+          "gained": 1,
+          "lost": 1,
+          "neither": 30
+        }
+      },
+      "total": 32
+    },
+    "repair": {
+      "arms": {
+        "large": {
+          "accepted": 2,
+          "correct": 1,
+          "failures": {
+            "copy": 1,
+            "stack": 1,
+            "type": 5
+          },
+          "truncated": 0
+        },
+        "large_lesson": {
+          "accepted": 1,
+          "correct": 0,
+          "failures": {
+            "copy": 1,
+            "stack": 1,
+            "type": 6
+          },
+          "truncated": 0
+        },
+        "small": {
+          "accepted": 1,
+          "correct": 0,
+          "failures": {
+            "copy": 1,
+            "stack": 1,
+            "type": 6
+          },
+          "truncated": 0
+        },
+        "small_lesson": {
+          "accepted": 1,
+          "correct": 0,
+          "failures": {
+            "copy": 1,
+            "stack": 1,
+            "type": 6
+          },
+          "truncated": 0
+        }
+      },
+      "code": 8,
+      "pairs": {
+        "lesson_large": {
+          "both": 0,
+          "gained": 0,
+          "lost": 1,
+          "neither": 7
+        },
+        "lesson_small": {
+          "both": 0,
+          "gained": 0,
+          "lost": 0,
+          "neither": 8
+        },
+        "size_lesson": {
+          "both": 0,
+          "gained": 0,
+          "lost": 0,
+          "neither": 8
+        },
+        "size_reference": {
+          "both": 0,
+          "gained": 1,
+          "lost": 0,
+          "neither": 7
+        }
+      },
+      "total": 8
+    },
+    "trace": {
+      "arms": {
+        "large": {
+          "accepted": 0,
+          "correct": 0,
+          "failures": {
+            "format": 2,
+            "stack": 6
+          },
+          "truncated": 0
+        },
+        "large_lesson": {
+          "accepted": 0,
+          "correct": 0,
+          "failures": {
+            "format": 8
+          },
+          "truncated": 0
+        },
+        "small": {
+          "accepted": 0,
+          "correct": 0,
+          "failures": {
+            "format": 1,
+            "stack": 7
+          },
+          "truncated": 0
+        },
+        "small_lesson": {
+          "accepted": 0,
+          "correct": 0,
+          "failures": {
+            "format": 3,
+            "stack": 5
+          },
+          "truncated": 0
+        }
+      },
+      "code": 0,
+      "pairs": {
+        "lesson_large": {
+          "both": 0,
+          "gained": 0,
+          "lost": 0,
+          "neither": 8
+        },
+        "lesson_small": {
+          "both": 0,
+          "gained": 0,
+          "lost": 0,
+          "neither": 8
+        },
+        "size_lesson": {
+          "both": 0,
+          "gained": 0,
+          "lost": 0,
+          "neither": 8
+        },
+        "size_reference": {
+          "both": 0,
+          "gained": 0,
+          "lost": 0,
+          "neither": 8
+        }
+      },
+      "total": 8
+    },
+    "write": {
+      "arms": {
+        "large": {
+          "accepted": 3,
+          "correct": 0,
+          "failures": {
+            "copy": 1,
+            "output": 1,
+            "stack": 2,
+            "type": 4
+          },
+          "truncated": 0
+        },
+        "large_lesson": {
+          "accepted": 2,
+          "correct": 2,
+          "failures": {
+            "type": 6
+          },
+          "truncated": 0
+        },
+        "small": {
+          "accepted": 3,
+          "correct": 0,
+          "failures": {
+            "copy": 1,
+            "stack": 3,
+            "syntax": 1,
+            "type": 3
+          },
+          "truncated": 1
+        },
+        "small_lesson": {
+          "accepted": 2,
+          "correct": 1,
+          "failures": {
+            "copy": 1,
+            "stack": 1,
+            "type": 5
+          },
+          "truncated": 0
+        }
+      },
+      "code": 8,
+      "pairs": {
+        "lesson_large": {
+          "both": 0,
+          "gained": 2,
+          "lost": 0,
+          "neither": 6
+        },
+        "lesson_small": {
+          "both": 0,
+          "gained": 1,
+          "lost": 0,
+          "neither": 7
+        },
+        "size_lesson": {
+          "both": 1,
+          "gained": 1,
+          "lost": 0,
+          "neither": 6
+        },
+        "size_reference": {
+          "both": 0,
+          "gained": 0,
+          "lost": 0,
+          "neither": 8
+        }
+      },
+      "total": 8
+    }
+  },
+  "scores": "1773e791832f695e87b21182e0bef4c22c1504180cb5f62241f51c19794430b0"
+}

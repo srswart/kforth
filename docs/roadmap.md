@@ -1,6 +1,6 @@
 # kforth roadmap
 
-The v0.12.0 language has been evaluated through **Phase 14**. Next is [Phase 14A](#phase-14a), a comparison of model size and teaching material.
+The v0.12.0 language has been evaluated through **Phase 14A**. Next is [Phase 15](#phase-15), performance and direct Wasm experiments.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ The v0.12.0 language has been evaluated through **Phase 14**. Next is [Phase 14A
 | 12A | Safe concurrency | Complete |
 | 13 | Browser interaction through DOM, events and graphics | Complete |
 | 14 | Small language model evaluation using kforth | Complete |
-| 14A | Model size and structured kforth teaching | Planned |
+| 14A | Model size and structured kforth teaching | Complete |
 | 15 | Performance and direct Wasm generation experiments | Planned |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
@@ -146,7 +146,7 @@ The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this mo
 
 ## Phase 14A
 
-Measure the effect of worked examples at two sizes of the same model family, using fresh tasks and the existing scoring rules.
+Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) shows gains and losses for two sizes of Qwen3 with and without the [worked examples](../tests/evaluation/primer.json). Try [lessons 63–66](learning/phase-14a.md).
 
 1. [ADV-HOSTS-009](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-009.md) · Verify matched comparisons of model size and teaching material
 2. [ADV-HOSTS-010](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-010.md) · Compare Qwen3 sizes with and without worked kforth lessons
