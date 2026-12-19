@@ -1,0 +1,15 @@
+[
+  {
+    "file": "arrive/systems/081-freecast-core/advances/ADV-PACKAGES-002.md",
+    "quote": "- [ ] Specify version constraints, tie breaking, transitive visibility and conflict messages. Resolve the diamond in `examples/library` with both consumer orders.",
+    "advance": "ADV-PACKAGES-002",
+    "serves": {
+      "advance": "ADV-PACKAGES-002",
+      "question": 2
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I tried the graph with math.kf, which imports neither scale module. Supplying Double and Triple still failed on Double → Base in either order. Adding Base changed the reported word count from three in the bare math program to nine. Pruning attachments from root imports alone would silently change this behavior.",
+    "evidence": "At abd8e14 I compared kforth check examples/math.kf alone, with --lib examples/library/triple.kf --lib examples/library/double.kf in both orders, and with --lib examples/library/base.kf added."
+  }
+]

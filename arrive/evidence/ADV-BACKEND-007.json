@@ -1,0 +1,15 @@
+[
+  {
+    "file": "arrive/systems/081-freecast-core/advances/ADV-BACKEND-007.md",
+    "quote": "- [ ] Start with `examples/guard.kf` and `tests/fixtures/branch-trap.kf` in `tests/direct.rs`. Keep the failing `bad-join.kf` checker case.",
+    "advance": "ADV-BACKEND-007",
+    "serves": {
+      "advance": "ADV-BACKEND-007",
+      "question": 2
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I tried shrinking the guard to a literal zero flag so the result was knowable at compile time. The checker still sent an If to the Phase 15 direct emitter. Even this constant case reaches the missing lowering step. The Rust-backed export returned 42.",
+    "evidence": "At abd8e14 I checked and built a two-word file on both Wasm routes. The definitions were `export : guarded ( -- i32 ) 0 IF 1 0 / ELSE 42 THEN ;` and `: main ( -- i32 ) guarded ;`. Direct emission reported unsupported operation If { otherwise: 6 } in guarded."
+  }
+]

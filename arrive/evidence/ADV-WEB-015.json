@@ -1,0 +1,15 @@
+[
+  {
+    "file": "arrive/systems/081-freecast-core/advances/ADV-WEB-015.md",
+    "quote": "- [ ] Accept a browser file with exports and no `main`. Reject a missing import, a bad loan and a file without exports. Preserve a live REPL stack and never return cached bytes with an error.",
+    "advance": "ADV-WEB-015",
+    "serves": {
+      "advance": "ADV-WEB-015",
+      "question": 3
+    },
+    "kind": "reason",
+    "basis": "observed",
+    "body": "I removed main from the math example to separate the browser entry rules from command-line execution. Checking still succeeded and both browser targets returned 49. A native build rejected that same source. Using a native build to preflight editor input would therefore lose valid browser programs.",
+    "evidence": "At abd8e14 the first five lines of examples/math.kf alone passed check. I invoked calculate(3,4) on the wasm and wasm-direct artifacts in Node. Building for native required a private main."
+  }
+]

@@ -1,0 +1,15 @@
+[
+  {
+    "file": "arrive/systems/081-freecast-core/advances/ADV-TOOLING-001.md",
+    "quote": "- [ ] Map both sites of `tests/fixtures/loan-error.kf` through edits involving an emoji and CRLF. Round-trip byte spans and UTF-16 positions in root and library files.",
+    "advance": "ADV-TOOLING-001",
+    "serves": {
+      "advance": "ADV-TOOLING-001",
+      "question": 3
+    },
+    "kind": "reason",
+    "basis": "observed",
+    "body": "I replaced é with 🦀 in a copy of the loan fixture. The CLI reported the borrow at line 2, column 16 in both files. A UTF-16 client needs zero-based character 15 in the original and 16 in the copy. Simply subtracting one from the CLI column passes the original fixture and fails the second.",
+    "evidence": "At abd8e14 I ran kforth check on tests/fixtures/loan-error.kf and the edited copy. The text before the first & occupies 15 and 16 UTF-16 code units respectively. The drop stays at line 4, column 5."
+  }
+]
