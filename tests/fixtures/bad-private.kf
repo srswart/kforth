@@ -1,0 +1,5 @@
+module: Box
+  : hidden ( -- i32 ) 7 ;
+;module
+use: Box
+: main ( -- i32 ) ' Box::hidden execute ;

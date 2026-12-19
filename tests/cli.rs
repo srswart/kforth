@@ -174,3 +174,14 @@ fn library_collision_points_at_the_user_name_before_codegen() {
         );
     }
 }
+
+#[test]
+fn qualified_calls_and_private_targets_reach_the_cli() {
+    assert!(run(&["check", "examples/modules.kf"]).status.success());
+    for cmd in ["check", "build"] {
+        fails(
+            &[cmd, "tests/fixtures/bad-private.kf"],
+            "5:21: error at `Box::hidden`: private",
+        );
+    }
+}
