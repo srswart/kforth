@@ -36,6 +36,10 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         (": main ( -- i32 ) 1 ;", "at least one exported word"),
         ("export : memory ( -- i32 ) 1 ;", "reserved WebAssembly"),
         ("export : broken ( -- i32 ) 1 + ;", "stack underflow"),
+        (
+            include_str!("fixtures/syntax-error.kf"),
+            "unexpected delimiter",
+        ),
         (include_str!("fixtures/loan-error.kf"), "shared borrow"),
         (include_str!("../examples/guard.kf"), "unsupported"),
         (include_str!("../examples/text.kf"), "unsupported"),

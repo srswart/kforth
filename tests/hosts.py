@@ -44,8 +44,8 @@ CASES = [
     ("tests/fixtures/direct.kf", 9, [
         ("bump", [2147483647], -2147483648), ("bump", [-2], -1),
         ("quotient", [-2147483648, -1], -2147483648), ("quotient", [-17, 5], -3),
-        ("quotient", [7, 0], "trap"), ("remainder", [-17, 5], -2),
-        ("triple", [7], 21), ("right", [-1, 31], 1), ("right", [-1, 32], "trap"),
+        ("remainder", [-17, 5], -2),
+        ("triple", [7], 21), ("right", [-1, 31], 1),
         ("flag", [-7], -1), ("flag", [0], 0), ("half", [-3], -2),
         ("clamp", [-100], -3), ("clamp", [9], 7), ("clamp", [2], 2),
         ("copies", [7, 3], 25), ("rotate", [1, 2, 3], 0), ("skip", [7], 7),
@@ -419,6 +419,9 @@ def main():
              [("shift-by", [31], -2147483648), ("shift-by", [32], "trap"), ("shift-by", [-1], "trap")]),
         ]
         for source, answer, calls in [*output, *CASES, *failures]:
+            # CASES is also the successful stack oracle for both REPLs.
+            if source == "tests/fixtures/direct.kf":
+                calls = calls + [("quotient", [7, 0], "trap"), ("right", [-1, 32], "trap")]
             hosts = ["native", "wasm", "wasi"]
             if source in DIRECT:
                 hosts.append("wasm-direct")
