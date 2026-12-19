@@ -205,6 +205,8 @@ Use **Run** for setup, then submit probes in the console. Read the label, stack,
 
 ## A future small-model trial
 
+For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.
+
 1. Freeze the language revision, model version, decoding settings and allowed reference material. Start each prompt with a clean context. For a first attempt, supply just the language version and the prompt. Score an attempt with compiler feedback separately.
 2. Report prediction, diagnosis, repair and writing separately. For code, record syntax and type acceptance, then behavior on multiple inputs. For printing words retain raw UTF-8 bytes, including trailing whitespace, and record the final stack independently. A valid signature alone earns no behavioral pass. Keep the response and first failing input so a human can explain the mistake.
 3. Treat this public set as practice. For an independent evaluation, create new tasks after freezing the teaching materials. Hold back whole compositions of words, their tests and answers from the model. Changing a literal in a worked solution provides weak evidence of transfer.

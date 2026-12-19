@@ -1,6 +1,6 @@
 # kforth roadmap
 
-The v0.12.0 prototype implements the language through **Phase 13**. Next is [Phase 14](#phase-14), small language model evaluation.
+The v0.12.0 language has been evaluated through **Phase 14**. Next is [Phase 15](#phase-15), performance and direct Wasm experiments.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ The v0.12.0 prototype implements the language through **Phase 13**. Next is [Pha
 | 12 | Modules, namespaces and reusable libraries | Complete |
 | 12A | Safe concurrency | Complete |
 | 13 | Browser interaction through DOM, events and graphics | Complete |
-| 14 | Small language model evaluation using kforth | Planned |
+| 14 | Small language model evaluation using kforth | Complete |
 | 15 | Performance and direct Wasm generation experiments | Planned |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
@@ -138,7 +138,7 @@ The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this mo
 
 ## Phase 14
 
-**Small language model evaluation using kforth.** Measure how well a small language model predicts stacks, diagnoses failures, repairs programs and writes new words. Keep [public exercises](learning/practice.jsonl) for practice. Reserve unseen combinations and their tests for evaluation, and report attempts with compiler feedback separately.
+**Small language model evaluation using kforth.** Completed using v0.12.0. The [report](evaluations/phase-14.md) compares first answers, unaided reviews and checker feedback. Try the [public scoring controls](../tests/evaluation/README.md) and [lessons 59–62](learning/phase-14.md).
 
 1. [ADV-HOSTS-005](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-005.md) · Verify a scoring harness against known kforth answers
 2. [ADV-HOSTS-006](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-006.md) · Evaluate a small model on held-out kforth tasks

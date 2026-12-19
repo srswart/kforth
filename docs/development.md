@@ -1,6 +1,6 @@
 # Working on kforth
 
-**Learning how the compiler works?** Start with [58 lessons and 112 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [62 lessons and 112 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -281,6 +281,12 @@ Set `CHROMIUM` or `WASMTIME` to an executable path to use an existing installati
 
 The [interactive suite](../tests/browser.py) builds the actual site, opens a temporary loopback server, compares both REPLs with the compiled examples, and exercises the standalone document offline. It logs median edit times and Wasm memory capacity for the [image trial](tech-direction/image-resources.md#local-trial-results).
 
+## Check a model answer
+
+The [Phase 14 scorer](../tests/evaluation/README.md) runs generated kforth in the existing import-free Wasm interpreter. After the Python setup in that guide, run `python tests/evaluation/score.py` to replay 17 public positive and negative controls. Run `python tests/evaluation/test_score.py` to check ordering, isolation, resource limits and replay integrity. Neither command needs weights or a network connection after setup.
+
+See the [fixed protocol](tech-direction/model-evaluation.md), [trial report](evaluations/phase-14.md) and [lessons 59–62](learning/phase-14.md). The public examples are separate from the private evaluation.
+
 ## CFUNote
 
 CFUNote attaches context to individual source lines. The [agent instructions](../AGENTS.md) describe when to add notes. If `cfunote` is missing on Linux x86-64 or Arm64, run these commands from the repository root in the current shell. They use the bundled release and verify its checksums.
@@ -331,3 +337,5 @@ Phase 12 records [namespace observations](../arrive/evidence/ADV-SYNTAX-007.json
 Phase 12A records [worker eligibility](../arrive/evidence/ADV-CHECKER-016.json), [scope limits](../arrive/evidence/ADV-RUNTIME-007.json), [native overlap](../arrive/evidence/ADV-BACKEND-006.json), [browser replay](../arrive/evidence/ADV-WEB-014.json), [channel waits](../arrive/evidence/ADV-RUNTIME-008.json) and [host controls](../arrive/evidence/ADV-HOSTS-008.json).
 
 Phase 13 records [event registration and replay](../arrive/evidence/ADV-WEB-012.json) and [coordinate mapping and independent checks](../arrive/evidence/ADV-WEB-013.json).
+
+Phase 14 records [scorer design and calibration](../arrive/evidence/ADV-HOSTS-005.json) and [trial decisions and observations](../arrive/evidence/ADV-HOSTS-006.json).

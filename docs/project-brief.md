@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.12.0 prototype · **Status** Implemented and tested locally through Phase 13
+**Working name** kforth · **Version** v0.12.0 prototype · **Status** Implemented and evaluated locally through Phase 14
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -92,6 +92,10 @@ The [tasks program](../examples/tasks.kf) computes two squares in isolated frame
 
 The [browser controls](tech-direction/browser-controls.md) give checked words a button, a label and a canvas. A click can start a worker with an integer. Only the parent can change the page. A failed draw leaves the last label, marker and stored count intact. [Lessons 55–58](learning/phase-13.md) follow the event from the stack to the screen.
 
+## Phase 14 results
+
+On a private set of 48 tasks, Qwen3-0.6B correctly classified three valid programs. None of its 24 first code answers solved the assigned task. One repair passed after the checker identified an illegal copy. See the [trial report](evaluations/phase-14.md) for denominators, limitations and [lessons 59–62](learning/phase-14.md) for public examples.
+
 ## Where to start
 
-Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [roadmap](roadmap.md) separates the completed prototype from [the remaining phases](roadmap.md#phase-14). Small language model evaluation is next. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks scheduled advances. Freecast is the existing repository. Its identifiers remain stable until a separate rename.
+Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [roadmap](roadmap.md) separates the completed prototype from [the remaining phases](roadmap.md#phase-15). Performance and direct Wasm experiments are next. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks scheduled advances. Freecast is the existing repository. Its identifiers remain stable until a separate rename.

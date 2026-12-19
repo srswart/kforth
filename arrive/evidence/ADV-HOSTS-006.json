@@ -1,0 +1,42 @@
+[
+  {
+    "file": "tests/evaluation/protocol.json",
+    "quote": "    \"sha256\": \"ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a\",",
+    "advance": "ADV-HOSTS-006",
+    "serves": {
+      "advance": "ADV-HOSTS-006",
+      "question": 1
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I first tried to obtain a 0.5B coding model. The model host returned HTTP 403 in this environment. The available package registry carried the five parts of this Qwen3 quantization. I verified every part against the package's provenance record before verifying the assembled file.",
+    "evidence": "tripilot-model-qwen@0.1.0-alpha.1 on npm supplies provenance.json. Concatenating package/artifacts/weights.part from its five matching data packages produced 396,705,472 bytes with this digest."
+  },
+  {
+    "file": "tests/evaluation/protocol.json",
+    "quote": "    \"max_tokens\": 128,",
+    "advance": "ADV-HOSTS-006",
+    "serves": {
+      "advance": "ADV-HOSTS-006",
+      "question": 3
+    },
+    "kind": "unsure",
+    "basis": "guessed",
+    "body": "I chose 128 tokens by estimating the size of a short Forth definition. I did not calibrate the cap against how much extra text this model emits. A differently formatted answer can exhaust the allowance even if a correct implementation fits on a single line.",
+    "evidence": "Generation terminated by length nine times. The frozen responses preserve finish reasons, but cannot show what the ungenerated continuations would have contained.",
+    "topic": "performance"
+  },
+  {
+    "file": "docs/learning/phase-14.md",
+    "quote": "sample & >r drop r> width",
+    "advance": "ADV-HOSTS-006",
+    "serves": {
+      "advance": "ADV-HOSTS-006",
+      "question": 4
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "My first draft predicted that replacing drop with dup would switch the diagnostic to an ownership copy error. The lesson check failed. I had reasoned from the token alone and overlooked which check sees a borrowed owner first.",
+    "evidence": "Running both variants in a fresh v0.12.0 Wasm session produced a borrowed Image diagnostic at column 13. Removing the shared loan in the independent control changed the error category."
+  }
+]
