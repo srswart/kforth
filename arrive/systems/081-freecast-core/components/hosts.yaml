@@ -10,6 +10,7 @@ selectors:
   paths:
     - "examples/**"
     - "tests/**"
+    - "dist/package.py"
     - ".github/workflows/**"
   build_modules: []
   tags: []

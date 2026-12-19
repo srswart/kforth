@@ -2,6 +2,8 @@
 
 Start here with lessons 1–4, introduced in v0.3. Continue with [lessons 5–8 on Forth words in v0.4](phase-6a.md), [lessons 9–12 on numbers and flags](phase-6b.md), [lessons 13–16 on conditionals](phase-6c.md), [lessons 17–20 on loops and the return stack](phase-6d.md), [lessons 21–24 on output and the library](phase-6e.md), [lessons 25–28 on cells and buffers](phase-7.md), [lessons 29–32 on defining words, tokens and staging](phase-8.md), [lessons 33–36 on Rust bindings](phase-9.md), [lessons 37–40 on compile-time code](phase-10.md), [lessons 41–44 on records and generic words](phase-11.md), [lessons 45–48 on modules and libraries](phase-12.md), [lessons 49–54 on safe concurrency](phase-12a.md), [lessons 55–58 on browser interaction](phase-13.md), [lessons 59–62 on evaluating model answers](phase-14.md) and [lessons 63–66 on model size and worked examples](phase-14a.md). Each starts with a prediction. Write down the stack after each token, run the example, then open the explanation. The rightmost value is on top. Start a fresh terminal for each lesson with `cargo run --locked -- repl`, or use **Reset session** in the [playground](../development.md#browser-playground) and enter each line in the console.
 
+To explore where the Rust toolchain enters the picture, try [the installation exercise](installation.md).
+
 ## 1. From source text to a checked word
 
 ```forth

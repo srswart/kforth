@@ -1,5 +1,7 @@
 # Working on kforth
 
+To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
+
 **Learning how the compiler works?** Start with [66 lessons and 112 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
@@ -15,6 +17,19 @@ cargo clippy --workspace --locked --all-targets -- -D warnings
 ```
 
 The check and build commands read a UTF-8 root file and optional [explicit library files](#try-modules-and-libraries). The CLI writes diagnostics to stderr and exits with status 1 on errors. Help, successful checks and successful builds exit with status 0.
+
+## Test the installer
+
+Use `python3 tests/installer.py -v` after `cargo fetch --locked`. The tests work outside the checkout in a disposable prefix containing spaces. See [the installation exercise](learning/installation.md).
+
+To build a portable kit for this computer, install the browser target and supply a new output folder.
+
+```sh
+rustup target add wasm32-unknown-unknown
+python3 dist/package.py target/kit
+```
+
+The packager builds and checks the release command, creates the standalone playground, includes the installer, an example and dependency notices, then installs from the kit with an empty search path. Distribute the entire folder together. The native command targets the build machine's OS and CPU. Only `kforth.html` is portable across those platforms.
 
 ## Start a REPL
 

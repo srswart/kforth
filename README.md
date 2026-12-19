@@ -1,0 +1,61 @@
+# kforth
+
+kforth is a Forth-inspired language with checked stack effects, ownership and borrowing. Try a definition in the REPL, check a file, or compile it for your computer, browser WebAssembly or WASI.
+
+## Install
+
+**Binary kit.** Open [kforth builds](https://github.com/srswart/freecast/actions/workflows/kforth.yml), choose a successful `master` push with installer artifacts, then download the ZIP for your operating system and CPU. Extract the entire archive. Open `kforth.html` to use the offline browser playground immediately. For the terminal, open a shell in the extracted folder. The installer needs Python 3.10 or newer. The bundled command can run `repl` and `check` without Rust.
+
+**Source install.** Download the [master ZIP](https://github.com/srswart/freecast/archive/refs/heads/master.zip) or clone the repository. Extract it and open the folder containing `install.py` and `Cargo.toml`. Install Python 3.10 or newer, [stable Rust and Cargo](https://rustup.rs/) and a native linker. On macOS, install the Xcode Command Line Tools. On Windows, use the Visual Studio C++ build tools suggested by rustup. The first build fetches the locked dependencies.
+
+From either folder, run the command for your platform.
+
+| Platform | Install | Default location |
+| --- | --- | --- |
+| Linux or macOS | `python3 install.py` | `~/.local/bin/kforth` |
+| Windows PowerShell | `py -3 install.py` | `%LOCALAPPDATA%\kforth\bin\kforth.exe` |
+
+Use a regular user account. The installer verifies the new program and prints the path. Follow its PATH instructions if necessary. It leaves shell startup files and environment settings alone. Keep the installer for updates or removal.
+
+```sh
+kforth --version
+kforth repl
+```
+
+Enter the following lines in the REPL.
+
+```forth
+: square ( i32 -- i32 ) dup * ;
+3 4 + square
+exit
+```
+
+The second line leaves `[ 49 ]`. The rightmost value is the top of the stack.
+
+## Use a file
+
+In the binary kit, try `kforth check math.kf`. In a source checkout use `kforth check examples/math.kf`. Replace `math.kf` with the path to your own program as needed.
+
+```sh
+kforth build math.kf
+```
+
+Run the executable at the printed path to get `49`. Run builds from a writable project folder. All `build` targets require stable Rust, Cargo and the appropriate linker. For programs using the CRC binding, first run `cargo fetch --locked` from a matching kforth source checkout to populate Cargo's offline cache.
+
+For WebAssembly builds install the requested targets once.
+
+```sh
+rustup target add wasm32-unknown-unknown wasm32-wasip1
+kforth build math.kf --target wasm
+kforth build math.kf --target wasi
+```
+
+## Update or remove
+
+- Run the installer again from a newer kit or updated checkout to upgrade. Use `--prefix "path to my tools"` to select a different location. The command goes in its `bin` subdirectory. Use the same prefix for updates and removal.
+- For an offline source install, run `cargo fetch --locked` once while connected, then `python3 install.py --offline`. Binary kits already install offline.
+- To uninstall, run `python3 install.py --uninstall` or `py -3 install.py --uninstall`. The installer removes the matching command and its `.kforth.sha256` receipt. If either file has changed or is a symbolic link, inspect it first or choose a different prefix. Your programs and build outputs stay in place.
+
+## Learn more
+
+Explore the [learning guide](https://github.com/srswart/freecast/blob/master/docs/learning/README.md), [development instructions](https://github.com/srswart/freecast/blob/master/docs/development.md) and [roadmap](https://github.com/srswart/freecast/blob/master/docs/roadmap.md).

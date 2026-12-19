@@ -14,6 +14,7 @@ system:
     - "tests/**"
     - "examples/**"
     - "docs/**"
+    - "dist/package.py"
     - ".github/workflows/**"
   default_branch: master
 
