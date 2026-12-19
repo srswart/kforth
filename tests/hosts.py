@@ -25,7 +25,19 @@ CRC_CALLS = [("ascii", [], ASCII), ("empty", [], signed_crc(b"")),
              ("reuse", [], len(b"123456789"))]
 
 # Each case gives a source, command result and browser calls with independent answers.
+def library_files(source):
+    if not source.startswith("examples/library/"):
+        return []
+    return [ROOT / "examples/library" / f"{name}.kf" for name in ["triple", "double", "base"]]
+
+
+def library_args(source):
+    return [arg for path in library_files(source) for arg in ("--lib", path)]
+
+
 CASES = [
+    ("examples/library/combined.kf", 20, [("combined", [4], 20), ("combined", [-3], -15)]),
+    ("examples/library/difference.kf", 4, [("difference", [4], 4), ("difference", [-3], -3)]),
     ("examples/modules.kf", 20, [("twice", [4], 8), ("thrice", [4], 12), ("twice", [-3], -6)]),
     ("examples/generics.kf", 42, [("measure", [x], x + 5) for x in (37, -5, 0, 6)]),
     ("examples/records.kf", 37, [
@@ -235,7 +247,7 @@ async def browser(path, calls):
 
 
 def check_host(compiler, host, work, source, answer, calls):
-    raw = run([compiler, "build", ROOT / source, "--target", host], work, "build", timeout=120)
+    raw = run([compiler, "build", ROOT / source, "--target", host, *library_args(source)], work, "build", timeout=120)
     path = Path(raw.decode().rstrip("\r\n"))
     if not path.is_file() or not path.resolve().is_relative_to(work / "target" / "kforth"):
         raise RuntimeError(f"build: unexpected artifact path {path}")

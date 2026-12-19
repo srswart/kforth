@@ -185,3 +185,23 @@ fn qualified_calls_and_private_targets_reach_the_cli() {
         );
     }
 }
+
+#[test]
+fn cli_requires_explicit_libraries_in_any_order() {
+    let root = "examples/library/combined.kf";
+    let base = "examples/library/base.kf";
+    let double = "examples/library/double.kf";
+    let triple = "examples/library/triple.kf";
+    fails(&["check", root], "root -> Double");
+    fails(&["check", root, "--lib", double], "Double -> Base");
+    fails(
+        &["build", root, "--lib", base, "--lib", base],
+        "duplicate module",
+    );
+    fails(&["check", root, "--lib"], "Usage");
+    fails(&["check", root, "--lib", MATH], "module:");
+    let ok = run(&[
+        "check", root, "--lib", triple, "--lib", double, "--lib", base,
+    ]);
+    assert!(ok.status.success(), "{ok:?}");
+}

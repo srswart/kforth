@@ -1,0 +1,5 @@
+module: Base
+  pub record: Factor ( n i32 ) ;
+  pub : apply ( i32 Factor -- i32 )
+    Factor.n * ;
+;module

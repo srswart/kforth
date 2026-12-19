@@ -1,0 +1,10 @@
+use: Double
+use: Triple
+
+export : difference
+  ( i32 -- i32 )
+  dup Triple::scale
+  swap Double::scale - ;
+
+: main ( -- i32 )
+  4 difference ;

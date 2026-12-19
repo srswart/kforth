@@ -1,0 +1,6 @@
+module: Triple
+  use: Base
+  : factor ( -- Factor ) 3 Factor ;
+  pub : scale ( i32 -- i32 )
+    factor Base::apply ;
+;module

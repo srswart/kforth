@@ -1,0 +1,10 @@
+use: Double
+use: Triple
+
+export : combined
+  ( i32 -- i32 )
+  dup Double::scale
+  swap Triple::scale + ;
+
+: main ( -- i32 )
+  4 combined ;

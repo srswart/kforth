@@ -11,7 +11,7 @@ from threading import Thread
 
 from playwright.sync_api import sync_playwright
 
-from hosts import ASCII, CASES, build_compiler, run
+from hosts import ASCII, CASES, build_compiler, library_args, library_files, run
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -169,25 +169,25 @@ def check_parity(page):
         for name, answer, calls in CASES:
             path = ROOT / name
             source = path.read_text(encoding="utf-8")
-            exe = run([compiler, "build", path], work, "native build", timeout=120).decode().strip()
+            exe = run([compiler, "build", path, *library_args(name)], work, "native build", timeout=120).decode().strip()
             assert run([exe], work, "native execution") == f"{answer}\n".encode()
             expressions = [" ".join([*map(str, args), word]) for word, args, _ in calls]
             expected = [f"[ {n} ]" for n in [answer, *(n for _, _, n in calls)]]
             command = source + "\nmain\n" + "".join(f"clear\n{expr}\n" for expr in expressions)
-            terminal = subprocess.run([compiler, "repl"], cwd=work, input=command, text=True,
+            terminal = subprocess.run([compiler, "repl", *library_args(name)], cwd=work, input=command, text=True,
                                       capture_output=True, check=True, timeout=10)
             assert not terminal.stderr, terminal.stderr
             actual = [s for s in terminal.stdout.splitlines() if s not in ("ok", "[ ]")]
             assert actual == expected, (name, actual, expected)
-            results = page.evaluate("""async ([source, calls]) => {
+            results = page.evaluate("""async ([source, calls, libraries]) => {
                 const engine = await (await import("./engine.js")).connect();
-                const out = [engine.run(source)];
+                const out = [engine.run(source, libraries)];
                 for (const call of calls) {
                     engine.submit("clear");
                     out.push(engine.submit(call));
                 }
                 return out.map(reply => reply.text);
-            }""", [source, expressions])
+            }""", [source, expressions, [p.read_text() for p in library_files(name)]])
             assert results == expected, (name, results, expected)
             print(f"PASS compiled program and both REPLs agree for {name}: {results}")
 
