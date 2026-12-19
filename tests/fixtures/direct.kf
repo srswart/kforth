@@ -1,0 +1,17 @@
+: nothing ( i32 -- ) drop ;
+export : bump ( i32 -- i32 ) 1+ ;
+export : quotient ( i32 i32 -- i32 ) / ;
+export : remainder ( i32 i32 -- i32 ) mod ;
+export : triple ( i32 -- i32 ) dup >r r@ + r> + ;
+export : right ( i32 i32 -- i32 ) rshift ;
+export : flag ( i32 -- i32 ) 0< ;
+export : half ( i32 -- i32 ) 2/ ;
+export : clamp ( i32 -- i32 ) -3 max 7 min ;
+export : copies ( i32 i32 -- i32 ) 2dup * >r - r> + ;
+export : rotate ( i32 i32 i32 -- i32 ) rot swap - + ;
+export : skip ( i32 -- i32 ) 4 nothing ;
+export : span ( i32 i32 i32 -- i32 ) within ;
+export : order ( i32 i32 -- i32 ) u> ;
+export : bottom ( i32 -- i32 ) abs ;
+export : mirror ( i32 -- i32 ) negate 2* 1 or ;
+: main ( -- i32 ) 3 triple ;

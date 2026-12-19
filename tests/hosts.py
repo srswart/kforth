@@ -37,7 +37,22 @@ def library_args(source):
     return [arg for path in library_files(source) for arg in ("--lib", path)]
 
 
+DIRECT = {"examples/math.kf", "examples/numbers.kf", "tests/fixtures/direct.kf",
+          "tests/fixtures/invalid-shift.kf", "tests/fixtures/divide-zero.kf"}
+
 CASES = [
+    ("tests/fixtures/direct.kf", 9, [
+        ("bump", [2147483647], -2147483648), ("bump", [-2], -1),
+        ("quotient", [-2147483648, -1], -2147483648), ("quotient", [-17, 5], -3),
+        ("quotient", [7, 0], "trap"), ("remainder", [-17, 5], -2),
+        ("triple", [7], 21), ("right", [-1, 31], 1), ("right", [-1, 32], "trap"),
+        ("flag", [-7], -1), ("flag", [0], 0), ("half", [-3], -2),
+        ("clamp", [-100], -3), ("clamp", [9], 7), ("clamp", [2], 2),
+        ("copies", [7, 3], 25), ("rotate", [1, 2, 3], 0), ("skip", [7], 7),
+        ("span", [-1, -2, 2], -1), ("span", [2, -2, 2], 0),
+        ("order", [-1, 2], -1), ("bottom", [-2147483648], -2147483648),
+        ("bottom", [-5], 5), ("mirror", [5], -9),
+    ]),
     ("examples/position.kf", 171, [
         ("locate", [3, 7], 171), ("locate", [7, 3], 79),
         ("xpos", [171], 3), ("ypos", [171], 7), ("advance", [287], 0),
@@ -261,7 +276,7 @@ def check_host(compiler, host, work, source, answer, calls):
     path = Path(raw.decode().rstrip("\r\n"))
     if not path.is_file() or not path.resolve().is_relative_to(work / "target" / "kforth"):
         raise RuntimeError(f"build: unexpected artifact path {path}")
-    if host != "wasm":
+    if host not in ("wasm", "wasm-direct"):
         return command(path, host, work, answer)
     try:
         return asyncio.run(asyncio.wait_for(browser(path, calls), timeout=45))
@@ -404,7 +419,10 @@ def main():
              [("shift-by", [31], -2147483648), ("shift-by", [32], "trap"), ("shift-by", [-1], "trap")]),
         ]
         for source, answer, calls in [*output, *CASES, *failures]:
-            for host in ["native", "wasm", "wasi"]:
+            hosts = ["native", "wasm", "wasi"]
+            if source in DIRECT:
+                hosts.append("wasm-direct")
+            for host in hosts:
                 try:
                     result = check_host(compiler, host, work, source, answer, calls)
                     print(f"PASS {host} {source}: {result}")

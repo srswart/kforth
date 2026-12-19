@@ -43,7 +43,7 @@ fn help_lists_commands_and_targets() {
     assert!(result.status.success());
     assert!(result.stderr.is_empty());
     let help = String::from_utf8(result.stdout).unwrap();
-    for word in ["check", "build", "native", "wasm", "wasi"] {
+    for word in ["check", "build", "native", "wasm", "wasi", "wasm-direct"] {
         assert!(help.contains(word), "missing {word}");
     }
 }
@@ -171,7 +171,7 @@ fn image_build_diagnoses_the_surviving_loan_before_cargo() {
 
 #[test]
 fn conditional_loan_errors_precede_cargo_on_every_target() {
-    for target in ["native", "wasi", "wasm"] {
+    for target in ["native", "wasi", "wasm", "wasm-direct"] {
         fails(
             &["build", "tests/fixtures/bad-join.kf", "--target", target],
             "error at `THEN`: IF arms leave different live loans",
