@@ -1,0 +1,49 @@
+[
+  {
+    "task":{"id":"T1","skill":"trace","prompt":"Predict the stack.","source":"8 2 3 swap dup * +"},
+    "key":{"answer":[8,7]},
+    "controls":[
+      {"name":"whole stack","response":"[8,7]","compiled":null,"expect":"pass"},
+      {"name":"top only","response":"[7]","compiled":null,"expect":"stack"},
+      {"name":"missing","response":"","compiled":null,"expect":"missing"}
+    ]
+  },
+  {
+    "task":{"id":"D9","skill":"diagnose","prompt":"Classify the failure.","source":"sample & >R drop R> width"},
+    "key":{"answer":"loan"},
+    "controls":[
+      {"name":"loan","response":"loan","compiled":null,"expect":"pass"},
+      {"name":"wrong cause","response":"copy","compiled":null,"expect":"diagnosis"}
+    ]
+  },
+  {
+    "task":{"id":"R1","skill":"repair","prompt":"Return the UTF-8 byte count and consume the String.","word":"bytes","effect":"String -- i32"},
+    "key":{"reference":": bytes ( String -- i32 ) & len swap drop ;","probes":[{"input":"\"\" string bytes","stack":[0]},{"input":"11 \"λx\" string bytes","stack":[11,3]}]},
+    "controls":[
+      {"name":"nip","response":": bytes ( String -- i32 ) & len nip ;","compiled":true,"expect":"pass"},
+      {"name":"owner","response":": bytes ( String -- i32 ) dup drop & len nip ;","compiled":false,"expect":"copy"},
+      {"name":"borrow","response":": bytes ( String -- i32 ) & swap drop len ;","compiled":false,"expect":"loan"},
+      {"name":"syntax","response":": bytes ( String -- i32 ) & len nip","compiled":false,"expect":"syntax"},
+      {"name":"underflow","response":": bytes ( String -- i32 ) drop 1 + ;","compiled":false,"expect":"type"},
+      {"name":"different word","response":": size ( String -- i32 ) & len nip ;","compiled":true,"expect":"contract"}
+    ]
+  },
+  {
+    "task":{"id":"W25-behavior","skill":"write","prompt":"Return the first square minus the second.","word":"gap","effect":"i32 i32 -- i32"},
+    "key":{"reference":": sq ( i32 -- i32 ) dup * ; : gap ( i32 i32 -- i32 ) ' sq spawn swap ' sq spawn join swap join - ;","probes":[{"input":"4 4 gap","stack":[0]},{"input":"77 3 5 gap","stack":[77,-16]},{"input":"-4 1 gap","stack":[15]}]},
+    "controls":[
+      {"name":"equivalent","response":": gap ( i32 i32 -- i32 ) dup * swap dup * swap - ;","compiled":true,"expect":"pass"},
+      {"name":"reversed","response":": gap ( i32 i32 -- i32 ) dup * swap dup * - ;","compiled":true,"probe":2,"expect":"stack"},
+      {"name":"runtime","response":": gap ( i32 i32 -- i32 ) - 0 / ;","compiled":true,"probe":1,"expect":"runtime"},
+      {"name":"timeout","response":": gap ( i32 i32 -- i32 ) - BEGIN 0 UNTIL ;","compiled":true,"probe":1,"expect":"timeout"}
+    ]
+  },
+  {
+    "task":{"id":"R12","skill":"repair","prompt":"Print A, n spaces, B and LF.","word":"gapper","effect":"i32 --"},
+    "key":{"reference":": gapper ( i32 -- ) 65 emit spaces 66 emit cr ;","probes":[{"input":"77 0 gapper","stack":[77],"output":"AB\n"},{"input":"3 gapper","stack":[],"output":"A   B\n"}]},
+    "controls":[
+      {"name":"text","response":": gapper ( i32 -- ) 65 emit spaces 66 emit 10 emit ;","compiled":true,"expect":"pass"},
+      {"name":"missing LF","response":": gapper ( i32 -- ) 65 emit spaces 66 emit ;","compiled":true,"probe":1,"expect":"output"}
+    ]
+  }
+]

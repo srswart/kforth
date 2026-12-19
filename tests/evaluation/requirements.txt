@@ -1,0 +1,2 @@
+# Replay and public controls. Only generation needs llama-cpp-python.
+wasmtime==36.0.0
