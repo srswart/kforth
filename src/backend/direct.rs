@@ -1,4 +1,5 @@
 //! Direct Wasm MVP emission. Link checked word IDs to private function indices.
+mod bindings;
 mod output;
 mod records;
 mod storage;
@@ -77,9 +78,12 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
                     | Type::Buffer
                     | Type::Str
                     | Type::String
+                    | Type::Image
                     | Type::Record(_)
-                    | Type::Shared(Resource::Buffer | Resource::String | Resource::Record(_))
-                    | Type::Exclusive(Resource::Buffer | Resource::String)
+                    | Type::Shared(
+                        Resource::Buffer | Resource::String | Resource::Image | Resource::Record(_)
+                    )
+                    | Type::Exclusive(Resource::Buffer | Resource::String | Resource::Image)
             )
         }) {
             return Err(error(&format!("type {}", value.ty)));
@@ -246,6 +250,18 @@ fn lower(
                     strings().release(out, local)
                 });
                 continue;
+            }
+            Op::Binding(binding) => {
+                store
+                    .expect("checked binding")
+                    .bindings
+                    .call(out, binding, &inst.inputs)?
+            }
+            Op::Clone if inst.inputs[0].ty == Type::Image => {
+                store
+                    .expect("checked Image clone")
+                    .bindings
+                    .clone_image(out, arg(0));
             }
             Op::Text(text) => strings().literal(out, text),
             Op::MakeString => strings().extend(out, None, arg(0)),

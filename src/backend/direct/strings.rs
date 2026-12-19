@@ -51,7 +51,7 @@ pub(super) struct Strings<'a> {
     literals: Literals<'a>,
     remaining: u32,
     free: u32,
-    charge: u32,
+    pub(super) charge: u32,
     extend: u32,
 }
 

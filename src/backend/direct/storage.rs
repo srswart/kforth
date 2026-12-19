@@ -1,6 +1,6 @@
 //! Per-instance transactions. See docs/tech-direction/storage.md for the layout.
-use super::{Op, Word, declare, global, strings};
-use crate::backend::{storage_declarations, uses_buffers};
+use super::{Op, Word, bindings, declare, global, strings};
+use crate::backend::{dependencies::Dependencies, storage_declarations, uses_buffers};
 use crate::runtime::{
     output::OUTPUT_LIMIT,
     storage::{MAX_BUFFER, RETAINED, WORK},
@@ -44,6 +44,7 @@ fn grow(out: &mut InstructionSink<'_>, cursor: u32, pages: u32) {
 }
 
 pub(super) struct Storage<'a> {
+    pub bindings: bindings::Helpers,
     pub strings: Option<strings::Strings<'a>>,
     cells: i32, // bytes before the first buffer slot
     table: i32, // total bytes in one metadata table
@@ -80,7 +81,13 @@ impl<'a> Storage<'a> {
         let second = first + bank;
         let mut arena = second + bank;
         let literals = strings::literals(words, &mut arena, data)?;
-        if literals.is_none() && table == 0 && !uses_buffers(words) {
+        let deps = Dependencies::collect(words);
+        if literals.is_none()
+            && table == 0
+            && !uses_buffers(words)
+            && deps.operations.is_empty()
+            && !deps.clone_image
+        {
             return Ok(None);
         }
         if arena > ARENA_LIMIT as u64 {
@@ -108,6 +115,7 @@ impl<'a> Storage<'a> {
         }
 
         let mut store = Self {
+            bindings: bindings::Helpers::default(),
             strings: None,
             cells: cells as i32,
             table: table as i32,
@@ -127,6 +135,7 @@ impl<'a> Storage<'a> {
         code.function(&store.committer(first as i32, second as i32));
         store.strings = literals
             .map(|pool| strings::Strings::build(pool, &mut store, types, funcs, code, globals));
+        store.bindings = bindings::Helpers::build(&deps, &mut store, types, funcs, code, globals)?;
         Ok(Some(store))
     }
 
@@ -136,6 +145,7 @@ impl<'a> Storage<'a> {
 
     pub fn start(&self, out: &mut InstructionSink<'_>) {
         out.i32_const(self.arena).global_set(self.cursor);
+        self.bindings.start(out);
         if let Some(strings) = &self.strings {
             strings.start(out);
         }
