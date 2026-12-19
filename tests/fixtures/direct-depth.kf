@@ -1,0 +1,19 @@
+export : level ( -- i32 ) depth ;
+export : measure-depth ( i32 -- i32 ) depth nip ;
+
+: middle ( i32 -- i32 ) 41 swap measure-depth nip ;
+export : outside ( i32 -- i32 )
+    88 >r 7 swap middle nip r> drop ;
+
+\ Each iteration calls an exported word with an accumulator below its input.
+export : probe-loop ( i32 -- i32 )
+    0 max >r 0
+    BEGIN r@ 0> WHILE
+        r@ measure-depth + r> 1- >r
+    REPEAT r> drop ;
+
+: discard-depth ( -- ) level drop ;
+export : forward ( -- ) discard-depth ;
+
+export : total ( -- i32 ) forward 5 outside 3 probe-loop + ;
+: main ( -- i32 ) total ;

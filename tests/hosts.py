@@ -39,6 +39,7 @@ def library_args(source):
 
 DIRECT = {"examples/math.kf", "examples/numbers.kf", "tests/fixtures/direct.kf",
           "examples/guard.kf", "tests/fixtures/direct-branches.kf", "tests/fixtures/branch-trap.kf",
+          "examples/loops.kf", "tests/fixtures/direct-loops.kf", "tests/fixtures/direct-depth.kf",
           "tests/fixtures/invalid-shift.kf", "tests/fixtures/divide-zero.kf"}
 
 CASES = [
@@ -143,9 +144,20 @@ CASES = [
         ("filter", [1], 0), ("filter", [2], 178), ("grow", [3], 3),
         ("exit-values", [], 14), ("guarded-loop", [3, 0], 3), ("guarded-loop", [3, 1], 0),
     ]),
+    ("tests/fixtures/direct-loops.kf", 6, [
+        ("flip-n", [3, 7, 0], 4), ("flip-n", [3, 7, 1], 4), ("flip-n", [3, 7, 2], -4),
+        ("cross", [3, 7, 0], -4), ("cross", [3, 7, 1], 4), ("cross", [3, 7, 2], -4),
+        ("nested", [0], 0), ("nested", [3], 6), ("guarded", [3, 0], 3),
+        ("guarded", [3, 1], 0), ("exit-values", [], 14), ("once", [4], 5),
+    ]),
+    # total leaves outside's 3 below probe-loop, so each nested depth query reads 3.
+    ("tests/fixtures/direct-depth.kf", 12, [
+        ("level", [], 0), ("measure-depth", [9], 1), ("outside", [5], 3),
+        ("probe-loop", [0], 0), ("probe-loop", [3], 6), ("total", [], 12), ("measure-depth", [-1], 1),
+    ]),
     ("examples/loops.kf", 10, [
         ("sum-to", [0], 0), ("sum-to", [1], 1), ("sum-to", [4], 10),
-        ("sum-to", [-3], 0), ("sum-to", [100], 5050),
+        ("sum-to", [-1], 0), ("sum-to", [-3], 0), ("sum-to", [100], 5050),
     ]),
     ("examples/text.kf", 4, [("message_size", [], 4)]),
     ("tests/fixtures/borrowed.kf", 10, [
@@ -252,6 +264,8 @@ async def browser(path, calls):
                             throw Error("linear memory grew on repeated bounds failures");
                     }
                     return calls.map(([name, args, expectTrap], index) => {
+                        if (exports[name].length !== args.length)
+                            throw Error("wrong export arity for " + name);
                         let value;
                         try { value = exports[name](...args); }
                         catch (e) {
