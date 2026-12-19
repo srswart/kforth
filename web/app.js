@@ -84,7 +84,7 @@ const controls = setupControls(async data => {
     if (!reply) return;
     busy(false);
   }
-  handle(reply);
+  handle({...reply, text: reply.error ? reply.text : ""});
 }, message => print(message, "error"));
 
 function render(reply, replace = false) {

@@ -256,3 +256,13 @@ h3:first-child { margin-top: 0; }
   max-width: 100%; height: auto; min-height: 40px; padding: 8px 15px; overflow-wrap: anywhere; }
 #ui-button:hover:enabled { background: #c7b6fd; }
 #controls [hidden] { display: none; }
+#board { max-width: 288px; margin: 14px auto 0; }
+#ui-canvas {
+  display: block; width: 100%; height: auto; image-rendering: pixelated;
+  background-color: #211f35; box-shadow: 0 0 0 1px #494265;
+  background-image: linear-gradient(to right, #9588d429 1px, transparent 1px),
+                    linear-gradient(to bottom, #9588d429 1px, transparent 1px);
+}
+#ui-canvas[tabindex="0"] { cursor: crosshair; touch-action: manipulation; }
+#ui-canvas:focus-visible { outline: 2px solid #b39afa; outline-offset: 2px; }
+#ui-hint { margin-top: 8px; font-size: 12px; color: var(--muted); text-align: center; }

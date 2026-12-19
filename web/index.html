@@ -85,6 +85,10 @@
             <output id="ui-label" aria-label="Program label" hidden></output>
             <button id="ui-button" type="button" hidden></button>
           </div>
+          <figure id="board" hidden>
+            <canvas id="ui-canvas" role="img" aria-describedby="ui-hint"></canvas>
+            <figcaption id="ui-hint">Tap a cell or use the arrow keys</figcaption>
+          </figure>
         </div>
         <div id="entries"></div>
         <div class="empty">
@@ -119,6 +123,7 @@
       <p><b>Run</b> or <kbd>Ctrl / ⌘ + Enter</kbd> checks the editor and starts a fresh session on success. A definitions-only program runs <code>main</code> when present. Use the console to continue from the result. Errors leave the last working stack and dictionary intact.</p>
       <h3>Connect a button</h3>
       <p>Run <b>Examples → Click counter</b>. Each press sends 1 to a checked word. Read the result in the label and the count cell. The button keeps working after <code>clear</code>. Reset removes the handler.</p>
+      <p>Run <b>Moving marker</b> and tap the grid. The label shows the cell number, starting at zero. Try column 3, row 7 for 171. Choose <b>Next cell</b> to advance one step. The grid and label update together after the handler finishes.</p>
       <h3>Records and generic words</h3>
       <p>Run <b>Examples → Records and generics</b>. The same <code>keep</code> word passes through 37 and a label. Its text “café” occupies five UTF-8 bytes, so the sum is 42. Enter <code>see keep</code> to inspect both checked effects.</p>
       <p>Try <code>"hi" string Label keep</code>, then <code>dup</code>. The label owns its string, so copying it fails. Use <code>Label.text</code> to take the string instead. A projection consumes its record. <code>Label.*</code> unpacks every field in declaration order.</p>
