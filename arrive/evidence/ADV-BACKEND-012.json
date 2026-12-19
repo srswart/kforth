@@ -1,0 +1,72 @@
+[
+  {
+    "file": "src/backend/direct.rs",
+    "quote": "            Op::Clone if inst.inputs[0].ty == Type::String => strings().extend(out, None, arg(0)),",
+    "advance": "ADV-BACKEND-012",
+    "serves": {
+      "advance": "ADV-BACKEND-012",
+      "question": 2
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I made clone reuse the handle. I expected 66 because both lengths would be six. Instead independent returned 6. The first nip had already returned the descriptor to the empty free list, replacing the length with zero.",
+    "evidence": "In a disposable copy of 120cc0c I emitted local_get(arg(0)) for String clone. In Node 24, independent on a fresh direct-strings.kf instance gave 6 twice. The original build gave 26.",
+    "topic": "data"
+  },
+  {
+    "file": "src/backend/direct.rs",
+    "quote": "            if inst.inputs[i].ty == Type::String {",
+    "advance": "ADV-BACKEND-012",
+    "serves": {
+      "advance": "ADV-BACKEND-012",
+      "question": 3
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I also recycled a descriptor when dropping a shared loan. The clone test still passed, but loans returned 1. Its empty temporary took the descriptor of the still-live original. Dropping that original erased the length again before the final read.",
+    "evidence": "At 120cc0c I widened the release guard to include Type::Shared(Resource::String) in isolation. Calling independent and loans in Node on one direct-strings.kf instance gave 26 and 1. With the guard restored they gave 26 and 3.",
+    "topic": "data"
+  },
+  {
+    "file": "src/backend/direct/strings.rs",
+    "quote": "fn extend_string(free: u32, charge: u32, reserve: u32, copy: u32) -> Function {",
+    "advance": "ADV-BACKEND-012",
+    "serves": {
+      "advance": "ADV-BACKEND-012",
+      "question": 4
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I skipped the old prefix copy during growth. The length probes in independent, loans and mixed all passed. In a fresh instance, the byte sequence for é🙂 disappeared entirely. A length comparison against the Rust target cannot catch this error.",
+    "evidence": "In a copy of 120cc0c I passed zero for the old byte count to the growth copy. Node Buffer.from(memory.buffer).includes(\"é🙂\") was false immediately after independent returned 26. The unmodified module contained those bytes.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/backend/direct/strings.rs",
+    "quote": "        out.local_get(local).global_set(self.free);",
+    "advance": "ADV-BACKEND-012",
+    "serves": {
+      "advance": "ADV-BACKEND-012",
+      "question": 5
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I removed the free-list insertion. The empty-owner loop still returned zero, but 100,000 iterations took direct memory from one page to 37. The text work counter charged nothing, so it could never have caught this leak.",
+    "evidence": "On a disposable 120cc0c build I ran independent, loans, mixed, independent and recycle(100000) on one direct-strings.kf instance in Node. The normal module stayed on one 64 KiB page.",
+    "topic": "performance"
+  },
+  {
+    "file": "src/backend/direct/strings.rs",
+    "quote": "        out.i32_const(0).global_set(self.free);",
+    "advance": "ADV-BACKEND-012",
+    "serves": {
+      "advance": "ADV-BACKEND-012",
+      "question": 5
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I reset the cursor alone. The regular clone and borrowing calls appeared fine. After recycling two empty owners and then growing a string, the corruption surfaced one call later when an unrelated clone trapped.",
+    "evidence": "I removed the free-list reset in an isolated 120cc0c build. On a fresh direct-strings.kf module, recycle(1), repeat-text(20) and independent returned 0, 40 and a trap in Node. The intact build returned 0, 40 and 26. This became the three-call regression in bf34419.",
+    "topic": "resilience"
+  }
+]
