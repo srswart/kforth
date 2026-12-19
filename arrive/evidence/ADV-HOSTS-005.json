@@ -1,0 +1,44 @@
+[
+  {
+    "file": "tests/evaluation/score.py",
+    "quote": "FUEL = 12_000_000",
+    "advance": "ADV-HOSTS-005",
+    "serves": {
+      "advance": "ADV-HOSTS-005",
+      "question": 4
+    },
+    "kind": "reason",
+    "basis": "measured",
+    "body": "At 100 million fuel units I measured 2,154,472 for a fresh addition and 18,743,308 for an endless loop before kforth stopped it. Twelve million leaves room for the small probes and lets the outer budget stop that loop first. A new interpreter build may change the gap.",
+    "evidence": "Wasmtime 36.0.0 and the v0.12.0 playground module. In a new store for each case I subtracted remaining fuel after submitting 4 5 + and BEGIN 0 UNTIL in editor mode.",
+    "topic": "performance"
+  },
+  {
+    "file": "tests/evaluation/score.py",
+    "quote": "def observe(reply):",
+    "advance": "ADV-HOSTS-005",
+    "serves": {
+      "advance": "ADV-HOSTS-005",
+      "question": 3
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered using the terminal's stdout as the oracle. When a word prints, the line driver writes the program bytes in place of the usual stack display. A printed stack-shaped string could then masquerade as the state we meant to test.",
+    "evidence": "See the branch on program.is_empty in src/driver/terminal.rs. The browser ABI already carries program output and typed stack cells in separate fields.",
+    "topic": "data"
+  },
+  {
+    "file": "tests/evaluation/trial.py",
+    "quote": "        return result[\"diagnostic\"]",
+    "advance": "ADV-HOSTS-005",
+    "serves": {
+      "advance": "ADV-HOSTS-005",
+      "question": 5
+    },
+    "kind": "keep",
+    "basis": "reasoned",
+    "body": "Reusing the final score's diagnostic would quietly give the next attempt information about a private probe. A valid definition can still trap at a specific input. Only a check made without any probe can distinguish that case without revealing it.",
+    "evidence": "The public gap control divides by zero only when called. Feedback from the definition alone should be the same for that program and the working version.",
+    "topic": "change-safety"
+  }
+]

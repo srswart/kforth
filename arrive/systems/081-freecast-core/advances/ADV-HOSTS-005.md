@@ -6,21 +6,24 @@ advance:
   primary_component: "hosts"
   components: ["hosts", "core"]
   started_at: "2026-12-18T15:53:09.831571583+00:00"
-  implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  implementation_completed_at: 2026-12-19T08:25:09.136220518Z
+  review_time_estimate_minutes: 90
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 51
   risk_flags: []
-  evidence: []
+  evidence: [tests:unit, tests:integration, automation:controls, docs:updated]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [quality]
   work_products: [test_automation]
-  status: planned
+  practices:
+    automation_control_validation:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -35,14 +38,14 @@ The harness distinguishes a syntax error, an ownership rejection, a runtime fail
 
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch for ADV-HOSTS-005.
-- [ ] Define records for prompts, responses, reference outcomes and probes. Keep answers and hidden probes outside model inputs.
-- [ ] Run generated code in a fresh isolated session with bounded time, output and memory and no access to external resources. Score stack, text and diagnostics separately.
-- [ ] Use only public teaching examples to demonstrate the scorer and explain why passing the checker is insufficient.
+- [x] Confirm the working branch for ADV-HOSTS-005.
+- [x] Define records for prompts, responses, reference outcomes and probes. Keep answers and hidden probes outside model inputs.
+- [x] Run generated code in a fresh isolated session with bounded time, output and memory and no access to external resources. Score stack, text and diagnostics separately.
+- [x] Use only public teaching examples to demonstrate the scorer and explain why passing the checker is insufficient.
 
 ## Bug Fixes
 
-None recorded at planning time.
+None recorded.
 
 ## Automation Design and Oracle
 
@@ -66,20 +69,25 @@ An incorrect scorer can reward a wrong program. Stop scoring on any failed contr
 
 ## Evidence
 
-- [ ] Show that a known answer passes and a well-typed operand reversal fails on asymmetric inputs. Preserve the first failing probe.
-- [ ] Repeat in a new session and reverse the candidate order. Require identical scores, including a diagnostic task and a timeout.
+- [x] Show that a known answer passes and a well-typed operand reversal fails on asymmetric inputs. Preserve the first failing probe.
+- [x] Repeat in a new session and reverse the candidate order. Require identical scores, including a diagnostic task and a timeout.
 
 ## CI Evidence Notes
 
-Record local checks and link any CI run during implementation.
+Verified locally. No remote CI run recorded.
 
 ## Changes Made
 
-Planned. Work has not started.
+### 2026-12-19
+
+- On `work`, 0509d9c added the scorer, 17 public controls and independent expected outcomes. Run `python tests/evaluation/score.py` for the complete replay. Each sample gave the expected score in both orders twice. At probe 2 the reversed program left [77,16] in place of [77,-16]. Separate tests verified the rejected edit preserved 77 and the stored 4 with zero output.
+- The four test methods at b66d767 exercise isolation, budgets, incorrect keys, retry pairing and incomplete evidence. Reducing fuel to ten units made the controls stop the run. Wasmtime 36.0.0 ran the import-free v0.12.0 binary built from f5e5979. The public set uses T1, D9, R1, W25 arithmetic and R12 from the learning guide.
+- Review the control records and Wasm boundary first, then the private replay pipeline and the two worked examples in lessons 59–60. Keep broken controls in the replay so a change to the checker cannot silently inflate a model score.
 
 ## Check for Understanding
 
-1. If two candidates both type-check but leave 13 and 11, what information identifies the correct one?
-2. Which fields must be kept out of the request that goes to the model?
-3. Why would a single test with equal operands accept some incorrect subtraction programs?
-4. How should the scorer distinguish an expected borrow error from a crash or a timeout?
+1. Which stack should the second gap probe produce, including its caller prefix?
+2. Why can the two arithmetic programs agree on the first probe but disagree on the second?
+3. How could terminal output hide a wrong stack when a word emits a line feed?
+4. How can the scoring host stop an endless loop before kforth reaches its own limit?
+5. Why would a diagnostic from a private probe leak information even without the expected answer?
