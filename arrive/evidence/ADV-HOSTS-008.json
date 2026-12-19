@@ -1,0 +1,42 @@
+[
+  {
+    "file": "web/engine.js",
+    "quote": "          const result = await launch(epoch, ready.length + i, [dictionary, job]);",
+    "advance": "ADV-HOSTS-008",
+    "serves": {
+      "advance": "ADV-HOSTS-008",
+      "question": 2
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "My first error path waited for Promise.all before acting on a failed job. With a real divide fault delivered first, the other worker stayed allocated while its response was held. Ordinary startup-failure tests missed this because both constructors failed immediately.",
+    "evidence": "The delayed-sibling control at de382d9 exceeded the 2.5 second release bound before c7818fb. With per-reply cleanup it observes zero workers before releasing the stale result."
+  },
+  {
+    "file": "tests/task_browser.py",
+    "quote": "    assert page.locator(\"#source\").evaluate(\"e => e.scrollWidth <= e.clientWidth\")",
+    "advance": "ADV-HOSTS-008",
+    "serves": {
+      "advance": "ADV-HOSTS-008",
+      "question": 5
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "Checking only document width hid clipping inside the editor. On the first 320-pixel run the page fit, the results were right and the source pane still needed 395 pixels for 294 pixels of available space. The longest line was in the string example below the fold.",
+    "evidence": "Chromium offline view at 320 by 680 with Tasks and channels. Wrapping at Forth token boundaries kept the terminal results 500, -300, 34 and -300."
+  },
+  {
+    "file": "web/engine.js",
+    "quote": "        timer = setTimeout(() => finish(null), 10000);",
+    "advance": "ADV-HOSTS-008",
+    "serves": {
+      "advance": "ADV-HOSTS-008",
+      "question": 4
+    },
+    "kind": "unsure",
+    "basis": "guessed",
+    "body": "I chose ten seconds for worker startup and reply without measurements of background tab throttling or slow mobile devices. A timeout can duplicate substantial computation in the cooperative recovery path.",
+    "evidence": "The offline browser tests cover a blocked constructor, absent workers and gated delivery. None calibrates this timer against a physical phone.",
+    "topic": "resilience"
+  }
+]
