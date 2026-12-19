@@ -298,6 +298,31 @@ async def browser(path, calls, direct_source):
                     }
                     const other = (withOutput || exports.observe || exports.checksum) && (await WebAssembly.instantiate(module, {})).exports;
                     if (withOutput && (read(exports) || read(other))) throw Error("initial text");
+                    if (directSource === "examples/image.kf") {
+                        // White-box check of the scratch frame. Red alone cannot expose lost alpha.
+                        exports.image_probe();
+                        const frame = new Uint8Array(exports.memory.buffer);
+                        const start = frame.indexOf(178);
+                        if (start < 0) throw Error("missing filtered image");
+                        for (let i = 0; i < 256 * 256; i++) {
+                            const quadrant = (i % 256 >= 128 ? 1 : 0) + (i >= 32768 ? 2 : 0);
+                            const v = [178, 106, 226, 0][quadrant], p = start + 4 * i;
+                            if (frame[p] !== v || frame[p+1] !== v || frame[p+2] !== v || frame[p+3] !== 255)
+                                throw Error("wrong filtered RGBA at pixel " + i);
+                        }
+                    }
+                    if (directSource === "tests/fixtures/binding-work.kf") {
+                        let size;
+                        for (let i = 0; i < 3; i++) {
+                            try { exports.copies(64); throw Error("missing image work trap"); }
+                            catch (e) { if (!(e instanceof WebAssembly.RuntimeError)) throw e; }
+                            if (read(exports) || exports.current() !== 0 || exports.copies(0) !== 255)
+                                throw Error("image trap leaked state");
+                            if (i && exports.memory.buffer.byteLength !== size)
+                                throw Error("image arena grew after warmup");
+                            size = exports.memory.buffer.byteLength;
+                        }
+                    }
                     if (directSource === "tests/fixtures/direct-fields.kf") {
                         const size = exports.memory.buffer.byteLength;
                         if (exports["discard-fields"](100000) || exports.memory.buffer.byteLength !== size)

@@ -303,6 +303,12 @@ fn direct_bindings_are_selected_by_emitted_operations() {
             "{template} define: photo ( -- i32 ) param drop sample & width nip ; {integer}"
         ))
     );
+    let passive = build("record: Picture ( data Image ) ; export : probe ( -- i32 ) 1 ;");
+    assert!(
+        !Parser::new(0)
+            .parse_all(&passive)
+            .any(|p| matches!(p.unwrap(), Payload::MemorySection(_)))
+    );
     let count = |source: &str| call_graph(&build(source)).1.len();
     let text = count(r#"export : probe ( -- i32 ) "abc" string & len nip ;"#);
     let checksum = count(r#"export : probe ( -- i32 ) "abc" string & crc32 drop & crc32 nip ;"#);
