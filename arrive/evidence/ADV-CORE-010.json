@@ -1,0 +1,55 @@
+[
+  {
+    "file": "examples/library/double.kf",
+    "quote": "  : factor ( -- Base::Factor ) 2 Base::Factor ;",
+    "advance": "ADV-CORE-010",
+    "serves": {
+      "advance": "ADV-CORE-010",
+      "question": 1
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I first wrote `2 Factor` in this helper. The local word named factor shadows the imported constructor because case folding applies to both. The checker reported a recursive call even though I intended a type constructor.",
+    "evidence": "The first successful CLI build of the loader rejected combined.kf at Double line 3, column 28. Qualifying the constructor as `Base::Factor` let the same caller pass."
+  },
+  {
+    "file": "src/libraries.rs",
+    "quote": "                output.push('\\n');",
+    "advance": "ADV-CORE-010",
+    "serves": {
+      "advance": "ADV-CORE-010",
+      "question": 2
+    },
+    "kind": "keep",
+    "basis": "reasoned",
+    "body": "The separator protects the next file from a final Forth line comment. A valid module can end with `;module \\ notes` and no newline. Its header has already passed validation in isolation, so concatenating files directly could silently remove the next header or the caller's first import.",
+    "evidence": "The no-trailing-newline case in `tests/libraries.rs` also contains a module delimiter inside a string. The line separator and token scanner guard different boundaries.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "web/engine.js",
+    "quote": "      ? request(3, JSON.stringify([source, libraries]))",
+    "advance": "ADV-CORE-010",
+    "serves": {
+      "advance": "ADV-CORE-010",
+      "question": 4
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "The old JavaScript entry point accepted a second argument without complaint. Passing cyclic sources appeared to work because the wrapper ignored the whole list and replaced the previous session with the root program.",
+    "evidence": "Before adding the project request, check_library_engine in tests/browser.py got `[ 0 ]` for the cycle probe. Its older single-source checks still passed."
+  },
+  {
+    "file": "src/syntax/modules.rs",
+    "quote": "    pub(crate) fn inspection_key(&self, spelling: &str) -> Result<String, Diagnostic> {",
+    "advance": "ADV-CORE-010",
+    "serves": {
+      "advance": "ADV-CORE-010",
+      "question": 5
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I first resolved the prefix before the dot for every SEE request. A word named x.y ran and pushed 3, yet asking for its definition reported an unknown word. Repeating the experiment with a record called X exposed a second mismatch in the call path.",
+    "evidence": "A fresh terminal accepted `module: A pub : x.y ( -- i32 ) 3 ; ;module use: A` and `x.y`. The pre-fix probe in 9218c3c failed on `see X.Y`."
+  }
+]
