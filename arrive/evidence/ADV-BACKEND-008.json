@@ -1,0 +1,44 @@
+[
+  {
+    "file": "src/backend/direct.rs",
+    "quote": "                for dest in inst.outputs.iter().rev() {",
+    "advance": "ADV-BACKEND-008",
+    "serves": {
+      "advance": "ADV-BACKEND-008",
+      "question": 3
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I replaced the two passes with interleaved local reads and writes in a disposable build. All six sum-to answers still passed. Even flip-n(3,7,1) gave 4 because it exits before the first repeat. The two-trip result collapsed to 0 and cross(3,7,1) also gave 0.",
+    "evidence": "At cab86cc I paired inputs and outputs in order for Op::Repeat only. The original Node results were −4 for flip-n(3,7,2) and 4 for cross(3,7,1).",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/backend/direct.rs",
+    "quote": "        out.local_get(param).local_set(base);",
+    "advance": "ADV-BACKEND-008",
+    "serves": {
+      "advance": "ADV-BACKEND-008",
+      "question": 4
+    },
+    "kind": "reason",
+    "basis": "observed",
+    "body": "I tested whether the private parameter could stay in place by omitting the save. The host still saw the correct signature, and measure-depth(9) still returned 1. Only a nested caller revealed the lost prefix. Outside returned 1 and total returned 4.",
+    "evidence": "An isolated build of cab86cc skipped the parameter copy. I compared the direct-depth.kf exports with the unmodified answers 3 and 12 in Node.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "tests/hosts.py",
+    "quote": "                        if (exports[name].length !== args.length)",
+    "advance": "ADV-BACKEND-008",
+    "serves": {
+      "advance": "ADV-BACKEND-008",
+      "question": 5
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I exposed the internal functions in a separate build. JavaScript supplied zero for the missing i32 argument, so ordinary calls still returned the expected answers. Passing 99 as an extra argument made measure-depth(9,99) return 100. The correct module ignores that argument and returns 1.",
+    "evidence": "At cab86cc I bypassed only the export wrappers. In Node the faulty measure-depth.length was 2 and the original was 1.",
+    "topic": "change-safety"
+  }
+]
