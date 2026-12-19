@@ -1,5 +1,6 @@
 //! Direct Wasm MVP emission. Link checked word IDs to private function indices.
 mod output;
+mod records;
 mod storage;
 mod strings;
 
@@ -62,11 +63,11 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         }
     }
 
+    let records = records::Records::new(words, globals.len());
     for (word, callee) in module.linked_words().iter().zip(&callees) {
         let Some(callee) = callee else { continue };
         let error = |reason: &str| format!("wasm-direct: unsupported {reason} in `{}`", word.path);
-        let values = values(word);
-        if let Some(value) = values.clone().find(|v| {
+        if let Some(value) = values(word).find(|v| {
             !matches!(
                 v.ty,
                 Type::I32
@@ -76,7 +77,8 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
                     | Type::Buffer
                     | Type::Str
                     | Type::String
-                    | Type::Shared(Resource::Buffer | Resource::String)
+                    | Type::Record(_)
+                    | Type::Shared(Resource::Buffer | Resource::String | Resource::Record(_))
                     | Type::Exclusive(Resource::Buffer | Resource::String)
             )
         }) {
@@ -86,15 +88,15 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
             check_export_name(word.name)?;
             public.push((callee.function, word));
         }
-        let slots = values.map(|v| v.id + 1).max().unwrap_or(0);
-        let locals = slots - word.inputs.len();
-        let mut body = Function::new([(locals as u32, ValType::I32)]);
+        let frame = records.frame(word, &mut globals);
+        let locals = frame.end - word.inputs.len() as u32;
+        let mut body = Function::new([(locals, ValType::I32)]);
         lower(
             word,
             &callees,
             output,
             store.as_ref(),
-            slots as u32,
+            &frame,
             &mut body.instructions(),
         )
         .map_err(|op| error(&op))?;
@@ -204,24 +206,22 @@ fn values<'a>(word: &'a Word<'_>) -> impl Iterator<Item = &'a Value> + Clone {
     )
 }
 
-fn transfer(out: &mut InstructionSink<'_>, from: Value, to: Value) {
-    out.local_get(from.id as u32).local_set(to.id as u32);
-}
-
 fn lower(
     word: &Word<'_>,
     callees: &[Option<Callee>],
     output: Option<output::Helpers>,
     store: Option<&storage::Storage>,
-    base: u32,
+    frame: &records::Frame<'_>,
     out: &mut InstructionSink<'_>,
 ) -> Result<(), String> {
+    let base = frame.end;
     // The trailing private parameter adds one slot. Save it beyond all value
     // IDs before the first temporary reuses its original parameter index.
     let param = word.inputs.len() as u32;
     if word.needs_depth && param != base {
         out.local_get(param).local_set(base);
     }
+    frame.receive(out, &word.inputs);
     let strings = || {
         store
             .and_then(|s| s.strings.as_ref())
@@ -232,9 +232,21 @@ fn lower(
         let release = |out: &mut InstructionSink<'_>, i: usize| {
             if inst.inputs[i].ty == Type::String {
                 strings().release(out, arg(i));
+            } else if matches!(inst.inputs[i].ty, Type::Record(_)) {
+                frame.discard(inst.inputs[i], |local| strings().release(out, local));
             }
         };
         match inst.op {
+            Op::Pack => {
+                frame.pack(out, &inst.inputs, inst.outputs[0]);
+                continue;
+            }
+            Op::Field { field, .. } => {
+                frame.project(out, inst.inputs[0], field, &inst.outputs, |out, local| {
+                    strings().release(out, local)
+                });
+                continue;
+            }
             Op::Text(text) => strings().literal(out, text),
             Op::MakeString => strings().extend(out, None, arg(0)),
             Op::Clone if inst.inputs[0].ty == Type::String => strings().extend(out, None, arg(0)),
@@ -260,7 +272,7 @@ fn lower(
                 out.if_(BlockType::Empty);
                 // The test can leave both stacks different from the loop header.
                 for (value, result) in inst.inputs[1..].iter().zip(&inst.outputs) {
-                    transfer(out, *value, *result);
+                    frame.transfer(out, *value, *result);
                 }
                 out.br(2).end(); // Cross the if and loop to exit the block.
                 continue;
@@ -269,10 +281,14 @@ fn lower(
                 // A swap can reuse the same locals. Read all sources before
                 // writing any destination, then pop in reverse order.
                 for value in &inst.inputs {
-                    out.local_get(value.id as u32);
+                    for local in frame.locals(*value) {
+                        out.local_get(local);
+                    }
                 }
                 for dest in inst.outputs.iter().rev() {
-                    out.local_set(dest.id as u32);
+                    for local in frame.locals(*dest).rev() {
+                        out.local_set(local);
+                    }
                 }
                 out.br(0).end().end();
                 continue;
@@ -285,7 +301,7 @@ fn lower(
                 // Each arm ends with its own inputs and the same fresh join IDs.
                 // Write them before closing the arm, including return-stack values.
                 for (input, result) in inst.inputs.iter().zip(&inst.outputs) {
-                    transfer(out, *input, *result);
+                    frame.transfer(out, *input, *result);
                 }
                 if matches!(inst.op, Op::Else { .. }) {
                     out.else_();
@@ -303,7 +319,11 @@ fn lower(
                 };
             }
             Op::Depth => depth(out, base, inst.prefix_len),
-            Op::Call(id) => call(out, callees, id, &inst.inputs, base, inst.prefix_len)?,
+            Op::Call(id) => {
+                frame.send(out, &inst.inputs);
+                call(out, callees, id, &inst.inputs, base, inst.prefix_len)?;
+                frame.receive(out, &inst.outputs);
+            }
             Op::Quote(id) => {
                 // A token carries the checked target ID. Its type names the
                 // effect shared by compatible targets, not the chosen word.
@@ -316,6 +336,7 @@ fn lower(
                 } else {
                     BlockType::Result(ValType::I32)
                 };
+                frame.send(out, inputs);
                 out.block(result);
                 for id in quoted_targets(word, token.ty) {
                     out.local_get(token.id as u32).i32_const(id as i32).i32_eq();
@@ -324,19 +345,21 @@ fn lower(
                     out.br(1).end(); // Deliver the selected result to the block.
                 }
                 out.unreachable().end();
+                frame.receive(out, &inst.outputs);
             }
             // Moves only change which IDs the next instruction uses.
             Op::Swap | Op::ToReturn | Op::FromReturn => continue,
             Op::Drop => release(out, 0),
             Op::Dup | Op::PeekReturn | Op::Borrow | Op::BorrowMut => {
-                out.local_get(arg(0));
+                frame.transfer(out, inst.inputs[0], *inst.outputs.last().unwrap());
+                continue;
             }
             Op::Stack(rule) => {
                 for &i in rule.discard {
                     release(out, i);
                 }
                 for (&i, result) in rule.copy.iter().zip(&inst.outputs[rule.keep.len()..]) {
-                    transfer(out, inst.inputs[i], *result);
+                    frame.transfer(out, inst.inputs[i], *result);
                 }
                 continue;
             }
@@ -383,6 +406,7 @@ fn lower(
         }
     }
     if let Some(value) = word.output {
+        frame.send(out, word.output.as_slice());
         out.local_get(value.id as u32);
     }
     out.end();
