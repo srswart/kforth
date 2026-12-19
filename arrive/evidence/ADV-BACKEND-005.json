@@ -1,0 +1,42 @@
+[
+  {
+    "file": "src/driver/build/mod.rs",
+    "quote": "    std::path::absolute(path)",
+    "advance": "ADV-BACKEND-005",
+    "serves": {"advance":"ADV-BACKEND-005","question":2},
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I initially returned the output path exactly as the writer received it. The bytes were valid, but the first successful direct build failed the integration test. The test process and the compiler it launched resolved the same relative path under different working directories.",
+    "evidence": "The first run of tests/direct.rs after adding the target failed the path.starts_with assertion in direct_build_uses_the_checker_and_never_needs_cargo."
+  },
+  {
+    "file": "src/backend/direct.rs",
+    "quote": "    for (index, word) in module.compiled_words().iter().enumerate() {",
+    "advance": "ADV-BACKEND-005",
+    "serves": {"advance":"ADV-BACKEND-005","question":3},
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered emitting only definitions reachable from exports to reduce the byte count. That would require remapping every direct call, and an unused unsupported helper could appear to work until someone called it. Keeping private main also counts its cost against this experiment.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "dist/package.py",
+    "quote": "            license_file = ROOT / \"dist/wasm-tools.LICENSE-MIT\"",
+    "advance": "ADV-BACKEND-005",
+    "kind": "coupled",
+    "basis": "read",
+    "body": "Both 0.240.0 archives identify the same upstream revision in .cargo_vcs_info.json. The kit carries the workspace MIT text from that revision. Cargo can update the two packages independently of that file.",
+    "evidence": "https://github.com/bytecodealliance/wasm-tools/blob/dafe42f8f543ca76429d5ef7b5e84f41ae8e73fe/LICENSE-MIT",
+    "also": ["Cargo.lock"]
+  },
+  {
+    "file": "tests/hosts.py",
+    "quote": "                calls = calls + [(\"quotient\", [7, 0], \"trap\"), (\"right\", [-1, 32], \"trap\")]",
+    "advance": "ADV-BACKEND-005",
+    "serves": {"advance":"ADV-BACKEND-005","question":4},
+    "kind": "tried",
+    "basis": "observed",
+    "body": "The first placement of these two probes passed all 155 host checks. The independent playground run then stopped before comparing any browser results. It saw two expected diagnostics on terminal stderr where it required a clean transcript.",
+    "evidence": "The original cases in 9ff6922 reached the terminal.stderr assertion in tests/browser.py check_parity."
+  }
+]
