@@ -11,6 +11,7 @@ from threading import Thread
 
 from playwright.sync_api import sync_playwright
 
+from controls import check_controls, check_pending_click
 from task_browser import check_workers
 from hosts import ASCII, CASES, build_compiler, library_args, library_files, run
 
@@ -944,6 +945,8 @@ def main():
                 return WebAssembly.Module.imports(await WebAssembly.compile(bytes));
             }""")
             assert imports == [], imports
+            check_controls(browser)
+            check_pending_click(browser)
             check_workers(browser)
             check_library_engine(page)
             check_libraries(page)

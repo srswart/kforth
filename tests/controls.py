@@ -54,8 +54,52 @@ def check_controls(browser):
     print("PASS typed click, FIFO updates, reset, replacement, literal markup and unavailable controls")
 
 
+def check_pending_click(browser):
+    page = playground(browser)
+    page.evaluate("""() => {
+        const add = EventTarget.prototype.addEventListener;
+        window.clicks = [];
+        EventTarget.prototype.addEventListener = function(type, listener, options) {
+            if (this.id === "ui-button" && type === "click") clicks.push(listener);
+            return add.call(this, type, listener, options);
+        };
+        const Real = Worker;
+        window.held = [];
+        window.Worker = class {
+            constructor(url) {
+                this.worker = new Real(url);
+                this.worker.onmessage = e => held.push(() => this.onmessage(e));
+            }
+            postMessage(message) {
+                window.job = message.job;
+                this.worker.postMessage(message);
+            }
+            terminate() { this.worker.terminate(); }
+        };
+    }""")
+    example(page, "Click counter")
+    page.locator("#ui-button").click()
+    page.wait_for_function("held.length === 1")
+    assert page.evaluate("job[1][1]") == 1
+    expect(page.locator("#ui-label")).to_have_text("0")
+    page.locator("#ui-button").click()
+    page.locator("#reset").click()
+    page.locator("#run").click()
+    page.evaluate("held.pop()(); clicks[0](new Event('click'))")
+    expect(page.locator("#ui-label")).to_have_text("0")
+    assert page.locator("#run").is_enabled()
+    page.locator("#ui-button").click()
+    page.wait_for_function("held.length === 1")
+    page.evaluate("held.pop()()")
+    expect(page.locator("#ui-label")).to_have_text("1")
+    assert page.locator("#storage strong").inner_text() == "1"
+    page.close()
+    print("PASS reset during worker click, discarded queue and stale listener")
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
         check_controls(browser)
+        check_pending_click(browser)
         browser.close()
