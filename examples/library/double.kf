@@ -1,6 +1,6 @@
 module: Double
   use: Base
-  : factor ( -- Factor ) 2 Factor ;
+  : factor ( -- Base::Factor ) 2 Base::Factor ;
   pub : scale ( i32 -- i32 )
     factor Base::apply ;
 ;module

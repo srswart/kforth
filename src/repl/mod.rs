@@ -450,13 +450,13 @@ impl Session {
 
     fn dispatch(&mut self, input: &str, parsed: syntax::Input<'_>) -> Result<String, String> {
         if parsed.end > 0 {
-            return self.evaluate(input, false);
+            return self.evaluate(input, None);
         }
         let Some((first, rest)) = parsed.expression.split_first() else {
             return Ok(self.display());
         };
         let Token::Word(command) = first.value else {
-            return self.evaluate(input, false);
+            return self.evaluate(input, None);
         };
         match command.to_ascii_lowercase().as_str() {
             "help" if rest.is_empty() => Ok(HELP.into()),
@@ -507,21 +507,38 @@ impl Session {
                     ))
                 }
             }
-            _ => self.evaluate(input, false),
+            _ => self.evaluate(input, None),
         }
     }
 
     /// Replace the session only after the whole editor program succeeds.
     /// A definitions-only program with a main word runs that word once.
     pub fn run(&mut self, source: &str) -> Result<String, String> {
+        self.run_with_libraries(source, &[])
+    }
+
+    /// Run a complete project as one candidate, preserving this session on failure.
+    pub fn run_with_libraries(
+        &mut self,
+        source: &str,
+        libraries: &[&str],
+    ) -> Result<String, String> {
         self.output.clear();
+        if source.len() + libraries.iter().map(|s| s.len() + 1).sum::<usize>() > MAX_INPUT {
+            return Err("input exceeds 64 KiB".into());
+        }
+        let linked = crate::libraries::assemble(source, libraries)?;
         let mut fresh = Self::default();
-        let result = fresh.evaluate(source, true)?;
+        let result = fresh.evaluate(&linked, Some(&linked))?;
         *self = fresh;
         Ok(result)
     }
 
-    fn evaluate(&mut self, input: &str, program: bool) -> Result<String, String> {
+    fn evaluate(
+        &mut self,
+        input: &str,
+        project: Option<&crate::libraries::Source<'_>>,
+    ) -> Result<String, String> {
         if input.len() > MAX_INPUT {
             return Err("input exceeds 64 KiB".into());
         }
@@ -532,7 +549,11 @@ impl Session {
         let types: Vec<_> = self.stack.iter().map(Value::ty).collect();
         let mut captures = self.captures.clone();
         let checked = checker::check_submission(&source, &types, &mut captures).map_err(|e| {
-            e.render_input(if program { "editor" } else { "input" }, &source, prefix)
+            if let Some(linked) = project {
+                linked.render(e, "editor")
+            } else {
+                e.render_input("input", &source, prefix)
+            }
         })?;
         let end = checked.end;
         if end >= MAX_INPUT {
@@ -623,13 +644,13 @@ impl Session {
             self.definitions.push('\n');
         }
         if checked.instructions.is_empty() {
-            if program
+            if project.is_some()
                 && self
                     .words
                     .iter()
                     .any(|w| w.name.eq_ignore_ascii_case("main"))
             {
-                return self.evaluate("main", false);
+                return self.evaluate("main", None);
             }
             return Ok("ok".into());
         }

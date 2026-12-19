@@ -1,12 +1,11 @@
 use kforth::repl::Session;
 use std::io::{self, BufRead, IsTerminal, Write};
 
-pub(super) fn run() -> io::Result<()> {
+pub(super) fn run(mut session: Session) -> io::Result<()> {
     let input = io::stdin();
     let interactive = input.is_terminal();
     let mut lines = input.lock().lines();
     let mut output = io::stdout().lock();
-    let mut session = Session::default();
     if interactive {
         writeln!(
             output,

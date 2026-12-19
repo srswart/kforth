@@ -1,20 +1,19 @@
 mod build;
 mod terminal;
 
-use kforth::backend::Target;
+use kforth::{backend::Target, libraries, repl::Session};
 use std::{ffi::OsString, fs, path::Path};
 
 const HELP: &str = "Usage:
-  kforth repl
-  kforth check <file.kf>
-  kforth build <file.kf> [--target native|wasm|wasi]
+  kforth repl [--lib module.kf]...
+  kforth check <file.kf> [--lib module.kf]...
+  kforth build <file.kf> [--target native|wasm|wasi] [--lib module.kf]...
 
 Check stack effects or build through Cargo and print the resulting path.
-The default build target is native.";
+Supply each library explicitly. The default build target is native.";
 
-enum Command {
-    Check,
-    Build(Target),
+fn read(path: &Path) -> Result<String, String> {
+    fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 pub fn run(args: &[OsString]) -> Result<(), String> {
@@ -22,46 +21,55 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
         println!("{HELP}");
         return Ok(());
     }
-    if matches!(args, [arg] if arg == "repl") {
-        return terminal::run().map_err(|e| e.to_string());
-    }
-    let [verb, file, options @ ..] = args else {
-        return Err(HELP.into());
-    };
-    let command = match (verb.to_str(), options) {
-        (Some("check"), []) => Command::Check,
-        (Some("build"), []) => Command::Build(Target::Native),
-        (Some("build"), [flag, target]) if flag == "--target" => match target.to_str() {
-            Some("native") => Command::Build(Target::Native),
-            Some("wasm") => Command::Build(Target::Wasm),
-            Some("wasi") => Command::Build(Target::Wasi),
-            _ => {
-                return Err(format!(
-                    "Invalid build target: {}\n{HELP}",
-                    target.to_string_lossy()
-                ));
-            }
-        },
+    let valid = |file: &OsString| !file.is_empty() && !file.as_encoded_bytes().starts_with(b"-");
+    let (verb, file, options) = match args {
+        [verb, rest @ ..] if verb == "repl" => ("repl", None, rest),
+        [verb, file, rest @ ..] if (verb == "build" || verb == "check") && valid(file) => {
+            (verb.to_str().unwrap(), Some(Path::new(file)), rest)
+        }
         _ => return Err(HELP.into()),
     };
-    if file.is_empty() || file.as_encoded_bytes().starts_with(b"-") {
-        return Err(HELP.into());
-    }
-    let path = Path::new(file);
-    let source = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let module = kforth::check(&source)
-        .map_err(|error| error.render(&path.display().to_string(), &source))?;
-    match command {
-        Command::Check => {
-            let count = module.words().len();
-            let noun = if count == 1 { "word" } else { "words" };
-            println!("Checked {} ({count} {noun})", path.display());
-            Ok(())
+    let mut paths = Vec::new();
+    let mut target = None;
+    for pair in options.chunks(2) {
+        match pair {
+            [flag, file] if flag == "--lib" && valid(file) => paths.push(Path::new(file)),
+            [flag, t] if verb == "build" && flag == "--target" && target.is_none() => {
+                target = Some(match t.to_str() {
+                    Some("native") => Target::Native,
+                    Some("wasm") => Target::Wasm,
+                    Some("wasi") => Target::Wasi,
+                    _ => {
+                        return Err(format!(
+                            "Invalid build target: {}\n{HELP}",
+                            t.to_string_lossy()
+                        ));
+                    }
+                });
+            }
+            _ => return Err(HELP.into()),
         }
-        Command::Build(target) => {
-            let artifact = build::run(path, &module, target)?;
-            println!("{}", artifact.display());
-            Ok(())
-        }
     }
+    let files = paths.into_iter().map(read).collect::<Result<Vec<_>, _>>()?;
+    let libs = files.iter().map(String::as_str).collect::<Vec<_>>();
+    let Some(path) = file else {
+        let mut session = Session::default();
+        if !libs.is_empty() {
+            session.run_with_libraries("", &libs)?;
+        }
+        return terminal::run(session).map_err(|e| e.to_string());
+    };
+    let root = read(path)?;
+    let source = libraries::assemble(&root, &libs)?;
+    let module =
+        kforth::check(&source).map_err(|e| source.render(e, &path.display().to_string()))?;
+    if verb == "check" {
+        let count = module.words().len();
+        let noun = if count == 1 { "word" } else { "words" };
+        println!("Checked {} ({count} {noun})", path.display());
+    } else {
+        let artifact = build::run(path, &module, target.unwrap_or(Target::Native))?;
+        println!("{}", artifact.display());
+    }
+    Ok(())
 }

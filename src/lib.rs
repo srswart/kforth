@@ -3,6 +3,7 @@
 pub mod backend;
 pub mod bindings;
 pub mod checker;
+pub mod libraries;
 pub mod repl;
 pub mod syntax;
 
@@ -58,6 +59,10 @@ impl Diagnostic {
             let (line, column) = coordinates(&source[start..], offset - start);
             format!("{file}:{line}:{column}")
         };
+        self.render_at(source, location_at)
+    }
+
+    fn render_at(self, source: &str, location_at: impl Fn(usize) -> String) -> String {
         let site = location_at(self.span.start);
         let token = &source[self.span];
         let location = if token.is_empty() {

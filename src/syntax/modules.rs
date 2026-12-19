@@ -213,3 +213,53 @@ impl Namespaces {
         Ok(true)
     }
 }
+
+/// Scan a supplied file with the language lexer. Only the header is needed
+/// for dependency ordering. Type and body checks follow on the ordered input.
+pub(crate) fn library_header(source: &str) -> Result<(&str, Vec<&str>), Diagnostic> {
+    let mut parser = Parser { source, offset: 0 };
+    let open = parser.next()?;
+    if !open.value.eq_ignore_ascii_case("module:") {
+        return Err(Diagnostic::new(
+            open.span,
+            "a library must start with module:",
+        ));
+    }
+    let module = parser.name()?;
+    label(&module)?;
+    let mut imports = Vec::new();
+    let mut header = true;
+    loop {
+        let token = parser.next()?;
+        match token.value.to_ascii_lowercase().as_str() {
+            "" => {
+                return Err(Diagnostic::new(
+                    token.span,
+                    "expected ;module at end of library",
+                ));
+            }
+            ";module" => {
+                let tail = parser.next()?;
+                if !tail.value.is_empty() {
+                    return Err(Diagnostic::new(
+                        tail.span,
+                        "supply exactly one module per library file",
+                    ));
+                }
+                return Ok((module.value, imports));
+            }
+            "use:" => {
+                if !header {
+                    return Err(Diagnostic::new(
+                        token.span,
+                        "put library imports before its definitions",
+                    ));
+                }
+                let target = parser.name()?;
+                label(&target)?;
+                imports.push(target.value);
+            }
+            _ => header = false,
+        }
+    }
+}

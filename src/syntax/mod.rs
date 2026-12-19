@@ -1,7 +1,7 @@
 //! Parse one source file, borrowing names and literal text from the input.
 
 mod modules;
-pub(crate) use modules::Namespaces;
+pub(crate) use modules::{Namespaces, library_header};
 mod records;
 use crate::{Diagnostic, Span};
 pub use records::RecordType;
