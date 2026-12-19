@@ -44,6 +44,7 @@ DIRECT = {"examples/math.kf", "examples/numbers.kf", "tests/fixtures/direct.kf",
           "examples/position.kf", "tests/fixtures/direct-link.kf", "tests/fixtures/direct-tokens.kf",
           "tests/fixtures/generated.kf", "tests/fixtures/staged.kf", "tests/fixtures/computed.kf",
           "tests/fixtures/affine.kf", "tests/fixtures/quotation.kf", "tests/fixtures/recipe.kf",
+          "examples/format.kf", "tests/fixtures/output.kf", "tests/fixtures/output-trap.kf",
           "tests/fixtures/invalid-shift.kf", "tests/fixtures/divide-zero.kf"}
 
 CASES = [
@@ -255,7 +256,7 @@ async def browser(path, calls):
                         throw Error("wrong output interface");
                     function read(e) {
                         const length = e.__kf_output_len(), ptr = e.__kf_output_ptr();
-                        if (length < 0 || length > 8192 || (!length && ptr))
+                        if (length < 0 || length > 8192 || (length ? ptr <= 0 : ptr !== 0))
                             throw Error("invalid output range");
                         const view = new Uint8Array(e.memory.buffer, ptr, length);
                         return new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(view);
@@ -426,7 +427,16 @@ def main():
                 ("scalar", [0], 0, "\0"), ("scalar", [55296], "trap", ""),
                 ("scalar", [65279], 65279, "\ufeff"), ("scalar", [128578], 128578, "🙂"),
                 ("repeat-emoji", [2048], 0, "🙂" * 2048), ("repeat-emoji", [2049], "trap", ""),
-                ("letter", [], 7, "A\n"),
+                ("suffix", [128578, 8188], None, " " * 8188 + "🙂"),
+                ("suffix", [128578, 8189], "trap", ""), ("quiet", [], 9, ""),
+                ("padded", [-2147483648, 8180], None, " " * 8180 + "-2147483648 "),
+                ("padded", [-2147483648, 8181], "trap", ""),
+                ("number", [0], None, "0 \n"), ("number", [2147483647], None, "2147483647 \n"),
+                ("scalar", [233], 233, "é"), ("scalar", [8364], 8364, "€"),
+                ("scalar", [1114111], 1114111, chr(1114111)),
+                ("scalar", [1114112], "trap", ""), ("scalar", [-1], "trap", ""),
+                ("pair", [65, 66], 65, "BA"), ("pair", [57343, 67], "trap", ""),
+                ("quiet", [], 9, ""), ("letter", [], 7, "A\n"),
             ]),
             ("tests/fixtures/output-trap.kf", "division by zero", [
                 ("fail", [2], 4, "A"), ("fail", [0], "trap", ""), ("fail", [4], 2, "A"),

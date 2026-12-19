@@ -7,4 +7,7 @@ export : repeat-emoji ( i32 -- i32 )
     BEGIN dup 0> WHILE 128578 emit 1- REPEAT ;
 export : risky ( i32 -- i32 )
     88 emit 8 swap / ;
+export : suffix ( i32 i32 -- ) spaces emit ;
+export : padded ( i32 i32 -- ) spaces . ;
+export : pair ( i32 i32 -- i32 ) emit ' scalar execute ;
 : main ( -- i32 ) letter ;

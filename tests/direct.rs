@@ -33,6 +33,9 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         include_str!("../examples/modules.kf"),
         include_str!("fixtures/direct-link.kf"),
         include_str!("fixtures/direct-tokens.kf"),
+        include_str!("../examples/format.kf"),
+        include_str!("fixtures/output.kf"),
+        include_str!("fixtures/output-trap.kf"),
     ] {
         let result = run(source);
         assert!(result.status.success(), "{result:?}");
@@ -47,6 +50,11 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
     for (source, reason) in [
         (": main ( -- i32 ) 1 ;", "at least one exported word"),
         ("export : memory ( -- i32 ) 1 ;", "reserved WebAssembly"),
+        (
+            "export : __kf_output_len ( -- ) cr ;",
+            "reserved WebAssembly",
+        ),
+        (": private ( -- ) cr ;", "at least one exported word"),
         ("export : broken ( -- i32 ) 1 + ;", "stack underflow"),
         (
             include_str!("fixtures/syntax-error.kf"),
@@ -64,14 +72,14 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
             "execution token effects differ",
         ),
         (
-            "define: print-one ( i32 -- i32 ) param emit ;
+            "define: print-one ( i32 -- i32 ) param drop \"x\" string drop ;
              65 make print-one unused export : ok ( -- i32 ) 2 ;",
             "unsupported",
         ),
         ("0 variable x export : ok ( -- i32 ) 2 ;", "unsupported"),
         (include_str!("fixtures/bad-join.kf"), "different live loans"),
         (
-            "export : dead ( -- i32 ) 0 IF 65 emit 1 ELSE 42 THEN ;",
+            "export : dead ( -- i32 ) 0 IF \"x\" string drop 1 ELSE 42 THEN ;",
             "unsupported",
         ),
         (include_str!("../examples/text.kf"), "unsupported"),
@@ -80,7 +88,7 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
             "return stack height mismatch",
         ),
         (
-            ": private ( -- ) 65 emit ; export : ok ( -- i32 ) 2 ;",
+            ": private ( -- ) \"x\" string drop ; export : ok ( -- i32 ) 2 ;",
             "unsupported",
         ),
     ] {
@@ -134,4 +142,40 @@ fn dispatch_only_calls_matching_quotations_in_its_own_body() {
     // decoy is unquoted, sink has no result and bump is quoted twice.
     assert_eq!(exports, [("route", 4)]);
     assert_eq!(callees, [vec![], vec![], vec![], vec![2], vec![3]]);
+}
+
+#[test]
+fn only_runtime_output_adds_memory_and_getters() {
+    for (prefix, output) in [
+        ("define: unused ( i32 -- i32 ) param emit ;", false),
+        (": private ( -- ) cr ;", true),
+        (
+            "define: say ( i32 -- i32 ) param emit ; 65 make say hello",
+            true,
+        ),
+        (": skipped ( -- ) 0 IF 7 . THEN ;", true),
+    ] {
+        let source = format!("{prefix} export : quiet ( -- i32 ) 9 ;");
+        let module = kforth::check(&source).unwrap();
+        let bytes = kforth::backend::emit_wasm(&module).unwrap();
+        let mut names = vec![];
+        let mut memories = 0;
+        for section in Parser::new(0).parse_all(&bytes) {
+            match section.unwrap() {
+                Payload::MemorySection(entries) => memories += entries.count(),
+                Payload::ExportSection(entries) => {
+                    names.extend(entries.into_iter().map(|e| e.unwrap().name));
+                }
+                _ => {}
+            }
+        }
+        let mut expected = vec!["quiet"];
+        if output {
+            expected.extend(["memory", "__kf_output_ptr", "__kf_output_len"]);
+        }
+        names.sort_unstable();
+        expected.sort_unstable();
+        assert_eq!(names, expected);
+        assert_eq!(memories, u32::from(output));
+    }
 }
