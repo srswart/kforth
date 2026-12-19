@@ -10,7 +10,7 @@ cell-x @ 1+ cell-x ! 65 emit
 
 
 def check_workers(browser):
-    page = browser.new_page(offline=True)
+    page = browser.new_page(offline=True, viewport={"width": 320, "height": 680})
     page.set_default_timeout(6000)
     page.evaluate("""() => {
         const Real = Worker;
@@ -50,11 +50,12 @@ def check_workers(browser):
     page.evaluate("held.pop()()")
     assert page.evaluate("active") == 0
     assert page.locator("#depth").inner_text() == "0"
-    # Reuse the dictionary after the first round. A pending worker message
-    # can itself be a channel slot. Deliver the two IDs in reverse order.
+    # Load the portable example, then reuse its dictionary.
+    # A worker result can fill a channel slot. Deliver replies in reverse order.
     page.locator("#examples").click()
     page.get_by_role("button", name="Tasks and channels", exact=True).click()
     page.locator("#run").click()
+    assert page.locator("#source").evaluate("e => e.scrollWidth <= e.clientWidth")
     for expression, expected in [(None, "500"), ("ordered", "-300"), ("sizes", "34")]:
         if expression:
             page.locator("#command").fill(expression)
