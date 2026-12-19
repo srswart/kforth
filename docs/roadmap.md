@@ -1,6 +1,6 @@
 # kforth roadmap
 
-The v0.12.0 language has been evaluated through **Phase 14A**. Next is [Phase 15](#phase-15), performance and direct Wasm experiments.
+All planned advances through **[Phase 15](#phase-15)** are complete. The CLI now includes an experimental direct Wasm target.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ The v0.12.0 language has been evaluated through **Phase 14A**. Next is [Phase 15
 | 13 | Browser interaction through DOM, events and graphics | Complete |
 | 14 | Small language model evaluation using kforth | Complete |
 | 14A | Model size and structured kforth teaching | Complete |
-| 15 | Performance and direct Wasm generation experiments | Planned |
+| 15 | Performance and direct Wasm generation experiments | Complete |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
@@ -153,7 +153,7 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 ## Phase 15
 
-**Performance and direct Wasm generation experiments.** Measure build time, module size, startup and execution separately. Compare the existing Rust-to-Wasm route with an experimental emitter that translates a small subset of checked instructions directly to Wasm. Keep the current compiler as the reference while testing the experiment.
+**Performance and direct Wasm generation experiments.** Completed. Try `--target wasm-direct` with [math.kf](../examples/math.kf). The [comparison](evaluations/phase-15.md) found smaller modules and faster builds on two examples. Repeated execution times overlapped. The Rust backend remains the default. See [lessons 67–70](learning/phase-15.md).
 
 1. [ADV-HOSTS-007](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-007.md) · Establish a reproducible performance baseline
 2. [ADV-BACKEND-005](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-005.md) · Experiment with direct Wasm emission from checked instructions

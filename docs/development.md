@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [66 lessons and 112 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [70 lessons and 112 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -29,7 +29,7 @@ rustup target add wasm32-unknown-unknown
 python3 dist/package.py target/kit
 ```
 
-The packager builds and checks the release command, creates the standalone playground, includes the installer, an example and dependency notices, then installs from the kit with an empty search path. Distribute the entire folder together. The native command targets the build machine's OS and CPU. Only `kforth.html` is portable across those platforms.
+The packager builds and checks the release command, creates the standalone playground, includes the installer, two examples and dependency notices, then installs from the kit with an empty search path. Distribute the entire folder together. The native command targets the build machine's OS and CPU. Both `kforth.html` and `phase-15.html` run across those platforms. Open the latter to compare actual modules compiled from both examples.
 
 ## Start a REPL
 
@@ -270,9 +270,15 @@ console.log(instance.exports.square(12));      // 144
 console.log(instance.exports.calculate(3, 4)); // 49
 ```
 
-Each build stores its generated `Cargo.toml` and `program.rs` under `target/kforth/<source-id>/<target>/` relative to the current directory. The ID hashes the canonical input path, keeping equally named files apart. Builds for the same input and target share a lock. Use the printed path after a successful exit. Older artifacts may still be on disk after a failure.
+Each Rust-backed build stores its generated `Cargo.toml` and `program.rs` under `target/kforth/<source-id>/<target>/` relative to the current directory. The ID hashes the canonical input path, keeping equally named files apart. Builds for the same input and target share a lock. Use the printed path after a successful exit. Older artifacts may still be on disk after a failure.
 
 The [Rust backend](../src/backend/mod.rs) gives each word an internal numeric name and maps checked values to locals. Addition and multiplication wrap at 32 bits. Browser wrappers use the original export names, excluding runtime symbols such as `memory`, `_start` and names beginning with `__`. The Rust API `kforth::backend::emit` returns the package contents without writing files.
+
+## Direct Wasm
+
+After building or installing kforth, try `kforth build examples/math.kf --target wasm-direct`. This route writes a validated `program.wasm` directly. The installed CLI needs no external toolchain for this command. Use the same JavaScript calls shown above. Try `examples/numbers.kf` next. Its `signed-pair` export takes two integers and returns the remainder minus the quotient.
+
+`examples/guard.kf` is a counterexample. It passes `check`, but the [experimental subset](tech-direction/prototype-contract.md#direct-wasm-experiment) excludes `IF`. Use `--target wasm` for that program. Read the [measurements and reproduction steps](evaluations/phase-15.md) and [lessons 67–70](learning/phase-15.md).
 
 ## Test all three hosts
 

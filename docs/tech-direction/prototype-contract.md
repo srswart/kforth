@@ -331,7 +331,7 @@ kforth build examples/text.kf --target wasm
 kforth build examples/text.kf --target wasi
 ```
 
-`check` runs through semantic checking without Cargo. `build` defaults to native and accepts explicit `native`, `wasm` or `wasi`. Use separate output directories by input and target under `target/kforth/`. Print the final artifact path on success. Report failures on stderr with a nonzero exit code and never return a stale artifact.
+`check` runs through semantic checking without Cargo. `build` defaults to native and accepts explicit `native`, `wasm`, `wasi` or the experimental `wasm-direct`. Use separate output directories by input and target under `target/kforth/`. Print the final artifact path on success. Report failures on stderr with a nonzero exit code and never return a stale artifact.
 
 | Target | Cargo output | Execution oracle |
 | --- | --- | --- |
@@ -340,6 +340,15 @@ kforth build examples/text.kf --target wasi
 | WASI Preview 1 | `wasm32-wasip1` command | Run with Wasmtime. Require exit 0 and the same stdout as native. |
 
 Generate an entry wrapper calling the internal `main` for both command targets. Require at least one explicit export for the browser. Keep implementation symbols separate from exported names and diagnose collisions with generated or runtime symbols. For text, expect `4` plus newline on the command targets and `exports.message_size() === 4` in the browser.
+
+### Direct Wasm experiment
+
+`kforth build examples/math.kf --target wasm-direct` runs the same file assembly, parser and ownership checker as every build. [`backend::emit_wasm`](../../src/backend/direct.rs) accepts only a checked module. A successful build writes `target/kforth/<source-id>/wasm-direct/program.wasm` and prints its absolute path. The normal `wasm` target still uses Cargo.
+
+- Each emitted word must be an ordinary source definition with only `i32` values. A word takes zero or more inputs and returns zero or one integer. At least one explicit export is required. Both routes use the same reserved-name checks and preserve spelling.
+- Supported operations include integer literals, stack shuffles and copies, balanced return-stack transfers, direct calls, wrapping arithmetic, comparisons, bitwise logic, checked shifts, `within` and the division family. True flags are −1. Division widens to signed 64 bits before wrapping results. Division by zero and shift counts outside 0–31 trap.
+- The compiler rejects unsupported definitions even when private or unused. These include declarations, generic templates, managed values, control flow, `depth`, execution tokens, console output and host bindings. There is no automatic fallback. Use the Rust route for programs outside the subset.
+- A function index mirrors the checked word index. Parameters and temporaries retain checked value IDs as local indices. The module needs no imports, memory or host runtime. `wasm-encoder` writes it and `wasmparser` validates it against Wasm MVP before publication. The [host suite](../../tests/hosts.py) checks browser behavior against independent integer and trap expectations.
 
 ### Phase 6E output
 

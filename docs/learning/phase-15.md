@@ -32,3 +32,34 @@ The cold CLI median was about 134 ms. The warm CLI median was about 19 ms. Their
 Try comparing the two batch ranges. A single fast or slow trial can tell the opposite story from a median. The [protocol](../tech-direction/wasm-performance.md) requires both a practical change and nonoverlapping ranges. The `repl` numbers include process startup, reading text, checking words and printing stacks, so they answer a different question.
 
 </details>
+
+## 69 · Which instructions move values?
+
+Enter this word and call in the REPL. Predict the order of the subtraction.
+
+```forth
+: copies ( i32 i32 -- i32 ) 2dup * >r - r> + ;
+7 3 copies
+```
+
+Which instructions would you expect a direct compiler to emit for `>r` and `r>`?
+
+<details><summary>Follow the value IDs</summary>
+
+The initial stack has values 7 and 3. After `2dup` it holds 7, 3, 7, 3. The product is 21. Moving 21 to the return stack exposes 7 and 3. Their difference is 4, and restoring the product gives 4 and 21. Addition yields 25.
+
+A traditional Forth may implement both moves at runtime. Here the checker tracks which values are accessible and validates the return stack. The [direct emitter](../../src/backend/direct.rs) stores integer results in numbered Wasm locals. The subtraction reads the original two locals, and the addition reads the difference and product. Neither move needs a runtime instruction. Swapping the subtraction operands would give 17, a well-typed wrong answer. See the `copies` case in [the browser checks](../../tests/hosts.py).
+
+</details>
+
+## 70 · Make two machines agree about errors
+
+Open `phase-15.html` in a binary kit. Choose **Signed division**. Predict the stack after `-17 5 /mod` and after the final `-`. Now select **Signed limit** and **Zero divisor**. Why does only one case trap?
+
+<details><summary>Inspect the boundary</summary>
+
+Truncating towards zero gives a quotient of −3 and a remainder of −2. The stack is `[ -2, -3 ]`. Subtracting yields 1. For the signed limit, `-2147483648 -1 /` should wrap to −2147483648. The raw Wasm `i32.div_s` instruction traps on that pair. The direct compiler widens both operands, divides as signed 64-bit integers and wraps the final quotient. A zero divisor still traps.
+
+Try `1 32 lshift` in a clean REPL. kforth rejects it. A bare Wasm shift would mask the count and produce 1. The direct compiler checks the count as an unsigned integer first, catching negative counts too. [The fixtures](../../tests/fixtures/direct.kf) and [host checks](../../tests/hosts.py) exercise the limit, traps and later calls to the same instance.
+
+</details>
