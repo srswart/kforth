@@ -25,7 +25,7 @@ pub(crate) use stage::Captures;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
-use crate::bindings::ui::{Control, Event};
+use crate::bindings::ui::{Control, Handler};
 use crate::bindings::{self, Binding, ImageOp, Operation};
 use crate::syntax::Element;
 use crate::syntax::{
@@ -327,6 +327,18 @@ pub(crate) const BUILTINS: &[Builtin] = &[
         Op::Ui(Control::Get(Element::Label)),
     ),
     (
+        "ui-canvas",
+        "-- Canvas",
+        "Get the host canvas in this frame.",
+        Op::Ui(Control::Get(Element::Canvas)),
+    ),
+    (
+        "marker!",
+        "x y Canvas --",
+        "Place a marker on the 24 by 12 grid, counting from zero.",
+        Op::Ui(Control::Marker),
+    ),
+    (
         "text!",
         "text element --",
         "Write a literal, String or i32 as plain button or label text.",
@@ -336,7 +348,13 @@ pub(crate) const BUILTINS: &[Builtin] = &[
         "on-click",
         "Button xt --",
         "Bind a handler ( i32 -- ) receiving 1 per activation.",
-        Op::Ui(Control::Listen(Event::Click)),
+        Op::Ui(Control::Listen(Handler::Click)),
+    ),
+    (
+        "on-point",
+        "Canvas xt --",
+        "Bind a handler ( i32 i32 -- ) receiving column then row.",
+        Op::Ui(Control::Listen(Handler::Point)),
     ),
     (
         "channel",
@@ -1190,6 +1208,7 @@ fn take_inputs(
         Op::Within | Op::Divide { scaled: true, .. } => &[Type::I32; 3],
         Op::MakeString => &[Type::Str],
         Op::Ui(Control::Get(_)) => return Ok(Vec::new()),
+        Op::Ui(Control::Marker) => &[Type::I32, Type::I32, Type::Element(Element::Canvas)],
         Op::Ui(Control::Text) => {
             let args = take(2)?;
             if !matches!(args[0].ty, Type::I32 | Type::Str | Type::String)
@@ -1205,7 +1224,8 @@ fn take_inputs(
         Op::Ui(Control::Listen(event)) => {
             let args = take(2)?;
             let (element, arity, effect) = match event {
-                Event::Click => (Element::Button, 1, "( i32 -- )"),
+                Handler::Click => (Element::Button, 1, "( i32 -- )"),
+                Handler::Point => (Element::Canvas, 2, "( i32 i32 -- )"),
             };
             require_type(args[0], Type::Element(element), span)?;
             let Type::Xt(id) = args[1].ty else {

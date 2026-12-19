@@ -53,13 +53,14 @@ fn only_the_interactive_host_can_publish_controls() {
     );
 }
 
-use kforth::bindings::ui::{Controls, Event};
+use kforth::bindings::ui::{Controls, Event, Handler};
 
 fn browser() -> Session {
     let mut session = Session::default();
     session.set_controls(Controls {
         button: true,
         label: true,
+        canvas: true,
     });
     session
 }
@@ -100,7 +101,7 @@ fn effects_and_registrations_share_the_storage_transaction() {
         s.submit("drop").unwrap();
     }
     assert!(s.run("0 ui-label text! 1 0 /").is_err());
-    assert!(s.view().listens(Event::Click));
+    assert!(s.view().listens(Handler::Click));
     assert!(
         s.submit(&format!("\"{}\" ui-label text!", "é".repeat(129)))
             .unwrap_err()
@@ -113,7 +114,7 @@ fn effects_and_registrations_share_the_storage_transaction() {
     );
     assert_eq!(s.view().label.as_deref(), Some("safe"));
     s.run("6").unwrap();
-    assert!(!s.view().listens(Event::Click));
+    assert!(!s.view().listens(Handler::Click));
 }
 
 #[test]

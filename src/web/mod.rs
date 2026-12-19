@@ -1,5 +1,5 @@
 //! One session per WebAssembly instance. The host writes only to the input buffer.
-use kforth::bindings::ui::{Controls, Event};
+use kforth::bindings::ui::{Controls, Event, GRID, Handler};
 use kforth::repl::{MAX_INPUT, Session};
 #[cfg(target_arch = "wasm32")]
 use serde_json::Value as Json;
@@ -51,8 +51,14 @@ pub extern "C" fn prepare_task(size: usize) -> *mut u8 {
 // Refresh before every attempt, including worker retries. The host only
 // supplies availability bits. DOM identities never enter Wasm memory.
 #[unsafe(no_mangle)]
-pub extern "C" fn controls(button: bool, label: bool) {
-    ENGINE.with_borrow_mut(|engine| engine.session.set_controls(Controls { button, label }));
+pub extern "C" fn controls(button: bool, label: bool, canvas: bool) {
+    ENGINE.with_borrow_mut(|engine| {
+        engine.session.set_controls(Controls {
+            button,
+            label,
+            canvas,
+        })
+    });
 }
 
 fn apply(session: &mut Session, mode: u32, input: &str) -> Result<Option<String>, String> {
@@ -68,7 +74,10 @@ fn apply(session: &mut Session, mode: u32, input: &str) -> Result<Option<String>
             .map(Some),
         6 => match input {
             "click" => session.deliver(Event::Click).map(Some),
-            _ => Err("invalid UI event".into()),
+            _ => serde_json::from_str::<[i32; 2]>(input)
+                .map_err(|_| "invalid UI event".to_string())
+                .and_then(|[x, y]| session.deliver(Event::Point(x, y)))
+                .map(Some),
         },
         _ => Ok(None),
     }
@@ -149,7 +158,10 @@ impl Engine {
             .collect::<Vec<_>>();
         let view = session.view();
         let reply = json!({
-            "ui": { "button": view.button, "label": view.label, "click": view.listens(Event::Click) },
+            "ui": {
+                "button": view.button, "label": view.label, "click": view.listens(Handler::Click),
+                "grid": GRID, "marker": view.marker, "point": view.listens(Handler::Point)
+            },
             "storage": storage,
             "text":text, "output":output, "error":error, "stack":stack, "words":words,
             "continuing":session.continuing(), "version":env!("CARGO_PKG_VERSION")

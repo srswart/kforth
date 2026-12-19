@@ -1,0 +1,10 @@
+module: Grid
+  pub : cell-id ( i32 i32 -- i32 )
+    24 * + ;
+  pub : column ( i32 -- i32 )
+    24 mod ;
+  pub : row ( i32 -- i32 )
+    24 / ;
+  pub : wrap ( i32 -- i32 )
+    288 mod ;
+;module

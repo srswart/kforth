@@ -1,5 +1,5 @@
 //! Stateful interactive checking and execution for both the CLI and WebAssembly.
-use crate::bindings::ui::{Controls, Event, View};
+use crate::bindings::ui::{Controls, Event, Handler, View, check_point};
 use crate::{
     bindings::{self, Image, ImageOp, Operation},
     checker::{self, BUILTINS},
@@ -433,15 +433,24 @@ impl Session {
 
     /// Deliver plain event data to the registered dictionary slot. The checker
     /// guarantees that execute consumes the whole temporary suffix.
-    pub fn deliver(&mut self, event: Event) -> Result<String, String> {
+    pub fn deliver(&mut self, input: Event) -> Result<String, String> {
         self.output.clear();
-        let target = self.view.handler(event).ok_or("no handler registered")?;
-        let prefix = self.stack.len();
-        match event {
+        let event = match input {
             Event::Click => {
                 self.view.require(syntax::Element::Button)?;
-                self.stack.push(Value::Int(1));
+                Handler::Click
             }
+            Event::Point(x, y) => {
+                self.view.require(syntax::Element::Canvas)?;
+                check_point(x, y)?;
+                Handler::Point
+            }
+        };
+        let target = self.view.handler(event).ok_or("no handler registered")?;
+        let prefix = self.stack.len();
+        match input {
+            Event::Click => self.stack.push(Value::Int(1)),
+            Event::Point(x, y) => self.stack.extend([Value::Int(x), Value::Int(y)]),
         }
         self.stack.push(Value::Token {
             target,

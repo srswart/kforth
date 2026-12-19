@@ -25,6 +25,7 @@ pub enum Resource {
 pub enum Element {
     Button,
     Label,
+    Canvas,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

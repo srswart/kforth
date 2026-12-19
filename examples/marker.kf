@@ -1,0 +1,20 @@
+use: Grid
+0 variable count
+
+: show ( i32 -- )
+    dup count !
+    dup ui-label text!
+    dup column swap row
+    ui-canvas marker! ;
+
+: step ( i32 -- )
+    count @ +
+    ' wrap spawn join show ;
+
+: place ( i32 i32 -- )
+    cell-id show ;
+
+0 show
+"Next cell" ui-button text!
+ui-button ' step on-click
+ui-canvas ' place on-point

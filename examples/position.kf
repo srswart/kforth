@@ -1,0 +1,7 @@
+use: Grid
+
+export : locate ( i32 i32 -- i32 ) cell-id ;
+export : xpos ( i32 -- i32 ) column ;
+export : ypos ( i32 -- i32 ) row ;
+export : advance ( i32 -- i32 ) 1+ wrap ;
+: main ( -- i32 ) 3 7 locate ;

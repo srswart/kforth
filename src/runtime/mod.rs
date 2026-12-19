@@ -318,6 +318,10 @@ impl Machine<'_, '_, '_> {
                     }
                     continue;
                 }
+                Op::Ui(Control::Marker) => {
+                    self.view.mark(get(0).integer(), get(1).integer())?;
+                    continue;
+                }
                 Op::Ui(Control::Listen(event)) => {
                     let Token { target, .. } = *get(1) else {
                         unreachable!()
