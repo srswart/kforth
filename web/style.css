@@ -231,3 +231,17 @@ h3:first-child { margin-top: 0; }
   #open-image { padding: 0 7px; }
   #choices button { height: 39px; }
 }
+#libraries { font-size: 12px; white-space: nowrap; flex: none; height: 26px; padding: 0 8px; color: var(--accent); background: #242135; }
+#library-dialog article { padding: 18px; }
+#library-list { margin: 16px 0; }
+#library-list details { border-top: 1px solid var(--line); }
+#library-list summary { justify-content: space-between; overflow-wrap: anywhere; color: var(--accent); }
+#library-list pre { background: var(--bg); padding: 12px; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#library-error { color: #ff9999; }
+#choose-libs { background: var(--accent); color: var(--bg); }
+@media (max-width: 475px) {
+  .filebar { padding: 0 10px; gap: 4px; }
+  #location, .filebar > i, .filebar > svg { display: none; }
+  #libraries { margin-left: auto; }
+  #filename { max-width: 34%; }
+}

@@ -44,6 +44,14 @@ def build():
     for path in WEB.iterdir():
         if path.suffix in {".html", ".css", ".js", ".svg"}:
             shutil.copyfile(path, OUT / path.name)
+    # Use the same caller and libraries that the native and WASI tests compile.
+    project = WEB.parent / "examples/library"
+    files = {name: (project / name).read_text(encoding="utf-8")
+             for name in ("combined.kf", "base.kf", "double.kf", "triple.kf")}
+    index = OUT / "index.html"
+    payload = json.dumps(files).replace("<", r"\u003c")
+    index.write_text(index.read_text(encoding="utf-8").replace("<!--library-demo-->", payload),
+                     encoding="utf-8")
     notice = (WEB.parent / "src/bindings/NOTICE").read_text(encoding="utf-8")
     with (OUT / "index.html").open("a", encoding="utf-8") as html:
         html.write(f"\n<!--\n{notice}\n-->\n")

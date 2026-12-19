@@ -24,7 +24,9 @@ thread_local! {
 #[unsafe(no_mangle)]
 pub extern "C" fn prepare(size: usize) -> *mut u8 {
     ENGINE.with_borrow_mut(|engine| {
-        if size > MAX_INPUT {
+        // Escaping a UTF-8 byte can take up to six JSON bytes. The session
+        // checks the decoded source limit before parsing a project.
+        if size > 6 * MAX_INPUT + 16 {
             return std::ptr::null_mut();
         }
         engine.input.resize(size, 0);
@@ -45,6 +47,13 @@ pub extern "C" fn evaluate(mode: u32, size: usize) -> *const u8 {
             Some(input) => match mode {
                 0 => session.feed(input),
                 1 => session.run(input).map(Some),
+                3 => serde_json::from_str::<(String, Vec<String>)>(input)
+                    .map_err(|_| "Expected editor text and a list of library sources".to_string())
+                    .and_then(|(root, libs)| {
+                        let files = libs.iter().map(String::as_str).collect::<Vec<_>>();
+                        session.run_with_libraries(&root, &files)
+                    })
+                    .map(Some),
                 _ => Ok(None),
             },
         };

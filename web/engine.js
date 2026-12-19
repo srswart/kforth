@@ -46,7 +46,9 @@ export async function connect() {
   return {
     pushImage, preview,
     submit: source => request(0, source),
-    run: source => request(1, source),
+    run: (source, libraries = []) => libraries.length
+      ? request(3, JSON.stringify([source, libraries]))
+      : request(1, source),
     inspect: () => request(2, ""),
   };
 }

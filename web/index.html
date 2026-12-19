@@ -36,6 +36,7 @@
         <button class="icon" id="open" aria-label="Open local file" title="Open local .kf file"><i data-icon="folder"></i></button>
         <input type="file" accept=".kf,text/plain" hidden id="upload">
         <button class="icon" id="save" aria-label="Download source" title="Download .kf file"><i data-icon="download"></i></button>
+        <button id="libraries" aria-haspopup="dialog" aria-controls="library-dialog">Libraries</button>
         <span id="location"></span><span class="encoding">UTF-8</span>
       </div>
     </section>
@@ -125,6 +126,9 @@
       <p>Choose <b>Examples → Stack words</b> and press <b>Run</b>. The inspector shows the top first. <code>depth</code> counts entries before it pushes the count. Try <code>1 2 3 rot</code> on an empty stack to get <code>2 3 1</code>. Use <code>-rot</code> to undo the rotation.</p>
       <p><code>over</code>, <code>tuck</code>, <code>2dup</code> and <code>2over</code> copy integers, tokens, locations or static text. <code>2swap</code> exchanges two pairs. <code>nip</code> drops the second item. <code>2drop</code> removes the top item first. Try <code>see 2over</code> for its stack effect.</p>
       <p>Names ignore case. The first parentheses after a word name give its checked types. Elsewhere, use <code>( a comment )</code> or <code>\</code> to comment to the end of a line.</p>
+      <h3>Reuse modules</h3>
+      <p>Choose <b>Examples → Modules and libraries</b>. Select <b>Libraries</b> to inspect the three files. Run the caller for 20, then try <code>4 Double::scale</code> and <code>4 Triple::scale</code>. A bare <code>scale</code> has two matches.</p>
+      <p>Open your own caller in the editor and select the other files together under <b>Libraries</b>. Each file contains one <code>module: Name</code> ending in <code>;module</code>. Put <code>use: Name</code> before the definitions that need it. Add <code>pub</code> before a definition to share it. Downloads save one file at a time.</p>
       <h3>Calculate with numbers and flags</h3>
       <p>Choose <b>Examples → Numbers and flags</b>. For 125 seconds, <code>60 /mod</code> puts the remaining 5 seconds below the 2 whole minutes. The indicator lights up at the start of each minute. Try <code>9 brightness</code> and <code>10 brightness</code> in the console.</p>
       <p>True is −1 and false is 0. <code>0 10 within</code> tests whether a value is in the range 0 through 9. <code>255 and</code> keeps 255 for true and leaves 0 for false. On an integer, <code>invert</code> flips all 32 bits.</p>
@@ -152,6 +156,21 @@
       <p>Use <code>.s</code> to print the stack, <code>words</code> to list words and <code>see dup</code> to inspect one. Press <kbd>/</kbd> outside a text field to search. Click a dictionary entry for details.</p>
       <p><code>clear</code> empties the stack. <code>reset</code> also removes storage and user words and cancels unfinished input. The eraser clears console output only.</p>
       <p>Everything runs in this tab. Download your source before leaving or switching examples.</p>
+    </article>
+  </dialog>
+  <script type="application/json" id="library-demo"><!--library-demo--></script>
+  <dialog id="library-dialog" aria-labelledby="library-title">
+    <form method="dialog" class="bar">
+      <h2 id="library-title"><i data-icon="book"></i>Project libraries</h2>
+      <button id="close-libs">Done</button>
+    </form>
+    <article>
+      <p>Choose one .kf file per module. Run checks the editor and all attached files together, up to 64 KiB. Files stay on this device.</p>
+      <div id="library-list"></div>
+      <p id="library-error" role="alert"></p>
+      <button id="choose-libs">Choose files</button>
+      <input id="library-input" type="file" accept=".kf,text/plain" multiple hidden>
+      <button id="clear-libs">Remove all</button>
     </article>
   </dialog>
 </body>

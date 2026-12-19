@@ -789,7 +789,7 @@ def check_playground(page):
     assert "49" in stack.inner_text()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.locator("#guide").click()
-    assert page.locator("dialog").is_visible()
+    assert page.locator('dialog[aria-labelledby="title"]').is_visible()
     page.keyboard.press("Escape")
     print("PASS editor, dictionary, console, history, errors, safe text, reset and mobile")
 

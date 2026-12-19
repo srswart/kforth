@@ -1,4 +1,6 @@
 // Syntax colors are decorative. Rust is the sole parser and checker.
+const demo = JSON.parse(document.querySelector("#library-demo").textContent);
+const modulesExample = "Modules and libraries";
 const samples = {
   "Getting started": `: square ( i32 -- i32 )
     dup * ;
@@ -9,6 +11,7 @@ const samples = {
 7 square
 "Hello, kforth" string greet
 & len`,
+  [modulesExample]: demo["combined.kf"],
   "Records and generics": `record: Label (
   text String
 ) ;
@@ -154,7 +157,7 @@ function cursor() {
 }
 
 const declarations = new Set(["constant", "variable", "buffer:"]);
-const keywords = new Set(["record:", "generic:", "compiler:", "literal", "postpone", "captures(", "code(", "{", "}", ":", ";", "export", "define:", "[", "]", "make", "'", ...declarations]);
+const keywords = new Set(["module:", ";module", "pub", "use:", "record:", "generic:", "compiler:", "literal", "postpone", "captures(", "code(", "{", "}", ":", ";", "export", "define:", "[", "]", "make", "'", ...declarations]);
 
 export function setBuiltins(words) {
   for (const {name, user} of words) {
@@ -213,7 +216,7 @@ function highlight() {
         }
         if (captures && lower === "code(") signature = true;
         if (name === "make") name = "generated";
-        else name = [":", "record:", "generic:", "define:", "compiler:", "make", "'"].includes(lower) || declarations.has(lower) ? lower : false;
+        else name = ["module:", "use:", ":", "record:", "generic:", "define:", "compiler:", "make", "'"].includes(lower) || declarations.has(lower) ? lower : false;
       }
       span.textContent = text.slice(start, tokens.lastIndex);
       line.append(span);
@@ -255,7 +258,9 @@ export function setupEditor(run, onError) {
     const button = document.createElement("button");
     button.textContent = name;
     button.onclick = () => {
-      load(text, "main.kf");
+      const project = name === modulesExample;
+      setLibraries(project ? Object.entries(demo).filter(([file]) => file !== "combined.kf") : []);
+      load(text, project ? "combined.kf" : "main.kf");
       menu(false);
       source.focus();
     };
@@ -282,11 +287,69 @@ export function setupEditor(run, onError) {
       load(new TextDecoder("utf-8", {fatal: true}).decode(await file.arrayBuffer()), file.name);
     } catch (error) { onError(error.message); }
   };
-  document.querySelector("#save").onclick = () => {
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([source.value], {type: "text/plain"}));
-    link.download = filename.textContent;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  document.querySelector("#save").onclick = () => download(filename.textContent, source.value);
+  setupLibraries();
+}
+
+function download(name, text) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], {type: "text/plain"}));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+let libraries = [];
+let selection = 0;
+
+export function librarySources() {
+  return libraries.map(([, text]) => text);
+}
+
+function setLibraries(files) {
+  selection++;
+  libraries = files;
+  document.querySelector("#libraries").textContent = files.length ? "Libraries · " + files.length : "Libraries";
+  document.querySelector("#clear-libs").disabled = !files.length;
+  document.querySelector("#choose-libs").textContent = files.length ? "Replace files" : "Choose files";
+  document.querySelector("#library-error").textContent = "";
+  const list = document.querySelector("#library-list");
+  list.replaceChildren();
+  for (const [name, text] of files) {
+    const item = document.createElement("details");
+    const title = document.createElement("summary");
+    const body = document.createElement("pre");
+    const save = document.createElement("button");
+    title.textContent = name;
+    body.textContent = text;
+    save.textContent = "Download file";
+    save.onclick = () => download(name, text);
+    item.append(title, body, save);
+    list.append(item);
+  }
+}
+
+function setupLibraries() {
+  const picker = document.querySelector("#library-input");
+  const dialog = document.querySelector("#library-dialog");
+  document.querySelector("#libraries").onclick = () => dialog.showModal();
+  document.querySelector("#clear-libs").onclick = () => setLibraries([]);
+  document.querySelector("#choose-libs").onclick = () => picker.click();
+  setLibraries([]);
+  picker.onchange = async () => {
+    const files = Array.from(picker.files);
+    picker.value = "";
+    if (!files.length) return;
+    const request = ++selection;
+    try {
+      if (files.reduce((sum, file) => sum + file.size + 1, 0) > 65536) {
+        throw new Error("Choose at most 64 KiB of library source.");
+      }
+      const loaded = await Promise.all(files.map(async file =>
+        [file.name, new TextDecoder("utf-8", {fatal: true}).decode(await file.arrayBuffer())]));
+      if (selection === request) setLibraries(loaded);
+    } catch (error) {
+      if (selection === request) document.querySelector("#library-error").textContent = error.message;
+    }
   };
 }

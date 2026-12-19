@@ -1,5 +1,5 @@
 import "./icons.js";
-import {setupEditor, setBuiltins} from "./editor.js";
+import {setupEditor, setBuiltins, librarySources} from "./editor.js";
 import {setupImages} from "./images.js";
 import {connect} from "./engine.js";
 
@@ -125,7 +125,7 @@ function submit(text) {
 function run() {
   if (!engine) return;
   print("Run " + $("#filename").textContent, "sent");
-  handle(engine.run($("#source").value));
+  handle(engine.run($("#source").value, librarySources()));
 }
 
 setupEditor(run, message => print(message, "error"));
