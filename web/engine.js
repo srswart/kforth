@@ -1,5 +1,5 @@
 // Each instance owns all session state, including text buffers.
-export async function connect() {
+export async function connect(available = () => []) {
   const response = await fetch(new URL("./kforth.wasm", import.meta.url));
   if (!response.ok) throw new Error("Cannot load kforth.wasm");
   const { instance, module } = await WebAssembly.instantiate(await response.arrayBuffer(), {});
@@ -8,6 +8,7 @@ export async function connect() {
   const decoder = new TextDecoder("utf-8", { fatal: true });
 
   function request(mode, source) {
+    wasm.controls(...available());
     const input = encoder.encode(source);
     const ptr = mode === 4 ? wasm.prepare_task(input.length) : wasm.prepare(input.length);
     if (ptr) {
@@ -128,6 +129,7 @@ export async function connect() {
   return {
     pushImage: (...args) => { cancel(); return pushImage(...args); },
     preview, cancel,
+    event: data => schedule(6, data),
     enter: source => schedule(0, source),
     play: (source, libraries = []) => libraries.length
       ? schedule(3, JSON.stringify([source, libraries]))

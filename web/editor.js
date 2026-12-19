@@ -11,6 +11,7 @@ const samples = {
 7 square
 "Hello, kforth" string greet
 & len`,
+  "Click counter": demo["counter.kf"],
   [modulesExample]: demo["combined.kf"],
   "Tasks and channels": demo["tasks.kf"],
   "Records and generics": `record: Label (
@@ -260,7 +261,7 @@ export function setupEditor(run, onError) {
     button.textContent = name;
     button.onclick = () => {
       const project = name === modulesExample;
-      setLibraries(project ? Object.entries(demo).filter(([file]) => !["combined.kf", "tasks.kf"].includes(file)) : []);
+      setLibraries(project ? ["base.kf", "double.kf", "triple.kf"].map(file => [file, demo[file]]) : []);
       load(text, project ? "combined.kf" : "main.kf");
       menu(false);
       source.focus();

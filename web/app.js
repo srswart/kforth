@@ -1,6 +1,7 @@
 import "./icons.js";
 import {setupEditor, setBuiltins, librarySources} from "./editor.js";
 import {setupImages} from "./images.js";
+import {setupControls} from "./controls.js";
 import {connect} from "./engine.js";
 
 const $ = selector => document.querySelector(selector);
@@ -74,7 +75,20 @@ function renderStorage(rows) {
   }
 }
 
-function render(reply) {
+const controls = setupControls(async data => {
+  if (waiting) return;
+  let reply = engine.event(data);
+  if (reply instanceof Promise) {
+    busy(true);
+    reply = await reply;
+    if (!reply) return;
+    busy(false);
+  }
+  handle(reply);
+}, message => print(message, "error"));
+
+function render(reply, replace = false) {
+  if (!reply.error) controls.render(reply.ui, replace);
   const {stack, words, continuing} = reply;
   updateImage(engine, reply);
   $("#depth").textContent = stack.length;
@@ -98,10 +112,12 @@ function render(reply) {
   renderWords();
 }
 
-function handle(reply) {
+function handle(reply, replace = false) {
   const showing = !$("#preview").hidden;
-  render(reply);
-  if (!showing && !$("#preview").hidden && matchMedia("(max-width: 750px)").matches) {
+  const hadControls = !$("#controls").hidden;
+  render(reply, replace);
+  const opened = (!showing && !$("#preview").hidden) || (!hadControls && !$("#controls").hidden);
+  if (opened && matchMedia("(max-width: 750px)").matches) {
     $(".stack").scrollIntoView({block: "nearest"});
   }
   if (reply.output) print(reply.output, "output");
@@ -139,7 +155,7 @@ async function submit(text) {
     print(text, "sent");
   }
   historyIndex = history.length;
-  handle(reply);
+  handle(reply, reply.text === "Session reset");
 }
 
 async function run() {
@@ -152,7 +168,7 @@ async function run() {
     if (!reply) return;
     busy(false);
   }
-  handle(reply);
+  handle(reply, true);
 }
 
 setupEditor(run, message => print(message, "error"));
@@ -189,7 +205,15 @@ document.addEventListener("keydown", event => {
 });
 
 try {
-  engine = await connect();
+  engine = await connect(controls.available);
+  window.addEventListener("pagehide", () => {
+    controls.detach();
+    engine.cancel();
+    busy(false);
+  });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) render(engine.inspect(), true);
+  });
   const initial = engine.inspect();
   $("#version").textContent = "v" + initial.version;
   setBuiltins(initial.words);

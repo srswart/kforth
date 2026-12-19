@@ -1,4 +1,5 @@
 //! One session per WebAssembly instance. The host writes only to the input buffer.
+use kforth::bindings::ui::{Controls, Event};
 use kforth::repl::{MAX_INPUT, Session};
 #[cfg(target_arch = "wasm32")]
 use serde_json::Value as Json;
@@ -47,6 +48,13 @@ pub extern "C" fn prepare_task(size: usize) -> *mut u8 {
     })
 }
 
+// Refresh before every attempt, including worker retries. The host only
+// supplies availability bits. DOM identities never enter Wasm memory.
+#[unsafe(no_mangle)]
+pub extern "C" fn controls(button: bool, label: bool) {
+    ENGINE.with_borrow_mut(|engine| engine.session.set_controls(Controls { button, label }));
+}
+
 fn apply(session: &mut Session, mode: u32, input: &str) -> Result<Option<String>, String> {
     match mode {
         0 => session.feed(input),
@@ -58,6 +66,10 @@ fn apply(session: &mut Session, mode: u32, input: &str) -> Result<Option<String>
                 session.run_with_libraries(&root, &files)
             })
             .map(Some),
+        6 => match input {
+            "click" => session.deliver(Event::Click).map(Some),
+            _ => Err("invalid UI event".into()),
+        },
         _ => Ok(None),
     }
 }
@@ -135,7 +147,9 @@ impl Engine {
                 })
             })
             .collect::<Vec<_>>();
+        let view = session.view();
         let reply = json!({
+            "ui": { "button": view.button, "label": view.label, "click": view.listens(Event::Click) },
             "storage": storage,
             "text":text, "output":output, "error":error, "stack":stack, "words":words,
             "continuing":session.continuing(), "version":env!("CARGO_PKG_VERSION")

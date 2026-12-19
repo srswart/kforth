@@ -1,0 +1,14 @@
+0 variable count
+
+: wrap ( i32 -- i32 )
+    100 mod ;
+
+: add-one ( i32 -- )
+    count @ +
+    ' wrap spawn join
+    dup count !
+    ui-label text! ;
+
+"Add 1" ui-button text!
+0 ui-label text!
+ui-button ' add-one on-click

@@ -79,6 +79,13 @@
         </div>
       </div>
       <div id="stack" aria-live="polite">
+        <div id="controls" hidden>
+          <div class="control-row">
+            <span class="live-title">Live view</span>
+            <output id="ui-label" aria-label="Program label" hidden></output>
+            <button id="ui-button" type="button" hidden></button>
+          </div>
+        </div>
         <div id="entries"></div>
         <div class="empty">
           <span class="layers" aria-hidden="true" style="background-image: url(./layers.svg)"></span>
@@ -110,6 +117,8 @@
       <p>Enter <code>3 4 +</code> to leave 7 on the stack. Define <code>: square ( i32 -- i32 ) dup * ;</code> and enter <code>square</code> to get 49. A definition can span lines. Use ↑ and ↓ to recall commands.</p>
       <h3>Run a program</h3>
       <p><b>Run</b> or <kbd>Ctrl / ⌘ + Enter</kbd> checks the editor and starts a fresh session on success. A definitions-only program runs <code>main</code> when present. Use the console to continue from the result. Errors leave the last working stack and dictionary intact.</p>
+      <h3>Connect a button</h3>
+      <p>Run <b>Examples → Click counter</b>. Each press sends 1 to a checked word. Read the result in the label and the count cell. The button keeps working after <code>clear</code>. Reset removes the handler.</p>
       <h3>Records and generic words</h3>
       <p>Run <b>Examples → Records and generics</b>. The same <code>keep</code> word passes through 37 and a label. Its text “café” occupies five UTF-8 bytes, so the sum is 42. Enter <code>see keep</code> to inspect both checked effects.</p>
       <p>Try <code>"hi" string Label keep</code>, then <code>dup</code>. The label owns its string, so copying it fails. Use <code>Label.text</code> to take the string instead. A projection consumes its record. <code>Label.*</code> unpacks every field in declaration order.</p>
