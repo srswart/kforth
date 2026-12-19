@@ -201,29 +201,61 @@ pub(crate) fn parse_with_records<'a>(
                 expression,
             });
         }
-        if expression.is_empty() && first.value.eq_ignore_ascii_case("generic:") {
-            definitions.push(parser.definition(false, Form::Generic, &records)?);
-            continue;
+        if expression.is_empty()
+            && let Some(def) = parser.declaration(first.clone(), &mut records, interactive)?
+        {
+            definitions.push(def);
+        } else {
+            // In `see IF` the second token is a name, not the start of a block.
+            let inspecting = definitions.is_empty()
+                && matches!(expression.as_slice(), [Spanned { value: Token::Word(cmd), .. }] if cmd.eq_ignore_ascii_case("see"));
+            expression.push(if inspecting {
+                Spanned {
+                    value: Token::Word(first.value),
+                    span: first.span,
+                }
+            } else {
+                parser.instruction(first, 0)?
+            });
         }
-        if expression.is_empty() && first.value.eq_ignore_ascii_case("record:") {
-            definitions.push(parser.record(&mut records)?);
-            continue;
+    }
+}
+
+struct Parser<'a> {
+    source: &'a str,
+    offset: usize,
+}
+
+impl<'a> Parser<'a> {
+    fn declaration(
+        &mut self,
+        first: Spanned<&'a str>,
+        records: &mut Records,
+        interactive: bool,
+    ) -> Result<Option<Definition<'a>>, Diagnostic> {
+        if first.value.eq_ignore_ascii_case("generic:") {
+            return Ok(Some(self.definition(false, Form::Generic, records)?));
         }
-        if expression.is_empty() && first.value.eq_ignore_ascii_case("compiler:") {
-            definitions.push(parser.compiler_word(&records)?);
-            continue;
+        if first.value.eq_ignore_ascii_case("record:") {
+            return Ok(Some(self.record(records)?));
         }
-        if expression.is_empty() && first.value.eq_ignore_ascii_case("define:") {
-            definitions.push(parser.definition(false, Form::Template(Vec::new()), &records)?);
-            continue;
+        if first.value.eq_ignore_ascii_case("compiler:") {
+            return Ok(Some(self.compiler_word(records)?));
         }
-        if expression.is_empty() && first.value == "[" {
+        if first.value.eq_ignore_ascii_case("define:") {
+            return Ok(Some(self.definition(
+                false,
+                Form::Template(Vec::new()),
+                records,
+            )?));
+        }
+        if first.value == "[" {
             let mut body = Vec::new();
             let end = loop {
-                let next = parser.next()?;
+                let next = self.next()?;
                 match next.value {
                     "]" => break next.span.end,
-                    "{" => body.push(parser.fragment(next.span.start)?),
+                    "{" => body.push(self.fragment(next.span.start)?),
                     "" => {
                         return Err(Diagnostic::new(
                             next.span,
@@ -236,29 +268,28 @@ pub(crate) fn parse_with_records<'a>(
                             "nested staging is not supported",
                         ));
                     }
-                    _ => body.push(parser.instruction(next, 0)?),
+                    _ => body.push(self.instruction(next, 0)?),
                 }
             };
-            let keyword = parser.next()?;
+            let keyword = self.next()?;
             let argument = Spanned {
                 value: Parameter::Staged(body),
                 span: first.span.start..end,
             };
             if keyword.value.eq_ignore_ascii_case("constant") {
-                definitions.push(parser.named(Form::Computed(argument))?);
+                return Ok(Some(self.named(Form::Computed(argument))?));
             } else if keyword.value.eq_ignore_ascii_case("make") {
-                definitions.push(parser.make(argument)?);
+                return Ok(Some(self.make(argument)?));
             } else {
                 return Err(Diagnostic::new(
                     keyword.span,
                     "expected `make` or `constant` after staged expression",
                 ));
             }
-            continue;
         }
-        if expression.is_empty() && decimal(first.value) {
-            let saved = parser.offset;
-            let keyword = parser.next()?;
+        if decimal(first.value) {
+            let saved = self.offset;
+            let keyword = self.next()?;
             let declaration: Option<fn(i32) -> Declaration> =
                 match keyword.value.to_ascii_lowercase().as_str() {
                     "constant" => Some(Declaration::Constant),
@@ -270,18 +301,17 @@ pub(crate) fn parse_with_records<'a>(
                 let value = first.value.parse().map_err(|_| {
                     Diagnostic::new(first.span.clone(), "expected a signed 32-bit integer (i32)")
                 })?;
-                definitions.push(parser.make(Spanned {
+                return Ok(Some(self.make(Spanned {
                     value: Parameter::Literal(value),
                     span: first.span,
-                })?);
-                continue;
+                })?));
             }
             if let Some(make) = declaration {
                 let number = first.value.parse().map_err(|_| {
                     Diagnostic::new(first.span.clone(), "expected a signed 32-bit integer (i32)")
                 })?;
-                let name = parser.name()?;
-                definitions.push(Definition {
+                let name = self.name()?;
+                return Ok(Some(Definition {
                     form: Form::Plain,
                     declaration: Some(Spanned {
                         value: make(number),
@@ -293,41 +323,21 @@ pub(crate) fn parse_with_records<'a>(
                     inputs: Vec::new(),
                     output: None,
                     body: Vec::new(),
-                });
-                continue;
+                }));
             }
-            parser.offset = saved;
+            self.offset = saved;
         }
         let exported = first.value.eq_ignore_ascii_case("export");
-        if interactive && (!expression.is_empty() || (!exported && first.value != ":")) {
-            // In `see IF` the second token is a name, not the start of a block.
-            let inspecting = definitions.is_empty()
-                && matches!(expression.as_slice(), [Spanned { value: Token::Word(cmd), .. }] if cmd.eq_ignore_ascii_case("see"));
-            expression.push(if inspecting {
-                Spanned {
-                    value: Token::Word(first.value),
-                    span: first.span,
-                }
-            } else {
-                parser.instruction(first, 0)?
-            });
-            continue;
-        }
         if exported {
-            parser.next()?.expect(":")?;
+            self.next()?.expect(":")?;
+        } else if interactive && first.value != ":" {
+            return Ok(None);
         } else {
             first.expect(":")?;
         }
-        definitions.push(parser.definition(exported, Form::Plain, &records)?);
+        self.definition(exported, Form::Plain, records).map(Some)
     }
-}
 
-struct Parser<'a> {
-    source: &'a str,
-    offset: usize,
-}
-
-impl<'a> Parser<'a> {
     // An empty slice at EOF gives missing delimiters an exact insertion point.
     fn next(&mut self) -> Result<Spanned<&'a str>, Diagnostic> {
         self.next_token(true)
