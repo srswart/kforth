@@ -115,3 +115,52 @@ fn effects_and_registrations_share_the_storage_transaction() {
     s.run("6").unwrap();
     assert!(!s.view().listens(Event::Click));
 }
+
+#[test]
+fn canvas_checks_coordinates_handlers_and_control_kinds() {
+    check(": draw ( i32 i32 -- ) ui-canvas marker! ; : bind ( -- ) ui-canvas ' draw on-point ;")
+        .unwrap();
+    for (src, message) in [
+        (
+            ": f ( i32 -- ) drop ; : b ( -- ) ui-canvas ' f on-point ;",
+            "( i32 i32 -- )",
+        ),
+        (
+            ": f ( i32 i32 -- ) 2drop ; : b ( -- ) ui-button ' f on-point ;",
+            "Canvas",
+        ),
+        (": bad ( -- ) 1 2 ui-label marker! ;", "Canvas"),
+        (": bad ( -- ) 1 ui-canvas text! ;", "Button or Label"),
+        (": bad ( -- ) ui-canvas ;", "escape"),
+    ] {
+        let error = check(src).unwrap_err();
+        assert!(error.message.contains(message), "{src}: {error:?}");
+    }
+}
+
+#[test]
+fn failed_pointer_events_preserve_the_last_complete_frame() {
+    let mut s = browser();
+    s.run("0 variable n : move ( i32 i32 -- ) dup n ! dup ui-label text! 0 0 ui-canvas marker! swap 1+ swap ui-canvas marker! ; ui-canvas ' move on-point 81").unwrap();
+    s.deliver(Event::Point(2, 7)).unwrap();
+    for event in [
+        Event::Point(23, 4),
+        Event::Point(-1, 2),
+        Event::Point(1, 12),
+    ] {
+        assert!(s.deliver(event).unwrap_err().contains("outside"));
+        assert_eq!(s.view().marker, Some([3, 7]));
+        assert_eq!(s.view().label.as_deref(), Some("7"));
+        assert_eq!(s.submit("n @").unwrap(), "[ 81, 7 ]");
+        s.submit("drop").unwrap();
+    }
+    assert!(
+        s.submit("65 begin 1 2 ui-canvas marker! 1- dup 0= until drop")
+            .unwrap_err()
+            .contains("control budget")
+    );
+    assert_eq!(s.view().marker, Some([3, 7]));
+    s.submit("reset").unwrap();
+    assert_eq!(s.view().marker, None);
+    assert!(s.deliver(Event::Point(2, 7)).is_err());
+}

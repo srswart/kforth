@@ -109,9 +109,63 @@ def check_pending_click(browser):
     print("PASS reset during worker click, discarded queue and stale listener")
 
 
+def check_graphics(browser):
+    for touch in (False, True):
+        page = playground(browser, touch)
+        example(page, "Moving marker")
+        canvas = page.locator("#ui-canvas")
+        label = page.locator("#ui-label")
+
+        def frame(index):
+            expect(label).to_have_text(str(index))
+            expect(page.locator("#storage strong")).to_have_text(str(index))
+            # Read the actual backing store, independently of CSS and the view JSON.
+            lit = canvas.evaluate("""c => {
+                const rgba = c.getContext("2d").getImageData(0, 0, 24, 12).data;
+                return Array.from({length: 288}, (_, i) => i).filter(i => rgba[4*i+3]);
+            }""")
+            assert lit == [index], (touch, lit, index)
+
+        def point(x, y):
+            canvas.scroll_into_view_if_needed()
+            box = canvas.bounding_box()
+            activate = page.touchscreen.tap if touch else page.mouse.click
+            activate(box["x"] + (x + .5) * box["width"] / 24,
+                     box["y"] + (y + .5) * box["height"] / 12)
+
+        frame(0)
+        point(3, 7)
+        frame(171)
+        page.locator("#ui-button").click()
+        frame(172)
+        point(7, 3)
+        frame(79)
+        point(23, 11)
+        frame(287)
+        page.locator("#ui-button").click()
+        frame(0)
+        assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        run(page, """3 variable n
+            : bad ( i32 i32 -- )
+                2drop 99 n ! 99 ui-label text!
+                8 8 ui-canvas marker! 24 7 ui-canvas marker! ;
+            3 ui-label text! 3 0 ui-canvas marker!
+            ui-canvas ' bad on-point""")
+        frame(3)
+        point(3, 7)
+        expect(page.locator("#log .error").last).to_contain_text("outside")
+        frame(3)
+        page.locator("#reset").click()
+        expect(canvas).to_be_hidden()
+        assert canvas.evaluate('c => !c.getContext("2d").getImageData(0,0,24,12).data.some(Boolean)')
+        page.close()
+    print("PASS desktop and touch marker pixels, wrap, error rollback and reset")
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
         check_controls(browser)
         check_pending_click(browser)
+        check_graphics(browser)
         browser.close()

@@ -26,6 +26,8 @@ CRC_CALLS = [("ascii", [], ASCII), ("empty", [], signed_crc(b"")),
 
 # Each case gives a source, command result and browser calls with independent answers.
 def library_files(source):
+    if source == "examples/position.kf":
+        return [ROOT / "examples/grid.kf"]
     if Path(source).parent != Path("examples/library"):
         return []
     return [ROOT / "examples/library" / f"{name}.kf" for name in ["triple", "double", "base"]]
@@ -36,6 +38,10 @@ def library_args(source):
 
 
 CASES = [
+    ("examples/position.kf", 171, [
+        ("locate", [3, 7], 171), ("locate", [7, 3], 79),
+        ("xpos", [171], 3), ("ypos", [171], 7), ("advance", [287], 0),
+    ]),
     ("examples/tasks.kf", 500, [
         ("total", [], 500), ("difference", [], -300), ("ordered", [], -300),
         ("sizes", [], 34), ("total", [], 500),
