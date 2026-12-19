@@ -1,0 +1,43 @@
+[
+  {
+    "file": "src/syntax/modules.rs",
+    "quote": "            .is_some_and(|s| s.start <= site.start)",
+    "advance": "ADV-SYNTAX-007",
+    "serves": {
+      "advance": "ADV-SYNTAX-007",
+      "question": 2
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered using the final root dictionary for every unqualified lookup. Appending a local scale could then redirect an earlier saved word from an imported multiply-by-two to a multiply-by-five. Its execution token could still point to exactly the same wrapper.",
+    "evidence": "In `tests/modules.rs` the old wrapper takes 4 to 8 after the later local definition takes 4 to 20.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/syntax/modules.rs",
+    "quote": "                            \"expected a word in scope, module {module} requires `use: {module}`\"",
+    "advance": "ADV-SYNTAX-007",
+    "serves": {
+      "advance": "ADV-SYNTAX-007",
+      "question": 3
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "The first module diagnostic only suggested adding a use directive. That broke the earlier Rust binding probe because it also checks that the spelling is rejected as a kforth word. Treating a Rust crate name as a source of modules here would grant an unintended second import mechanism.",
+    "evidence": "The first workspace run failed on `& crc::Crc` in `tests/bindings.rs`. The unchanged test passed after I clarified the scope error."
+  },
+  {
+    "file": "src/backend/mod.rs",
+    "quote": "        Some((module, local)) => format!(\"M{}_{}_{}\", module.len(), module, local),",
+    "advance": "ADV-SYNTAX-007",
+    "serves": {
+      "advance": "ADV-SYNTAX-007",
+      "question": 4
+    },
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "Replacing the namespace separator with an underscore would give A_B::C and A::B_C the same generated Rust type. Testing two modules with identical local spellings would never uncover that collision.",
+    "evidence": "Module and record labels both accept underscores. The example gives M3_A_B_C and M1_A_B_C when the module length is included.",
+    "topic": "change-safety"
+  }
+]
