@@ -1,0 +1,29 @@
+[
+  {
+    "file": "tests/tasks.rs",
+    "quote": "            .submit(\"5 x ! 65 emit 10000 ' count spawn 1 ' bad spawn join swap join +\")",
+    "advance": "ADV-RUNTIME-007",
+    "serves": {
+      "advance": "ADV-RUNTIME-007",
+      "question": 4
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I originally counted down from 20,000 in the sibling. That used the entire cooperative budget before the divide operation ran, so the supposed rollback probe actually tested instruction exhaustion. Keep the two failure oracles independent.",
+    "evidence": "The initial child_fault_and_shared_limits run reported instruction budget exceeded at the division assertion. Halving the first count restored the intended failure."
+  },
+  {
+    "file": "src/runtime/tasks.rs",
+    "quote": "pub fn begin() {",
+    "advance": "ADV-RUNTIME-007",
+    "serves": {
+      "advance": "ADV-RUNTIME-007",
+      "question": 5
+    },
+    "kind": "coupled",
+    "basis": "reasoned",
+    "body": "A Wasm trap can leave an instance alive. If a later entry point bypasses this reset, a previous cancellation or spent instruction allowance can poison a perfectly valid invocation on the same host thread.",
+    "evidence": "Follow the generated export prologue in src/backend/mod.rs and the interactive entry in runtime::evaluate. Both have longer lived storage than a single call.",
+    "topic": "resilience"
+  }
+]

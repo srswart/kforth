@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-19T02:38:19Z'
+  updated_at: '2026-12-19T02:41:08Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -586,7 +586,7 @@ passes:
           - id: ADV-RUNTIME-007
             advance_id: ADV-RUNTIME-007
             title: "Give spawn and join scoped ownership rules"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-CHECKER-016]
             notes: "Trace two square tasks for 10 and 20. Require 500 and an unchanged caller prefix even if the second child finishes first."
