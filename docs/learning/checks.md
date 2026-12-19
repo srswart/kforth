@@ -1,4 +1,4 @@
-# Practice answer key for kforth v0.3 through v0.9.0
+# Practice answer key for kforth v0.3 through v0.10.0
 
 Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for every task. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
 
@@ -161,6 +161,19 @@ Check generated values with direct calls before testing a selector. Restart the 
 | R22 | `generic: left ( T U -- T ) drop ;` | Try `6 "hello" string left` and `"y" string 2 left`. Expect 6 then the owned string. Repeating T rejects these calls. |
 | W21 | `record: Point ( x i32 y i32 ) ; : difference ( Point -- i32 ) Point.* - ;` | `99 8 3 Point difference 3 8 Point difference` leaves 99, 5 and −5. Swapping the fields reverses both signs. |
 | W22 | `generic: right ( T U -- U ) nip ;` | `"x" string 3 right 8 "hi" string right & len nip` leaves 3 and 2. Using drop instead fails the result type check. |
+
+## Phase 12 · v0.10.0
+
+| ID | Answer or one possible solution | Probes and counterexamples |
+| --- | --- | --- |
+| T23 | `[ 9, 4, 6 ]` | Reversing the imports makes no difference. Swapping the two qualified calls gives 9, 6 and 4. The bare word is ambiguous. |
+| T24 | `[ 12, 7 ]` | The token already points to M::f. The later bare call selects the root word. Calling M::f explicitly a second time gives 12 and 12. |
+| D23 | `' M::read execute` | The public wrapper can use its own private helper. Direct calls and quotes from the root both fail for secret. |
+| D24 | `use: Base Base::n` | Imports belong to the declaring module. A::read yields 3. Until the root imports Base, it cannot name Base::n. |
+| R23 | `Y::size X::size -` | The result is 4. Reversing the two qualified names gives −4. An unqualified size has two candidates. |
+| R24 | `A::P.x B::P` | The original P belongs to A. Extracting the integer and constructing B::P gives `B::P(7)`. Test it with `B::P.x`. |
+| W23 | `module: Steps 3 constant amount pub : advance ( i32 -- i32 ) amount + ; ;module use: Steps` | `4 advance -5 Steps::advance` leaves 7 and −2. Removing pub hides the word. Direct access to Steps::amount fails. |
+| W24 | `module: Base pub : twice ( i32 -- i32 ) 2* ; ;module module: Four use: Base pub : quad ( i32 -- i32 ) twice twice ; ;module use: Four` | `5 quad -2 Four::quad` gives 20 and −8. Removing the import inside Four leaves twice unresolved. |
 
 ## A future small-model trial
 

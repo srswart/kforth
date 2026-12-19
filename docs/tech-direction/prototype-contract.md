@@ -1,4 +1,4 @@
-# kforth v0.9.0 prototype contract
+# kforth v0.10.0 prototype contract
 
 The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
 
@@ -45,7 +45,7 @@ The stack grows to the right. In this trace, S is the owner returned by `greet`.
 
 ## Source and stack rules
 
-One UTF-8 file contains definitions of the form `[export] : name ( inputs -- outputs ) body ;` and [storage declarations](storage.md). Tokens are whitespace-separated. A definition can call earlier words. The native and WASI entry is a private `main ( -- i32 )`. A library can omit it.
+The UTF-8 root file and any [explicit library files](#phase-12-modules-and-libraries) contain definitions of the form `[export] : name ( inputs -- outputs ) body ;` and [storage declarations](storage.md). Tokens are whitespace-separated. A definition can call earlier words. The native and WASI entry is a private `main ( -- i32 )`. A library can omit it.
 
 ### Phase 6A names and comments
 
@@ -266,6 +266,37 @@ A `generic:` declaration uses one or more variables from `T`, `U` and `V` in its
 The checker resolves names at definition time and checks stack operations and ownership again for each distinct concrete input list on demand. An unused generic can therefore contain a type error discovered only by a later call. A generic word has no direct execution token. Quote a concrete wrapper instead. Staged expressions cannot run a generic specialization. A compiler recipe may emit a concrete call. The shared generation allowances include specializations and their checked instructions. Nested conditionals, loops and new specializations share a limit of 32 levels while the checker descends through their bodies. Repeated calls at the same types reuse a private word within a check.
 
 The export interface stays integer-only. Extract an integer inside a word before exporting it. A failed interactive call publishes neither its result nor a new checked effect.
+
+### Phase 12 modules and libraries
+
+```forth
+module: Double
+  : factor ( -- i32 ) 2 ;
+  pub : scale ( i32 -- i32 ) factor * ;
+;module
+use: Double
+export : twice ( i32 -- i32 ) Double::scale ;
+: main ( -- i32 ) 4 twice ;
+```
+
+This program returns 8 and exposes only `twice` to a Wasm host. The [full example](../../examples/modules.kf) also defines `Triple::scale`.
+
+| Construct | Meaning |
+| --- | --- |
+| `module: M … ;module` | A single namespace containing definitions and imports. Nesting, reopening a module and defining `main` inside it are errors. |
+| `pub` | Prefix one declaration in a module, including a record, constant, generic or template. Other declarations are private to that module. |
+| `use: M` | Bring a loaded module's public names into this scope from this point forward. Repeating the same import is harmless. Imports are local to each scope. |
+| `M::word` | Select one word from the current module or a directly imported module. Works with `'`, `postpone` and `make` too. |
+| `M::Point.x` | Read a field of a public record. Ordinary dotted word names take priority over projections. |
+| `export :` | Expose an integer-only root wrapper to the host. A module's `pub` declarations alone add no Wasm exports. |
+
+Modules use the record name convention of an ASCII letter followed by letters, digits or underscores, up to 24 bytes. Word names keep Forth punctuation. The separator `::` is valid only in references. All matching ignores ASCII case. Module and local type names both contribute to nominal identity. Public records make their constructors and projections available together. Ownership and borrow checks still apply.
+
+A local declaration takes precedence from its declaration onward. Otherwise one directly imported public candidate may supply the name. Multiple candidates give an error at the use site with their qualified names. Earlier definitions keep their original bindings. The standard vocabulary is available in every scope. A module cannot implicitly reach the root program's own words. The [tests](../../tests/modules.rs) exercise tokens, staging, records and generic calls.
+
+The CLI reads each library from an explicit `--lib FILE` argument. The browser receives text supplied by the user or the built-in example. No host searches paths, fetches packages or imports Rust crates through `use:`. Every supplied file contains exactly one module with its imports at the beginning. Inline modules in the root appear in dependency order. A supplied library may depend only on other supplied libraries.
+
+The [loader](../../src/libraries.rs) considers all supplied modules, even unused ones, in case-folded name order. It follows each header's imports in source order and emits dependencies before their consumer. Reaching a finished dependency reuses it. Reaching a pending dependency reports a cycle such as `A -> B -> A`. Missing modules report an import path. Duplicate identities are rejected even when the file names differ. Module errors identify the module, line and column, while root errors use the caller's filename or editor. Loading and checking happen afresh for each project. See [the two callers](../../examples/library) and [interactive loading](repl-contract.md#project-libraries).
 
 ## Build and host contract
 

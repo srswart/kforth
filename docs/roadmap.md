@@ -1,6 +1,6 @@
 # kforth roadmap
 
-The v0.9.0 prototype implements the language through **Phase 11**. Next is [Phase 12](#phase-12), modules, namespaces and reusable libraries.
+The v0.10.0 prototype implements the language through **Phase 12**. Next is [Phase 12A](#phase-12a), safe concurrency.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ The v0.9.0 prototype implements the language through **Phase 11**. Next is [Phas
 | 9 | Expanded Rust crate integration | Complete |
 | 10 | Advanced compile-time programming | Complete |
 | 11 | User-defined types and generic words | Complete |
-| 12 | Modules, namespaces and reusable libraries | Planned |
+| 12 | Modules, namespaces and reusable libraries | Complete |
 | 12A | Safe concurrency | Planned |
 | 13 | Browser interaction through DOM, events and graphics | Planned |
 | 14 | Small language model evaluation using kforth | Planned |
@@ -113,7 +113,7 @@ The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this mo
 
 ## Phase 12
 
-**Modules, namespaces and reusable libraries.** Give each module its own namespace and an explicit public interface. Load the same library into a file and an interactive session. A program should be able to use two libraries that both define a word called `scale`.
+**Modules, namespaces and reusable libraries.** Completed in v0.10.0. [Two modules](../examples/modules.kf) both define `scale`. The [shared library example](../examples/library) uses explicit files in the CLI and browser. See [lessons 45–48](learning/phase-12.md) and [the contract](tech-direction/prototype-contract.md#phase-12-modules-and-libraries).
 
 1. [ADV-SYNTAX-007](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-007.md) · Resolve qualified names and enforce module visibility
 2. [ADV-CORE-010](../arrive/systems/081-freecast-core/advances/ADV-CORE-010.md) · Load reusable libraries consistently across hosts

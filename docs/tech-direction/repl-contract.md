@@ -1,4 +1,4 @@
-# kforth v0.9.0 interactive sessions
+# kforth v0.10.0 interactive sessions
 
 [Run the playground or terminal](../development.md#start-a-repl) · [Language rules](prototype-contract.md#source-and-stack-rules)
 
@@ -6,7 +6,7 @@ The compiler and interpreter share the parser, type checker, borrow checker and 
 
 ## What a submission can do
 
-A submission contains zero or more typed definitions or declarations followed by an optional expression. Definitions can call earlier words. A name can be defined once per session. The expression starts with the current stack and may leave any number of values. A definition still has its own declared inputs and at most one output. A plain expression is specific to interactive mode.
+A submission contains zero or more typed definitions or declarations followed by an optional expression. Definitions can call earlier words. A name can be defined once per namespace in a session. The expression starts with the current stack and may leave any number of values. A definition still has its own declared inputs and at most one output. A plain expression is specific to interactive mode.
 
 ```text
 > : square ( i32 -- i32 )
@@ -129,6 +129,16 @@ Enter `"hi" string Label keep`, then try `dup`. The attempted copy fails and the
 
 `clear` removes stack values and keeps definitions. `reset` discards record names, generic definitions and their inspection history. Each check builds its private instances from the current source. Inspecting a previous success does not bypass the next type check. Text, buffer and image retention limits include values inside records.
 
+## Project libraries
+
+Choose **Examples → Modules and libraries** to get a caller and three local library sources. Open **Libraries** to inspect or download any attached file. **Replace files** selects the entire library set. **Remove all** clears the attachments. Opening a different local caller keeps the attachments for reuse. Choosing another built-in example replaces the project. The source download button saves the caller alone.
+
+Each file contains one [module](prototype-contract.md#phase-12-modules-and-libraries). Press **Run** to check the whole project. The combined source budget for interactive use is 64 KiB, including a newline after every library. The existing retained dictionary limit also applies. Reset clears the running session. It leaves the editor and its attachments ready to run again.
+
+The [terminal](../development.md#try-modules-and-libraries) accepts repeated `--lib FILE` options. Use `use: Double` in the console after supplying the file and its dependencies. Definitions between `module:` and `;module` can span input lines. A completed `use:` persists across later submissions. `words` shows imported public members by qualified name. `see` accepts an unambiguous short spelling or an accessible qualified name. Private names remain hidden.
+
+The Rust API `Session::run_with_libraries(source, &[lib_a, lib_b])` and JavaScript `engine.run(source, [libA, libB])` accept source strings. Omitting the JavaScript list preserves single-file behavior. An invalid header, dependency failure, checker error or runtime failure leaves the previous dictionary, tokens, stack and storage available. A successful run starts a fresh session. An edit to library attachments affects the next Run.
+
 ## Execution and rollback
 
 1. The [session](../../src/repl/mod.rs) retains definition source and appends the new input for checking. Existing definitions are rechecked. Earlier expressions never run again. Diagnostics resolve each span against either the retained dictionary or the submitted text.
@@ -140,7 +150,7 @@ Prototype limits per session include 64 KiB of stored definition source with sep
 
 ## Browser boundary
 
-[The adapter](../../src/web/mod.rs) builds as a separate Rust cdylib. [The JavaScript interface](../../web/engine.js) exposes `connect()`, then `submit(line)`, `run(source)`, `inspect()`, `pushImage(width, height, rgba)` and `preview()`. Each connection instantiates its own module. UTF-8 input is copied into Wasm memory and the JSON reply is copied out before another request. The reply includes program output, the message, error and continuation flags, typed stack, storage, word metadata and version. Each `storage` row has `name`, `type`, nullable `value` and `length`, and a copied `preview` byte array. Changing that array has no effect on the session. The compiled program's integer export ABI is unchanged.
+[The adapter](../../src/web/mod.rs) builds as a separate Rust cdylib. [The JavaScript interface](../../web/engine.js) exposes `connect()`, then `submit(line)`, `run(source, libraries = [])`, `inspect()`, `pushImage(width, height, rgba)` and `preview()`. Each connection instantiates its own module. UTF-8 input is copied into Wasm memory and the JSON reply is copied out before another request. The reply includes program output, the message, error and continuation flags, typed stack, storage, word metadata and version. Each `storage` row has `name`, `type`, nullable `value` and `length`, and a copied `preview` byte array. Changing that array has no effect on the session. The compiled program's integer export ABI is unchanged.
 
 The image adapter accepts a `Uint8Array` or `Uint8ClampedArray` with exactly four bytes per pixel. A valid import pushes one owner without resetting definitions. Unfinished input blocks import. The JSON stack contains only a summary such as `Image(256×256, RGBA8)`. The separate `preview()` call returns `null` or a snapshot of the highest image as `{width, height, rgba}` with a copied `Uint8ClampedArray`. Editing those bytes cannot mutate the session.
 

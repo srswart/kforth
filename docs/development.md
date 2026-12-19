@@ -1,6 +1,6 @@
 # Working on kforth
 
-**Learning how the compiler works?** Start with [44 lessons and 88 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [48 lessons and 96 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -14,7 +14,7 @@ cargo fmt --all --check
 cargo clippy --workspace --locked --all-targets -- -D warnings
 ```
 
-The check and build commands read one UTF-8 file. It writes diagnostics to stderr and exits with status 1 on errors. Help, successful checks and successful builds exit with status 0.
+The check and build commands read a UTF-8 root file and optional [explicit library files](#try-modules-and-libraries). The CLI writes diagnostics to stderr and exits with status 1 on errors. Help, successful checks and successful builds exit with status 0.
 
 ## Start a REPL
 
@@ -120,6 +120,26 @@ Run `check` directly to verify source without invoking Cargo or rustc.
 The [math example](../examples/math.kf) declares `square`, `calculate` and `main` in dependency order. The checker verifies the number and types of values each word consumes and returns. You can check a library without defining `main`.
 
 The Rust API `kforth::check(source)` returns a checked module or a diagnostic with a byte span and an optional `borrow_span`. The CLI displays one-based line and character positions. Use `kforth::syntax::parse(source)` to inspect syntax alone.
+
+## Try modules and libraries
+
+Open **Examples → Modules and libraries**, inspect **Libraries · 3** and press **Run** for 20. Enter `4 Double::scale 4 Triple::scale` in the console. The two results should be 8 and 12 above the earlier 20. Try the [walkthrough](learning/phase-12.md) and the [language contract](tech-direction/prototype-contract.md#phase-12-modules-and-libraries).
+
+Build the compiler with `cargo build --frozen` after preparing dependencies. From the repository root, run these shell commands.
+
+```sh
+d=examples/library
+set -- --lib "$d/triple.kf" --lib "$d/double.kf" --lib "$d/base.kf"
+target/debug/kforth check "$d/combined.kf" "$@"
+for src in "$d/combined.kf" "$d/difference.kf"
+do
+    app=$(target/debug/kforth build "$src" "$@") && "$app"
+done
+target/debug/kforth build "$d/combined.kf" --target wasm "$@"
+printf 'use: Double\n4 Double::scale\n' | target/debug/kforth repl "$@"
+```
+
+The two native programs print 20 and 4. The Wasm build prints an artifact path. The terminal prints `ok` and `[ 8 ]`. You can put the same modules in [one file](../examples/modules.kf) without any `--lib` arguments. Run `cargo test --frozen --test modules --test libraries` for the lookup and graph checks.
 
 ## Try records and generic words
 
@@ -282,3 +302,5 @@ Phase 9 records [binding decisions](../arrive/evidence/ADV-BINDINGS-002.json), [
 Phase 10 records [computed constants](../arrive/evidence/ADV-SYNTAX-006.json), [capture ordering](../arrive/evidence/ADV-CHECKER-012.json), [private helpers](../arrive/evidence/ADV-CORE-009.json), [compiler recipes](../arrive/evidence/ADV-CHECKER-013.json) and [playground checks](../arrive/evidence/ADV-WEB-011.json).
 
 Phase 11 records [record ownership](../arrive/evidence/ADV-CHECKER-014.json) and [generic word specialization](../arrive/evidence/ADV-CHECKER-015.json).
+
+Phase 12 records [namespace observations](../arrive/evidence/ADV-SYNTAX-007.json) and [library loading experiments](../arrive/evidence/ADV-CORE-010.json).

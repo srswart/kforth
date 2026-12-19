@@ -1,6 +1,6 @@
 # Safe concurrency in kforth
 
-**[Phase 12A](../roadmap.md#phase-12a) · Planned.** The current v0.9.0 runtime runs a session on one thread. All new word names and effects below are proposals.
+**[Phase 12A](../roadmap.md#phase-12a) · Planned.** The current v0.10.0 runtime runs a session on one thread. All new word names and effects below are proposals.
 
 ## Why after modules
 
