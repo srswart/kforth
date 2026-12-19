@@ -6,21 +6,24 @@ advance:
   primary_component: "hosts"
   components: ["hosts", "core"]
   started_at: "2026-12-18T15:53:09.881203144+00:00"
-  implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  implementation_completed_at: 2026-12-19T08:31:35.130763409Z
+  review_time_estimate_minutes: 67
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 35
   risk_flags: []
-  evidence: []
+  evidence: [tests:e2e, evaluation:quality, docs:updated]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: evaluation
   facets: [quality]
   work_products: []
-  status: planned
+  practices:
+    quality_protocol:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -35,14 +38,14 @@ A reproducible report separates prediction, diagnosis, repair and code generatio
 
 ## Planned Work
 
-- [ ] Confirm the working branch for ADV-HOSTS-006.
-- [ ] Freeze the teaching set and evaluation protocol before running the trial. Choose and identify a small model and document how prompts are delivered.
-- [ ] Create unseen task compositions and independent checks. Run paired trials under the declared feedback policy and retain a private record for replay.
-- [ ] Publish aggregate results with denominators and representative failure categories. Use separate public examples to teach the findings.
+- [x] Confirm the working branch for ADV-HOSTS-006.
+- [x] Freeze the teaching set and evaluation protocol before running the trial. Choose and identify a small model and document how prompts are delivered.
+- [x] Create unseen task compositions and independent checks. Run paired trials under the declared feedback policy and retain a private record for replay.
+- [x] Publish aggregate results with denominators and representative failure categories. Use separate public examples to teach the findings.
 
 ## Bug Fixes
 
-None recorded at planning time.
+None recorded.
 
 ## Quality Risks
 
@@ -50,15 +53,15 @@ Watch for overlap with public solutions, ambiguous tasks, missing responses and 
 
 ## Test Scope and Method
 
-Record language revision, model and version, decoding settings, allowed references, prompt format and retry budget. Start each task in a clean context. Score first answers separately from attempts given compiler diagnostics.
+See the [fixed protocol](../../../../docs/tech-direction/model-evaluation.md) and [settings](../../../../tests/evaluation/protocol.json). The local trial used Qwen3-0.6B Q4_K_M, greedy decoding, a 128-token allowance and kforth v0.12.0 at f5e5979. Each review and checker attempt starts from the first response. The checker can only see a candidate definition.
 
 ## Coverage
 
-Include all four skills and both successful and rejected ownership cases. Keep complete compositions, answer keys and probes outside the public practice set.
+Twelve tasks in each of four skills included valid ownership operations and rejected copies and loans. Twenty-four reference definitions passed 69 probes. Private files remain outside the repository. The 17 public controls are independent.
 
 ## Findings and Disposition
 
-No results exist yet. Record exclusions, counted failures and uncertainty. Identify specific changes to the lessons supported by the observed errors.
+The [report](../../../../docs/evaluations/phase-14.md) gives all denominators. First answers and unaided reviews each solved 3/48. The checker-assisted attempts solved 1/24 code tasks. No responses were excluded. Nine truncated responses counted as returned. The observed wrong stacks and missed loans motivated the worked traces and control comparisons in [lessons 59–62](../../../../docs/learning/phase-14.md).
 
 ## Residual Risk
 
@@ -70,20 +73,25 @@ Leaked answers can inflate apparent transfer. Quarantine affected runs, replace 
 
 ## Evidence
 
-- [ ] Report correct attempts and totals by skill for first answers and retries. Separate successful compilation from correct behavior.
-- [ ] Reproduce the tally from saved responses. Show the effect of one compiler-assisted repair without using a hidden expected answer as feedback.
+- [x] Report correct attempts and totals by skill for first answers and retries. Separate successful compilation from correct behavior.
+- [x] Reproduce the tally from saved responses. Show the effect of one compiler-assisted repair without using a hidden expected answer as feedback.
 
 ## CI Evidence Notes
 
-Record local checks and link any CI run during implementation.
+Verified locally. No remote CI run recorded.
 
 ## Changes Made
 
-Planned. Work has not started.
+### 2026-12-19
+
+- On `work`, 1379224 fixed the protocol and model settings before collection. Three draft compositions were revised during the overlap check. The public material stayed at 112 prompts. The freeze manifest pins the code, model settings, controls, teaching prompts, private set and Wasm binary.
+- All 120 completions were captured locally and replayed byte for byte without model access. An independent tally checked task IDs, pair counts, denominators and digests. The first code attempts passed checking 3/24 times and behavior 0/24 times. One rejected copy remained in the unaided review and became a valid clone after checker feedback, passing all three private tests.
+- Review the protocol, aggregate results, worked examples and private replay separately. The public report publishes only group counts and digests. No model weights, individual responses or hidden test data were added to Git. This experiment warrants testing a stronger model under the same constraints before drawing language-wide conclusions.
 
 ## Check for Understanding
 
-1. A model compiles eight of ten written programs and passes all probes on five. What are its compile rate and overall solution rate?
-2. How does a response move from the recorded trial through the scorer to a skill total?
-3. Why does changing only the constant in a published exercise give weak evidence of transfer?
-4. How would you compare two models fairly if one originally received a compiler diagnostic and the other did not?
+1. Which model and interpreter files does the freeze identify, and what would a replay need if the package registry changed?
+2. How many of the 24 first code responses passed the checker, and why did none earn behavioral credit?
+3. How would dropping the three truncated writing responses change the denominator, and why does the protocol retain them?
+4. Why does replacing drop by dup in the borrowed-image example still give a loan conflict?
+5. What changed between the unaided and checker-assisted versions of the successful repair, and what remains uncertain?
