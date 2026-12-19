@@ -86,6 +86,7 @@ fn charge_each_pass_and_only_one_snapshot_copy() {
     .unwrap();
     let bytes = 256 * 256 * 4;
     let mut machine = Machine {
+        jobs: Vec::new(),
         words: &[],
         stage_site: None,
         storage: &mut Store::default(),
@@ -165,6 +166,7 @@ fn conditional_slots_allow_skipped_ids_and_move_selected_values() {
 fn conditional_paths_share_one_budget_and_skip_untaken_work() {
     let code = submission("0 IF sample drop 9 ELSE 1 IF 42 ELSE 7 THEN THEN", &[]).unwrap();
     let mut m = Machine {
+        jobs: Vec::new(),
         words: &[],
         stage_site: None,
         storage: &mut Store::default(),
@@ -225,6 +227,7 @@ fn loop_iterations_reuse_slots_and_share_the_instruction_budget() {
         let src = format!("{n} BEGIN dup 0> WHILE 1- REPEAT");
         let code = submission(&src, &[]).unwrap();
         let mut m = Machine {
+            jobs: Vec::new(),
             words: &[],
             stage_site: None,
             storage: &mut Store::default(),
@@ -278,6 +281,7 @@ fn loop_image_writes_detach_the_committed_snapshot_only_once() {
     )
     .unwrap();
     let mut m = Machine {
+        jobs: Vec::new(),
         words: &[],
         stage_site: None,
         storage: &mut Store::default(),

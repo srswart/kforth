@@ -79,7 +79,17 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
             _ => None,
         })
         .collect();
-    let managed = !cells.is_empty()
+    let concurrent = words
+        .iter()
+        .filter(|w| w.emitted())
+        .any(|w| w.instructions.iter().any(|i| i.op == Op::Spawn));
+    if concurrent {
+        source.push_str("mod tasks {\n");
+        source.push_str(include_str!("../runtime/tasks.rs"));
+        source.push_str("}\n");
+    }
+    let managed = concurrent
+        || !cells.is_empty()
         || !lengths.is_empty()
         || words.iter().filter(|w| w.emitted()).any(|w| {
             w.inputs.iter().any(|v| v.ty == Type::Buffer)
@@ -125,7 +135,7 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
             writeln!(source, "struct {}({fields});", rust_type(ty)).unwrap();
         }
         if word.emitted() {
-            emit_word(&mut source, index, word, words, managed);
+            emit_word(&mut source, index, word, words, managed, concurrent);
         }
     }
 
@@ -138,6 +148,9 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
             let base = if words[main].needs_depth { "0" } else { "" };
             let base = if managed {
                 source.push_str("fn run() -> Result<i32, &'static str> {\n    let initial = initial();\n    let mut state = initial.clone();\n");
+                if concurrent {
+                    source.push_str("    tasks::begin();\n");
+                }
                 format!("&mut state, {base}")
             } else {
                 base.to_string()
@@ -160,7 +173,7 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
                 return Err("wasm requires at least one exported word".into());
             }
             for (index, word) in words.iter().enumerate().filter(|(_, w)| w.exported) {
-                emit_export(&mut source, index, word, output, managed)?;
+                emit_export(&mut source, index, word, output, managed, concurrent)?;
             }
             "[lib]\ncrate-type = [\"cdylib\"]"
         }
@@ -210,7 +223,7 @@ fn rust_type(ty: Type) -> String {
         Type::Shared(Resource::Record(r)) => return format!("&{}", record_ident(r.name())),
         Type::Exclusive(Resource::Record(r)) => return format!("&mut {}", record_ident(r.name())),
         Type::Parameter(_) => unreachable!("generic signature cannot reach emission"),
-        Type::Task(_) => unreachable!("task lowering pending"),
+        Type::Task(t) => return format!("tasks::Job<'static, {}>", rust_type(t.ty())),
         Type::I32 => "i32",
         Type::Cell | Type::BufferCell | Type::Xt(_) => "usize",
         Type::Buffer => "Buffer",
@@ -333,7 +346,33 @@ fn result_pattern(out: &mut String, results: &[Value], mutable: &HashSet<usize>)
     }
 }
 
-fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>], managed: bool) {
+// Charge nested text on both sides of the boundary. The checker limits
+// record layouts, so this expansion is bounded by the number of fields.
+fn transfer_size(ty: Type, value: &str, words: &[Word<'_>]) -> String {
+    match ty {
+        Type::String => format!("{value}.len()"),
+        Type::Record(r) => {
+            let ctor = words.iter().find(|w| w.path == r.name()).unwrap();
+            ctor.inputs
+                .iter()
+                .enumerate()
+                .map(|(i, v)| transfer_size(v.ty, &format!("{value}.{i}"), words))
+                .collect::<Vec<_>>()
+                .join(" + ")
+        }
+        Type::I32 => "0".into(),
+        _ => unreachable!("checked worker type"),
+    }
+}
+
+fn emit_word(
+    out: &mut String,
+    index: usize,
+    word: &Word<'_>,
+    words: &[Word<'_>],
+    managed: bool,
+    concurrent: bool,
+) {
     let mutable = word
         .instructions
         .iter()
@@ -349,6 +388,21 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
     let mut indent = String::from("    ");
     for inst in &word.instructions {
         let args = &inst.inputs;
+        if concurrent {
+            writeln!(out, "{indent}tasks::tick()?;").unwrap();
+            match inst.op {
+                Op::Text(s) => writeln!(out, "{indent}tasks::text({})?;", s.len()).unwrap(),
+                Op::MakeString | Op::Clone
+                    if args[0].ty != Type::Buffer && args[0].ty != Type::Image =>
+                {
+                    writeln!(out, "{indent}tasks::text(v{}.len())?;", args[0].id).unwrap()
+                }
+                Op::Push | Op::Append => {
+                    writeln!(out, "{indent}tasks::text(v{}.len())?;", args[1].id).unwrap()
+                }
+                _ => {}
+            }
+        }
         let expr = match inst.op {
             Op::Pack => format!(
                 "{}({})",
@@ -542,7 +596,42 @@ fn emit_word(out: &mut String, index: usize, word: &Word<'_>, words: &[Word<'_>]
                     }
                 }
             }
-            Op::Spawn | Op::Join => unreachable!("task lowering pending"),
+            Op::Spawn => {
+                let input = args[0];
+                let token = args[1];
+                let Type::Task(t) = inst.outputs[0].ty else {
+                    unreachable!()
+                };
+                let bytes = transfer_size(input.ty, &format!("v{}", input.id), words);
+                writeln!(out, "{indent}tasks::transfer({bytes})?;").unwrap();
+                let mut code = format!(
+                    "tasks::start(move || {{ let answer = match v{} {{ ",
+                    token.id
+                );
+                let mut seen = HashSet::new();
+                for quote in &word.instructions {
+                    if let Op::Quote(id) = quote.op
+                        && quote.outputs[0].ty == token.ty
+                        && seen.insert(id)
+                    {
+                        let depth = if words[id].needs_depth { ", 0" } else { "" };
+                        write!(
+                            code,
+                            "{id} => word_{id}(&mut Store::default(), v{}{depth})?, ",
+                            input.id
+                        )
+                        .unwrap();
+                    }
+                }
+                let bytes = transfer_size(t.ty(), "answer", words);
+                write!(
+                    code,
+                    "_ => unreachable!() }}; tasks::transfer({bytes})?; Ok(answer) }})?"
+                )
+                .unwrap();
+                code
+            }
+            Op::Join => format!("v{}.join()?", args[0].id),
             Op::Quote(id) => format!("{id}usize"),
             Op::Call(_) | Op::Execute => {
                 let call = |id: usize, inputs: &[Value]| {
@@ -623,6 +712,7 @@ fn emit_export(
     word: &Word<'_>,
     output: bool,
     managed: bool,
+    concurrent: bool,
 ) -> Result<(), String> {
     // Checked names are unique ASCII words. Only this linker attribute uses
     // their spelling, so even Rust keywords cannot shadow generated functions.
@@ -657,6 +747,9 @@ fn emit_export(
     let args = arguments(&word.inputs, word.needs_depth.then(|| "0".into()));
     if output {
         out.push_str("    start_output();\n");
+    }
+    if concurrent {
+        out.push_str("    tasks::begin();\n");
     }
     if managed {
         out.push_str("    let mut state = SAVED.with_borrow(Clone::clone);\n    state.begin();\n");

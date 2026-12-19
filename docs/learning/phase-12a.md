@@ -22,3 +22,20 @@ Trace the last line. The parent holds `[4, xt(square)]`, then `[Task<i32>]`. The
 Neither flag works. The branch merges two quotes into one slot. Following either potential edge must be safe. Replace the entire choice with `' square` or use `execute` in the parent. Run `cargo test --test tasks worker_` and follow the reverse edges in [workers.rs](../../src/checker/workers.rs).
 
 </details>
+
+## 50 · One handle, one join
+
+```forth
+: square ( i32 -- i32 ) dup * ;
+77 10 ' square spawn 20 ' square spawn join swap join +
+```
+
+Read `h10` as the handle for the first task. From `[77,h10,h20]` the first join leaves `[77,h10,400]`. Swapping and joining gives `[77,400,100]`. The last addition leaves `[77,500]`. The children each start with one value. Neither can see 77. A Forth return-stack shuffle like `>r r>` moves the handle. A second owner via `r@` would make it possible to join twice.
+
+**Exercise.** Change `+` to `swap -`. Then try `3 ' square spawn 1 if join then`. Which failure can be predicted without running either child?
+
+<details><summary>Answer and evidence</summary>
+
+The arithmetic leaves −300 above the prefix. The conditional fails before execution because one arm leaves an integer and the other a handle. Put `join` after `then` instead. Run `cargo test --test tasks linear_handles` and `cargo test --test tasks child_fault`. The latter checks a different boundary. A child divides by zero at runtime, so its parent discards a tentative cell write and output and reaps every outstanding job.
+
+</details>

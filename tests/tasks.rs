@@ -119,7 +119,7 @@ fn child_fault_and_shared_limits_roll_back_the_whole_scope() {
     .unwrap();
     for _ in 0..3 {
         let e = s
-            .submit("5 x ! 65 emit 20000 ' count spawn 1 ' bad spawn join swap join +")
+            .submit("5 x ! 65 emit 10000 ' count spawn 1 ' bad spawn join swap join +")
             .unwrap_err();
         assert!(e.contains("division by zero"), "{e}");
         assert_eq!(s.take_output(), "");

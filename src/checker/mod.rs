@@ -1322,7 +1322,9 @@ fn check_copy(value: Value, action: &str, span: &Span) -> Result<(), Diagnostic>
     if value.ty.is_copy() {
         return Ok(());
     }
-    let reason = if matches!(value.ty, Type::Record(_)) {
+    let reason = if matches!(value.ty, Type::Task(_)) {
+        "cannot copy a task, join it once".to_string()
+    } else if matches!(value.ty, Type::Record(_)) {
         format!(
             "cannot {action} an owned {}, move it or read a copyable field with &",
             value.ty
@@ -1379,6 +1381,12 @@ fn check_body<'a>(
         ));
     }
     state.loans.finish(end)?;
+    if state.stack.iter().any(|v| matches!(v.ty, Type::Task(_))) {
+        return Err(Diagnostic::new(
+            end.clone(),
+            "task cannot escape, join it before returning",
+        ));
+    }
     workers::validate(
         &checker.instructions,
         earlier,

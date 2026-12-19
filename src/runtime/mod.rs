@@ -2,6 +2,8 @@
 mod division;
 mod output;
 pub(crate) mod storage;
+mod tasks;
+mod worker;
 use crate::syntax::Declaration;
 pub(crate) use storage::Store;
 
@@ -17,6 +19,7 @@ use std::rc::Rc;
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Value {
     Int(i32),
+    Task(usize),
     Record(crate::syntax::RecordType, Rc<Vec<Value>>),
     Token { target: usize, effect: usize },
     Cell(usize),
@@ -46,7 +49,7 @@ impl Value {
             Self::Owned(_) => Type::String,
             Self::Image(_) => Type::Image,
             Self::Buffer(_) => Type::Buffer,
-            Self::Reference(_) => unreachable!("references are local"),
+            Self::Task(_) | Self::Reference(_) => unreachable!("references are local"),
         }
     }
 
@@ -80,6 +83,7 @@ pub(crate) fn evaluate(
     stack: &[Value],
     storage: &mut Store,
 ) -> Result<(Vec<Value>, String), &'static str> {
+    tasks::begin();
     storage.begin();
     // Existing declarations keep their values across dictionary rechecks.
     let prior = storage.cells.len();
@@ -105,6 +109,7 @@ pub(crate) fn evaluate(
             }),
     )?;
     let mut machine = Machine {
+        jobs: Vec::new(),
         storage,
         output: output::Output::default(),
         words: program.module.linked_words(),
@@ -131,6 +136,7 @@ pub(crate) fn staged_integers(
     remaining: &mut usize,
 ) -> Result<Vec<i32>, crate::Diagnostic> {
     let mut machine = Machine {
+        jobs: Vec::new(),
         storage: &mut Store::default(),
         output: output::Output::default(),
         words,
@@ -172,6 +178,7 @@ fn transfer(slots: &mut Frame, inputs: &[Slot], outputs: &[Slot]) {
 }
 
 struct Machine<'a> {
+    jobs: Vec<Option<tasks::Job<'a, worker::Payload>>>,
     storage: &'a mut Store,
     output: output::Output,
     words: &'a [Word<'a>],
@@ -183,6 +190,7 @@ struct Machine<'a> {
 
 impl Machine<'_> {
     fn charge(&mut self, bytes: usize) -> Result<(), &'static str> {
+        tasks::text(bytes)?;
         self.bytes = self
             .bytes
             .checked_sub(bytes)
@@ -260,6 +268,8 @@ impl Machine<'_> {
             pc += 1;
             if let Some(site) = &mut self.stage_site {
                 *site = inst.span.clone();
+            } else {
+                tasks::tick()?;
             }
             self.steps = self
                 .steps
@@ -513,7 +523,20 @@ impl Machine<'_> {
                     }
                     slots[owner].take().unwrap()
                 }
-                Op::Spawn | Op::Join => return Err("task execution unavailable"),
+                Op::Spawn => {
+                    let Token { target, .. } = *get(1) else {
+                        unreachable!()
+                    };
+                    let input = worker::Payload::take(slots[id(0)].take().unwrap())?;
+                    let words = self.words;
+                    let job = tasks::start(move || worker::run(words, target, input))?;
+                    self.jobs.push(Some(job));
+                    Task(self.jobs.len() - 1)
+                }
+                Op::Join => {
+                    let Task(index) = *get(0) else { unreachable!() };
+                    self.jobs[index].take().unwrap().join()?.unpack()
+                }
                 Op::Quote(target) => {
                     let Type::Xt(effect) = inst.outputs[0].ty else {
                         unreachable!()
