@@ -3,6 +3,8 @@ system:
   name: "kforth compiler"
   description: "Compile and interpret checked kforth words across native, browser WebAssembly and WASI hosts."
   roots:
+    - "README.md"
+    - "install.py"
     - "Cargo.toml"
     - "Cargo.lock"
     - "rust-toolchain.toml"

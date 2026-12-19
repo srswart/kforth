@@ -8,6 +8,8 @@ component:
 
 selectors:
   paths:
+    - "README.md"
+    - "install.py"
     - "Cargo.toml"
     - "Cargo.lock"
     - "rust-toolchain.toml"
