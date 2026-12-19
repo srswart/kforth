@@ -381,6 +381,22 @@ fn transfer_size(ty: Type, value: &str, words: &[Word<'_>]) -> String {
     }
 }
 
+// Tokens cannot cross a word boundary. Preserve first-quotation order and
+// compare checked effects, including whether the target returns a value.
+fn quoted_targets(word: &Word<'_>, effect: Type) -> impl Iterator<Item = usize> {
+    let mut seen = HashSet::new();
+    word.instructions.iter().filter_map(move |inst| {
+        if let Op::Quote(id) = inst.op
+            && inst.outputs[0].ty == effect
+            && seen.insert(id)
+        {
+            Some(id)
+        } else {
+            None
+        }
+    })
+}
+
 fn emit_word(
     out: &mut String,
     index: usize,
@@ -654,20 +670,14 @@ fn emit_word(
                     "tasks::start(move || {{ let answer = match v{} {{ ",
                     token.id
                 );
-                let mut seen = HashSet::new();
-                for quote in &word.instructions {
-                    if let Op::Quote(id) = quote.op
-                        && quote.outputs[0].ty == token.ty
-                        && seen.insert(id)
-                    {
-                        let depth = if words[id].needs_depth { ", 0" } else { "" };
-                        write!(
-                            code,
-                            "{id} => word_{id}(&mut Store::default(), v{}{depth})?, ",
-                            input.id
-                        )
-                        .unwrap();
-                    }
+                for id in quoted_targets(word, token.ty) {
+                    let depth = if words[id].needs_depth { ", 0" } else { "" };
+                    write!(
+                        code,
+                        "{id} => word_{id}(&mut Store::default(), v{}{depth})?, ",
+                        input.id
+                    )
+                    .unwrap();
                 }
                 let bytes = transfer_size(t.ty(), "answer", words);
                 write!(
@@ -692,17 +702,9 @@ fn emit_word(
                     call(id, args)
                 } else {
                     let (token, inputs) = args.split_last().unwrap();
-                    // Tokens never cross a word boundary. Every possible target
-                    // comes from a quotation in this checked body.
-                    let mut seen = HashSet::new();
                     let mut dispatch = format!("match v{} {{ ", token.id);
-                    for quote in &word.instructions {
-                        if let Op::Quote(id) = quote.op
-                            && quote.outputs[0].ty == token.ty
-                            && seen.insert(id)
-                        {
-                            write!(dispatch, "{id} => {}, ", call(id, inputs)).unwrap();
-                        }
+                    for id in quoted_targets(word, token.ty) {
+                        write!(dispatch, "{id} => {}, ", call(id, inputs)).unwrap();
                     }
                     dispatch.push_str("_ => unreachable!() }");
                     dispatch

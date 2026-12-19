@@ -4,10 +4,10 @@ advance:
   title: "Link generated words, modules and typed execution tokens"
   system: "081-freecast-core"
   primary_component: "backend"
-  components: ["backend", "checker", "syntax"]
+  components: ["backend", "checker", "syntax", "hosts", "core"]
   started_at: "2026-12-19T13:07:24Z"
   implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  review_time_estimate_minutes: 70
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
