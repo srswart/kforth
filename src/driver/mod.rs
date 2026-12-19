@@ -1,6 +1,7 @@
 mod build;
 mod terminal;
 
+use build::Backend;
 use kforth::{backend::Target, libraries, repl::Session};
 use std::{ffi::OsString, fs, path::Path};
 
@@ -8,9 +9,10 @@ const HELP: &str = "Usage:
   kforth --version
   kforth repl [--lib module.kf]...
   kforth check <file.kf> [--lib module.kf]...
-  kforth build <file.kf> [--target native|wasm|wasi] [--lib module.kf]...
+  kforth build <file.kf> [--target native|wasm|wasi|wasm-direct] [--lib module.kf]...
 
-Check stack effects or build through Cargo and print the resulting path.
+Print the resulting path on success. Native, wasm and wasi build through Cargo.
+Experimental wasm-direct builds straight-line integer words without Cargo.
 Supply each library explicitly. The default build target is native.";
 
 fn read(path: &Path) -> Result<String, String> {
@@ -41,9 +43,10 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
             [flag, file] if flag == "--lib" && valid(file) => paths.push(Path::new(file)),
             [flag, t] if verb == "build" && flag == "--target" && target.is_none() => {
                 target = Some(match t.to_str() {
-                    Some("native") => Target::Native,
-                    Some("wasm") => Target::Wasm,
-                    Some("wasi") => Target::Wasi,
+                    Some("native") => Backend::Rust(Target::Native),
+                    Some("wasm") => Backend::Rust(Target::Wasm),
+                    Some("wasm-direct") => Backend::DirectWasm,
+                    Some("wasi") => Backend::Rust(Target::Wasi),
                     _ => {
                         return Err(format!(
                             "Invalid build target: {}\n{HELP}",
@@ -73,7 +76,11 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
         let noun = if count == 1 { "word" } else { "words" };
         println!("Checked {} ({count} {noun})", path.display());
     } else {
-        let artifact = build::run(path, &module, target.unwrap_or(Target::Native))?;
+        let artifact = build::run(
+            path,
+            &module,
+            target.unwrap_or(Backend::Rust(Target::Native)),
+        )?;
         println!("{}", artifact.display());
     }
     Ok(())

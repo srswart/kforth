@@ -1,9 +1,11 @@
-//! Lower checked words to a self-contained Rust package. No files or processes here.
+//! Lower checked words to a Rust package or an experimental Wasm module. No I/O.
 
 mod dependencies;
+mod direct;
 use crate::bindings::{ImageOp, Operation};
 use crate::checker::{Binary, CheckedModule, Comparison, Division, Op, Unary, Value, Word};
 use crate::syntax::{Declaration, Resource, Type};
+pub use direct::emit_wasm;
 use std::collections::HashSet;
 use std::fmt::Write;
 

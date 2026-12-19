@@ -1,0 +1,227 @@
+//! Opt-in Wasm MVP emission. Keep the checker's word and value indices intact.
+use super::{
+    Binary, CheckedModule, Comparison, Division, Op, Type, Unary, Word, check_export_name,
+};
+use crate::checker::Origin;
+use wasm_encoder::{
+    BlockType, CodeSection, ExportKind, ExportSection, Function, FunctionSection, InstructionSink,
+    Module, TypeSection, ValType,
+};
+use wasmparser::{Validator, WasmFeatures};
+
+/// Compile a checked integer program without invoking Cargo or emitting Rust.
+pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
+    let mut types = TypeSection::new();
+    let mut funcs = FunctionSection::new();
+    let mut exports = ExportSection::new();
+    let mut code = CodeSection::new();
+
+    // No imports or skipped definitions. A checked Call(i) names function i.
+    for (index, word) in module.compiled_words().iter().enumerate() {
+        let error = |reason: &str| format!("wasm-direct: unsupported {reason} in `{}`", word.path);
+        if !matches!(word.origin, Origin::Source) || word.declaration.is_some() {
+            return Err(error("declaration"));
+        }
+        let values = word.inputs.iter().chain(&word.output).chain(
+            word.instructions
+                .iter()
+                .flat_map(|i| i.inputs.iter().chain(&i.outputs)),
+        );
+        if values.clone().any(|v| v.ty != Type::I32) {
+            return Err(error("type (expected i32)"));
+        }
+        if word.exported {
+            check_export_name(word.name)?;
+            exports.export(word.name, ExportKind::Func, index as u32);
+        }
+        types.ty().function(
+            std::iter::repeat_n(ValType::I32, word.inputs.len()),
+            word.output.map(|_| ValType::I32),
+        );
+        funcs.function(index as u32);
+        let slots = values.map(|v| v.id + 1).max().unwrap_or(0);
+        let locals = slots - word.inputs.len();
+        let mut body = Function::new([(locals as u32, ValType::I32)]);
+        lower(word, &mut body.instructions()).map_err(|op| error(&op))?;
+        code.function(&body);
+    }
+    if exports.is_empty() {
+        return Err("wasm-direct requires at least one exported word".into());
+    }
+    let mut wasm = Module::new();
+    wasm.section(&types)
+        .section(&funcs)
+        .section(&exports)
+        .section(&code);
+    let bytes = wasm.finish();
+    Validator::new_with_features(WasmFeatures::MVP)
+        .validate_all(&bytes)
+        .map_err(|e| format!("wasm-direct generated an invalid module: {e}"))?;
+    Ok(bytes)
+}
+
+fn lower(word: &Word<'_>, out: &mut InstructionSink<'_>) -> Result<(), String> {
+    for inst in &word.instructions {
+        let arg = |i: usize| inst.inputs[i].id as u32;
+        match inst.op {
+            Op::Integer(n) => {
+                out.i32_const(n);
+            }
+            Op::Call(id) => {
+                for input in &inst.inputs {
+                    out.local_get(input.id as u32);
+                }
+                out.call(id as u32);
+            }
+            // Moves only change which IDs the next instruction uses.
+            Op::Swap | Op::Drop | Op::ToReturn | Op::FromReturn => continue,
+            Op::Dup | Op::PeekReturn => {
+                out.local_get(arg(0));
+            }
+            Op::Stack(rule) => {
+                for (&i, result) in rule.copy.iter().zip(&inst.outputs[rule.keep.len()..]) {
+                    out.local_get(arg(i)).local_set(result.id as u32);
+                }
+                continue;
+            }
+            Op::Add | Op::Multiply => {
+                out.local_get(arg(0)).local_get(arg(1));
+                if inst.op == Op::Add {
+                    out.i32_add();
+                } else {
+                    out.i32_mul();
+                }
+            }
+            Op::Unary(op) => unary(out, op, arg(0)),
+            Op::Binary(op) => binary(out, op, arg(0), arg(1)),
+            Op::Within => {
+                out.local_get(arg(0)).local_get(arg(1)).i32_sub();
+                out.local_get(arg(2)).local_get(arg(1)).i32_sub();
+                out.i32_lt_u();
+                flag(out);
+            }
+            Op::Divide { scaled, result } => {
+                // Use i64 even for ordinary division. MIN / -1 must wrap, not trap.
+                for (i, value) in inst.outputs.iter().enumerate() {
+                    out.local_get(arg(0)).i64_extend_i32_s();
+                    if scaled {
+                        out.local_get(arg(1)).i64_extend_i32_s().i64_mul();
+                    }
+                    out.local_get(arg(if scaled { 2 } else { 1 }))
+                        .i64_extend_i32_s();
+                    if result == Division::Remainder || (result == Division::Both && i == 0) {
+                        out.i64_rem_s();
+                    } else {
+                        out.i64_div_s();
+                    }
+                    out.i32_wrap_i64().local_set(value.id as u32);
+                }
+                continue;
+            }
+            op => return Err(format!("operation {op:?}")),
+        }
+        if let Some(value) = inst.outputs.last() {
+            out.local_set(value.id as u32);
+        }
+    }
+    if let Some(value) = word.output {
+        out.local_get(value.id as u32);
+    }
+    out.end();
+    Ok(())
+}
+
+// Wasm comparisons produce 1 for true. kforth flags have every bit set.
+fn flag(out: &mut InstructionSink<'_>) {
+    out.i32_const(-1).i32_mul();
+}
+
+fn compare(out: &mut InstructionSink<'_>, op: Comparison) {
+    match op {
+        Comparison::Equal => out.i32_eq(),
+        Comparison::NotEqual => out.i32_ne(),
+        Comparison::Less => out.i32_lt_s(),
+        Comparison::LessEqual => out.i32_le_s(),
+        Comparison::Greater => out.i32_gt_s(),
+        Comparison::GreaterEqual => out.i32_ge_s(),
+    };
+    flag(out);
+}
+
+fn unary(out: &mut InstructionSink<'_>, op: Unary, a: u32) {
+    match op {
+        Unary::Offset(n) => {
+            out.local_get(a).i32_const(n).i32_add();
+        }
+        Unary::Double => {
+            out.local_get(a).i32_const(1).i32_shl();
+        }
+        Unary::Half => {
+            out.local_get(a).i32_const(1).i32_shr_s();
+        }
+        Unary::Negate => {
+            out.i32_const(0).local_get(a).i32_sub();
+        }
+        Unary::Invert => {
+            out.local_get(a).i32_const(-1).i32_xor();
+        }
+        Unary::Abs => {
+            out.i32_const(0).local_get(a).i32_sub().local_get(a);
+            out.local_get(a).i32_const(0).i32_lt_s().select();
+        }
+        Unary::Zero(cmp) => {
+            out.local_get(a).i32_const(0);
+            compare(out, cmp);
+        }
+    };
+}
+
+fn binary(out: &mut InstructionSink<'_>, op: Binary, a: u32, b: u32) {
+    out.local_get(a).local_get(b);
+    match op {
+        Binary::Subtract => {
+            out.i32_sub();
+        }
+        Binary::And => {
+            out.i32_and();
+        }
+        Binary::Or => {
+            out.i32_or();
+        }
+        Binary::Xor => {
+            out.i32_xor();
+        }
+        Binary::Compare(cmp) => compare(out, cmp),
+        Binary::UnsignedLess | Binary::UnsignedGreater => {
+            if op == Binary::UnsignedLess {
+                out.i32_lt_u();
+            } else {
+                out.i32_gt_u();
+            }
+            flag(out);
+        }
+        Binary::Min | Binary::Max => {
+            out.local_get(a).local_get(b);
+            if op == Binary::Min {
+                out.i32_lt_s();
+            } else {
+                out.i32_gt_s();
+            }
+            out.select();
+        }
+        Binary::LeftShift | Binary::RightShift => {
+            // Wasm masks shift counts. Reject both negative and excessive counts.
+            out.local_get(b)
+                .i32_const(32)
+                .i32_ge_u()
+                .if_(BlockType::Empty)
+                .unreachable()
+                .end();
+            if op == Binary::LeftShift {
+                out.i32_shl();
+            } else {
+                out.i32_shr_u();
+            }
+        }
+    };
+}

@@ -1,5 +1,5 @@
 use kforth::{
-    backend::{Package, Target, emit},
+    backend::{Package, Target, emit, emit_wasm},
     checker::CheckedModule,
 };
 use serde_json::Value;
@@ -11,13 +11,37 @@ use std::{
     process::Command,
 };
 
+pub(super) enum Backend {
+    Rust(Target),
+    DirectWasm,
+}
+
 pub(super) fn run(
     input: &Path,
     module: &CheckedModule<'_>,
-    target: Target,
+    backend: Backend,
 ) -> Result<PathBuf, String> {
-    let package = emit(module, target).map_err(|e| format!("{}: {e}", input.display()))?;
-    build(&output_dir(input, target.name())?, &package, target)
+    let diagnostic = |e: String| format!("{}: {e}", input.display());
+    match backend {
+        Backend::Rust(target) => {
+            let package = emit(module, target).map_err(diagnostic)?;
+            build(&output_dir(input, target.name())?, &package, target)
+        }
+        Backend::DirectWasm => {
+            let bytes = emit_wasm(module).map_err(diagnostic)?;
+            let dir = output_dir(input, "wasm-direct")?;
+            write_module(&dir, &bytes).map_err(|e| format!("{}: {e}", dir.display()))
+        }
+    }
+}
+
+fn write_module(dir: &Path, bytes: &[u8]) -> io::Result<PathBuf> {
+    let _lock = lock_output(dir)?;
+    let path = dir.join("program.wasm");
+    let pending = dir.join("program.wasm.tmp");
+    fs::write(&pending, bytes)?;
+    fs::rename(pending, &path)?;
+    std::path::absolute(path)
 }
 
 fn output_dir(input: &Path, name: &str) -> Result<PathBuf, String> {
@@ -62,10 +86,15 @@ fn build(dir: &Path, package: &Package, target: Target) -> Result<PathBuf, Strin
     Ok(path)
 }
 
-fn prepare(dir: &Path, package: &Package) -> io::Result<fs::File> {
+fn lock_output(dir: &Path) -> io::Result<fs::File> {
     fs::create_dir_all(dir)?;
     let lock = fs::File::create(dir.join("build.lock"))?;
     lock.lock()?;
+    Ok(lock)
+}
+
+fn prepare(dir: &Path, package: &Package) -> io::Result<fs::File> {
+    let lock = lock_output(dir)?;
     for (name, contents) in [
         ("Cargo.toml", &package.manifest),
         ("Cargo.lock", &package.lockfile),
