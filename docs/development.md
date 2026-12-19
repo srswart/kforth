@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [70 lessons and 112 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [71 lessons and 116 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -278,7 +278,7 @@ The [Rust backend](../src/backend/mod.rs) gives each word an internal numeric na
 
 After building or installing kforth, try `kforth build examples/math.kf --target wasm-direct`. This route writes a validated `program.wasm` directly. The installed CLI needs no external toolchain for this command. Use the same JavaScript calls shown above. Try `examples/numbers.kf` next. Its `signed-pair` export takes two integers and returns the remainder minus the quotient.
 
-`examples/guard.kf` is a counterexample. It passes `check`, but the [experimental subset](tech-direction/prototype-contract.md#direct-wasm-experiment) excludes `IF`. Use `--target wasm` for that program. Read the [measurements and reproduction steps](evaluations/phase-15.md) and [lessons 67–70](learning/phase-15.md).
+Build `examples/guard.kf` with `--target wasm-direct` and call `share(0)`, `share(4)` and `share(-5)`. Expect 0, 25 and −20. [Lesson 71](learning/phase-16.md) compares a skipped division with a trap. Loops and `depth` still fall outside the [direct subset](tech-direction/prototype-contract.md#direct-wasm-experiment). Use `--target wasm` for those programs. Read the [measurements and reproduction steps](evaluations/phase-15.md) and [lessons 67–70](learning/phase-15.md).
 
 ## Test all three hosts
 

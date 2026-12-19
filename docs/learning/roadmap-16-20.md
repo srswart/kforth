@@ -28,7 +28,7 @@ kforth build examples/guard.kf --target wasm-direct
 
 The first `IF` consumes 0 and runs the false arm, leaving `[ 42 ]`. The next `IF` consumes 1 and reaches division by zero. The failed submission leaves the earlier 42 intact. Both arms have an integer result type, so the checker can accept the definition without evaluating the division.
 
-The [guard example](../../examples/guard.kf) checks successfully. The Phase 15 direct compiler reports an unsupported `If` in `share`. The Rust-backed `--target wasm` module already returns 0, 25 and −20 for arguments 0, 4 and −5.
+The [guard example](../../examples/guard.kf) checks successfully. The Phase 15 direct compiler reports an unsupported `If` in `share`. With [Phase 16 conditional support](phase-16.md), the same build succeeds. The Rust-backed `--target wasm` module already returns 0, 25 and −20 for arguments 0, 4 and −5.
 
 **For Phase 16**, why would computing both arms and selecting a result afterward fail the first submission?
 

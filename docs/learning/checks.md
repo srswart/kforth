@@ -203,6 +203,17 @@ Use **Run** for setup, then submit probes in the console. Read the label, stack,
 | W27 | `0 variable n : tick ( i32 -- ) n @ + 3 mod dup n ! ui-label text! ; 0 ui-label text! ui-button ' tick on-click 44` | Four clicks give 1, 2, 0, 1 on the label and in storage. The stack stays `[ 44 ]`. Modulo 4 fails on click three. |
 | W28 | `: mirror ( i32 i32 -- ) swap 23 swap - dup ui-label text! swap ui-canvas marker! ; ui-canvas ' mirror on-point` | (0, 7) gives 23 at (23, 7). (23, 3) gives 0 at (0, 3). Subtracting from 24 sends the first tap out of bounds. |
 
+## Phase 16 · Conditional Wasm
+
+These v0.12.0 prompts use the direct compiler from [lesson 71](phase-16.md). Save each export as a separate file and build it with `kforth build file.kf --target wasm-direct`. Call the named export with the indicated arguments.
+
+| ID | Answer or example solution | Probes and controls |
+| --- | --- | --- |
+| T29 | At zero the data stack holds 4 and the return stack holds 9. The result is −5. At −2 the data stack holds 9 and the return stack holds 4. The result is 5. | Equal operands conceal a missing exchange. Compare both flags with distinct values. |
+| D29 | The direct compiler still encounters the unsupported `depth` operation while emitting both arms. Use `export : test ( -- i32 ) 42 ;`. | A zero flag prevents runtime execution. It cannot remove the unsupported instruction from the checked definition. |
+| R29 | `export : ratio ( i32 -- i32 ) dup 0= IF drop 0 ELSE 12 swap / THEN ;` | Inputs 0, 3 and −2 yield 0, 4 and −6. Dividing before testing the input traps on 0. |
+| W29 | `export : gate ( i32 -- i32 ) IF 10 ELSE 0 THEN ;` | Inputs −3, 0 and 1 yield 10, 0 and 10. A leading `0>` incorrectly returns 0 on the negative flag. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

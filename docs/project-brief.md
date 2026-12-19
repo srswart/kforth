@@ -1,6 +1,6 @@
 # kforth project brief
 
-**Working name** kforth · **Version** v0.12.0 prototype · **Status** Implemented and evaluated locally through Phase 15 · Phases 16–20 planned
+**Working name** kforth · **Version** v0.12.0 prototype · **Status** Implemented and evaluated locally through Phase 15 · Phase 16 underway · Phases 17–20 planned
 
 Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
@@ -30,7 +30,7 @@ The first users are the people building and evaluating the language. The prototy
 
 ## Scope and decision after the trial
 
-The v0.1 compiler handles one file of explicitly typed straight-line words, integer arithmetic, owned strings and short-lived borrows. Phase 4 adds an interpreter and interactive sessions in v0.2. Type inference, general crate imports and direct Wasm generation remain future work. ANS Forth compatibility and production safety certification are outside this experiment.
+The v0.1 compiler handles one file of explicitly typed straight-line words, integer arithmetic, owned strings and short-lived borrows. Phase 4 adds an interpreter and interactive sessions in v0.2. Type inference and general crate imports remain future work. Phase 15 introduced experimental direct Wasm emission. ANS Forth compatibility and production safety certification are outside this experiment.
 
 The [math program](../examples/math.kf) returned 49 and the [text program](../examples/text.kf) returned 4 on Linux, Chromium and Wasmtime. The text program needed two explicit borrows and one `swap`. The move through `greet` required no extra stack operations. The [invalid program](../tests/fixtures/loan-error.kf) also shows why releasing one of two references is insufficient.
 
@@ -110,4 +110,4 @@ The next question is whether direct Wasm can preserve the same ownership rules, 
 
 ## Where to start
 
-Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. The [first planned advance](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-007.md) uses guarded division to test conditional execution. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks scheduled advances. Freecast is the existing repository. Its identifiers remain stable until a separate rename.
+Try the [compiler and host tests](development.md) or read the [solution intent](solution-intent.md) for the design. Try [guarded division](learning/phase-16.md) to see the first Phase 16 advance in action. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) tracks scheduled advances. Freecast is the existing repository. Its identifiers remain stable until a separate rename.

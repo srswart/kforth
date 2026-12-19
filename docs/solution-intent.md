@@ -194,7 +194,9 @@ The [roadmap](roadmap.md) links the objectives through Phase 20 to individual ad
 | Measure transfer from examples | [Model size and worked examples](roadmap.md#phase-14a) | Verify the lesson and measure paired changes on the same tasks for both model sizes. |
 | Measure direct Wasm | [Benchmark and experimental emitter](roadmap.md#phase-15) | Check independent integer and trap cases, then compare matched builds, sizes and calls. |
 
-### Planned through Phase 20
+### Phase 16 in progress and plans through Phase 20
+
+The first advance adds integer conditionals to the direct emitter. It uses an empty Wasm block signature and writes each selected result into a local assigned by `Body::conditional`. That gives the next instruction a single location for each changed value, including values on the return stack. [Lesson 71](learning/phase-16.md) walks through both paths.
 
 | Phase | How to tell when it works |
 | --- | --- |
