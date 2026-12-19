@@ -6,21 +6,26 @@ advance:
   primary_component: "hosts"
   components: ["hosts", "backend", "core", "web"]
   started_at: "2026-12-19T12:35:19Z"
-  implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  implementation_completed_at: 2026-12-19T12:37:57Z
+  review_time_estimate_minutes: 60
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 30
   risk_flags: []
-  evidence: []
+  evidence: [tests:integration, docs:updated]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: evaluation
   facets: [performance]
   work_products: [performance_harness]
-  status: in_progress
+  practices:
+    performance_measurement_integrity:
+      status: applied
+    performance_protocol:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -36,9 +41,9 @@ A repeatable run reports build latency, artifact bytes, startup and steady-state
 ## Planned Work
 
 - [x] Confirm the working branch for ADV-HOSTS-007.
-- [ ] Select portable examples with known results and supply several input sizes at run time. Include an arithmetic kernel suitable for a direct emitter.
-- [ ] Measure cold and warm builds separately. Record binaries, build settings, browser or engine versions and raw observations.
-- [ ] Explain how a compiler can fold a constant benchmark. Include an input-dependent control in the learning material.
+- [x] Select portable examples with known results and supply several input sizes at run time. Include an arithmetic kernel suitable for a direct emitter.
+- [x] Measure cold and warm builds separately. Record binaries, build settings, browser or engine versions and raw observations.
+- [x] Explain how a compiler can fold a constant benchmark. Include an input-dependent control in the learning material.
 
 ## Bug Fixes
 
@@ -66,7 +71,7 @@ Use the current Rust-generated Wasm as the compiler baseline. Keep interactive i
 
 ## Findings and Limitations
 
-No performance claim is made at planning time. Record variability, invalid trials, missing measurements and the limits of each comparison.
+The [measurement report](../../../../docs/evaluations/phase-15.md) records the release environment and seven trials per workload. Cold CLI build time exceeded the million-call time for both. Process startup and JavaScript work are part of the declared stages. The first sandbox launch failed at the Git revision query before taking measurements. All rounds of the rerun passed.
 
 ## Risk + Rollback
 
@@ -74,20 +79,22 @@ Cache state and startup can dominate small workloads. Discard comparisons with m
 
 ## Evidence
 
-- [ ] Rerun a pinned workload with independent expected answers. Keep timings only for correct results and provide the command and environment.
-- [ ] Compare repeated baseline runs to estimate noise. Show a perturbed input changes the output before interpreting speed.
+- [x] Rerun a pinned workload with independent expected answers. Keep timings only for correct results and provide the command and environment.
+- [x] Compare repeated baseline runs to estimate noise. Show a perturbed input changes the output before interpreting speed.
 
 ## CI Evidence Notes
 
-Record local checks and link any CI run during implementation.
+The local [raw results](../../../../docs/evaluations/phase-15-baseline.json) are tied to the measured revision. Timings are descriptive. CI checks behavior only.
 
 ## Changes Made
 
-Working on branch `work`.
+- Fixed the [protocol](../../../../docs/tech-direction/wasm-performance.md) in 6034d26. Added the harness and falsification controls in 46c0517.
+- Verified the two REPL traces in [lessons 67–68](../../../../docs/learning/phase-15.md), including a wrong word that survives the first input. Recorded [two notes](../../../evidence/ADV-HOSTS-007.json).
 
 ## Check for Understanding
 
-1. Which measurements include compilation, module instantiation or repeated calls?
-2. How can a fixed constant return the correct result without measuring the intended arithmetic?
-3. If a second build reuses its dependencies, which measurements can you still compare to another cold build?
-4. How would you decide whether a small difference in execution time is distinguishable from run-to-run variation?
+1. Predict the stack after `3 4 calculate 4 4 calculate`. Why does a constant body pass only the first call?
+2. Trace the warm build and first export invocation through `tests/perf/run.mjs` and `measure.mjs`. Which timers include child-process startup?
+3. What kind of reuse could distort startup if every round instantiated the same bytes in one process?
+4. Would a 25% smaller median satisfy the decision rule with one overlapping observation? Use `perf.test.mjs` to check.
+5. For a page that downloads a prebuilt module once and calls it a million times, which columns would you ignore?

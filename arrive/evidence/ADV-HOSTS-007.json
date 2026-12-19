@@ -1,0 +1,21 @@
+[
+  {
+    "file": "tests/perf/run.mjs",
+    "quote": "    const calls = JSON.parse(run(process.execPath, [script, '--measure', name, artifact]));",
+    "advance": "ADV-HOSTS-007",
+    "serves": {"advance":"ADV-HOSTS-007", "question":3},
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered creating a new instance in a loop in one Node process. An engine can cache compiled code for identical module bytes across those instances. That would make a startup comparison sensitive to which route ran first."
+  },
+  {
+    "file": "tests/perf/measure.mjs",
+    "quote": "    const clear = Math.abs(change) >= 0.20 && (a.at(-1) < b[0] || b.at(-1) < a[0]);",
+    "advance": "ADV-HOSTS-007",
+    "serves": {"advance":"ADV-HOSTS-007","question":4},
+    "kind": "unsure",
+    "basis": "guessed",
+    "body": "I picked one fifth as an improvement worth investigating before timing either version. I had no measurements of what delay a kforth user would notice on a laptop.",
+    "evidence": "The decision rule was committed in 6034d26 before the baseline at 46c0517."
+  }
+]
