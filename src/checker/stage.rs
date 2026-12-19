@@ -27,7 +27,7 @@ impl Captures {
         &mut self,
         argument: &Spanned<Parameter<'_>>,
         expected: usize,
-        names: &HashMap<String, usize>,
+        names: &super::Names,
         words: &[Word<'_>],
     ) -> Result<Vec<i32>, Diagnostic> {
         let mismatch = || {

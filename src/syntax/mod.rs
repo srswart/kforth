@@ -1,5 +1,7 @@
 //! Parse one source file, borrowing names and literal text from the input.
 
+mod modules;
+pub(crate) use modules::Namespaces;
 mod records;
 use crate::{Diagnostic, Span};
 pub use records::RecordType;
@@ -170,40 +172,73 @@ pub fn parse(source: &str) -> Result<Vec<Definition<'_>>, Diagnostic> {
 }
 
 pub(crate) struct Input<'a> {
+    pub names: Namespaces,
+    pub end: usize,
     pub definitions: Vec<Definition<'a>>,
     pub expression: Vec<Spanned<Token<'a>>>,
 }
 
 pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, Diagnostic> {
-    parse_with_records(source, interactive, &[])
+    parse_with_records(source, interactive, &[], &Namespaces::default())
 }
 
 pub(crate) fn parse_with_records<'a>(
     source: &'a str,
     interactive: bool,
     prior: &[RecordType],
+    names: &Namespaces,
 ) -> Result<Input<'a>, Diagnostic> {
-    let mut records: Records = prior
-        .iter()
-        .map(|&r| (r.name().to_ascii_lowercase(), r))
-        .collect();
+    let mut records = Records {
+        names: names.resume(),
+        types: prior
+            .iter()
+            .map(|&r| (r.name().to_ascii_lowercase(), r))
+            .collect(),
+    };
+    let mut end = 0;
     let mut parser = Parser { source, offset: 0 };
     let mut definitions = Vec::new();
     let mut expression = Vec::new();
     loop {
-        let first = parser.next()?;
+        let mut first = parser.next()?;
         if first.value.is_empty() {
+            if records.names.inside() {
+                return Err(Diagnostic::new(first.span, "expected `;module`"));
+            }
             if definitions.is_empty() && !interactive {
                 return Err(Diagnostic::new(first.span, "expected a word definition"));
             }
             return Ok(Input {
+                names: records.names,
+                end,
                 definitions,
                 expression,
             });
         }
+        let inside = records.names.inside();
+        if expression.is_empty() && records.names.directive(&mut parser, &first)? {
+            end = parser.offset;
+            continue;
+        }
+        let public = inside && first.value.eq_ignore_ascii_case("pub");
+        if public {
+            first = parser.next()?;
+        }
+        if inside && first.value.eq_ignore_ascii_case("export") {
+            return Err(Diagnostic::new(
+                first.span,
+                "export a root wrapper, use pub inside a module",
+            ));
+        }
         if expression.is_empty()
-            && let Some(def) = parser.declaration(first.clone(), &mut records, interactive)?
+            && let Some(def) =
+                parser.declaration(first.clone(), &mut records, interactive && !inside)?
         {
+            if inside && def.name.value.eq_ignore_ascii_case("main") {
+                return Err(Diagnostic::new(def.name.span, "main belongs in the root"));
+            }
+            records.names.declare(&def.name, public);
+            end = def.end.end;
             definitions.push(def);
         } else {
             // In `see IF` the second token is a name, not the start of a block.
@@ -394,7 +429,7 @@ impl<'a> Parser<'a> {
         depth: usize,
     ) -> Result<Spanned<Token<'a>>, Diagnostic> {
         if token.value == "'" {
-            let target = self.name()?;
+            let target = self.reference()?;
             return Ok(Spanned {
                 value: Token::Quote(target.value),
                 span: target.span,
@@ -504,6 +539,14 @@ impl<'a> Parser<'a> {
     }
 
     fn name(&mut self) -> Result<Spanned<&'a str>, Diagnostic> {
+        let name = self.reference()?;
+        if !identifier(name.value) {
+            return Err(Diagnostic::new(name.span, "expected a local word name"));
+        }
+        Ok(name)
+    }
+
+    fn reference(&mut self) -> Result<Spanned<&'a str>, Diagnostic> {
         let name = self.next()?;
         if loop_closer(name.value)
             || ["if", "else", "then", "begin"]
@@ -512,14 +555,14 @@ impl<'a> Parser<'a> {
         {
             return Err(Diagnostic::new(name.span, "reserved control word name"));
         }
-        if !identifier(name.value) {
+        if !reference(name.value) {
             return Err(Diagnostic::new(name.span, "expected a word name"));
         }
         Ok(name)
     }
 
     fn make(&mut self, argument: Spanned<Parameter<'a>>) -> Result<Definition<'a>, Diagnostic> {
-        let template = self.name()?;
+        let template = self.reference()?;
         self.named(Form::Make { template, argument })
     }
 
@@ -637,7 +680,7 @@ impl<'a> Parser<'a> {
                 }
                 body.push(number.instruction()?);
             } else if action.value.eq_ignore_ascii_case("postpone") {
-                let target = self.name()?;
+                let target = self.reference()?;
                 body.push(self.instruction(target, 0)?);
             } else {
                 return Err(Diagnostic::new(
@@ -722,6 +765,13 @@ fn decimal(text: &str) -> bool {
     !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
 }
 
+fn reference(text: &str) -> bool {
+    identifier(text)
+        || text
+            .split_once("::")
+            .is_some_and(|(m, n)| identifier(m) && identifier(n))
+}
+
 fn identifier(text: &str) -> bool {
     !text.is_empty()
         && text != "--"
@@ -758,13 +808,15 @@ impl<'a> Spanned<&'a str> {
             "string" => Type::String,
             "image" => Type::Image,
             "buffer" => Type::Buffer,
-            name if records.contains_key(name) => Type::Record(records[name]),
-            _ => {
-                return Err(Diagnostic::new(
-                    self.span,
-                    "expected type `i32`, `String`, `Image`, `Buffer` or an earlier record",
-                ));
-            }
+            name => match records.types.get(&records.names.key(name, &self.span)?) {
+                Some(r) => Type::Record(*r),
+                _ => {
+                    return Err(Diagnostic::new(
+                        self.span,
+                        "expected type `i32`, `String`, `Image`, `Buffer` or an earlier record",
+                    ));
+                }
+            },
         };
         Ok(Spanned {
             value,
@@ -775,7 +827,7 @@ impl<'a> Spanned<&'a str> {
     fn instruction(self) -> Result<Spanned<Token<'a>>, Diagnostic> {
         let text = self.value;
         let value = match text {
-            _ if identifier(text) => Token::Word(text),
+            _ if reference(text) => Token::Word(text),
             _ if text.starts_with('"') => Token::Text(&text[1..text.len() - 1]),
             _ if decimal(text) => Token::Integer(text.parse().map_err(|_| {
                 Diagnostic::new(self.span.clone(), "expected a signed 32-bit integer (i32)")

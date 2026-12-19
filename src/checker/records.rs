@@ -2,7 +2,7 @@
 //! against its field list without synthesizing names or shifting word IDs.
 use super::*;
 
-pub(super) fn constructor(def: Definition<'_>) -> Word<'_> {
+pub(super) fn constructor<'a>(def: Definition<'a>, names: &super::Names) -> Word<'a> {
     let Form::Record(fields) = def.form else {
         unreachable!()
     };
@@ -20,12 +20,13 @@ pub(super) fn constructor(def: Definition<'_>) -> Word<'_> {
         op: Op::Pack,
         inputs: inputs.clone(),
         outputs: vec![output],
-        span: def.name.span,
+        span: def.name.span.clone(),
         prefix_len: 0,
     };
     Word {
         origin: Origin::Record(fields),
         name: def.name.value,
+        path: names.scopes.path(&def.name),
         inputs,
         output: Some(output),
         instructions: vec![instruction],
@@ -37,14 +38,14 @@ pub(super) fn constructor(def: Definition<'_>) -> Word<'_> {
 
 pub(super) fn projection<'a>(
     name: &str,
-    names: &HashMap<String, usize>,
+    names: &super::Names,
     words: &[Word<'_>],
     span: &Span,
 ) -> Result<Option<Op<'a>>, Diagnostic> {
     let Some((prefix, field)) = name.split_once('.') else {
         return Ok(None);
     };
-    let Some(&record) = names.get(&prefix.to_ascii_lowercase()) else {
+    let Some(record) = names.get(prefix, span)? else {
         return Ok(None);
     };
     let Some(Word {

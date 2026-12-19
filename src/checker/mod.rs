@@ -3,6 +3,8 @@
 mod dictionary;
 mod generic;
 mod loans;
+mod names;
+use names::Names;
 mod quotation;
 mod records;
 mod stage;
@@ -57,6 +59,8 @@ pub struct Word<'a> {
     pub origin: Origin<'a>,
     pub declaration: Option<Declaration>,
     pub name: &'a str,
+    /// The stable, qualified spelling used for lookup and inspection.
+    pub path: String,
     pub exported: bool,
     pub inputs: Vec<Value>,
     pub instructions: Vec<Instruction<'a>>,
@@ -680,6 +684,8 @@ fn builtin(name: &str) -> Option<Op<'static>> {
 pub(crate) struct Submission<'a> {
     pub module: CheckedModule<'a>,
     pub definition_ends: Vec<usize>,
+    pub end: usize,
+    pub scopes: crate::syntax::Namespaces,
     pub instructions: Vec<Instruction<'a>>,
     pub outputs: Vec<Value>,
 }
@@ -700,14 +706,18 @@ pub(crate) fn check_submission<'a>(
     let input = crate::syntax::parse_input(source, true)?;
     let definition_ends = input.definitions.iter().map(|d| d.end.end).collect();
     let mut budget = dictionary::Budget::default();
-    let mut module = lower_with(input.definitions, captures, &mut budget)?;
+    let mut names = Names {
+        scopes: input.names,
+        ..Names::default()
+    };
+    let mut module = lower_with(input.definitions, captures, &mut budget, &mut names)?;
     budget.base = module.words.len();
-    let names = module
+    names.ids = module
         .words
         .iter()
         .enumerate()
         .filter(|(_, w)| !matches!(w.origin, Origin::Quotation | Origin::Instance))
-        .map(|(i, w)| (w.name.to_ascii_lowercase(), i))
+        .map(|(i, w)| (w.path.to_ascii_lowercase(), i))
         .collect();
     let inputs: Vec<_> = types
         .iter()
@@ -732,6 +742,8 @@ pub(crate) fn check_submission<'a>(
     Ok(Submission {
         module,
         definition_ends,
+        end: input.end,
+        scopes: names.scopes,
         instructions,
         outputs,
     })
@@ -750,7 +762,8 @@ static STANDARD: LazyLock<Library<'static>> = LazyLock::new(|| {
 
 fn check_library(source: &str) -> Result<Library<'_>, String> {
     let render = |e: Diagnostic| e.render("standard.kf", source);
-    let definitions = crate::syntax::parse(source).map_err(render)?;
+    let parsed = crate::syntax::parse_input(source, false).map_err(render)?;
+    let definitions = parsed.definitions;
     let mut start = 0;
     let mut sources = Vec::new();
     for def in &definitions {
@@ -768,6 +781,10 @@ fn check_library(source: &str) -> Result<Library<'_>, String> {
         Vec::new(),
         &mut Captures::default(),
         &mut dictionary::Budget::default(),
+        &mut Names {
+            scopes: parsed.names,
+            ..Names::default()
+        },
     )
     .map_err(render)?;
     for word in &mut words {
@@ -780,11 +797,15 @@ pub(crate) fn library_words() -> impl Iterator<Item = (&'static Word<'static>, &
     STANDARD.words.iter().zip(STANDARD.sources.iter().copied())
 }
 
-pub(crate) fn lower(definitions: Vec<Definition<'_>>) -> Result<CheckedModule<'_>, Diagnostic> {
+pub(crate) fn lower(input: crate::syntax::Input<'_>) -> Result<CheckedModule<'_>, Diagnostic> {
     lower_with(
-        definitions,
+        input.definitions,
         &mut Captures::default(),
         &mut dictionary::Budget::default(),
+        &mut Names {
+            scopes: input.names,
+            ..Names::default()
+        },
     )
 }
 
@@ -792,9 +813,11 @@ fn lower_with<'a>(
     definitions: Vec<Definition<'a>>,
     captures: &mut Captures,
     budget: &mut dictionary::Budget<'a>,
+    names: &mut Names,
 ) -> Result<CheckedModule<'a>, Diagnostic> {
     let user_count = definitions.len();
-    let mut words = check_definitions(definitions, STANDARD.words.clone(), captures, budget)?;
+    let mut words =
+        check_definitions(definitions, STANDARD.words.clone(), captures, budget, names)?;
 
     // Public indices must survive an append even when it creates private helpers.
     let mut positions = vec![0; words.len()];
@@ -829,11 +852,11 @@ fn check_definitions<'a>(
     mut words: Vec<Word<'a>>,
     captures: &mut Captures,
     expansion: &mut dictionary::Budget<'a>,
+    names: &mut Names,
 ) -> Result<Vec<Word<'a>>, Diagnostic> {
     // Index names up front to distinguish unknown words from forbidden forward calls.
-    let mut names = HashMap::new();
     for (id, word) in words.iter().enumerate() {
-        names.insert(word.name.to_ascii_lowercase(), id);
+        names.ids.insert(word.name.to_ascii_lowercase(), id);
     }
     let mut index = words.len();
     for def in &definitions {
@@ -858,7 +881,14 @@ fn check_definitions<'a>(
         {
             return Err(Diagnostic::new(def.name.span.clone(), "reserved word name"));
         }
-        if let Some(previous) = names.insert(name, index) {
+        let key = names.scopes.path(&def.name).to_ascii_lowercase();
+        if key != name && names.ids.get(&name).is_some_and(|id| *id < words.len()) {
+            return Err(Diagnostic::new(
+                def.name.span.clone(),
+                "standard library word cannot be redefined",
+            ));
+        }
+        if let Some(previous) = names.ids.insert(key, index) {
             let reason = if previous < words.len() {
                 "standard library word cannot be redefined"
             } else {
@@ -872,10 +902,10 @@ fn check_definitions<'a>(
     let records: HashSet<_> = definitions
         .iter()
         .filter(|d| matches!(d.form, Form::Record(_)))
-        .map(|d| d.name.value.to_ascii_lowercase())
+        .map(|d| names.scopes.path(&d.name).to_ascii_lowercase())
         .collect();
     for def in &definitions {
-        if let Some((prefix, _)) = def.name.value.split_once('.')
+        if let Some((prefix, _)) = names.scopes.path(&def.name).split_once('.')
             && records.contains(&prefix.to_ascii_lowercase())
         {
             return Err(Diagnostic::new(
@@ -897,16 +927,16 @@ fn check_definitions<'a>(
             ));
         }
         if matches!(def.form, Form::Generic) {
-            words.push(generic::declare(def, &names, &words)?);
+            words.push(generic::declare(def, names, &words)?);
             continue;
         }
         if matches!(def.form, Form::Record(_)) {
-            words.push(records::constructor(def));
+            words.push(records::constructor(def, names));
             continue;
         }
         if let Form::Computed(argument) = &def.form {
             let n = captures
-                .resolve(argument, 1, &names, &words)
+                .resolve(argument, 1, names, &words)
                 .map_err(|mut error| {
                     error.expansion_span = Some(def.name.span.clone());
                     error
@@ -919,7 +949,7 @@ fn check_definitions<'a>(
         if let Form::Make { template, argument } = def.form {
             let site = def.name.span.clone();
             let (word, helpers) = expansion
-                .make(def.name, template, argument, &names, &words, captures)
+                .make(def.name, template, argument, names, &words, captures)
                 .map_err(|mut e| {
                     e.expansion_span = Some(site);
                     e
@@ -949,6 +979,7 @@ fn check_definitions<'a>(
             let value = Value { id: 0, ty };
             words.push(Word {
                 name: def.name.value,
+                path: names.scopes.path(&def.name),
                 origin: match (&def.form, decl.value) {
                     (Form::Computed(_), Declaration::Constant(n)) => Origin::Computed(n),
                     _ => Origin::Source,
@@ -967,7 +998,7 @@ fn check_definitions<'a>(
                 needs_depth: false,
             });
         } else {
-            words.push(check_word(def, &names, &words, expansion)?);
+            words.push(check_word(def, names, &words, expansion)?);
         }
     }
     debug_assert_eq!(words.len(), expansion.base);
@@ -1138,7 +1169,7 @@ fn take_inputs(
 
 fn check_word<'a>(
     def: Definition<'a>,
-    names: &HashMap<String, usize>,
+    names: &Names,
     earlier: &[Word<'a>],
     budget: &mut dictionary::Budget<'a>,
 ) -> Result<Word<'a>, Diagnostic> {
@@ -1166,6 +1197,7 @@ fn check_word<'a>(
             prompt: false,
         }),
     )?;
+    let path = names.scopes.path(&def.name);
     let origin = if let Form::Template(slots) = def.form {
         if slots.is_empty() && !instructions.iter().any(|i| i.op == Op::Parameter(0)) {
             return Err(Diagnostic::new(
@@ -1189,8 +1221,8 @@ fn check_word<'a>(
         let mut depth = 1;
         for part in &def.body {
             if let Token::Word(name) = part.value
-                && let Some(id) = names.get(&name.to_ascii_lowercase())
-                && let Origin::Compiler(parent) = earlier[*id].origin
+                && let Some(id) = names.get(name, &part.span)?
+                && let Origin::Compiler(parent) = earlier[id].origin
             {
                 depth = depth.max(parent + 1);
             }
@@ -1230,6 +1262,7 @@ fn check_word<'a>(
         declaration: None,
         needs_depth,
         name: def.name.value,
+        path,
         exported: def.exported,
         inputs,
         instructions,
@@ -1268,7 +1301,7 @@ fn check_body<'a>(
     inputs: &[Value],
     body: &[Spanned<Token<'a>>],
     end: &Span,
-    names: &HashMap<String, usize>,
+    names: &Names,
     earlier: &[Word<'a>],
     context: Option<DefinitionContext<'a, '_>>,
 ) -> Result<(Vec<Instruction<'a>>, Vec<Value>), Diagnostic> {
@@ -1365,7 +1398,7 @@ impl State {
 struct Body<'a, 'ctx> {
     template: Option<&'ctx [Capture<'ctx>]>,
     name: &'ctx str,
-    names: &'ctx HashMap<String, usize>,
+    names: &'ctx Names,
     earlier: &'ctx [Word<'a>],
     prompt: bool,
     budget: Option<&'ctx mut dictionary::Budget<'a>>,
@@ -1797,7 +1830,7 @@ impl<'a> Body<'a, '_> {
 
 fn resolve<'a>(
     token: &Spanned<Token<'a>>,
-    names: &HashMap<String, usize>,
+    names: &Names,
     earlier: &[Word<'_>],
     top: Option<Type>,
 ) -> Result<Op<'a>, Diagnostic> {
@@ -1806,7 +1839,7 @@ fn resolve<'a>(
         Token::Integer(n) => return Ok(Op::Integer(n)),
         Token::Text(text) => return Ok(Op::Text(text)),
         Token::Quote(name) => {
-            let Some(&id) = names.get(&name.to_ascii_lowercase()) else {
+            let Some(id) = names.get(name, &token.span)? else {
                 return Err(error("unknown target, quote an earlier user word"));
             };
             if id == earlier.len() {
@@ -1849,7 +1882,7 @@ fn resolve<'a>(
     if let Some(op) = records::projection(name, names, earlier, &token.span)? {
         return Ok(op);
     }
-    match names.get(&name.to_ascii_lowercase()).copied() {
+    match names.get(name, &token.span)? {
         None => Err(error("unknown word")),
         Some(index) if index == earlier.len() => Err(error("recursive calls are not supported")),
         Some(index) if index > earlier.len() => {

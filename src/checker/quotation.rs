@@ -1,7 +1,7 @@
 //! Only the code between braces runs later. Each integer group has its own
 //! staged stack and source offset, so a quotation cannot become a numeric ID.
 use super::dictionary::{Budget, Template};
-use super::{Captured, Captures, Diagnostic, HashMap, Op, Origin, Spanned, Word, check_word};
+use super::{Captured, Captures, Diagnostic, Op, Origin, Spanned, Word, check_word};
 use crate::syntax::{Definition, Form, Parameter, Token};
 
 pub(super) fn count(def: &Definition<'_>) -> usize {
@@ -30,7 +30,7 @@ pub(super) struct Bound<'a> {
 pub(super) fn bind<'a>(
     spec: &Template<'a>,
     argument: Spanned<Parameter<'a>>,
-    names: &HashMap<String, usize>,
+    names: &super::Names,
     words: &[Word<'a>],
     captures: &mut Captures,
     budget: &mut Budget<'a>,

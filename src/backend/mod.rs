@@ -197,11 +197,18 @@ fn arguments(values: &[Value], base: Option<String>) -> String {
         .join(", ")
 }
 
+fn record_ident(name: &str) -> String {
+    match name.split_once("::") {
+        Some((module, local)) => format!("M{}_{}_{}", module.len(), module, local),
+        None => format!("R_{name}"),
+    }
+}
+
 fn rust_type(ty: Type) -> String {
     match ty {
-        Type::Record(r) => return format!("R_{}", r.name()),
-        Type::Shared(Resource::Record(r)) => return format!("&R_{}", r.name()),
-        Type::Exclusive(Resource::Record(r)) => return format!("&mut R_{}", r.name()),
+        Type::Record(r) => return record_ident(r.name()),
+        Type::Shared(Resource::Record(r)) => return format!("&{}", record_ident(r.name())),
+        Type::Exclusive(Resource::Record(r)) => return format!("&mut {}", record_ident(r.name())),
         Type::Parameter(_) => unreachable!("generic signature cannot reach emission"),
         Type::I32 => "i32",
         Type::Cell | Type::BufferCell | Type::Xt(_) => "usize",

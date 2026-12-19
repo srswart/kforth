@@ -4,11 +4,14 @@ use super::{Definition, Form, Parser, Spanned, Type};
 use crate::Diagnostic;
 use std::collections::{HashMap, HashSet};
 
-pub(super) type Records = HashMap<String, RecordType>;
+pub(super) struct Records {
+    pub types: HashMap<String, RecordType>,
+    pub names: super::Namespaces,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RecordType {
-    name: [u8; 24],
+    name: [u8; 50],
     size: u8,
     pub(crate) copy: bool,
 }
@@ -24,8 +27,9 @@ impl RecordType {
     }
 }
 
-fn label(word: &Spanned<&str>) -> Result<(), Diagnostic> {
-    if word.value.len() > 24
+pub(super) fn label(word: &Spanned<&str>) -> Result<(), Diagnostic> {
+    if word.value.is_empty()
+        || word.value.len() > 24
         || !word.value.as_bytes()[0].is_ascii_alphabetic()
         || !word
             .value
@@ -45,7 +49,8 @@ impl<'a> Parser<'a> {
         let name = self.name()?;
         label(&name)?;
         let key = name.value.to_ascii_lowercase();
-        if records.contains_key(&key)
+        let path = records.names.path(&name);
+        if records.types.contains_key(&path.to_ascii_lowercase())
             || matches!(key.as_str(), "buffer" | "string" | "i32" | "image" | "str")
         {
             return Err(Diagnostic::new(
@@ -58,11 +63,11 @@ impl<'a> Parser<'a> {
         let mut inputs = Vec::new();
         let mut seen = HashSet::new();
         let mut record = RecordType {
-            name: [0; 24],
+            name: [0; 50],
             size: 1,
             copy: true,
         };
-        record.name[..name.value.len()].copy_from_slice(name.value.as_bytes());
+        record.name[..path.len()].copy_from_slice(path.as_bytes());
         loop {
             let field = self.next()?;
             if field.value == ")" {
@@ -98,7 +103,7 @@ impl<'a> Parser<'a> {
         let stop = self.next()?;
         let end = stop.span.clone();
         stop.expect(";")?;
-        records.insert(key, record);
+        records.types.insert(path.to_ascii_lowercase(), record);
         let output = Some(Spanned {
             value: Type::Record(record),
             span: name.span.clone(),

@@ -5,7 +5,7 @@ use dictionary::Budget;
 
 pub(super) fn declare<'a>(
     def: Definition<'a>,
-    names: &HashMap<String, usize>,
+    names: &super::Names,
     words: &[Word<'a>],
 ) -> Result<Word<'a>, Diagnostic> {
     let inputs: Vec<_> = def
@@ -64,6 +64,7 @@ pub(super) fn declare<'a>(
     });
     Ok(Word {
         name: def.name.value,
+        path: names.scopes.path(&def.name),
         inputs,
         output,
         origin: Origin::Generic(Box::new(def)),
@@ -80,7 +81,7 @@ impl<'a> Budget<'a> {
         def: &Definition<'a>,
         args: &[Value],
         site: &Span,
-        names: &HashMap<String, usize>,
+        names: &super::Names,
         words: &[Word<'a>],
     ) -> Result<usize, Diagnostic> {
         let mut bound = [None; 3];
@@ -107,9 +108,10 @@ impl<'a> Budget<'a> {
         }
         // IDs in the pending list start after all source words and quotations.
         // The prompt may also reuse a helper already linked from a definition.
+        let path = names.scopes.path(&def.name);
         let same = |w: &Word<'_>| {
             matches!(w.origin, Origin::Instance)
-                && w.name == def.name.value
+                && w.path == path
                 && w.inputs.iter().map(|a| a.ty).eq(args.iter().map(|a| a.ty))
         };
         if let Some(i) = self.instances.iter().position(same) {

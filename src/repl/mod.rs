@@ -18,6 +18,7 @@ pub struct Session {
     definitions: String,
     words: Vec<WordInfo>,
     records: Vec<syntax::RecordType>,
+    scopes: syntax::Namespaces,
     fields: Vec<WordInfo>,
     stack: Vec<Value>,
     pending: String,
@@ -58,12 +59,12 @@ impl WordInfo {
         let (kind, detail) = match &word.origin {
             Origin::Generic(_) => (
                 "generic",
-                format!("Generic {} ( {effect} )\n{definition}", word.name),
+                format!("Generic {} ( {effect} )\n{definition}", word.path),
             ),
             Origin::Instance | Origin::Quotation => unreachable!("private quotation in dictionary"),
             Origin::Computed(n) => (
                 "constant",
-                format!("Computed constant {} = {n}\n{definition}", word.name),
+                format!("Computed constant {} = {n}\n{definition}", word.path),
             ),
             Origin::Compiler(depth) => (
                 "compiler",
@@ -71,7 +72,7 @@ impl WordInfo {
             ),
             Origin::Record(_) => (
                 "record",
-                format!("Record {} ( {effect} )\n{definition}", word.name),
+                format!("Record {} ( {effect} )\n{definition}", word.path),
             ),
             Origin::Source => ("word", definition.into()),
             Origin::Library => ("library", format!("\\ standard.kf\n{definition}")),
@@ -101,7 +102,7 @@ impl WordInfo {
                     "generated",
                     format!(
                         "Generated {} ( {effect} )\nFrom {template} at {}\nCaptured {value} at {}\n{definition}",
-                        word.name,
+                        word.path,
                         location(site),
                         location(invocation)
                     ),
@@ -110,7 +111,7 @@ impl WordInfo {
         };
         let library = matches!(word.origin, Origin::Library);
         Self {
-            name: word.name.into(),
+            name: word.path.clone(),
             declaration: word.declaration,
             effect,
             detail,
@@ -202,7 +203,10 @@ impl Session {
             )),
             _ => None,
         });
-        declarations.chain(owners).collect()
+        declarations
+            .filter(|row| self.scopes.visible(&row.name))
+            .chain(owners)
+            .collect()
     }
 
     /// Take program text once, before the next submission replaces it.
@@ -306,12 +310,15 @@ impl Session {
             .iter()
             .cloned()
             .chain(self.fields.iter().cloned())
+            .filter(|w| self.scopes.visible(&w.name))
             .chain(
                 checker::library_words()
                     .map(|(word, source)| WordInfo::definition(word, source, source)),
             )
             .chain(
                 [
+                    ("module:", "syntax", "Start a namespace. End it with ;module and mark public definitions with pub."),
+                    ("use:", "syntax", "Import a module. Call a particular word as Module::word."),
                     ("generic:", "syntax", "Use T, U and V in a signature. Each call checks the body for its concrete input types."),
                     ("record:", "syntax", "Define named fields with record: Point ( x i32 y i32 ) ; then use Point, Point.x or Point.*."),
                     ("compiler:", "syntax", "Build a checked compiler word. Use literal N and postpone NAME to insert instructions in a definition."),
@@ -419,7 +426,7 @@ impl Session {
             return Err("input exceeds 64 KiB".into());
         }
         input.push_str(line);
-        match syntax::parse_with_records(&input, true, &self.records) {
+        match syntax::parse_with_records(&input, true, &self.records, &self.scopes) {
             Err(e) if e.span.start == input.len() && input.len() < MAX_INPUT => {
                 input.push('\n');
                 self.pending = input;
@@ -436,13 +443,13 @@ impl Session {
         if input.len() > MAX_INPUT {
             return Err("input exceeds 64 KiB".into());
         }
-        let parsed = syntax::parse_with_records(input, true, &self.records)
+        let parsed = syntax::parse_with_records(input, true, &self.records, &self.scopes)
             .map_err(|e| e.render("input", input))?;
         self.dispatch(input, parsed)
     }
 
     fn dispatch(&mut self, input: &str, parsed: syntax::Input<'_>) -> Result<String, String> {
-        if !parsed.definitions.is_empty() {
+        if parsed.end > 0 {
             return self.evaluate(input, false);
         }
         let Some((first, rest)) = parsed.expression.split_first() else {
@@ -476,10 +483,20 @@ impl Session {
                 let [target] = rest else {
                     return Err("usage: see NAME".into());
                 };
-                let name = &input[target.span.clone()];
+                let spelling = &input[target.span.clone()];
+                let (base, suffix) = spelling
+                    .split_once('.')
+                    .map_or((spelling, String::new()), |(base, field)| {
+                        (base, format!(".{field}"))
+                    });
+                let key = self
+                    .scopes
+                    .key(base, &(usize::MAX..usize::MAX))
+                    .map_err(|e| e.message)?;
+                let name = format!("{key}{suffix}");
                 let word = self
                     .words()
-                    .find(|w| w.name.eq_ignore_ascii_case(name))
+                    .find(|w| w.name.eq_ignore_ascii_case(&name))
                     .ok_or("unknown word")?;
                 if word.user || word.library {
                     Ok(word.detail)
@@ -517,7 +534,7 @@ impl Session {
         let checked = checker::check_submission(&source, &types, &mut captures).map_err(|e| {
             e.render_input(if program { "editor" } else { "input" }, &source, prefix)
         })?;
-        let end = checked.definition_ends.last().copied().unwrap_or(0);
+        let end = checked.end;
         if end >= MAX_INPUT {
             return Err("dictionary exceeds 64 KiB".into());
         }
@@ -563,8 +580,8 @@ impl Session {
                             .join(" "),
                     )))
                 {
-                    let name = format!("{}.{field}", word.name);
-                    let effect = format!("{} -- {output}", word.name);
+                    let name = format!("{}.{field}", word.path);
+                    let effect = format!("{} -- {output}", word.path);
                     self.fields.push(WordInfo {
                         detail: format!("{name} ( {effect} )\n{definition}"),
                         name,
@@ -589,13 +606,14 @@ impl Session {
             let info = self
                 .words
                 .iter_mut()
-                .find(|w| w.name == instance.name)
+                .find(|w| w.name == instance.path)
                 .unwrap();
             let entry = format!("Checked ( {} )", WordInfo::effect(instance));
             if !info.detail.lines().any(|l| l == entry) {
                 write!(info.detail, "\n{entry}").unwrap();
             }
         }
+        self.scopes = checked.scopes;
         self.captures = captures;
         self.storage = storage;
         self.stack = stack;

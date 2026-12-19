@@ -1,0 +1,215 @@
+//! Lexical imports are properties of source locations. Rechecking an old
+//! generic body must use its original scope, even when the caller has added uses.
+use super::{Diagnostic, Parser, Span, Spanned, records::label};
+use std::collections::{BTreeMap, HashMap};
+
+#[derive(Clone, Debug)]
+struct Symbol {
+    path: String,
+    public: bool,
+    start: usize,
+}
+
+#[derive(Clone, Debug, Default)]
+struct Scope {
+    imports: Vec<(usize, String)>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Namespaces {
+    // An empty module name is the root. Only transitions need a source offset.
+    sections: BTreeMap<usize, String>,
+    modules: HashMap<String, Scope>,
+    symbols: HashMap<String, Symbol>,
+}
+
+fn path(module: &str, name: &str) -> String {
+    if module.is_empty() {
+        name.to_string()
+    } else {
+        format!("{module}::{name}")
+    }
+}
+
+impl Namespaces {
+    pub(super) fn resume(&self) -> Self {
+        let mut next = self.clone();
+        next.sections.clear();
+        for scope in next.modules.values_mut() {
+            for (offset, _) in &mut scope.imports {
+                *offset = 0;
+            }
+        }
+        for symbol in next.symbols.values_mut() {
+            symbol.start = 0;
+        }
+        next
+    }
+
+    fn owner(&self, at: usize) -> &str {
+        self.sections
+            .range(..=at)
+            .next_back()
+            .map_or("", |(_, m)| m)
+    }
+
+    pub(super) fn inside(&self) -> bool {
+        !self.owner(usize::MAX).is_empty()
+    }
+
+    fn imports(&self, owner: &str, at: usize) -> impl Iterator<Item = &str> {
+        self.modules
+            .get(&owner.to_ascii_lowercase())
+            .into_iter()
+            .flat_map(|s| &s.imports)
+            .take_while(move |(start, _)| *start <= at)
+            .map(|(_, m)| m.as_str())
+    }
+
+    pub(crate) fn path(&self, name: &Spanned<&str>) -> String {
+        path(self.owner(name.span.start), name.value)
+    }
+
+    pub(super) fn declare(&mut self, name: &Spanned<&str>, public: bool) {
+        let path = self.path(name);
+        self.symbols.insert(
+            path.to_ascii_lowercase(),
+            Symbol {
+                path,
+                public,
+                start: name.span.start,
+            },
+        );
+    }
+
+    pub(crate) fn has_root(&self, name: &str) -> bool {
+        self.symbols.contains_key(name)
+    }
+
+    pub(crate) fn visible(&self, name: &str) -> bool {
+        let Some((module, _)) = name.split_once("::") else {
+            return true;
+        };
+        let base = name.split_once('.').map_or(name, |(base, _)| base);
+        self.imports("", usize::MAX)
+            .any(|m| m.eq_ignore_ascii_case(module))
+            && self
+                .symbols
+                .get(&name.to_ascii_lowercase())
+                .or_else(|| self.symbols.get(&base.to_ascii_lowercase()))
+                .is_some_and(|s| s.public)
+    }
+
+    /// Return a canonical lookup key. Keep a missing local key for forward
+    /// call diagnostics. Imported names can never fall through to the root.
+    pub(crate) fn key(&self, name: &str, site: &Span) -> Result<String, Diagnostic> {
+        let owner = self.owner(site.start);
+        let name = name.to_ascii_lowercase();
+        if let Some((module, _)) = name.split_once("::") {
+            if !owner.eq_ignore_ascii_case(module) {
+                if !self.imports(owner, site.start).any(|m| m == module) {
+                    return Err(Diagnostic::new(
+                        site.clone(),
+                        format!(
+                            "expected a word in scope, module {module} requires `use: {module}`"
+                        ),
+                    ));
+                }
+                if let Some(s) = self.symbols.get(&name)
+                    && !s.public
+                {
+                    return Err(Diagnostic::new(
+                        site.clone(),
+                        format!("private word or type `{}`", s.path),
+                    ));
+                }
+            }
+            return Ok(name);
+        }
+        let local = path(&owner.to_ascii_lowercase(), &name);
+        if self
+            .symbols
+            .get(&local)
+            .is_some_and(|s| s.start <= site.start)
+        {
+            return Ok(local);
+        }
+        let mut candidates = self
+            .imports(owner, site.start)
+            .filter_map(|m| self.symbols.get(&path(m, &name)))
+            .filter(|s| s.public)
+            .map(|s| s.path.as_str())
+            .collect::<Vec<_>>();
+        match candidates.as_slice() {
+            [] => Ok(local),
+            [one] => Ok(one.to_ascii_lowercase()),
+            _ => {
+                candidates.sort_unstable();
+                Err(Diagnostic::new(
+                    site.clone(),
+                    format!("ambiguous name, qualify with {}", candidates.join(" or ")),
+                ))
+            }
+        }
+    }
+
+    pub(super) fn directive(
+        &mut self,
+        parser: &mut Parser<'_>,
+        first: &Spanned<&str>,
+    ) -> Result<bool, Diagnostic> {
+        match first.value.to_ascii_lowercase().as_str() {
+            "module:" => {
+                if self.inside() {
+                    return Err(Diagnostic::new(
+                        first.span.clone(),
+                        "nested modules are not supported",
+                    ));
+                }
+                let module = parser.name()?;
+                label(&module)?;
+                let key = module.value.to_ascii_lowercase();
+                if self.modules.insert(key, Scope::default()).is_some() {
+                    return Err(Diagnostic::new(
+                        module.span,
+                        format!("duplicate module `{}`", module.value),
+                    ));
+                }
+                self.sections
+                    .insert(parser.offset, module.value.to_string());
+            }
+            ";module" => {
+                if !self.inside() {
+                    return Err(Diagnostic::new(first.span.clone(), "unexpected ;module"));
+                }
+                self.sections.insert(parser.offset, String::new());
+            }
+            "use:" => {
+                let module = parser.name()?;
+                label(&module)?;
+                let key = module.value.to_ascii_lowercase();
+                let owner = self.owner(first.span.start);
+                if owner.eq_ignore_ascii_case(&key) {
+                    return Err(Diagnostic::new(
+                        module.span,
+                        format!("import cycle: {owner} -> {owner}"),
+                    ));
+                }
+                if !self.modules.contains_key(&key) {
+                    let from = if owner.is_empty() { "root" } else { owner };
+                    return Err(Diagnostic::new(
+                        module.span,
+                        format!("missing module: {from} -> {}", module.value),
+                    ));
+                }
+                let owner = owner.to_ascii_lowercase();
+                let imports = &mut self.modules.entry(owner).or_default().imports;
+                if !imports.iter().any(|(_, m)| *m == key) {
+                    imports.push((parser.offset, key));
+                }
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+}

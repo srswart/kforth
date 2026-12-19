@@ -1,5 +1,5 @@
 //! Specialize a checked body without reparsing source or sharing parameter storage.
-use super::{Diagnostic, HashMap, Op, Span, Spanned, Word};
+use super::{Diagnostic, Op, Span, Spanned, Word};
 
 #[derive(Debug, Clone)]
 pub struct Template<'a> {
@@ -64,13 +64,13 @@ impl<'a> Budget<'a> {
         name: Spanned<&'a str>,
         template: Spanned<&'a str>,
         argument: Spanned<crate::syntax::Parameter<'a>>,
-        names: &HashMap<String, usize>,
+        names: &super::Names,
         words: &[Word<'a>],
         captures: &mut super::Captures,
     ) -> Result<(Word<'a>, Vec<Word<'a>>), Diagnostic> {
         let error = |reason| Diagnostic::new(template.span.clone(), reason);
-        let index = *names
-            .get(&template.value.to_ascii_lowercase())
+        let index = names
+            .get(template.value, &template.span)?
             .ok_or_else(|| error("unknown template"))?;
         let source = words
             .get(index)
@@ -83,6 +83,7 @@ impl<'a> Budget<'a> {
         let bound = super::quotation::bind(spec, argument, names, words, captures, self)?;
         let mut word = source.clone();
         word.name = name.value;
+        word.path = names.scopes.path(&name);
         word.origin = Origin::Generated {
             template: source.name,
             definition: spec.site.clone(),

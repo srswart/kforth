@@ -38,7 +38,7 @@ impl Diagnostic {
 /// assert!(kforth::check(": broken ( -- i32 ) 1 + ;").is_err());
 /// ```
 pub fn check(source: &str) -> Result<checker::CheckedModule<'_>, Diagnostic> {
-    checker::lower(syntax::parse(source)?)
+    checker::lower(syntax::parse_input(source, false)?)
 }
 
 mod runtime;
