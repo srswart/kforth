@@ -13,7 +13,7 @@ use wasmparser::{Validator, WasmFeatures};
 pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
     let mut types = TypeSection::new();
     let mut funcs = FunctionSection::new();
-    let mut exports = ExportSection::new();
+    let mut public = Vec::new();
     let mut code = CodeSection::new();
 
     // No imports or skipped definitions. A checked Call(i) names function i.
@@ -32,14 +32,40 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         }
         if word.exported {
             check_export_name(word.name)?;
-            exports.export(word.name, ExportKind::Func, index as u32);
+            public.push((index as u32, word));
         }
-        declare(&mut types, &mut funcs, word.inputs.len(), word);
+        let arity = word.inputs.len() + usize::from(word.needs_depth);
+        declare(&mut types, &mut funcs, arity, word);
         let slots = values.map(|v| v.id + 1).max().unwrap_or(0);
         let locals = slots - word.inputs.len();
         let mut body = Function::new([(locals as u32, ValType::I32)]);
-        lower(word, &mut body.instructions()).map_err(|op| error(&op))?;
+        lower(
+            word,
+            module.linked_words(),
+            slots as u32,
+            &mut body.instructions(),
+        )
+        .map_err(|op| error(&op))?;
         code.function(&body);
+    }
+    // Append wrappers after all checked bodies so internal calls keep their
+    // original indices. A host call starts with no data below its arguments.
+    let mut exports = ExportSection::new();
+    for (index, word) in public {
+        let target = if word.needs_depth {
+            let wrapper = declare(&mut types, &mut funcs, word.inputs.len(), word);
+            let mut body = Function::new([]);
+            let mut out = body.instructions();
+            for input in &word.inputs {
+                out.local_get(input.id as u32);
+            }
+            out.i32_const(0).call(index).end();
+            code.function(&body);
+            wrapper
+        } else {
+            index
+        };
+        exports.export(word.name, ExportKind::Func, target);
     }
     if exports.is_empty() {
         return Err("wasm-direct requires at least one exported word".into());
@@ -72,7 +98,18 @@ fn declare(
     index
 }
 
-fn lower(word: &Word<'_>, out: &mut InstructionSink<'_>) -> Result<(), String> {
+fn lower(
+    word: &Word<'_>,
+    words: &[Word<'_>],
+    base: u32,
+    out: &mut InstructionSink<'_>,
+) -> Result<(), String> {
+    // The trailing private parameter adds one slot. Save it beyond all value
+    // IDs before the first temporary reuses its original parameter index.
+    let param = word.inputs.len() as u32;
+    if word.needs_depth && param != base {
+        out.local_get(param).local_set(base);
+    }
     for inst in &word.instructions {
         let arg = |i: usize| inst.inputs[i].id as u32;
         match inst.op {
@@ -126,9 +163,13 @@ fn lower(word: &Word<'_>, out: &mut InstructionSink<'_>) -> Result<(), String> {
                 }
                 continue;
             }
+            Op::Depth => depth(out, base, inst.prefix_len),
             Op::Call(id) => {
                 for input in &inst.inputs {
                     out.local_get(input.id as u32);
+                }
+                if words[id].needs_depth {
+                    depth(out, base, inst.prefix_len);
                 }
                 out.call(id as u32);
             }
@@ -188,6 +229,14 @@ fn lower(word: &Word<'_>, out: &mut InstructionSink<'_>) -> Result<(), String> {
     }
     out.end();
     Ok(())
+}
+
+// The checker counts local data below the operands, excluding saved values.
+fn depth(out: &mut InstructionSink<'_>, base: u32, prefix: usize) {
+    out.local_get(base);
+    if prefix != 0 {
+        out.i32_const(prefix as i32).i32_add();
+    }
 }
 
 // Wasm comparisons produce 1 for true. kforth flags have every bit set.
