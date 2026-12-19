@@ -25,7 +25,9 @@ pub(crate) use stage::Captures;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
+use crate::bindings::ui::{Control, Event};
 use crate::bindings::{self, Binding, ImageOp, Operation};
+use crate::syntax::Element;
 use crate::syntax::{
     Capture, Conditional, Declaration, Definition, Form, Loop, Resource, Spanned, Token, Type,
 };
@@ -138,6 +140,7 @@ pub enum Op<'a> {
     Integer(i32),
     Text(&'a str),
     Binding(&'static Binding),
+    Ui(Control),
     MakeString,
     Append,
     Clone,
@@ -311,6 +314,30 @@ const fn zero_test(name: &'static str, cmp: Comparison, help: &'static str) -> B
 }
 
 pub(crate) const BUILTINS: &[Builtin] = &[
+    (
+        "ui-button",
+        "-- Button",
+        "Get the host button in this frame.",
+        Op::Ui(Control::Get(Element::Button)),
+    ),
+    (
+        "ui-label",
+        "-- Label",
+        "Get the host text label in this frame.",
+        Op::Ui(Control::Get(Element::Label)),
+    ),
+    (
+        "text!",
+        "text element --",
+        "Write a literal, String or i32 as plain button or label text.",
+        Op::Ui(Control::Text),
+    ),
+    (
+        "on-click",
+        "Button xt --",
+        "Bind a handler ( i32 -- ) receiving 1 per activation.",
+        Op::Ui(Control::Listen(Event::Click)),
+    ),
     (
         "channel",
         "T -- Receiver<T> Sender<T>",
@@ -1162,6 +1189,43 @@ fn take_inputs(
         }
         Op::Within | Op::Divide { scaled: true, .. } => &[Type::I32; 3],
         Op::MakeString => &[Type::Str],
+        Op::Ui(Control::Get(_)) => return Ok(Vec::new()),
+        Op::Ui(Control::Text) => {
+            let args = take(2)?;
+            if !matches!(args[0].ty, Type::I32 | Type::Str | Type::String)
+                || !matches!(args[1].ty, Type::Element(Element::Button | Element::Label))
+            {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    "text! requires text or i32 followed by a Button or Label",
+                ));
+            }
+            return Ok(args);
+        }
+        Op::Ui(Control::Listen(event)) => {
+            let args = take(2)?;
+            let (element, arity, effect) = match event {
+                Event::Click => (Element::Button, 1, "( i32 -- )"),
+            };
+            require_type(args[0], Type::Element(element), span)?;
+            let Type::Xt(id) = args[1].ty else {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    "handler requires an execution token",
+                ));
+            };
+            let handler = &earlier[id];
+            if handler.inputs.len() != arity
+                || handler.inputs.iter().any(|v| v.ty != Type::I32)
+                || handler.output.is_some()
+            {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    format!("handler requires {effect}"),
+                ));
+            }
+            return Ok(args);
+        }
         Op::Binding(binding) => binding.inputs,
         Op::Clone | Op::Borrow | Op::BorrowMut => {
             let args = take(1)?;
@@ -1462,6 +1526,12 @@ fn check_body<'a>(
         ));
     }
     state.loans.finish(end)?;
+    if state.stack.iter().any(|v| matches!(v.ty, Type::Element(_))) {
+        return Err(Diagnostic::new(
+            end.clone(),
+            "element handle cannot escape this frame",
+        ));
+    }
     if state.stack.iter().any(|v| v.ty.linear()) {
         return Err(Diagnostic::new(
             end.clone(),
@@ -1906,6 +1976,8 @@ impl<'a> Body<'a, '_> {
             | Op::Binary(_)
             | Op::Within
             | Op::Divide { .. } => vec![fresh(Type::I32)],
+            Op::Ui(Control::Get(element)) => vec![fresh(Type::Element(element))],
+            Op::Ui(_) => vec![],
             Op::Binding(binding) => binding.output.map(&mut fresh).into_iter().collect(),
             Op::Text(_) => vec![fresh(Type::Str)],
             Op::MakeString | Op::Append => vec![fresh(Type::String)],

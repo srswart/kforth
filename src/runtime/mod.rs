@@ -7,7 +7,8 @@ pub mod remote;
 pub(crate) mod storage;
 mod tasks;
 mod worker;
-use crate::syntax::Declaration;
+use crate::bindings::ui::{Control, View};
+use crate::syntax::{Declaration, Element};
 pub(crate) use storage::Store;
 
 use crate::{
@@ -22,6 +23,7 @@ use std::rc::Rc;
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Value {
     Int(i32),
+    Handle(Element),
     Task(usize),
     Port(usize),
     Record(crate::syntax::RecordType, Rc<Vec<Value>>),
@@ -44,6 +46,7 @@ impl Value {
 
     pub fn ty(&self) -> Type {
         match self {
+            Self::Handle(element) => Type::Element(*element),
             Self::Int(_) => Type::I32,
             Self::Record(ty, _) => Type::Record(*ty),
             Self::Token { effect, .. } => Type::Xt(*effect),
@@ -88,11 +91,13 @@ pub(crate) fn evaluate(
     program: &Submission<'_>,
     stack: &[Value],
     storage: &mut Store,
+    view: &mut View,
 ) -> Result<(Vec<Value>, String), &'static str> {
     tasks::begin();
     #[cfg(target_arch = "wasm32")]
     remote::dictionary(program.dictionary);
     storage.begin();
+    view.begin();
     // Existing declarations keep their values across dictionary rechecks.
     let prior = storage.cells.len();
     storage.cells.extend(
@@ -118,6 +123,7 @@ pub(crate) fn evaluate(
     )?;
     std::thread::scope(|scope| {
         let mut machine = Machine {
+            view,
             scope: Some(scope),
             jobs: Vec::new(),
             channels: Vec::new(),
@@ -150,6 +156,7 @@ pub(crate) fn staged_integers(
     let mut machine = Machine {
         jobs: Vec::new(),
         channels: Vec::new(),
+        view: &mut View::default(),
         scope: None,
         storage: &mut Store::default(),
         output: output::Output::default(),
@@ -196,6 +203,7 @@ struct Machine<'a, 's, 'env: 's> {
     jobs: Vec<Option<tasks::Job<'s, worker::Payload>>>,
     channels: Vec<channel::Port<'s, worker::Payload>>,
     storage: &'a mut Store,
+    view: &'a mut View,
     output: output::Output,
     words: &'env [Word<'env>],
     stage_site: Option<crate::Span>,
@@ -294,6 +302,29 @@ impl Machine<'_, '_, '_> {
             let id = |n: usize| inst.inputs[n].id;
             let get = |n| slots[id(n)].as_ref().unwrap();
             let value = match inst.op {
+                Op::Ui(Control::Get(element)) => {
+                    self.view.require(element)?;
+                    Handle(element)
+                }
+                Op::Ui(Control::Text) => {
+                    let Handle(element) = *get(1) else {
+                        unreachable!()
+                    };
+                    match get(0) {
+                        Int(n) => self.view.text(element, &n.to_string())?,
+                        Text(s) => self.view.text(element, s)?,
+                        Owned(s) => self.view.text(element, s)?,
+                        _ => unreachable!("checked text"),
+                    }
+                    continue;
+                }
+                Op::Ui(Control::Listen(event)) => {
+                    let Token { target, .. } = *get(1) else {
+                        unreachable!()
+                    };
+                    self.view.listen(event, target)?;
+                    continue;
+                }
                 Op::Pack => {
                     let Type::Record(ty) = inst.outputs[0].ty else {
                         unreachable!()

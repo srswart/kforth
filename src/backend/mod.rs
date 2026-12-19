@@ -42,6 +42,13 @@ pub struct Package {
 
 pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
     let words = module.compiled_words();
+    if words
+        .iter()
+        .flat_map(|w| &w.instructions)
+        .any(|i| matches!(i.op, Op::Ui(_)))
+    {
+        return Err("UI words require an interactive browser session".into());
+    }
     let output = words
         .iter()
         .filter(|w| w.emitted())
@@ -225,6 +232,7 @@ fn rust_type(ty: Type) -> String {
         Type::Record(r) => return record_ident(r.name()),
         Type::Shared(Resource::Record(r)) => return format!("&{}", record_ident(r.name())),
         Type::Exclusive(Resource::Record(r)) => return format!("&mut {}", record_ident(r.name())),
+        Type::Element(_) => unreachable!("interactive handle"),
         Type::Parameter(_) => unreachable!("generic signature cannot reach emission"),
         Type::Sender(t) | Type::Receiver(t) | Type::Sending(t) => {
             return format!("channel::Port<'static, {}>", rust_type(t.ty()));
@@ -410,6 +418,7 @@ fn emit_word(
             }
         }
         let expr = match inst.op {
+            Op::Ui(_) => unreachable!("interactive control"),
             Op::Pack => format!(
                 "{}({})",
                 rust_type(inst.outputs[0].ty),

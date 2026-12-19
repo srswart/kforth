@@ -22,7 +22,14 @@ pub enum Resource {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Element {
+    Button,
+    Label,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Type {
+    Element(Element),
     Parameter(u8),
     Record(RecordType),
     I32,
@@ -98,6 +105,7 @@ impl Type {
         matches!(
             self,
             Self::I32
+                | Self::Element(_)
                 | Self::Cell
                 | Self::BufferCell
                 | Self::Xt(_)
@@ -114,6 +122,7 @@ impl std::fmt::Display for Type {
             Self::Record(r) => r.name(),
             Self::Shared(Resource::Record(r)) => return write!(f, "&{}", r.name()),
             Self::Exclusive(Resource::Record(r)) => return write!(f, "&mut {}", r.name()),
+            Self::Element(element) => return write!(f, "{element:?}"),
             Self::I32 => "i32",
             Self::Cell => "Cell<i32>",
             Self::Xt(_) => "xt",

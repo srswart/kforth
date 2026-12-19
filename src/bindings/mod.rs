@@ -1,5 +1,6 @@
 //! The closed set of Rust calls available to kforth programs.
 mod crc32;
+pub mod ui;
 use crate::syntax::{Resource, Type};
 pub(crate) use crc32::checksum;
 pub use kforth_image::Image;

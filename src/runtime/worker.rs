@@ -48,6 +48,7 @@ pub(super) fn run(
 ) -> Result<Payload, &'static str> {
     let mut private = Machine {
         words,
+        view: &mut View::default(),
         scope: None,
         jobs: Vec::new(),
         channels: Vec::new(),

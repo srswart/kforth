@@ -1,4 +1,5 @@
 //! Stateful interactive checking and execution for both the CLI and WebAssembly.
+use crate::bindings::ui::{Controls, Event, View};
 use crate::{
     bindings::{self, Image, ImageOp, Operation},
     checker::{self, BUILTINS},
@@ -24,6 +25,7 @@ pub struct Session {
     pending: String,
     output: String,
     storage: runtime::Store,
+    view: View,
     captures: checker::Captures,
 }
 
@@ -285,7 +287,9 @@ impl Session {
             Value::Text(s) => format!("{s:?}"),
             Value::Owned(s) => format!("{s:?}"),
             Value::Image(img) => format!("Image({}×{}, RGBA8)", img.width(), img.height()),
-            Value::Port(_) | Value::Task(_) | Value::Reference(_) => unreachable!(),
+            Value::Handle(_) | Value::Port(_) | Value::Task(_) | Value::Reference(_) => {
+                unreachable!()
+            }
         }
     }
 
@@ -411,6 +415,43 @@ impl Session {
             }))
     }
 
+    /// Host capabilities survive a reset. Text and registrations belong to a session.
+    pub fn set_controls(&mut self, controls: Controls) {
+        self.view.set_controls(controls);
+    }
+
+    pub fn view(&self) -> &View {
+        &self.view
+    }
+
+    fn fresh(&self) -> Self {
+        Self {
+            view: self.view.fresh(),
+            ..Self::default()
+        }
+    }
+
+    /// Deliver plain event data to the registered dictionary slot. The checker
+    /// guarantees that execute consumes the whole temporary suffix.
+    pub fn deliver(&mut self, event: Event) -> Result<String, String> {
+        self.output.clear();
+        let target = self.view.handler(event).ok_or("no handler registered")?;
+        let prefix = self.stack.len();
+        match event {
+            Event::Click => {
+                self.view.require(syntax::Element::Button)?;
+                self.stack.push(Value::Int(1));
+            }
+        }
+        self.stack.push(Value::Token {
+            target,
+            effect: target,
+        });
+        let result = self.evaluate("execute", None);
+        self.stack.truncate(prefix);
+        result
+    }
+
     pub fn continuing(&self) -> bool {
         !self.pending.is_empty()
     }
@@ -466,7 +507,7 @@ impl Session {
                 Ok(self.display())
             }
             "reset" if rest.is_empty() => {
-                *self = Self::default();
+                *self = self.fresh();
                 Ok("Session reset".into())
             }
             "words" if rest.is_empty() => Ok(self
@@ -522,7 +563,7 @@ impl Session {
             return Err("input exceeds 64 KiB".into());
         }
         let linked = crate::libraries::assemble(source, libraries)?;
-        let mut fresh = Self::default();
+        let mut fresh = self.fresh();
         let result = fresh.evaluate(&linked, Some(&linked))?;
         *self = fresh;
         Ok(result)
@@ -570,7 +611,8 @@ impl Session {
             return Err("stack exceeds 1024 values".into());
         }
         let mut storage = self.storage.clone();
-        let (stack, output) = runtime::evaluate(&checked, &self.stack, &mut storage)?;
+        let mut view = self.view.clone();
+        let (stack, output) = runtime::evaluate(&checked, &self.stack, &mut storage, &mut view)?;
         check_pixels(&stack, 0)?;
         storage.check_retained(runtime::leaves(&stack).filter_map(|v| match v {
             Value::Buffer(b) => Some(b),
@@ -643,6 +685,7 @@ impl Session {
         }
         self.scopes = checked.scopes;
         self.captures = captures;
+        self.view = view;
         self.storage = storage;
         self.stack = stack;
         self.output = output;
