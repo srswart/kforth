@@ -339,6 +339,69 @@ def check_conditionals(page, touch=False):
     print("PASS conditional selection, continuation, joins and nesting", "touch" if touch else "desktop")
 
 
+def check_libraries(page, touch=False):
+    def press(selector):
+        button = page.locator(selector)
+        button.tap() if touch else button.click()
+
+    def submit(text):
+        page.locator("#command").fill(text)
+        press("#prompt button")
+        return page.locator("#log pre").last.inner_text()
+
+    page.wait_for_selector('#status[data-state="ready"]')
+    press("#reset")
+    press("#examples")
+    press('#choices button:text-is("Modules and libraries")')
+    assert page.locator("#libraries").inner_text() == "Libraries · 3"
+    press("#run")
+    assert page.locator("#stack .value").all_inner_texts() == ["20"]
+    assert "ambiguous" in submit("4 scale")
+    assert "private" in submit("' Double::factor")
+    assert "Double::scale" in submit("4 ' Double::scale")
+    press("#libraries")
+    assert page.locator("#library-list summary").count() == 3
+    page.locator("#library-list summary").first.click()
+    assert "module: Base" in page.locator("#library-list pre").first.inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    press("#clear-libs")
+    press("#close-libs")
+    press("#run")
+    assert "root -> Double" in page.locator("#log pre").last.inner_text()
+    assert submit("execute") == "[ 20, 8 ]"
+    press("#libraries")
+    page.locator("#library-input").set_input_files(library_files("examples/library/combined.kf"))
+    page.wait_for_function("document.querySelector('#library-list').children.length === 3")
+    press("#close-libs")
+    page.locator("#upload").set_input_files(ROOT / "examples/library/difference.kf")
+    page.get_by_text("difference.kf", exact=True).wait_for()
+    press("#run")
+    assert page.locator("#stack .value").all_inner_texts() == ["4"]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    press("#examples")
+    press('#choices button:text-is("Getting started")')
+    assert page.locator("#libraries").inner_text() == "Libraries"
+    press("#reset")
+    print("PASS shared files, failed import, saved token and second caller", "touch" if touch else "desktop")
+
+
+def check_library_engine(page):
+    results = page.evaluate("""async () => {
+        const engine = await (await import("./engine.js")).connect();
+        const old = engine.submit(": inc ( i32 -- i32 ) 1+ ; 41 ' inc");
+        const cycle = engine.run("0", ["module: B use: A ;module", "module: A use: B ;module"]);
+        const duplicate = engine.run("0", ["module: A ;module", "module: a ;module"]);
+        const missing = engine.run("0", ["module: A use: B ;module"]);
+        const long = engine.run("0", ["module: Long ;module" + " ".repeat(65536)]);
+        return [old, cycle, duplicate, missing, long, engine.submit("execute")];
+    }""")
+    for result, expected in zip(results[1:-1], ["A -> B -> A", "duplicate module", "A -> B", "64 KiB"], strict=True):
+        assert result["error"] and expected in result["text"], result["text"]
+        assert result["stack"] == results[0]["stack"]
+    assert results[-1]["text"] == "[ 42 ]"
+    print("PASS Wasm library graph diagnostics and recovery")
+
+
 def check_generics(page, touch=False):
     def press(selector):
         button = page.locator(selector)
@@ -864,6 +927,8 @@ def main():
                 return WebAssembly.Module.imports(await WebAssembly.compile(bytes));
             }""")
             assert imports == [], imports
+            check_library_engine(page)
+            check_libraries(page)
             check_generics(page)
             check_metaprogramming(page)
             check_checksum(page)
@@ -897,6 +962,7 @@ def main():
             page.set_default_timeout(5000)
             page.set_content(standalone)
             page.wait_for_selector('#status[data-state="ready"]')
+            check_libraries(page, touch=True)
             check_generics(page, touch=True)
             check_metaprogramming(page, touch=True)
             check_checksum(page, touch=True)

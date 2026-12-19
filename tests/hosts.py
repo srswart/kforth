@@ -26,7 +26,7 @@ CRC_CALLS = [("ascii", [], ASCII), ("empty", [], signed_crc(b"")),
 
 # Each case gives a source, command result and browser calls with independent answers.
 def library_files(source):
-    if not source.startswith("examples/library/"):
+    if Path(source).parent != Path("examples/library"):
         return []
     return [ROOT / "examples/library" / f"{name}.kf" for name in ["triple", "double", "base"]]
 
