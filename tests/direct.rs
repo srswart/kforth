@@ -36,6 +36,13 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         include_str!("../examples/format.kf"),
         include_str!("fixtures/output.kf"),
         include_str!("fixtures/output-trap.kf"),
+        include_str!("../examples/storage.kf"),
+        include_str!("fixtures/cells.kf"),
+        include_str!("fixtures/buffer.kf"),
+        include_str!("fixtures/tokens.kf"),
+        include_str!("fixtures/retained.kf"),
+        include_str!("fixtures/direct-storage.kf"),
+        include_str!("fixtures/storage-work.kf"),
     ] {
         let result = run(source);
         assert!(result.status.success(), "{result:?}");
@@ -76,7 +83,17 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
              65 make print-one unused export : ok ( -- i32 ) 2 ;",
             "unsupported",
         ),
-        ("0 variable x export : ok ( -- i32 ) 2 ;", "unsupported"),
+        ("export : raw ( -- ) 42 0 ! ;", "Cell"),
+        ("export : leak ( -- Buffer ) 1 buffer ;", "export"),
+        (
+            "export : bad ( -- ) 1 buffer dup drop drop ;",
+            "owned Buffer",
+        ),
+        (
+            "2 buffer: x export : bad ( -- ) x take-buffer & >r x ! r> drop ;",
+            "borrowed Buffer",
+        ),
+        ("1048577 buffer: x export : bad ( -- ) ;", "buffer length"),
         (include_str!("fixtures/bad-join.kf"), "different live loans"),
         (
             "export : dead ( -- i32 ) 0 IF \"x\" string drop 1 ELSE 42 THEN ;",

@@ -1,0 +1,24 @@
+-3 variable a
+9 variable b
+2 buffer: left
+0 buffer: right
+
+export : alias ( i32 -- i32 )
+    IF a ELSE b THEN dup >r @ 1+ r@ ! r> @ ;
+export : value ( -- i32 ) a @ 100 * b @ + ;
+
+: mark ( Buffer -- Buffer ) &mut 1 77 b! ;
+export : move ( -- i32 )
+    left dup take-buffer ' mark execute right ! take-buffer & len nip ;
+export : transfer ( -- i32 )
+    left take-buffer ' mark execute right ! 4 ;
+export : peek ( -- i32 ) right dup take-buffer & 1 b@ >r swap ! r> ;
+export : remove ( -- i32 ) right take-buffer & len nip ;
+export : replace ( i32 -- ) buffer left ! ;
+export : size ( -- i32 ) left take-buffer & len swap left ! ;
+export : swap-owners ( -- )
+    left take-buffer right take-buffer left ! right ! ;
+export : reset-byte ( -- i32 )
+    2 buffer & 1 b@ nip ;
+
+: main ( -- i32 ) transfer drop peek ;

@@ -1,0 +1,21 @@
+0 variable commits
+1048576 buffer: full
+0 buffer: spare
+0 buffer: extra
+: tick ( -- ) commits @ 1+ dup . commits ! ;
+: big ( -- Buffer ) 1048576 buffer ;
+export : status ( -- i32 )
+    commits @ 100 * full take-buffer & 0 b@ swap full ! + ;
+
+\ Two writes to the original owner must cost exactly one detachment.
+export : budget ( i32 -- i32 )
+    tick full take-buffer &mut 0 commits @ b! &mut 1 99 b! full !
+    big clone clone drop drop drop buffer drop status ;
+export : overflow ( -- i32 )
+    tick big spare ! 1 buffer extra ! status ;
+export : fit ( -- i32 )
+    tick big spare ! 1 buffer extra ! 0 buffer extra ! status ;
+export : interrupted ( -- i32 )
+    tick full take-buffer &mut 0 42 b! full ! 1 0 / ;
+export : clear-spare ( -- ) spare take-buffer drop ;
+: main ( -- i32 ) 0 budget ;

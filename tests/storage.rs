@@ -230,3 +230,46 @@ fn inspector_copies_only_a_prefix_and_distinguishes_empty_from_vacant() {
     s.submit("reset").unwrap();
     assert!(s.storage().is_empty());
 }
+
+#[test]
+fn copied_locations_share_slots_and_moving_an_owner_can_leave_a_vacancy() {
+    let source = include_str!("fixtures/direct-storage.kf");
+    let mut s = Session::default();
+    s.submit(source).unwrap();
+    assert_eq!(
+        s.submit("1 alias 0 alias value").unwrap(),
+        "[ -2, 10, -190 ]"
+    );
+    s.submit("clear").unwrap();
+    assert!(s.submit("move").unwrap_err().contains("empty"));
+    assert_eq!(s.submit("size remove").unwrap(), "[ 2, 0 ]");
+    assert!(s.submit("remove").unwrap_err().contains("empty"));
+    assert_eq!(s.submit("transfer peek").unwrap(), "[ 2, 0, 4, 77 ]");
+    assert!(s.submit("size").unwrap_err().contains("empty"));
+    assert_eq!(
+        s.submit("1 replace swap-owners size remove").unwrap(),
+        "[ 2, 0, 4, 77, 2, 1 ]"
+    );
+    kforth::backend::emit_wasm(&check(source).unwrap()).unwrap();
+}
+
+#[test]
+fn work_and_retention_failures_undo_bytes_cells_and_output() {
+    let source = include_str!("fixtures/storage-work.kf");
+    let mut s = Session::default();
+    s.submit(source).unwrap();
+    assert_eq!(s.submit("0 budget").unwrap(), "[ 101 ]");
+    assert_eq!(s.take_output(), "1 ");
+    for (probe, reason) in [
+        ("1 budget", "4 MiB"),
+        ("overflow", "2 MiB"),
+        ("interrupted", "division by zero"),
+    ] {
+        assert!(s.submit(probe).unwrap_err().contains(reason));
+        assert!(s.take_output().is_empty());
+        s.submit("clear").unwrap();
+        assert_eq!(s.submit("status").unwrap(), "[ 101 ]");
+    }
+    assert_eq!(s.submit("fit").unwrap(), "[ 101, 201 ]");
+    kforth::backend::emit_wasm(&check(source).unwrap()).unwrap();
+}

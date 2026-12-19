@@ -45,6 +45,9 @@ DIRECT = {"examples/math.kf", "examples/numbers.kf", "tests/fixtures/direct.kf",
           "tests/fixtures/generated.kf", "tests/fixtures/staged.kf", "tests/fixtures/computed.kf",
           "tests/fixtures/affine.kf", "tests/fixtures/quotation.kf", "tests/fixtures/recipe.kf",
           "examples/format.kf", "tests/fixtures/output.kf", "tests/fixtures/output-trap.kf",
+          "examples/storage.kf", "tests/fixtures/cells.kf", "tests/fixtures/buffer.kf",
+          "tests/fixtures/tokens.kf", "tests/fixtures/retained.kf",
+          "tests/fixtures/direct-storage.kf", "tests/fixtures/storage-work.kf",
           "tests/fixtures/invalid-shift.kf", "tests/fixtures/divide-zero.kf"}
 
 CASES = [
@@ -413,6 +416,14 @@ def main():
                 print(f"PASS {host} {case}: {result}")
         print("Native uses up to two threads by default. Compiled Wasm and WASI run cooperatively.")
         output = [
+            ("tests/fixtures/storage-work.kf", ("1 ", 101), [
+                ("status", [], 0, ""), ("budget", [0], 101, "1 "),
+                ("budget", [1], "trap", ""), ("status", [], 101, ""),
+                ("overflow", [], "trap", ""), ("status", [], 101, ""),
+                ("interrupted", [], "trap", ""), ("status", [], 101, ""),
+                ("fit", [], 201, "2 "), ("clear-spare", [], None, ""),
+                ("clear-spare", [], "trap", ""), ("budget", [0], 303, "3 "),
+            ]),
             ("examples/format.kf", ("A   B\nAB\n7 \n", 7), [
                 ("report", [], 7, "A   B\nAB\n7 \n"),
                 ("gap", [-3], None, "AB\n"), ("gap", [0], None, "AB\n"),
@@ -449,6 +460,14 @@ def main():
                 ("limit", [65], "trap"), ("limit", [64], 0),
                 ("risky", [3], 4), ("current", [], 7),
             ]),
+            ("tests/fixtures/direct-storage.kf", 77, [
+                ("alias", [1], -2), ("alias", [0], 10), ("value", [], -190),
+                ("move", [], "trap"), ("size", [], 2), ("remove", [], 0),
+                ("remove", [], "trap"), ("transfer", [], 4), ("peek", [], 77),
+                ("size", [], "trap"), ("replace", [1], None), ("swap-owners", [], None),
+                ("size", [], 2), ("remove", [], 1), ("reset-byte", [], 0),
+                ("replace", [-1], "trap"), ("replace", [1048577], "trap"), ("size", [], 2),
+            ]),
             ("tests/fixtures/retained.kf", 404, [
                 ("observe", [], 300), ("update", [0], 404), ("update", [4], "trap"),
                 ("observe", [], 404), ("exceed", [], "trap"), ("update", [1], 505),
@@ -466,6 +485,11 @@ def main():
             # CASES is also the successful stack oracle for both REPLs.
             if source == "tests/fixtures/direct.kf":
                 calls = calls + [("quotient", [7, 0], "trap"), ("right", [-1, 32], "trap")]
+            if source == "tests/fixtures/buffer.kf":
+                calls = calls + [(fn, [n], "trap") for fn, n in [
+                    ("at", -1), ("at", 4), ("write", -1), ("write", 256),
+                    ("count", -1), ("count", 1048577), ("count", 2147483647),
+                ]] + [("at", [2], 0)]
             hosts = ["native", "wasm", "wasi"]
             if source in DIRECT:
                 hosts.append("wasm-direct")
