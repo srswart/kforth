@@ -79,7 +79,7 @@ const controls = setupControls(async data => {
   if (waiting) return;
   let reply = engine.event(data);
   if (reply instanceof Promise) {
-    busy(true);
+    busy(true, true);
     reply = await reply;
     if (!reply) return;
     busy(false);
@@ -124,8 +124,10 @@ function handle(reply, replace = false) {
   if (reply.text) print(reply.text, reply.error ? "error" : "result");
 }
 
-function busy(value) {
+function busy(value, handlingEvent = false) {
   waiting = value;
+  // A pending event owns a FIFO. Don't accept events against a pending editor Run.
+  $("#controls").inert = value && !handlingEvent;
   $("#status").textContent = value ? "Waiting for workers…" : "Wasm ready";
   $("#run").disabled = $("#prompt button").disabled = value;
   command.readOnly = value;

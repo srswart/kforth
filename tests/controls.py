@@ -138,6 +138,10 @@ def check_graphics(browser):
         frame(171)
         page.locator("#ui-button").click()
         frame(172)
+        canvas.press("ArrowUp")
+        frame(148)
+        canvas.press("ArrowDown")
+        frame(172)
         point(7, 3)
         frame(79)
         point(23, 11)
@@ -145,6 +149,8 @@ def check_graphics(browser):
         page.locator("#ui-button").click()
         frame(0)
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
+        assert page.locator("#source").evaluate("e => e.scrollWidth === e.clientWidth")
+        expect(page.locator("#ui-hint")).to_be_in_viewport()
         run(page, """3 variable n
             : bad ( i32 i32 -- )
                 2drop 99 n ! 99 ui-label text!

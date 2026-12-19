@@ -80,7 +80,12 @@ def check_pixels(page):
         const big = new Uint8Array(4*1024*1024).fill(51);
         if (a.pushImage(1024,1024,big).error || a.preview().rgba.at(-1) !== 51)
             throw Error("large import");
-        if (JSON.stringify(a.inspect()).length > 16000) throw Error("pixels in JSON");
+        // Only a stack summary may change. Dictionary growth is independent of the image.
+        const expected = {...before, stack: [
+            ...before.stack, {type: "Image", value: "Image(1024×1024, RGBA8)"}
+        ]};
+        if (JSON.stringify(a.inspect()) !== JSON.stringify(expected))
+            throw Error("large import changed more than the image summary");
         a.submit("drop");
         if (a.preview().rgba[0] !== 245) throw Error("lost old image");
         for (const cmd of ["clear","reset","drop"]) {
