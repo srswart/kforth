@@ -147,11 +147,15 @@ The [controls adapter](../web/controls.js) owns the DOM objects and the event qu
 
 The [scorer](../tests/evaluation/score.py) uses the existing import-free Wasm module. A fresh instance bounds each private test and isolates the dictionary. The [trial runner](../tests/evaluation/trial.py) constructs a model prompt from visible fields only. It obtains any checker diagnostic by submitting the original definition without a probe. The [trial report](evaluations/phase-14.md) separates first answers, independent reviews and checker-assisted attempts. This work evaluates the existing language revision.
 
+## Phase 14A · A matched comparison
+
+The [comparison runner](../tests/evaluation/compare.py) reuses the definition scorer, reference prompt and inference adapter. It pairs the same new task across two model sizes with and without an executable [lesson](../tests/evaluation/primer.json). Correctness and checker acceptance are reported independently. Count gains and losses on the same task before interpreting a difference in totals. See the [design](tech-direction/model-comparison.md).
+
 ## Delivery and review
 
 The [roadmap](roadmap.md) links the objectives through Phase 15 to individual advances and their acceptance checks. [Phase 12A](roadmap.md#phase-12a) places [safe concurrency](tech-direction/safe-concurrency.md) after modules so the checker can inspect worker access to state before browser events use tasks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
 
-### Implemented through Phase 14
+### Implemented through Phase 14A
 
 | Phase | Advances in order | Exit condition |
 | --- | --- | --- |
@@ -174,6 +178,7 @@ The [roadmap](roadmap.md) links the objectives through Phase 15 to individual ad
 | Run isolated tasks | [Eligibility, lifetimes, executors, channels and controls](roadmap.md#phase-12a) | Verify 500 and −300 across hosts, distinguish transfer from copying and recover from a blocked sender or failed child. |
 | Respond to page events | [Typed controls and canvas graphics](roadmap.md#phase-13) | Verify the portable grid calculation, inspect actual pixels, reject a partial frame and discard stale events on reset. |
 | Evaluate a small model | [Scorer controls and private trial](roadmap.md#phase-14) | Distinguish accepted code from correct behavior and replay the full tally without invoking the model. |
+| Measure transfer from examples | [Model size and worked examples](roadmap.md#phase-14a) | Verify the lesson and measure paired changes on the same tasks for both model sizes. |
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
 

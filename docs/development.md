@@ -1,6 +1,6 @@
 # Working on kforth
 
-**Learning how the compiler works?** Start with [62 lessons and 112 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [66 lessons and 112 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -287,6 +287,8 @@ The [Phase 14 scorer](../tests/evaluation/README.md) runs generated kforth in th
 
 See the [fixed protocol](tech-direction/model-evaluation.md), [trial report](evaluations/phase-14.md) and [lessons 59–62](learning/phase-14.md). The public examples are separate from the private evaluation.
 
+For Phase 14A, try the [worked examples](../tests/evaluation/primer.json) or read [lessons 63–66](learning/phase-14a.md). The [matched trial](tech-direction/model-comparison.md) uses the same Wasm program, records and definition checks as Phase 14. The [runner guide](../tests/evaluation/README.md#phase-14a-matched-comparison) includes commands for validation, generation and offline replay.
+
 ## CFUNote
 
 CFUNote attaches context to individual source lines. The [agent instructions](../AGENTS.md) describe when to add notes. If `cfunote` is missing on Linux x86-64 or Arm64, run these commands from the repository root in the current shell. They use the bundled release and verify its checksums.
@@ -339,3 +341,5 @@ Phase 12A records [worker eligibility](../arrive/evidence/ADV-CHECKER-016.json),
 Phase 13 records [event registration and replay](../arrive/evidence/ADV-WEB-012.json) and [coordinate mapping and independent checks](../arrive/evidence/ADV-WEB-013.json).
 
 Phase 14 records [scorer design and calibration](../arrive/evidence/ADV-HOSTS-005.json) and [trial decisions and observations](../arrive/evidence/ADV-HOSTS-006.json).
+
+Phase 14A records [matched comparisons](../arrive/evidence/ADV-HOSTS-009.json) and [model and lesson observations](../arrive/evidence/ADV-HOSTS-010.json).
