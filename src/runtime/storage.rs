@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 pub const MAX_BUFFER: usize = 1024 * 1024;
 pub const RETAINED: usize = 2 * MAX_BUFFER;
-const WORK: usize = 4 * MAX_BUFFER;
+pub(crate) const WORK: usize = 4 * MAX_BUFFER;
 
 pub fn byte_length(length: i32) -> Result<usize, &'static str> {
     if !(0..=MAX_BUFFER as i32).contains(&length) {

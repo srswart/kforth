@@ -1,10 +1,8 @@
 //! Optional Wasm MVP helpers for the same output ABI as generated Rust.
 use super::declare;
-use crate::runtime::output::OUTPUT_LIMIT;
 use wasm_encoder::{
-    BlockType, CodeSection, ConstExpr, ExportKind, ExportSection, Function, FunctionSection,
-    GlobalSection, GlobalType, InstructionSink, MemArg, MemorySection, MemoryType, Module,
-    TypeSection, ValType,
+    BlockType, CodeSection, ExportKind, ExportSection, Function, FunctionSection, GlobalSection,
+    InstructionSink, MemArg, TypeSection, ValType,
 };
 
 // Reserve byte zero for a null pointer. The two lengths live in private globals.
@@ -12,25 +10,10 @@ const BASE: i32 = 1;
 const WRITTEN: u32 = 0;
 const PUBLISHED: u32 = 1;
 
-pub(super) fn storage(module: &mut Module) {
-    const { assert!(BASE as usize + OUTPUT_LIMIT <= 65536) };
-    let mut memory = MemorySection::new();
-    memory.memory(MemoryType {
-        minimum: 1,
-        maximum: None,
-        memory64: false,
-        shared: false,
-        page_size_log2: None,
-    });
-    let mut globals = GlobalSection::new();
-    let length = GlobalType {
-        val_type: ValType::I32,
-        mutable: true,
-        shared: false,
-    };
-    globals.global(length, &ConstExpr::i32_const(0));
-    globals.global(length, &ConstExpr::i32_const(0));
-    module.section(&memory).section(&globals);
+pub(super) fn globals(globals: &mut GlobalSection) {
+    debug_assert_eq!(globals.len(), WRITTEN);
+    super::global(globals, 0);
+    super::global(globals, 0);
 }
 
 pub(super) fn start(out: &mut InstructionSink<'_>) {
@@ -67,7 +50,7 @@ pub(super) fn helpers(
     let mut append = Function::new([]);
     let out = &mut append.instructions();
     out.global_get(WRITTEN)
-        .i32_const(OUTPUT_LIMIT as i32)
+        .i32_const(crate::runtime::output::OUTPUT_LIMIT as i32)
         .i32_ge_u();
     out.if_(BlockType::Empty).unreachable().end();
     out.global_get(WRITTEN).local_get(0).i32_store8(MemArg {
@@ -123,7 +106,6 @@ pub(super) fn helpers(
     length.instructions().global_get(PUBLISHED).end();
     code.function(&length);
 
-    exports.export("memory", ExportKind::Memory, 0);
     exports.export("__kf_output_ptr", ExportKind::Func, ptr);
     exports.export("__kf_output_len", ExportKind::Func, len);
     Helpers { byte, emit, number }

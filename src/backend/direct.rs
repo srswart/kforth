@@ -6,8 +6,9 @@ use super::{
     check_export_name, quoted_targets, uses_output,
 };
 use wasm_encoder::{
-    BlockType, CodeSection, ExportKind, ExportSection, Function, FunctionSection, InstructionSink,
-    Module, TypeSection, ValType,
+    BlockType, CodeSection, ConstExpr, ExportKind, ExportSection, Function, FunctionSection,
+    GlobalSection, GlobalType, InstructionSink, MemorySection, MemoryType, Module, TypeSection,
+    ValType,
 };
 use wasmparser::{Validator, WasmFeatures};
 
@@ -24,8 +25,12 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
     let mut public = Vec::new();
     let mut code = CodeSection::new();
     let mut exports = ExportSection::new();
-    let output = uses_output(module.compiled_words())
-        .then(|| output::helpers(&mut types, &mut funcs, &mut code, &mut exports));
+    let mut globals = GlobalSection::new();
+    let output = uses_output(module.compiled_words()).then(|| {
+        exports.export("memory", ExportKind::Memory, 0);
+        output::globals(&mut globals);
+        output::helpers(&mut types, &mut funcs, &mut code, &mut exports)
+    });
 
     // Templates, compiler words and generic definitions have no runtime body.
     // Declare all bodies first: a call can reference a later private instance.
@@ -113,7 +118,15 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
     let mut wasm = Module::new();
     wasm.section(&types).section(&funcs);
     if output.is_some() {
-        output::storage(&mut wasm);
+        let mut memory = MemorySection::new();
+        memory.memory(MemoryType {
+            minimum: 1,
+            maximum: None,
+            memory64: false,
+            shared: false,
+            page_size_log2: None,
+        });
+        wasm.section(&memory).section(&globals);
     }
     wasm.section(&exports).section(&code);
     let bytes = wasm.finish();
@@ -121,6 +134,17 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         .validate_all(&bytes)
         .map_err(|e| format!("wasm-direct generated an invalid module: {e}"))?;
     Ok(bytes)
+}
+
+fn global(globals: &mut GlobalSection, initial: i32) -> u32 {
+    let index = globals.len();
+    let ty = GlobalType {
+        val_type: ValType::I32,
+        mutable: true,
+        shared: false,
+    };
+    globals.global(ty, &ConstExpr::i32_const(initial));
+    index
 }
 
 // Each body has one type entry in the same order as the function section.

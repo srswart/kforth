@@ -50,6 +50,24 @@ fn uses_output(words: &[Word<'_>]) -> bool {
         .any(|i| matches!(i.op, Op::Emit | Op::Cr | Op::Print))
 }
 
+fn storage_declarations(words: &[Word<'_>]) -> (Vec<i32>, Vec<i32>) {
+    let cells: Vec<_> = words
+        .iter()
+        .filter_map(|word| match word.declaration {
+            Some(Declaration::Variable(n)) => Some(n),
+            _ => None,
+        })
+        .collect();
+    let lengths: Vec<_> = words
+        .iter()
+        .filter_map(|w| match w.declaration {
+            Some(Declaration::Buffer(n)) => Some(n),
+            _ => None,
+        })
+        .collect();
+    (cells, lengths)
+}
+
 pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
     let words = module.compiled_words();
     if words
@@ -78,20 +96,7 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
             source.push_str(include_str!("output.rs"));
         }
     }
-    let cells: Vec<_> = words
-        .iter()
-        .filter_map(|word| match word.declaration {
-            Some(Declaration::Variable(n)) => Some(n),
-            _ => None,
-        })
-        .collect();
-    let lengths: Vec<_> = words
-        .iter()
-        .filter_map(|w| match w.declaration {
-            Some(Declaration::Buffer(n)) => Some(n),
-            _ => None,
-        })
-        .collect();
+    let (cells, lengths) = storage_declarations(words);
     let concurrent = words.iter().filter(|w| w.emitted()).any(|w| {
         w.instructions
             .iter()
