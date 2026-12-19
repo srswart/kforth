@@ -46,3 +46,91 @@ fn worker_targets_follow_real_quotes_including_loop_back_edges() {
     let e = check(": print-it ( i32 -- i32 ) dup . ; : via ( i32 -- i32 ) ' print-it execute ; : bad ( i32 -- i32 ) ' via spawn join ;").unwrap_err();
     assert!(e.message.contains("worker"), "{e:?}");
 }
+
+use kforth::repl::Session;
+
+const SQUARE: &str = ": square ( i32 -- i32 ) dup * ;";
+
+#[test]
+fn joins_follow_handles_across_frames_branches_and_loops() {
+    let mut s = Session::default();
+    s.submit(SQUARE).unwrap();
+    assert_eq!(
+        s.submit("77 10 ' square spawn >r 20 ' square spawn join r> join +")
+            .unwrap(),
+        "[ 77, 500 ]"
+    );
+    assert_eq!(
+        s.submit("10 ' square spawn 20 ' square spawn join swap join swap -")
+            .unwrap(),
+        "[ 77, 500, -300 ]"
+    );
+    s.submit("3 ' square").unwrap();
+    assert!(
+        s.submit("spawn begin join ' square spawn 1 until join")
+            .unwrap()
+            .ends_with(", 81 ]")
+    );
+    assert!(
+        s.submit("2 1 if ' square spawn else ' square spawn then join")
+            .unwrap()
+            .ends_with(", 4 ]")
+    );
+    s.submit("record: Note ( body String ) ; : text ( Note -- String ) Note.body ;")
+        .unwrap();
+    assert!(
+        s.submit("\"hello\" string Note ' text spawn join & len nip")
+            .unwrap()
+            .ends_with(", 5 ]")
+    );
+}
+
+#[test]
+fn linear_handles_cannot_escape_or_be_forgotten() {
+    let mut s = Session::default();
+    s.submit(SQUARE).unwrap();
+    for (body, reason) in [
+        ("dup join swap join", "copy"),
+        (">r r@ r> join", "copy"),
+        ("drop", "drop"),
+        ("3 nip", "drop"),
+        ("1 if join then", "IF arms"),
+        ("begin join 1 until", "loop"),
+        ("", "escape"),
+        ("join join", "requires a task"),
+    ] {
+        let error = s.submit(&format!("4 ' square spawn {body}")).unwrap_err();
+        assert!(error.contains(reason), "{body}: {error}");
+    }
+    assert!(
+        check(&format!("{SQUARE} [ 1 ' square spawn join ] constant x"))
+            .unwrap_err()
+            .message
+            .contains("compile time")
+    );
+}
+
+#[test]
+fn child_fault_and_shared_limits_roll_back_the_whole_scope() {
+    let mut s = Session::default();
+    s.submit(
+        "3 variable x : bad ( i32 -- i32 ) 0 / ; : count ( i32 -- i32 ) begin 1- dup 0= until ; 9",
+    )
+    .unwrap();
+    for _ in 0..3 {
+        let e = s
+            .submit("5 x ! 65 emit 20000 ' count spawn 1 ' bad spawn join swap join +")
+            .unwrap_err();
+        assert!(e.contains("division by zero"), "{e}");
+        assert_eq!(s.take_output(), "");
+        assert_eq!(s.submit("x @").unwrap(), "[ 9, 3 ]");
+        s.submit("drop").unwrap();
+    }
+    let e = s
+        .submit("14000 ' count spawn 14000 ' count spawn join swap join +")
+        .unwrap_err();
+    assert!(e.contains("budget"), "{e}");
+    let many = format!("{}{}", "1 ' count spawn ".repeat(9), "join drop ".repeat(9));
+    assert!(s.submit(&many).unwrap_err().contains("task limit"));
+    assert_eq!(s.submit("42 ' count spawn join").unwrap(), "[ 9, 0 ]");
+}
