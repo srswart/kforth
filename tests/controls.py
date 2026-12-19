@@ -1,0 +1,61 @@
+"""Real user input against the self-contained, offline Wasm playground."""
+import os
+from pathlib import Path
+from playwright.sync_api import expect, sync_playwright
+
+
+def playground(browser, touch=False):
+    page = browser.new_page(offline=True, has_touch=touch, is_mobile=touch,
+                            viewport={"width": 320 if touch else 1200, "height": 800})
+    page.set_default_timeout(6000)
+    page.set_content(Path("target/kforth.html").read_text())
+    page.wait_for_selector('#status[data-state="ready"]')
+    return page
+
+
+def run(page, code):
+    page.locator("#source").fill(code)
+    page.locator("#run").click()
+
+
+def example(page, name):
+    page.locator("#examples").click()
+    page.get_by_role("button", name=name, exact=True).click()
+    page.locator("#run").click()
+
+
+def check_controls(browser):
+    page = playground(browser)
+    button, label = page.locator("#ui-button"), page.locator("#ui-label")
+    example(page, "Click counter")
+    expect(label).to_have_text("0")
+    page.evaluate("() => { const b = document.querySelector('#ui-button'); b.click(); b.click(); }")
+    expect(label).to_have_text("2")
+    expect(page.locator("#storage strong")).to_have_text("2")
+    page.locator("#reset").click()
+    expect(button).to_be_hidden()
+    page.locator("#run").click()
+    button.click()
+    expect(label).to_have_text("1")
+    expect(page.locator("#storage strong")).to_have_text("1")
+    run(page, ": bad ( i32 -- i32 ) ; ui-button ' bad on-click")
+    expect(page.locator("#log .error").last).to_contain_text("( i32 -- )")
+    button.click()
+    expect(label).to_have_text("2")
+    run(page, '"<b>Hello</b>" ui-label text!')
+    expect(label).to_have_text("<b>Hello</b>")
+    assert label.locator("b").count() == 0
+    expect(button).to_be_hidden()
+    page.evaluate("document.querySelector('#ui-button').remove()")
+    run(page, '0 ui-label text! "lost" ui-button text!')
+    expect(page.locator("#log .error").last).to_contain_text("unavailable")
+    expect(label).to_have_text("<b>Hello</b>")
+    page.close()
+    print("PASS typed click, FIFO updates, reset, replacement, literal markup and unavailable controls")
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+        check_controls(browser)
+        browser.close()
