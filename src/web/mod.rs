@@ -1,6 +1,8 @@
 //! One session per WebAssembly instance. The host writes only to the input buffer.
 use kforth::repl::{MAX_INPUT, Session};
-use serde_json::{Value as Json, json};
+use serde_json::json;
+#[cfg(target_arch = "wasm32")]
+use serde_json::Value as Json;
 use std::cell::RefCell;
 
 #[derive(Default)]
@@ -70,10 +72,14 @@ pub extern "C" fn evaluate(mode: u32, size: usize) -> *const u8 {
         else {
             return engine.respond(Err("Expected valid UTF-8 input up to 64 KiB".into()));
         };
+        #[cfg(target_arch = "wasm32")]
         if mode == 5 {
             let response = kforth::remote::execute(input);
             return engine.json(&response.unwrap_or(Json::Null));
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        let result = apply(&mut engine.session, mode, input);
+        #[cfg(target_arch = "wasm32")]
         let result = if mode == 4 {
             let Ok((op, source, ready)) = serde_json::from_str::<(u32, String, Vec<Json>)>(input)
             else {
@@ -95,6 +101,7 @@ pub extern "C" fn evaluate(mode: u32, size: usize) -> *const u8 {
 }
 
 impl Engine {
+    #[cfg(target_arch = "wasm32")]
     fn json(&mut self, value: &Json) -> *const u8 {
         self.reply = serde_json::to_vec(value).unwrap();
         self.reply.as_ptr()
