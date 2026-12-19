@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-19T15:59:56Z'
+  updated_at: '2026-12-19T16:09:09Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -756,7 +756,7 @@ passes:
           - id: ADV-BACKEND-011
             advance_id: ADV-BACKEND-011
             title: "Implement per-instance cells, owned buffers and rollback"
-            status: in_progress
+            status: done
             owner: 081-freecast
             dependencies: [ADV-BACKEND-009]
             notes: "Run `checksum`, `first` and `last` in `examples/storage.kf` for 10, 1 and 4. Check independent state in a second instance."

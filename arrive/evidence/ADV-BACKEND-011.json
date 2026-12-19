@@ -1,0 +1,58 @@
+[
+  {
+    "file": "src/backend/direct/storage.rs",
+    "quote": "    fn writer(&self) -> Function {",
+    "advance": "ADV-BACKEND-011",
+    "serves": {
+      "advance": "ADV-BACKEND-011",
+      "question": 2
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I disabled detachment in a disposable compiler. The first update returned 404, the bad index still trapped, and the next observation was 405. The integer rolled back while the earlier write to byte three had already changed the saved payload.",
+    "evidence": "At e565274 I replaced the arena threshold in writer with zero. Calling observe, update(0), update(4) and observe on one direct retained.kf instance in Node changed only the last answer.",
+    "topic": "resilience"
+  },
+  {
+    "file": "src/backend/direct/storage.rs",
+    "quote": "        out.local_get(BANK).global_set(self.active).end();",
+    "advance": "ADV-BACKEND-011",
+    "serves": {
+      "advance": "ADV-BACKEND-011",
+      "question": 3
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I made the destination bank active before copying. The output getters still read zero after the retention trap, so text alone gave the impression of rollback. A later status call exposed a new counter paired with the old byte and returned 201.",
+    "evidence": "In a separate build of e565274 I moved the bank switch ahead of the first copy. In Node, budget(0) gave 101, overflow trapped and status should still have returned 101.",
+    "topic": "resilience"
+  },
+  {
+    "file": "src/backend/direct/storage.rs",
+    "quote": "        out.i32_const(EMPTY).return_().end();",
+    "advance": "ADV-BACKEND-011",
+    "serves": {
+      "advance": "ADV-BACKEND-011",
+      "question": 4
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I returned zero for an empty allocation. Taking a declared empty owner still worked because the initial table had supplied a descriptor. Even replace(0) succeeded. The failure first appeared when size tried to take the replacement.",
+    "evidence": "At e565274 I changed the allocator fast path in isolation. On direct-storage.kf in Node, remove returned 0, replace(0) returned normally and size trapped. This prompted the explicit replacement case in 50b2637.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/backend/direct/storage.rs",
+    "quote": "        out.i32_const(self.arena).global_set(self.cursor);",
+    "advance": "ADV-BACKEND-011",
+    "serves": {
+      "advance": "ADV-BACKEND-011",
+      "question": 5
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I initialized the cursor once at instantiation and removed this reset. All five failed reads still trapped and every observation returned 300. Memory climbed from 81 to 97, 113, 129 and 145 pages across the five calls.",
+    "evidence": "On a disposable build of e565274 I alternated read-large(1048576) and observe using retained.kf in Node, recording memory.buffer.byteLength divided by 65536. The work allowance still reset on every call.",
+    "topic": "performance"
+  }
+]
