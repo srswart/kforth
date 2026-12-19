@@ -133,3 +133,17 @@ fn boundaries_continuation_and_legacy_punctuation() {
     s.submit("reset").unwrap();
     assert!(s.submit("use: M").is_err());
 }
+
+#[test]
+fn imported_punctuation_names_and_projections_inspect_like_calls() {
+    let mut s = Session::default();
+    s.submit("module: Words pub : x.y ( -- i32 ) 3 ; ;module use: Words")
+        .unwrap();
+    assert_eq!(s.submit("x.y").unwrap(), "[ 3 ]");
+    assert!(s.submit("see X.Y").unwrap().contains("3 ;"));
+    s.submit("module: Shapes pub record: X ( n i32 ) ; ;module use: Shapes")
+        .unwrap();
+    assert_eq!(s.submit("x.y 9 X X.n").unwrap(), "[ 3, 3, 9 ]");
+    assert!(s.submit("see X.n").unwrap().contains("Shapes::X.n"));
+    assert!(s.submit("see X.y").unwrap().contains("3 ;"));
+}
