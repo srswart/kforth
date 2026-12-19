@@ -1,0 +1,72 @@
+[
+  {
+    "file": "src/backend/direct/bindings.rs",
+    "quote": "fn crc32(charge: u32) -> Function {",
+    "advance": "ADV-BINDINGS-004",
+    "serves": {
+      "advance": "ADV-BINDINGS-004",
+      "question": 1
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I used string capacity as the byte count. All four checksum exports still passed. Only the grown string exposed it. The emoji filled six bytes with the accent, then the exclamation point grew the allocation again. Five unused bytes entered the checksum on the fresh instance.",
+    "evidence": "I changed the load at offset 0 to offset 8 in a disposable 731b48d compiler. In Node, composed() on direct-bindings.kf gave 805948326 for é🙂! instead of 1149489673. The former matches the seven UTF-8 bytes followed by five zeros.",
+    "topic": "data"
+  },
+  {
+    "file": "src/backend/direct/bindings.rs",
+    "quote": "        out.i32_const(0x00ff_ffff).i32_xor().i32_store(mem(0));",
+    "advance": "ADV-BINDINGS-004",
+    "serves": {
+      "advance": "ADV-BINDINGS-004",
+      "question": 3
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I inverted the fourth channel as well. The image became fully transparent while both image_probe and the clone independence check still passed. I kept a byte-level check because the registered pixel reader can only see red.",
+    "evidence": "I changed the XOR mask to −1 in an isolated build of 731b48d. In Node the first pixel was B2 B2 B2 00. image_probe returned 178 and independent returned 255178.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/backend/direct/bindings.rs",
+    "quote": "    for coord in [1, 2] {",
+    "advance": "ADV-BINDINGS-004",
+    "serves": {
+      "advance": "ADV-BINDINGS-004",
+      "question": 4
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I removed only the x check. An invalid read then looked so ordinary that the saved variable changed too. The request for (256,0) landed on (0,1) and the wrapper committed y. No Wasm memory trap came to the rescue.",
+    "evidence": "In a separate 731b48d build with only coordinate 2 checked, I ran read-pixel(128,127), read-pixel(256,0) and current() on one binding-work.kf instance in Node. I got 255, 0, 0. The checked build gave 255, trap, 127.",
+    "topic": "resilience"
+  },
+  {
+    "file": "src/backend/direct/bindings.rs",
+    "quote": "fn red() -> Function {",
+    "advance": "ADV-BINDINGS-004",
+    "serves": {
+      "advance": "ADV-BINDINGS-004",
+      "question": 5
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "Reversing x and y in the address calculation survived even the full image check. The stored bytes were fine. Only a read across opposite sides of the quadrant boundary made the mix-up visible.",
+    "evidence": "I transposed the row and column in an isolated 731b48d build. Node still gave 178 for image_probe and B2 B2 B2 FF at the origin. On direct-bindings.kf, pixel(128,127) and pixel(127,128) gave 29 and 149 in place of 149 and 29.",
+    "topic": "data"
+  },
+  {
+    "file": "src/backend/direct/bindings.rs",
+    "quote": "fn clone_image(remaining: u32, reserve: u32, copy: u32) -> Function {",
+    "advance": "ADV-BINDINGS-004",
+    "serves": {
+      "advance": "ADV-BINDINGS-004",
+      "question": 6
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I omitted the charge on clone alone. The last legal call used exactly the usual number of pages. Going one copy further silently added four pages despite the immediate drop and committed the over-budget count.",
+    "evidence": "In an isolated 731b48d build I removed charge_image from clone_image. In Node, copies(63) gave 255 at 257 pages. Then copies(64) gave 255 at 261 pages and current() gave 64. The metered version trapped at 257 pages and kept 63.",
+    "topic": "performance"
+  }
+]
