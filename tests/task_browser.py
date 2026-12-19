@@ -50,12 +50,33 @@ def check_workers(browser):
     page.evaluate("held.pop()()")
     assert page.evaluate("active") == 0
     assert page.locator("#depth").inner_text() == "0"
+    # Reuse the dictionary after the first round. A pending worker message
+    # can itself be a channel slot. Deliver the two IDs in reverse order.
+    page.locator("#examples").click()
+    page.get_by_role("button", name="Tasks and channels", exact=True).click()
+    page.locator("#run").click()
+    for expression, expected in [(None, "500"), ("ordered", "-300"), ("sizes", "34")]:
+        if expression:
+            page.locator("#command").fill(expression)
+            page.locator("#command").press("Enter")
+        count = 1 if expression == "sizes" else 2
+        page.wait_for_function(f"held.length === {count}")
+        assert page.evaluate("results.slice(-" + str(count) + ").every(Boolean)")
+        page.evaluate("while (held.length) held.pop()()")
+        page.wait_for_function("v => document.querySelector('#stack .value')?.textContent === v", arg=expected)
+        assert page.evaluate("active") == 0
+    page.locator("#reset").click()
+    page.locator("#source").fill(PROGRAM)
     for unavailable in ["class { constructor() { throw Error('blocked') } }", "undefined"]:
         page.evaluate(f"() => {{ window.Worker = {unavailable} }}")
         page.locator("#run").click()
         page.wait_for_function("document.querySelector('#depth').textContent === '1'")
         assert page.locator("#stack .value").inner_text() == "500"
         page.locator("#reset").click()
+    page.locator("#examples").click()
+    page.get_by_role("button", name="Tasks and channels", exact=True).click()
+    page.locator("#run").click()
+    assert page.locator("#stack .value").inner_text() == "500"
     page.close()
     print("PASS offline workers, suspended UI, single commit, reset, startup failure and fallback")
 

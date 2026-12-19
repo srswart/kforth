@@ -120,15 +120,19 @@ export async function connect() {
   }
 
   return {
-    pushImage, preview, cancel,
+    pushImage: (...args) => { cancel(); return pushImage(...args); },
+    preview, cancel,
     enter: source => schedule(0, source),
     play: (source, libraries = []) => libraries.length
       ? schedule(3, JSON.stringify([source, libraries]))
       : schedule(1, source),
-    submit: source => request(0, source),
-    run: (source, libraries = []) => libraries.length
+    submit: source => { cancel(); return request(0, source); },
+    run: (source, libraries = []) => {
+      cancel();
+      return libraries.length
       ? request(3, JSON.stringify([source, libraries]))
-      : request(1, source),
+      : request(1, source);
+    },
     inspect: () => request(2, ""),
   };
 }

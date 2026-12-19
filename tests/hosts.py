@@ -307,6 +307,27 @@ def check_checksum(compiler, work):
             print(f"PASS {host} {probe.name}: {result}")
 
 
+def check_task_order(compiler, work):
+    program = (ROOT / "examples/tasks.kf").read_text()
+    for word, expected in [("difference", -300), ("ordered", -300), ("sizes", 34)]:
+        probe = work / f"{word}.kf"
+        probe.write_text(program.replace("( -- i32 ) total ;", f"( -- i32 ) {word} ;"))
+        for host in ["native", "wasi"]:
+            result = check_host(compiler, host, work, probe, expected, [])
+            print(f"PASS {host} {word}: {result}")
+    reversed_values = work / "reversed.kf"
+    reversed_values.write_text(program.replace("join swap join swap -", "join swap join -")
+                               .replace("( -- i32 ) total ;", "( -- i32 ) difference ;"))
+    try:
+        check_host(compiler, "native", work, reversed_values, -300, [])
+    except RuntimeError as err:
+        if "wrong answer" not in str(err) or "got b'300" not in str(err):
+            raise
+    else:
+        raise AssertionError("reversed handle control escaped detection")
+    print("PASS reversed subtraction rejected with observed +300")
+
+
 def main():
     print(run(["rustc", "-Vv"], ROOT, "startup").decode().strip())
     compiler = build_compiler()
@@ -314,6 +335,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="kforth-hosts-") as tmp:
         work = Path(tmp).resolve()
         check_checksum(compiler, work)
+        check_task_order(compiler, work)
         source = (ROOT / "examples/dispatch.kf").read_text()
         alternate = work / "zero.kf"
         alternate.write_text(source.replace("1 dispatch ;", "0 dispatch ;"))

@@ -48,6 +48,7 @@ def build():
     project = WEB.parent / "examples/library"
     files = {name: (project / name).read_text(encoding="utf-8")
              for name in ("combined.kf", "base.kf", "double.kf", "triple.kf")}
+    files["tasks.kf"] = (project.parent / "tasks.kf").read_text(encoding="utf-8") + "\nmain\n"
     index = OUT / "index.html"
     payload = json.dumps(files).replace("<", r"\u003c")
     index.write_text(index.read_text(encoding="utf-8").replace("<!--library-demo-->", payload),

@@ -12,6 +12,7 @@ const samples = {
 "Hello, kforth" string greet
 & len`,
   [modulesExample]: demo["combined.kf"],
+  "Tasks and channels": demo["tasks.kf"],
   "Records and generics": `record: Label (
   text String
 ) ;
@@ -259,7 +260,7 @@ export function setupEditor(run, onError) {
     button.textContent = name;
     button.onclick = () => {
       const project = name === modulesExample;
-      setLibraries(project ? Object.entries(demo).filter(([file]) => file !== "combined.kf") : []);
+      setLibraries(project ? Object.entries(demo).filter(([file]) => !["combined.kf", "tasks.kf"].includes(file)) : []);
       load(text, project ? "combined.kf" : "main.kf");
       menu(false);
       source.focus();
