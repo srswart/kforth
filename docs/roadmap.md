@@ -1,6 +1,6 @@
 # kforth roadmap
 
-**[Phase 16](#phase-16) is underway.** Direct Wasm now publishes bounded UTF-8 output. Next up is [per-instance storage and rollback](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-011.md). Work through [Phase 15](#phase-15) is complete. Try [five experiments with the current CLI](learning/roadmap-16-20.md) to see what each phase builds on.
+**[Phase 16](#phase-16) is underway.** Direct Wasm now supports per-instance cells, owned buffers and rollback. Next up is [owned strings and temporary loans](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-012.md). Work through [Phase 15](#phase-15) is complete. Try [five experiments with the current CLI](learning/roadmap-16-20.md) to see what each phase builds on.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -165,13 +165,13 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 ## Phase 16
 
-**Full direct Wasm backend.** Extend the direct compiler to the portable programs accepted by the Rust-backed browser target. Four of twelve advances are complete. [Lessons 71–74](learning/phase-16.md) trace branches, loops, stack depth, token dispatch and output. The full target requires agreement on results, output, state and traps. Keep the Rust backend as the default and reference while measuring the larger programs. This scope excludes native executables, WASI entry points and interactive-only UI words. [Learning exercise](learning/roadmap-16-20.md#direct-wasm).
+**Full direct Wasm backend.** Extend the direct compiler to the portable programs accepted by the Rust-backed browser target. Five of twelve advances are complete. [Lessons 71–75](learning/phase-16.md) trace branches, loops, stack depth, token dispatch, output and storage. The full target requires agreement on results, output, state and traps. Keep the Rust backend as the default and reference while measuring the larger programs. This scope excludes native executables, WASI entry points and interactive-only UI words. [Learning exercise](learning/roadmap-16-20.md#direct-wasm).
 
 1. [ADV-BACKEND-007](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-007.md) · Lower checked conditionals to direct Wasm **(complete)**
 2. [ADV-BACKEND-008](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-008.md) · Preserve both stacks across loops and nested calls **(complete)**
 3. [ADV-BACKEND-009](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-009.md) · Link generated words, modules and typed execution tokens **(complete)**
 4. [ADV-BACKEND-010](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-010.md) · Publish bounded UTF-8 output from direct exports **(complete)**
-5. [ADV-BACKEND-011](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-011.md) · Implement per-instance cells, owned buffers and rollback
+5. [ADV-BACKEND-011](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-011.md) · Implement per-instance cells, owned buffers and rollback **(complete)**
 6. [ADV-BACKEND-012](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-012.md) · Lower owned strings and temporary loans
 7. [ADV-BACKEND-013](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-013.md) · Represent records and ownership-aware specializations
 8. [ADV-BINDINGS-004](../arrive/systems/081-freecast-core/advances/ADV-BINDINGS-004.md) · Supply portable implementations of reviewed crate bindings

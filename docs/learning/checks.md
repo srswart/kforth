@@ -247,6 +247,17 @@ Use [lesson 74](phase-16.md#74--when-does-output-become-visible) for the REPL tr
 | R32 | `export : show ( i32 -- i32 ) dup . cr ;` | The original lacks its result. Inputs 65 and −2147483648 return unchanged with `"65 \n"` and `"-2147483648 \n"`. Using `emit` instead prints A for 65 and traps on the negative value. |
 | W32 | `export : mark ( i32 -- i32 ) 65 emit dup . 12 swap / ;` | Expect 4 with `"A3 "`, a trap with empty text, then −6 with `"A-2 "`. Omitting `swap` divides the input by 12 and loses the zero-divisor trap. |
 
+## Phase 16 · Storage and rollback
+
+Use [lesson 75](phase-16.md#75--what-survives-a-failed-write) for the REPL trace and the Node host. Compile R33 and W33 with `--target wasm-direct`. Reuse the same instance for each sequence.
+
+| ID | Answer or example solution | Probes and controls |
+| --- | --- | --- |
+| T33 | The first `!` fills the slot again. The last line leaves `[ 77 ]`, drops the owner and leaves the slot vacant. The next take fails. | Replace `nip` with `swap data !` to retain the bytes. A new read then returns 77 again. |
+| D33 | The integer rolled back to 0. The byte leaked from the failed attempt. The correct answer is 0. | A leaked cell alone would give 100. Committing both would give 108. After a successful write with the division removed, the next read gives 108. |
+| R33 | `export : read-last ( -- i32 ) data take-buffer & 1 b@ swap data ! ;` | Both calls return 0. The original drops the owner and traps on the second call. |
+| W33 | `1 buffer: data export : bump ( -- i32 ) data take-buffer & 0 b@ 1+ dup >r >r &mut 0 r> b! data ! r> ;` | The first two results are 1 and 2. Call 255 returns 255. Both later calls trap because 256 exceeds the byte range. Dropping the owner instead of replacing it breaks the second call. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

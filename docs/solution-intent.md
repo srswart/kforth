@@ -204,6 +204,8 @@ The third advance separates checked word IDs from Wasm function indices. Compile
 
 The fourth advance gives each direct Wasm instance with output a bounded byte buffer. Only the public wrapper starts and finishes a call. A trap skips publication, so the two getters stay at zero until another call succeeds with text. [Lesson 74](learning/phase-16.md#74--when-does-output-become-visible) traces the result and bytes independently.
 
+The fifth advance gives each instance its own [cells and owned buffers](tech-direction/storage.md#direct-wasm-transactions). Calls stage a table of locations and copy retained bytes on first write. On success, the compiler-generated code packs the live buffers into an inactive snapshot before switching to it and publishing output. [Lesson 75](learning/phase-16.md#75--what-survives-a-failed-write) traces two writes where the second traps.
+
 | Phase | How to tell when it works |
 | --- | --- |
 | [16 · Direct Wasm](roadmap.md#phase-16) | Both routes pass the portable browser tests, including failures and recovery. Publish updated cost measurements. |

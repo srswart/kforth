@@ -315,3 +315,97 @@ The smiley uses four UTF-8 bytes, `f0 9f 99 82`. The first call fills all 8,192 
 </details>
 
 Try T32, D32, R32 and W32 in the [public prompts](practice.jsonl) before opening the [answer key](checks.md#phase-16--publishing-output).
+
+## 75 · What survives a failed write?
+
+[ADV-BACKEND-011](../../arrive/systems/081-freecast-core/advances/ADV-BACKEND-011.md) gives a direct Wasm instance its own [typed storage](../tech-direction/storage.md#direct-wasm-transactions). Start with an alias in a fresh REPL. Predict what the last `@` reads.
+
+```forth
+3 variable n
+n dup >r @ 1+ r@ ! r> @
+```
+
+<details><summary>Follow the two copies of the location</summary>
+
+| After | Data stack | Return stack | Cell |
+| --- | --- | --- | ---: |
+| `n dup >r` | `[ n ]` | `[ n ]` | 3 |
+| `@ 1+` | `[ 4 ]` | `[ n ]` | 3 |
+| `r@ !` | `[ ]` | `[ n ]` | 4 |
+| `r> @` | `[ 4 ]` | `[ ]` | 4 |
+
+Both copies name one cell. Traditional Forth lets you use addresses as numbers. Here `n 1+` fails checking. With a named buffer, you can copy the location but only one `take-buffer` can move out its owner. A second take before replacement fails at runtime.
+
+</details>
+
+### Make the first write succeed and the second fail
+
+Open [retained.kf](../../tests/fixtures/retained.kf). The word `observe` returns `100 × n + data[3]`. It puts the owner back after reading it. The word `update` saves its argument on the return stack, increments `n` and makes two writes.
+
+```forth
+export : update ( i32 -- i32 )
+    >R n @ 1+ n !
+    data take-buffer &mut 3 n @ b! &mut R> 1 b! data !
+    observe ;
+```
+
+Build the whole file from the repository root. Which value will `observe` report after the trap? Predict the answer for the other instance too.
+
+```sh
+module=$(kforth build tests/fixtures/retained.kf --target wasm-direct)
+node - "$module" <<'JS'
+const bytes = require("node:fs").readFileSync(process.argv[2])
+const compiled = new WebAssembly.Module(bytes)
+const fresh = () => new WebAssembly.Instance(compiled).exports
+const a = fresh(), b = fresh()
+console.log(a.observe(), a.update(0))
+try { a.update(4) } catch (error) {
+  if (!(error instanceof WebAssembly.RuntimeError)) throw error
+  console.log("trap")
+}
+console.log(a.observe(), b.observe(), a.update(1))
+JS
+```
+
+<details><summary>Separate the tentative writes from the committed bytes</summary>
+
+| Step in instance A | Tentative n | Tentative bytes | Committed observation |
+| --- | ---: | --- | ---: |
+| Initial | 3 | `[0,0,0,0]` | 300 |
+| `update(0)` returns | 4 | `[1,0,0,4]` | 404 |
+| First write in `update(4)` | 5 | `[1,0,0,5]` | 404 |
+| Index 4 traps | — | Discarded | 404 |
+| `update(1)` returns | 5 | `[1,1,0,5]` | 505 |
+
+The lines are `300 404`, `trap` and `404 300 505`. The argument chooses where to put 1. The first write always uses index 3. Instance B keeps its initial values. Try replacing `update(1)` with `update(3)`. The two writes now target the same byte, so the final result is 501.
+
+The [direct writer](../../src/backend/direct/storage.rs) copies the original bytes on the first write. The [wrapper](../../src/backend/direct.rs) commits only after the word returns and all retained owners fit. A trap skips that step. A result of 405 after the trap would tell you that the cell rolled back but the byte changed.
+
+</details>
+
+### Two ways to run out of space
+
+Build [storage-work.kf](../../tests/fixtures/storage-work.kf) instead. Replace the JavaScript from `const a =` onward with these lines. Watch the text length immediately after each call.
+
+```js
+const a = fresh()
+for (const [name, ...args] of [["budget",0], ["budget",1], ["overflow"], ["status"]]) {
+  let result
+  try { result = a[name](...args) }
+  catch (error) {
+    if (!(error instanceof WebAssembly.RuntimeError)) throw error
+    result = "trap"
+  }
+  console.log(name, result, a.__kf_output_len())
+}
+```
+
+<details><summary>Check work, retention and output separately</summary>
+
+`budget(0)` returns 101 and prints `"1 "`. Its first write copies 1 MiB. A fresh buffer and two clones spend the remaining 3 MiB. Dropping them frees their owners without refunding the work. `budget(1)` needs one extra byte. It traps.
+
+`overflow()` stays within the work limit but tries to keep 2 MiB plus one byte in named slots. It traps during commit. Both traps leave the published length at zero. The final `status()` returns 101 with no output. Run both examples again with `--target wasm` to compare the Rust implementation.
+
+</details>
+
+Try T33, D33, R33 and W33 in the [public prompts](practice.jsonl) before opening the [answer key](checks.md#phase-16--storage-and-rollback).

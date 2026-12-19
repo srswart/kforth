@@ -70,3 +70,22 @@ The declared initial buffer lengths must total at most 2 MiB. At commit, count *
 The per-submission work limit is separate. A declaration charges initialization once. An automatic `main` starts a fresh work allowance after initialization, as does each compiled call. Integer cells are bounded by the dictionary and excluded from the buffer payload budget. These are logical limits, not a bound on the process heap or the size of a Wasm linear memory, which can reuse pages after release.
 
 Avoid naming new words `take-buffer`. See [lifetime checks](../../tests/storage.rs) and the [compiled rollback fixture](../../tests/fixtures/retained.kf).
+
+## Direct Wasm transactions
+
+[ADV-BACKEND-011](../../arrive/systems/081-freecast-core/advances/ADV-BACKEND-011.md) uses a single Wasm MVP memory per instance. The [emitter](../../src/backend/direct/storage.rs) represents a location or an owner by one private `i32`. The checker has already distinguished integers, cell locations, buffer owners and loans. Only integers can cross the program's public function boundary. A host should read only the published output range and leave the rest of linear memory untouched.
+
+| Region in address order | Contents |
+| --- | --- |
+| Prefix | Address 0 represents vacancy. Reserve bytes 1–8,192 for optional output. An aligned descriptor at 8,196 represents an allocated empty buffer. |
+| Working table from byte 8,204 | Each integer cell occupies four bytes. Each named buffer has a four-byte handle followed by a descriptor containing a length and payload address, both four bytes. The handle can point to another descriptor after a move. |
+| Two snapshots | Each holds one table followed by room for 2 MiB of payload when there are named buffers. A private global selects the committed snapshot. Its handles are ready to use after copying the table into working memory. |
+| Temporary allocations | Each nonempty allocation has an eight-byte descriptor followed by its bytes. The cursor starts just after the snapshots. A call reuses pages left by earlier successes and traps. |
+
+1. On entry, the [host wrapper](../../src/backend/direct.rs) resets the temporary cursor and work allowance, then copies the committed table. Ordinary calls, including calls through execution tokens, share this attempt.
+2. `take-buffer` clears the slot and moves the descriptor handle. `!` replaces a handle. A loan uses the same descriptor as its owner. A first write to committed bytes copies the payload into temporary storage and updates only the working descriptor. Later writes see the new address. Explicit `clone` copies independently. Newly allocated payloads are zeroed even on reused pages.
+3. Before returning, the compiler-generated code packs occupied buffers into the inactive snapshot. It checks the cumulative length before each copy and rebuilds handles for the destination slots. Only after every copy succeeds does it switch snapshots and publish output. A trap can leave bytes in scratch space or the inactive snapshot. The next call reads only the committed table.
+
+The compiler calculates offsets in 64 bits and checks that even the largest arena and page rounding fit a positive Wasm `i32`. Each nonempty allocation consumes at least one work byte, so payload plus descriptors can occupy at most nine times the 4 MiB allowance. Empty allocations share a descriptor. An unsigned check rejects negative or oversized lengths, indices and byte values before use. The allocator grows memory in 64 KiB pages as needed and traps if growth fails. Copy and zero-fill use MVP byte loops.
+
+This prototype trades memory and copying for a simple commit rule. A named four-byte buffer still reserves two 2 MiB payload regions. Each successful call repacks retained payloads, even for a read. These implementation copies consume time but do not charge the language's work budget. See [lesson 75](../learning/phase-16.md#75--what-survives-a-failed-write).

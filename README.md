@@ -60,7 +60,7 @@ To build your own module, run these commands in the kit folder. Use `examples/ma
 kforth build math.kf --target wasm-direct
 ```
 
-The command prints the path to an import-free Wasm module. This experimental route supports integer programs with branches, loops, `depth`, modules, generated words, concrete generic calls, typed execution tokens and up to 8 KiB of UTF-8 output per call. Try `examples/dispatch.kf` or `examples/format.kf`. Use `--target wasm` for managed values and mutable storage. The [results and commands](https://github.com/srswart/freecast/blob/master/docs/evaluations/phase-15.md) explain the measurements and limitations.
+The command prints the path to an import-free Wasm module. This experimental route supports integer programs with branches, loops, `depth`, modules, generated words, concrete generic calls, typed execution tokens, cells, owned buffers and up to 8 KiB of UTF-8 output per call. Try `examples/storage.kf` or `examples/format.kf`. Use `--target wasm` for strings, records and tasks. The [results and commands](https://github.com/srswart/freecast/blob/master/docs/evaluations/phase-15.md) explain the measurements and limitations.
 
 ## Update or remove
 
