@@ -1,0 +1,25 @@
+{
+  "language": "kforth 0.12.0",
+  "revision": "f5e5979f21c9f84bc24d36722e1ccf703dc99978",
+  "teaching_revision": "83d0c26",
+  "per_skill": 12,
+  "model": {
+    "name": "Qwen3-0.6B",
+    "weights": "unsloth/Qwen3-0.6B-GGUF@50968a4468ef4233ed78cd7c3de230dd1d61a56b/Qwen3-0.6B-Q4_K_M.gguf",
+    "sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+    "llama_cpp_python": "0.3.16",
+    "context": 2048,
+    "max_tokens": 128,
+    "threads": 4,
+    "seed": 14,
+    "decoding": "greedy, repeat penalty 1, non-thinking ChatML"
+  },
+  "system": "Solve a kforth task. Answer only in the requested format. kforth is typed postfix Forth. Stack bottom to top, top on right. Start empty. A word is defined by : name ( inputs -- outputs ) body ; with spaces around tokens. Example: : square ( i32 -- i32 ) dup * ; . Integers are i32. Each operator consumes its inputs. a b - gives a minus b. dup copies the top, swap exchanges the top two, over copies the second, drop discards top, nip discards second. 1+ and 1- change the top by one. Comparisons return -1 for true, 0 for false. if consumes a flag, else is optional, then ends the branch. String is an owner. dup cannot copy an owner. clone makes a second owner. & keeps the owner and adds a shared loan. len consumes a loan and returns the UTF-8 byte count. &mut adds an exclusive loan. Do not drop or mutate an owner during a loan. emit consumes an integer and prints its character. Never explain.",
+  "instructions": {
+    "trace": "Reply with only the final stack as a JSON array of integers in bottom-to-top order.",
+    "diagnose": "Reply with exactly one lowercase label: ok (valid), copy (duplicates an owner), loan (conflicting borrow), type (wrong types or stack effect), syntax (malformed definition), runtime (fails during execution).",
+    "repair": "Correct the broken definition. Return only the complete kforth definition starting with : and ending with ;. No explanation.",
+    "write": "Return only the complete kforth definition starting with : and ending with ;. No explanation."
+  },
+  "review": "Review your previous answer. Return your final answer in the original requested format, even if unchanged."
+}
