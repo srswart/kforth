@@ -42,6 +42,14 @@ def check_controls(browser):
     expect(page.locator("#log .error").last).to_contain_text("( i32 -- )")
     button.click()
     expect(label).to_have_text("2")
+    run(page, """4 variable n
+        : step ( i32 -- ) n @ + dup n ! dup ui-label text! 65 emit 0 / drop ;
+        ui-button ' step on-click 4 ui-label text!""")
+    button.click()
+    expect(page.locator("#log .error").last).to_contain_text("division by zero")
+    expect(label).to_have_text("4")
+    expect(page.locator("#storage strong")).to_have_text("4")
+    assert page.locator("#log .output").count() == 0
     run(page, '"<b>Hello</b>" ui-label text!')
     expect(label).to_have_text("<b>Hello</b>")
     assert label.locator("b").count() == 0
@@ -82,7 +90,11 @@ def check_pending_click(browser):
     page.wait_for_function("held.length === 1")
     assert page.evaluate("job[1][1]") == 1
     expect(page.locator("#ui-label")).to_have_text("0")
-    page.locator("#ui-button").click()
+    page.evaluate("""() => {
+      const button = document.querySelector('#ui-button');
+      for (let i=0; i<33; i++) button.click();
+    }""")
+    expect(page.locator("#log .error").last).to_have_text("Control event queue full")
     page.locator("#reset").click()
     page.locator("#run").click()
     page.evaluate("held.pop()(); clicks[0](new Event('click'))")
