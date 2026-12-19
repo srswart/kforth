@@ -84,3 +84,42 @@ pub fn start<'s, T: Send + 's>(
         wait: Some(Box::new(move || value)),
     })
 }
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::*;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    #[test]
+    fn overlap_and_select_by_handle_in_both_orders() {
+        for order in [[0, 1], [1, 0]] {
+            begin();
+            let (events, seen) = mpsc::channel();
+            let mut jobs = Vec::new();
+            let mut gates = Vec::new();
+            for n in 0..2 {
+                let (release, gate) = mpsc::channel();
+                gates.push(release);
+                let ready = events.clone();
+                jobs.push(
+                    start(move || {
+                        ready.send((n, std::thread::current().id())).unwrap();
+                        gate.recv_timeout(Duration::from_secs(3))
+                            .map_err(|_| "no overlap")?;
+                        Ok((n + 1) * (n + 1) * 100)
+                    })
+                    .unwrap(),
+                );
+            }
+            let first = seen.recv().unwrap();
+            let second = seen.recv().unwrap();
+            assert_ne!(first.1, second.1);
+            for i in order {
+                gates[i].send(()).unwrap();
+                let job = jobs.remove(if jobs.len() == 2 { i } else { 0 });
+                assert_eq!(job.join(), Ok((i + 1) * (i + 1) * 100));
+            }
+        }
+    }
+}
