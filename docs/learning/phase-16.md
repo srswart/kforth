@@ -409,3 +409,85 @@ for (const [name, ...args] of [["budget",0], ["budget",1], ["overflow"], ["statu
 </details>
 
 Try T33, D33, R33 and W33 in the [public prompts](practice.jsonl) before opening the [answer key](checks.md#phase-16--storage-and-rollback).
+
+## 76 · What moves when a string grows?
+
+Predict the final number. Count the bytes in each string before you run the three lines in a fresh REPL.
+
+```forth
+"é" string
+& len
+>r &mut "🙂" push & len nip r> +
+```
+
+<details>
+<summary>Check the stacks</summary>
+
+The first `len` consumes the shared loan and leaves `[ String("é"), 2 ]`. The return stack saves 2. Now `&mut` can lend the owner exclusively to `push`. The new string holds six UTF-8 bytes. The second `len` leaves the owner and 6, `nip` drops the owner, and `r> +` gives **8**. Counting visible characters would give 3.
+
+Try `"é" string & swap &mut "!" push` in a fresh session. The checker still sees the shared loan underneath the owner. Moving the owner to the top cannot end that loan. Replace `swap` with `drop` to end it before `&mut`.
+
+</details>
+
+### Follow one handle
+
+In a Forth with raw addresses you might keep an address and count on the stack. In kforth the checker assigns each value an ID local to its word. The [direct emitter](../../src/backend/direct.rs) uses that ID as the Wasm local index. Several locals can hold the same descriptor address. Only the checked owner can release it.
+
+Here are the actual IDs from [text.kf](../../examples/text.kf). Let H stand for the runtime handle and write the stack with its top on the right.
+
+| After | Checked stack in `message_size` | What changes at runtime |
+| --- | --- | --- |
+| `"Hi" string` | owner 1 | Literal 0 supplies two bytes. H points to a descriptor with length 2 and capacity 2. |
+| `greet` | owner 2 | The call moves H into local 0 of `greet`. Its `append` copies the prefix into a larger allocation, adds `!` and returns H. The length is 3 and capacity is 4. |
+| `&mut "?"` | owner 2, exclusive loan 3, literal 4 | Locals 2 and 3 both hold H. Only the loan permits mutation. |
+| `push` | owner 2 | The last byte fits. The loan ends and H now describes `Hi!?`. |
+| `& len` | owner 2, integer 6 | Shared loan 5 reads length 4. Local 6 holds that number. |
+| `swap drop` | integer 6 | The owner releases H for reuse within this call. The host gets 4. |
+
+A move keeps H. A `clone` must give the second owner its own descriptor and bytes. A length test alone can miss a failed prefix copy. In a deliberately broken compiler, the six-byte result still had length 6 but the expected `é🙂` bytes were absent.
+
+### Try two owners and a failed call
+
+Use the release CLI on your path and Node. Predict `independent()` by reading [the fixture](../../tests/fixtures/direct-strings.kf). Then decide which value [the saved cell](../../tests/fixtures/text-work.kf) will hold after the larger call.
+
+```sh
+a=$(kforth build tests/fixtures/direct-strings.kf --target wasm-direct)
+b=$(kforth build tests/fixtures/text-work.kf --target wasm-direct)
+node - "$a" "$b" <<'JS'
+const load = path => new WebAssembly.Instance(
+  new WebAssembly.Module(require("node:fs").readFileSync(path))
+).exports
+const [s,t] = process.argv.slice(2).map(load)
+console.log(s["utf8-nip"](), s.independent(), s.choice(1), s.choice(0))
+for (const n of [65536, 65537, 1]) {
+  let answer
+  try { answer = t.grow(n) }
+  catch (e) {
+    if (!(e instanceof WebAssembly.RuntimeError)) throw e
+    answer = "trap"
+  }
+  const published = t.__kf_output_len()
+  console.log(n, answer, published, t.current())
+}
+JS
+```
+
+<details>
+<summary>Reveal the results and try the other backend</summary>
+
+```text
+2 26 6 8
+65536 2097152 1 65536
+65537 trap 0 65536
+1 32 1 1
+```
+
+The original `é` has two bytes. Extending its clone with `🙂` yields six, so the fixture computes `2 × 10 + 6`. The two branches pass a two-byte or four-byte owner through a quoted word that adds four bytes.
+
+Each iteration spends 32 bytes to execute a literal and 32 more to append it. Exactly 65,536 iterations spend 4 MiB of text work. The next iteration traps. No output becomes visible and the earlier cell survives. Read the output length **before** calling `current`, since each export starts a new call. A small retry succeeds.
+
+Change both builds to `--target wasm`. The ordinary Rust-backed export has no text meter. Its third row reads `65537 2097184 1 65537`. Both routes still enforce the same source ownership rules. See the [allocation rules](../tech-direction/storage.md#direct-wasm-strings).
+
+</details>
+
+Try T34, D34, R34 and W34 in the [practice set](practice.jsonl) before opening the [answers](checks.md#phase-16--strings-and-loans).

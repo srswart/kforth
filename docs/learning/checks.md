@@ -258,6 +258,17 @@ Use [lesson 75](phase-16.md#75--what-survives-a-failed-write) for the REPL trace
 | R33 | `export : read-last ( -- i32 ) data take-buffer & 1 b@ swap data ! ;` | Both calls return 0. The original drops the owner and traps on the second call. |
 | W33 | `1 buffer: data export : bump ( -- i32 ) data take-buffer & 0 b@ 1+ dup >r >r &mut 0 r> b! data ! r> ;` | The first two results are 1 and 2. Call 255 returns 255. Both later calls trap because 256 exceeds the byte range. Dropping the owner instead of replacing it breaks the second call. |
 
+## Phase 16 · Strings and loans
+
+Use [lesson 76](phase-16.md#76--what-moves-when-a-string-grows) for the trace and Node host. Compile R34 and W34 separately with `--target wasm-direct`.
+
+| ID | Answer or example solution | Probes and controls |
+| --- | --- | --- |
+| T34 | `[ 6, 2 ]`. The top owner was the clone. The new shared loans read the clone first, then the original. | `dup` on the owned value fails at check time. Changing the suffix to `"!"` gives `[ 3, 2 ]`. |
+| D34 | The meter charges 32 bytes per iteration. Either half could be missing. Replace the append loop body with just the literal and `drop`, preserving the counter update. | At 131,073 iterations the literal-only loop traps if the literal is charged. Success points to the missing literal charge. In the correct build the original loop first traps at 65,537. |
+| R34 | `export : extend ( -- i32 ) "é" string & drop &mut "!" push & len nip ;` | Returns 3. The original `swap` moves the loan below the owner and the checker rejects `&mut`. |
+| W34 | `export : widths ( i32 -- i32 ) IF "é" ELSE "!" THEN string clone &mut "🙂" push & len nip swap & len nip 10 * + ;` | The results are 15, 26 and 26. Omitting `swap` tries to borrow an integer. Reversing the weighting gives 51 and 62. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

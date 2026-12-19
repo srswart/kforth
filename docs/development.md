@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [75 lessons and 132 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [76 lessons and 136 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -285,6 +285,8 @@ For [lesson 73](learning/phase-16.md#73--which-word-does-execute-call), build `e
 Build `examples/format.kf` with `--target wasm-direct`. The `report` export returns 7 and publishes 12 UTF-8 bytes. [Lesson 74](learning/phase-16.md#74--when-does-output-become-visible) reads the bytes from Node and tests the next call after a trap.
 
 Build `examples/storage.kf` with `--target wasm-direct`. On one instance, call `checksum()`, `first()` and `last()` in order for 10, 1 and 4. In a fresh instance, all four bytes start at zero. [Lesson 75](learning/phase-16.md#75--what-survives-a-failed-write) tests failed calls and recovery.
+
+Build `examples/text.kf` with `--target wasm-direct`. The export `message_size()` returns 4. [Lesson 76](learning/phase-16.md#76--what-moves-when-a-string-grows) follows the owner through `greet` and compares the two Wasm targets at the 4 MiB direct text limit.
 
 ## Test all three hosts
 

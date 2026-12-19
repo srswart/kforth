@@ -206,6 +206,8 @@ The fourth advance gives each direct Wasm instance with output a bounded byte bu
 
 The fifth advance gives each instance its own [cells and owned buffers](tech-direction/storage.md#direct-wasm-transactions). Calls stage a table of locations and copy retained bytes on first write. On success, the compiler-generated code packs the live buffers into an inactive snapshot before switching to it and publishing output. [Lesson 75](learning/phase-16.md#75--what-survives-a-failed-write) traces two writes where the second traps.
 
+The sixth advance moves owned UTF-8 strings through private calls. The checker decides when a loan ends. Direct Wasm can then reuse one stable handle for the owner and its temporary loans, even when the bytes move. [Lesson 76](learning/phase-16.md#76--what-moves-when-a-string-grows) tests clone independence and records a remaining difference between backends at the 4 MiB text limit.
+
 | Phase | How to tell when it works |
 | --- | --- |
 | [16 · Direct Wasm](roadmap.md#phase-16) | Both routes pass the portable browser tests, including failures and recovery. Publish updated cost measurements. |
