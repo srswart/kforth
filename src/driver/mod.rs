@@ -12,7 +12,7 @@ const HELP: &str = "Usage:
   kforth build <file.kf> [--target native|wasm|wasi|wasm-direct] [--lib module.kf]...
 
 Print the resulting path on success. Native, wasm and wasi build through Cargo.
-Experimental wasm-direct builds straight-line integer words without Cargo.
+Experimental wasm-direct builds integer words with IF/ELSE/THEN without Cargo.
 Supply each library explicitly. The default build target is native.";
 
 fn read(path: &Path) -> Result<String, String> {

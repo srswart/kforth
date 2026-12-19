@@ -67,6 +67,23 @@ fn lower(word: &Word<'_>, out: &mut InstructionSink<'_>) -> Result<(), String> {
             Op::Integer(n) => {
                 out.i32_const(n);
             }
+            Op::If { .. } => {
+                out.local_get(arg(0)).if_(BlockType::Empty);
+                continue;
+            }
+            Op::Else { .. } | Op::Then => {
+                // Each arm ends with its own inputs and the same fresh join IDs.
+                // Write them before closing the arm, including return-stack values.
+                for (input, result) in inst.inputs.iter().zip(&inst.outputs) {
+                    out.local_get(input.id as u32).local_set(result.id as u32);
+                }
+                if matches!(inst.op, Op::Else { .. }) {
+                    out.else_();
+                } else {
+                    out.end();
+                }
+                continue;
+            }
             Op::Call(id) => {
                 for input in &inst.inputs {
                     out.local_get(input.id as u32);
