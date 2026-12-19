@@ -1,0 +1,11 @@
+{
+  "baseline": "021f7d2e6d4e18da4606a15d4bfd7fc872cd509c",
+  "wasm": "6c153a710bd27a1a20d2de8756922fcb96f1ebd532d3cceda092cfd9b630e81b",
+  "per_skill": 8,
+  "large": {
+    "name": "Qwen3-1.7B",
+    "weights": "unsloth/Qwen3-1.7B-GGUF via ai/qwen3:1.7b-q4_K_M",
+    "manifest": "sha256:5eef42cd04fdde10a06e082f030545f8c29ec182e0f304a9af9815e106e2ec5c",
+    "sha256": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"
+  }
+}

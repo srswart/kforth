@@ -1,0 +1,63 @@
+[
+  {
+    "goal": "Trace from left to right. Keep untouched values. For subtraction pop the right operand first.",
+    "source": "42 9 2 swap -",
+    "steps": "Before - the stack is [42,2,9]. Compute 2 minus 9.",
+    "stack": [42,-7]
+  },
+  {
+    "goal": "Track which copy is consumed. Only the top value controls if.",
+    "source": "5 dup 4 > if 10 + else 10 - then",
+    "steps": "After > the stack is [5,-1]. if removes -1. The true branch adds 10.",
+    "stack": [15]
+  },
+  {
+    "goal": "Diagnose the first error. Copying a String owner is forbidden.",
+    "source": "\"hi\" string dup",
+    "error": "copy"
+  },
+  {
+    "goal": "A shared loan keeps the owner alive. Removing that owner before len fails.",
+    "source": "\"hi\" string & swap drop len",
+    "error": "loan"
+  },
+  {
+    "goal": "len consumes the reference. nip can then remove the owner below the count.",
+    "source": "\"hi\" string & len nip",
+    "error": "ok"
+  },
+  {
+    "goal": "A complete word with too few operands fails checking.",
+    "source": ": bad ( i32 -- i32 ) + ;",
+    "error": "type"
+  },
+  {
+    "goal": "A missing final semicolon breaks the definition.",
+    "source": ": unfinished ( i32 -- i32 ) 1+",
+    "error": "syntax"
+  },
+  {
+    "goal": "Division by zero passes checking but traps during execution.",
+    "source": "5 0 /",
+    "error": "runtime"
+  },
+  {
+    "goal": "Repair an extra stack value. For square, replace dup dup * with dup *. Preserve the signature.",
+    "source": ": square ( i32 -- i32 ) dup * ;",
+    "call": "3 square",
+    "stack": [9]
+  },
+  {
+    "goal": "Write a word for twice the first number plus the second. swap brings the first input to the top.",
+    "source": ": weighted ( i32 i32 -- i32 ) swap 2 * + ;",
+    "call": "4 3 weighted",
+    "stack": [11]
+  },
+  {
+    "goal": "To print and retain a code, duplicate it before emit consumes one copy.",
+    "source": ": show ( i32 -- i32 ) dup emit ;",
+    "call": "65 show",
+    "output": "A",
+    "stack": [65]
+  }
+]
