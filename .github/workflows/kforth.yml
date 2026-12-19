@@ -34,3 +34,34 @@ jobs:
         run: python3 tests/hosts.py
       - name: Verify the web playground and terminal REPL against compiled programs
         run: python3 tests/browser.py
+
+  installer:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare the locked build
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add wasm32-unknown-unknown
+          cargo fetch --locked
+      - name: Test installation and prepare offline kit
+        run: |
+          python tests/installer.py -v
+          python dist/package.py target/kit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kforth-${{ runner.os }}-${{ runner.arch }}
+          path: target/kit/
+          if-no-files-found: error
