@@ -1,5 +1,6 @@
 """Build a portable CLI and offline playground in a new directory."""
 import argparse
+import base64
 import json
 import os
 from pathlib import Path
@@ -31,14 +32,34 @@ def notices():
             yield unicode_license.read_text(encoding="utf-8")
 
 
+def comparison(out):
+    """Embed both real builds so the comparison page also works offline."""
+    examples = {}
+    with tempfile.TemporaryDirectory() as work:
+        for name in ["math", "numbers"]:
+            source = out / (name + ".kf")
+            entry = {"source": source.read_text(encoding="utf-8")}
+            for key, target in [("rust", "wasm"), ("direct", "wasm-direct")]:
+                path = subprocess.check_output(
+                    [out / NAME, "build", source, "--target", target], cwd=work, text=True)
+                data = Path(path.strip()).read_bytes()
+                entry[key] = base64.b64encode(data).decode("ascii")
+            examples[name] = entry
+    template = (ROOT / "docs/evaluations/phase-15.template.html").read_text(encoding="utf-8")
+    payload = json.dumps(examples).replace("<", r"\u003c")
+    (out / "phase-15.html").write_text(template.replace("/*COMPILED_EXAMPLES*/", payload),
+                                      encoding="utf-8")
+
+
 def package(out):
     out.mkdir(parents=True)
     with tempfile.TemporaryDirectory() as prefix:
         subprocess.run([sys.executable, ROOT / "install.py", "--prefix", prefix], check=True)
         shutil.copy2(Path(prefix) / "bin" / NAME, out / NAME)
     subprocess.run([sys.executable, ROOT / "web/build.py"], check=True)
-    for file in ["install.py", "README.md", "target/kforth.html", "examples/math.kf"]:
+    for file in ["install.py", "README.md", "target/kforth.html", "examples/math.kf", "examples/numbers.kf"]:
         shutil.copy2(ROOT / file, out)
+    comparison(out)
     (out / "THIRD-PARTY.txt").write_text("\n\n".join(notices()), encoding="utf-8")
 
     with tempfile.TemporaryDirectory() as prefix:

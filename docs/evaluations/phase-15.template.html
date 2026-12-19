@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>kforth · Wasm comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#132c33;font:16px/1.5 system-ui,sans-serif}
+main{width:min(900px,92%);margin:4vh auto}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{font:700 16px monospace;letter-spacing:.05em;border-bottom:1px solid #bdcacc;padding-bottom:14px}
+header span,small{font-size:13px;color:#445f67}h1{font-size:clamp(28px,5vw,46px);letter-spacing:-.04em;line-height:1.1;margin:28px 0 10px}
+p{margin:8px 0 18px}nav{justify-content:flex-start;flex-wrap:wrap;gap:6px}
+button,input{color:inherit;background:white;border:1px solid #b2c0be;border-radius:7px;padding:9px 14px;font:600 15px system-ui}
+button{cursor:pointer}button:hover{border-color:#007667}button[aria-pressed=true]{background:#132c33;color:white}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}
+section{border-radius:14px;padding:22px;background:white;border:1px solid #d5dbd6;min-width:0}
+section:first-child{background:#132c33;color:#f5fffc;border-color:#132c33}
+h2{font-size:17px;margin:0 0 16px}label{width:50%;color:#bdd9db;font-size:14px}
+input{width:100%;display:block;color:#132c33;margin:5px 0 12px;font:600 16px monospace;padding:9px}
+#presets button{font-size:13px;background:transparent;padding:7px 10px;border-color:#669191}
+#presets button:hover{background:#25515b}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#9be9cd;font:16px/1.6 monospace;margin:19px 0 0}
+.output{font:700 21px monospace;overflow-wrap:anywhere}
+.bar{margin:8px 0 4px;background:#edf0ef;height:10px;border-radius:3px;overflow:hidden}
+.bar div{background:#435fbb;height:100%}#direct .bar div{background:#00826e}
+#direct{margin:18px 0}#status{display:block;margin-top:17px;padding-top:14px;border-top:1px solid #d5dbd6;font-weight:650;color:#006751}
+#status.bad{color:#a12a13}summary{cursor:pointer;font-weight:650}details{border-bottom:1px solid #bdcacc;padding:12px 0}
+details pre{font-size:14px;color:inherit;margin:12px 0}footer{margin-top:20px}
+@media(max-width:690px){.grid{grid-template-columns:1fr}section{padding:16px}.row{gap:8px}.output{font-size:17px}header{font-size:14px}input{font-size:14px}}
+</style>
+<main>
+<header>kforth <span>PHASE 15 &nbsp; / &nbsp; WASM</span></header>
+<h1>Two compilers, one calculation</h1>
+<p>Change either input to run both WebAssembly modules. The bars compare the size of each complete module.</p>
+<nav aria-label="Example">
+<button id="math" aria-pressed="true">Square a sum</button>
+<button id="numbers" aria-pressed="false">Signed division</button>
+</nav>
+<div class="grid">
+<section>
+<h2 id="filename">math.kf</h2>
+<div class="row">
+<label>First integer<input id="a" type="number" min="-2147483648" max="2147483647" value="3" required></label>
+<label>Second integer<input id="b" type="number" min="-2147483648" max="2147483647" value="4" required></label>
+</div>
+<nav id="presets" aria-label="Test inputs"></nav>
+<pre id="trace"></pre>
+</section>
+<section>
+<h2>Result and module size</h2>
+<div id="rust">
+<div class="row">Via Rust <output class="output"></output></div>
+<div class="bar"><div></div></div><small></small>
+</div>
+<div id="direct">
+<div class="row">Direct Wasm <output class="output"></output></div>
+<div class="bar"><div></div></div><small></small>
+</div>
+<div id="status" role="status"></div>
+</section>
+</div>
+<details><summary>Read the kforth source</summary><pre id="source"></pre></details>
+<details><summary>Build both versions</summary><pre id="commands"></pre>
+<p>The Rust route needs Cargo and the wasm32-unknown-unknown target. The direct route needs only the new kforth command. Both check the source before generating code.</p></details>
+<footer><small>Runs offline. Both modules were compiled when this kit was built. An independent calculation checks each answer using exact integers and signed 32-bit wrapping.</small></footer>
+</main>
+<script>
+const bundle = /*COMPILED_EXAMPLES*/;
+const byId = id => document.getElementById(id);
+const inputs = [byId("a"), byId("b")];
+const statusText = byId("status");
+let current, modules;
+function update() {
+    const valid = inputs.every(input => input.validity.valid);
+    const [a,b] = inputs.map(input => input.valueAsNumber);
+    const math = current === "math";
+    const expected = !valid ? null : math ? BigInt.asIntN(32, (BigInt(a) + BigInt(b)) ** 2n)
+        : b === 0 ? "trap" : BigInt.asIntN(32, BigInt(a) % BigInt(b) - BigInt(a) / BigInt(b));
+    const name = math ? "calculate" : "signed-pair";
+    let trace = "";
+    if (valid) {
+        trace = a+" "+b+" "+name+"\n";
+        if (math) trace += "+      [ "+((a + b) | 0)+" ]\nsquare [ "+expected+" ]";
+        else if (!b) trace += "/mod   division by zero";
+        else trace += "/mod   [ "+(a % b)+" "+(Math.trunc(a / b) | 0)+" ]\n-      [ "+expected+" ]";
+    }
+    byId("trace").textContent = trace;
+    let correct = valid;
+    const max = Math.max(...modules.map(m => m.bytes));
+    for (const {target, functions, bytes} of modules) {
+        const panel = byId(target);
+        let actual = "—";
+        if (valid) {
+            try { actual = String(functions[name](a,b)); }
+            catch (error) { if (!(error instanceof WebAssembly.RuntimeError)) throw error; actual = "trap"; }
+        }
+        correct &&= actual === String(expected);
+        panel.querySelector("output").textContent = actual;
+        panel.querySelector("small").textContent = bytes.toLocaleString("en-US")+" bytes";
+        panel.querySelector(".bar div").style.width = (100*bytes/max)+"%";
+    }
+    statusText.classList.toggle("bad", !correct);
+    statusText.textContent = !valid ? "Enter two signed 32-bit integers." : !correct ? "Mismatch. Expected "+expected :
+        expected === "trap" ? "Both trapped on division by zero." : "Both match the expected result.";
+}
+function select(name) {
+    current = name;
+    for (const key of Object.keys(bundle)) byId(key).setAttribute("aria-pressed", key === name);
+    modules = ["rust","direct"].map(target => {
+        const bytes = Uint8Array.from(atob(bundle[name][target]), c => c.charCodeAt(0));
+        const instance = new WebAssembly.Instance(new WebAssembly.Module(bytes));
+        return {target, functions:instance.exports, bytes:bytes.length};
+    });
+    byId("filename").textContent = name+".kf";
+    byId("source").textContent = bundle[name].source;
+    byId("commands").textContent = ["wasm","wasm-direct"].map(t => "kforth build "+name+".kf --target "+t).join("\n");
+    const presets = name === "math" ? [["Example",3,4],["Negative",-7,2],["Overflow",46340,1]]
+        : [["Example",-17,5],["Signed limit",-2147483648,-1],["Zero divisor",7,0]];
+    byId("presets").replaceChildren(...presets.map(([label,a,b]) => {
+        const button = document.createElement("button");
+        button.textContent = label;
+        button.onclick = () => { inputs[0].value = a; inputs[1].value = b; update(); };
+        return button;
+    }));
+    byId("presets").firstChild.click();
+}
+for (const input of inputs) input.addEventListener("input", update);
+for (const name of Object.keys(bundle)) byId(name).onclick = () => select(name);
+try { select("math"); } catch (error) { statusText.textContent = "Cannot load WebAssembly. "+error.message; }
+</script>
+</html>

@@ -4,7 +4,7 @@ kforth is a Forth-inspired language with checked stack effects, ownership and bo
 
 ## Install
 
-**Binary kit.** Open [kforth builds](https://github.com/srswart/freecast/actions/workflows/kforth.yml), choose a successful `master` push with installer artifacts, then download the ZIP for your operating system and CPU. Extract the entire archive. Open `kforth.html` to use the offline browser playground immediately. For the terminal, open a shell in the extracted folder. The installer needs Python 3.10 or newer. The bundled command can run `repl` and `check` without Rust.
+**Binary kit.** Open [kforth builds](https://github.com/srswart/freecast/actions/workflows/kforth.yml), choose a successful `master` push with installer artifacts, then download the ZIP for your operating system and CPU. Extract the entire archive. Open **`phase-15.html`** for the interactive Wasm comparison or `kforth.html` for the offline REPL. For the terminal, open a shell in the extracted folder. The installer needs Python 3.10 or newer. The bundled command can run `repl`, `check` and `build --target wasm-direct` without Rust.
 
 **Source install.** Download the [master ZIP](https://github.com/srswart/freecast/archive/refs/heads/master.zip) or clone the repository. Extract it and open the folder containing `install.py` and `Cargo.toml`. Install Python 3.10 or newer, [stable Rust and Cargo](https://rustup.rs/) and a native linker. On macOS, install the Xcode Command Line Tools. On Windows, use the Visual Studio C++ build tools suggested by rustup. The first build fetches the locked dependencies.
 
@@ -40,15 +40,27 @@ In the binary kit, try `kforth check math.kf`. In a source checkout use `kforth 
 kforth build math.kf
 ```
 
-Run the executable at the printed path to get `49`. Run builds from a writable project folder. All `build` targets require stable Rust, Cargo and the appropriate linker. For programs using the CRC binding, first run `cargo fetch --locked` from a matching kforth source checkout to populate Cargo's offline cache.
+Run the executable at the printed path to get `49`. Run builds from a writable project folder. The native, `wasm` and `wasi` targets require stable Rust, Cargo and the appropriate linker. For programs using the CRC binding, first run `cargo fetch --locked` from a matching kforth source checkout to populate Cargo's offline cache.
 
-For WebAssembly builds install the requested targets once.
+For Rust-backed WebAssembly builds install the requested targets once.
 
 ```sh
 rustup target add wasm32-unknown-unknown wasm32-wasip1
 kforth build math.kf --target wasm
 kforth build math.kf --target wasi
 ```
+
+## Try direct WebAssembly generation
+
+Open `phase-15.html` in a recent [binary kit](https://github.com/srswart/freecast/actions/workflows/kforth.yml). Change the inputs or select **Signed division** and **Zero divisor**. Both modules run locally in the browser.
+
+To build your own module, run these commands in the kit folder. Use `examples/math.kf` in a source checkout.
+
+```sh
+kforth build math.kf --target wasm-direct
+```
+
+The command prints the path to an import-free Wasm module. This experimental route supports straight-line integer definitions with exports. Use `--target wasm` for programs with branches, loops or managed values. The [results and commands](https://github.com/srswart/freecast/blob/master/docs/evaluations/phase-15.md) explain the measurements and limitations.
 
 ## Update or remove
 

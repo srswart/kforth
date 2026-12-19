@@ -20,6 +20,8 @@ jobs:
           cargo fmt --all --check
           cargo clippy --workspace --locked --all-targets -- -D warnings
           cargo test --workspace --locked
+      - name: Check benchmark controls
+        run: node tests/perf/perf.test.mjs
       - name: Install Wasmtime and headless Chromium
         run: |
           cd "$RUNNER_TEMP"
