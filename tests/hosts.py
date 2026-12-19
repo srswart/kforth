@@ -40,6 +40,10 @@ def library_args(source):
 DIRECT = {"examples/math.kf", "examples/numbers.kf", "tests/fixtures/direct.kf",
           "examples/guard.kf", "tests/fixtures/direct-branches.kf", "tests/fixtures/branch-trap.kf",
           "examples/loops.kf", "tests/fixtures/direct-loops.kf", "tests/fixtures/direct-depth.kf",
+          "examples/dispatch.kf", "examples/metaprogramming.kf", "examples/modules.kf",
+          "examples/position.kf", "tests/fixtures/direct-link.kf", "tests/fixtures/direct-tokens.kf",
+          "tests/fixtures/generated.kf", "tests/fixtures/staged.kf", "tests/fixtures/computed.kf",
+          "tests/fixtures/affine.kf", "tests/fixtures/quotation.kf", "tests/fixtures/recipe.kf",
           "tests/fixtures/invalid-shift.kf", "tests/fixtures/divide-zero.kf"}
 
 CASES = [
@@ -88,6 +92,15 @@ CASES = [
     ]),
     ("tests/fixtures/recipe.kf", 42, [("recipe", [x], x * x + 6) for x in (6, -2, 0)]),
     (CHECKSUM, ASCII, CRC_CALLS),
+    ("tests/fixtures/direct-link.kf", 11, [
+        ("select-pair", [3, 7, 1], 3), ("select-pair", [3, 7, 0], 7),
+        ("select-pair", [-5, 6, -1], -5), ("both", [3, 7], 4), ("both", [7, 3], -4),
+    ]),
+    ("tests/fixtures/direct-tokens.kf", 17, [
+        ("choose", [8, 1], 7), ("choose", [8, 0], 9), ("nested", [10], 12),
+        ("twice", [40], 42), ("mixed", [3], 4), ("no-args", [], 0),
+        ("cycle", [0], 9), ("cycle", [1], 11), ("cycle", [2], 9),
+    ]),
     ("examples/dispatch.kf", 43, [
         ("dispatch", [1], 43), ("dispatch", [0], 3), ("dispatch", [-1], 43),
     ]),

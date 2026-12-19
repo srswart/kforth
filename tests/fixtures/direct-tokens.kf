@@ -1,0 +1,20 @@
+define: unused ( i32 -- i32 ) param * ;
+: inc ( i32 -- i32 ) 1+ ;
+: dec ( i32 -- i32 ) 1- ;
+: with-depth ( i32 -- i32 ) depth + ;
+: discard ( i32 -- ) drop ;
+: zero ( -- i32 ) 0 ;
+
+export : choose ( i32 i32 -- i32 )
+    IF ' dec ELSE ' with-depth THEN execute ;
+export : nested ( i32 -- i32 ) 8 swap 0 ' choose execute nip ;
+export : twice ( i32 -- i32 ) ' inc dup >r execute r> execute ;
+export : mixed ( i32 -- i32 ) ' inc >r 5 ' discard execute r> execute ;
+export : no-args ( -- i32 ) 9 ' discard execute ' zero execute ;
+
+\ Move two tokens through a loop before choosing one.
+export : cycle ( i32 -- i32 )
+    >r ' inc ' dec
+    BEGIN r@ 0> WHILE swap r> 1- >r REPEAT
+    r> drop nip 10 swap execute ;
+: main ( -- i32 ) 10 nested 3 twice + ;

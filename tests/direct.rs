@@ -1,4 +1,5 @@
 use std::{fs, path::PathBuf, process::Command};
+use wasmparser::{Operator, Parser, Payload};
 
 #[test]
 fn direct_build_uses_the_checker_and_never_needs_cargo() {
@@ -27,6 +28,11 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         include_str!("../examples/loops.kf"),
         include_str!("fixtures/direct-loops.kf"),
         include_str!("fixtures/direct-depth.kf"),
+        include_str!("../examples/dispatch.kf"),
+        include_str!("../examples/metaprogramming.kf"),
+        include_str!("../examples/modules.kf"),
+        include_str!("fixtures/direct-link.kf"),
+        include_str!("fixtures/direct-tokens.kf"),
     ] {
         let result = run(source);
         assert!(result.status.success(), "{result:?}");
@@ -47,6 +53,22 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
             "unexpected delimiter",
         ),
         (include_str!("fixtures/loan-error.kf"), "shared borrow"),
+        (
+            include_str!("fixtures/bad-token.kf"),
+            "requires an execution token",
+        ),
+        (include_str!("fixtures/bad-private.kf"), "private word"),
+        (
+            ": keep ( i32 -- i32 ) ; : discard ( i32 -- ) drop ;
+             export : bad ( i32 -- i32 ) 1 IF ' keep ELSE ' discard THEN execute ;",
+            "execution token effects differ",
+        ),
+        (
+            "define: print-one ( i32 -- i32 ) param emit ;
+             65 make print-one unused export : ok ( -- i32 ) 2 ;",
+            "unsupported",
+        ),
+        ("0 variable x export : ok ( -- i32 ) 2 ;", "unsupported"),
         (include_str!("fixtures/bad-join.kf"), "different live loans"),
         (
             "export : dead ( -- i32 ) 0 IF 65 emit 1 ELSE 42 THEN ;",
@@ -71,4 +93,45 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         assert!(message.contains(reason), "{source}: {message}");
     }
     fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn dispatch_only_calls_matching_quotations_in_its_own_body() {
+    let source = "
+        define: unused ( i32 -- i32 ) param + ;
+        compiler: double! ( i32 -- i32 ) postpone dup postpone + ;
+        generic: identity ( T -- T ) ;
+        : decoy ( i32 -- i32 ) 99 + ;
+        : sink ( i32 -- ) drop ;
+        : bump ( i32 -- i32 ) 1+ ;
+        export : route ( i32 -- i32 )
+            ' sink drop ' bump drop ' bump execute ;";
+    let module = kforth::check(source).unwrap();
+    let bytes = kforth::backend::emit_wasm(&module).unwrap();
+    let mut exports = vec![];
+    let mut callees = vec![];
+    for section in Parser::new(0).parse_all(&bytes) {
+        match section.unwrap() {
+            Payload::ExportSection(entries) => {
+                for entry in entries {
+                    let export = entry.unwrap();
+                    exports.push((export.name, export.index));
+                }
+            }
+            Payload::CodeSectionEntry(body) => {
+                let mut calls = vec![];
+                for op in body.get_operators_reader().unwrap() {
+                    if let Operator::Call { function_index } = op.unwrap() {
+                        calls.push(function_index);
+                    }
+                }
+                callees.push(calls);
+            }
+            _ => {}
+        }
+    }
+    // Compile-only entries occupy no functions. Of the three private words,
+    // decoy is unquoted, sink has no result and bump is quoted twice.
+    assert_eq!(exports, [("route", 4)]);
+    assert_eq!(callees, [vec![], vec![], vec![], vec![2], vec![3]]);
 }

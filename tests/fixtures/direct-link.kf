@@ -1,0 +1,15 @@
+module: Left
+    generic: pick-one ( T T -- T ) drop ;
+    pub : pick ( i32 i32 -- i32 ) pick-one ;
+;module
+module: Right
+    generic: pick-one ( T T -- T ) nip ;
+    pub : pick ( i32 i32 -- i32 ) pick-one ;
+;module
+
+use: Left
+use: Right
+export : select-pair ( i32 i32 i32 -- i32 )
+    IF ' Left::pick ELSE ' Right::pick THEN execute ;
+export : both ( i32 i32 -- i32 ) 2dup Left::pick >r Right::pick r> - ;
+: main ( -- i32 ) 3 7 0 select-pair 3 7 both + ;
