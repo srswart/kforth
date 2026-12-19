@@ -1,0 +1,16 @@
+: greet ( String -- String ) "🙂" append ;
+export : independent ( -- i32 )
+    "é" string clone &mut "🙂" push & len nip
+    swap & len nip 10 * + ;
+export : choice ( i32 -- i32 )
+    IF "é" ELSE "🙂" THEN string ' greet execute & len nip ;
+export : repeat-text ( i32 -- i32 )
+    >r "" string
+    BEGIN r@ 0> WHILE &mut "é" push r> 1- >r REPEAT
+    r> drop & len nip ;
+export : loans ( -- i32 )
+    "é" string & drop "" string >r &mut "!" push & len nip
+    r> & len nip + ;
+export : recycle ( i32 -- i32 )
+    BEGIN dup 0> WHILE "" string clone 2drop 1- REPEAT ;
+: main ( -- i32 ) independent ;

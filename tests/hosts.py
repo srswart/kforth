@@ -48,6 +48,8 @@ DIRECT = {"examples/math.kf", "examples/numbers.kf", "tests/fixtures/direct.kf",
           "examples/storage.kf", "tests/fixtures/cells.kf", "tests/fixtures/buffer.kf",
           "tests/fixtures/tokens.kf", "tests/fixtures/retained.kf",
           "tests/fixtures/direct-storage.kf", "tests/fixtures/storage-work.kf",
+          "examples/text.kf", "tests/fixtures/owned.kf", "tests/fixtures/borrowed.kf",
+          "tests/fixtures/direct-strings.kf", "tests/fixtures/text-work.kf",
           "tests/fixtures/invalid-shift.kf", "tests/fixtures/divide-zero.kf"}
 
 CASES = [
@@ -175,6 +177,11 @@ CASES = [
     ("examples/loops.kf", 10, [
         ("sum-to", [0], 0), ("sum-to", [1], 1), ("sum-to", [4], 10),
         ("sum-to", [-1], 0), ("sum-to", [-3], 0), ("sum-to", [100], 5050),
+    ]),
+    ("tests/fixtures/direct-strings.kf", 26, [
+        ("independent", [], 26), ("choice", [1], 6), ("choice", [0], 8),
+        ("repeat-text", [0], 0), ("repeat-text", [1000], 2000),
+        ("loans", [], 3), ("recycle", [100000], 0), ("independent", [], 26),
     ]),
     ("examples/text.kf", 4, [("message_size", [], 4)]),
     ("tests/fixtures/borrowed.kf", 10, [
@@ -316,6 +323,15 @@ def check_host(compiler, host, work, source, answer, calls):
     path = Path(raw.decode().rstrip("\r\n"))
     if not path.is_file() or not path.resolve().is_relative_to(work / "target" / "kforth"):
         raise RuntimeError(f"build: unexpected artifact path {path}")
+    if source == "tests/fixtures/text-work.kf" and host in ("wasm", "wasm-direct"):
+        # Ordinary Rust exports have no text meter. Direct uses the interpreter's 4 MiB.
+        direct = host == "wasm-direct"
+        calls = calls + [
+            ("grow", [65537], "trap" if direct else 2097184, "" if direct else "A"),
+            ("current", [], 65536 if direct else 65537, ""),
+            ("copy-size", [43691], "trap" if direct else 1398112, ""),
+            ("grow", [1], 32, "A"), ("current", [], 1, ""),
+        ]
     if host not in ("wasm", "wasm-direct"):
         return command(path, host, work, answer)
     try:
@@ -418,6 +434,10 @@ def main():
                 print(f"PASS {host} {case}: {result}")
         print("Native uses up to two threads by default. Compiled Wasm and WASI run cooperatively.")
         output = [
+            ("tests/fixtures/text-work.kf", ("A", 64), [
+                ("grow", [65536], 2097152, "A"), ("current", [], 65536, ""),
+                ("copy-size", [43690], 1398080, ""),
+            ]),
             ("tests/fixtures/storage-work.kf", ("1 ", 101), [
                 ("status", [], 0, ""), ("budget", [0], 101, "1 "),
                 ("budget", [1], "trap", ""), ("status", [], 101, ""),

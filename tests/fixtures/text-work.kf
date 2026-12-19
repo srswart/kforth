@@ -1,0 +1,12 @@
+0 variable saved
+: chunk ( String -- String ) "0123456789abcdef0123456789abcdef" append ;
+: build ( i32 -- String )
+    >r "" string
+    BEGIN r@ 0> WHILE chunk r> 1- >r REPEAT
+    r> drop ;
+export : grow ( i32 -- i32 )
+    dup saved ! 65 emit build & len nip ;
+export : copy-size ( i32 -- i32 )
+    build clone & len nip nip ;
+export : current ( -- i32 ) saved @ ;
+: main ( -- i32 ) 2 grow ;

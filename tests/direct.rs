@@ -42,6 +42,11 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         include_str!("fixtures/tokens.kf"),
         include_str!("fixtures/retained.kf"),
         include_str!("fixtures/direct-storage.kf"),
+        include_str!("../examples/text.kf"),
+        include_str!("fixtures/owned.kf"),
+        include_str!("fixtures/borrowed.kf"),
+        include_str!("fixtures/direct-strings.kf"),
+        include_str!("fixtures/text-work.kf"),
         include_str!("fixtures/storage-work.kf"),
     ] {
         let result = run(source);
@@ -79,7 +84,7 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
             "execution token effects differ",
         ),
         (
-            "define: print-one ( i32 -- i32 ) param drop \"x\" string drop ;
+            "define: print-one ( i32 -- i32 ) param drop sample drop ;
              65 make print-one unused export : ok ( -- i32 ) 2 ;",
             "unsupported",
         ),
@@ -96,16 +101,17 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         ("1048577 buffer: x export : bad ( -- ) ;", "buffer length"),
         (include_str!("fixtures/bad-join.kf"), "different live loans"),
         (
-            "export : dead ( -- i32 ) 0 IF \"x\" string drop 1 ELSE 42 THEN ;",
+            "export : dead ( -- i32 ) 0 IF sample drop 1 ELSE 42 THEN ;",
             "unsupported",
         ),
-        (include_str!("../examples/text.kf"), "unsupported"),
+        (include_str!("fixtures/duplicate-owner.kf"), "owned String"),
+        (r#"export : leak ( -- String ) "x" string ;"#, "export"),
         (
             include_str!("fixtures/bad-loop.kf"),
             "return stack height mismatch",
         ),
         (
-            ": private ( -- ) \"x\" string drop ; export : ok ( -- i32 ) 2 ;",
+            ": private ( -- ) sample drop ; export : ok ( -- i32 ) 2 ;",
             "unsupported",
         ),
     ] {
