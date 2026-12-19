@@ -484,16 +484,10 @@ impl Session {
                     return Err("usage: see NAME".into());
                 };
                 let spelling = &input[target.span.clone()];
-                let (base, suffix) = spelling
-                    .split_once('.')
-                    .map_or((spelling, String::new()), |(base, field)| {
-                        (base, format!(".{field}"))
-                    });
-                let key = self
+                let name = self
                     .scopes
-                    .key(base, &(usize::MAX..usize::MAX))
+                    .inspection_key(spelling)
                     .map_err(|e| e.message)?;
-                let name = format!("{key}{suffix}");
                 let word = self
                     .words()
                     .find(|w| w.name.eq_ignore_ascii_case(&name))

@@ -1879,11 +1879,9 @@ fn resolve<'a>(
         }
         return Ok(op);
     }
-    if let Some(op) = records::projection(name, names, earlier, &token.span)? {
-        return Ok(op);
-    }
     match names.get(name, &token.span)? {
-        None => Err(error("unknown word")),
+        None => records::projection(name, names, earlier, &token.span)?
+            .ok_or_else(|| error("unknown word")),
         Some(index) if index == earlier.len() => Err(error("recursive calls are not supported")),
         Some(index) if index > earlier.len() => {
             Err(error("forward call, define this word before using it"))

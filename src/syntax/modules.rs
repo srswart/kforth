@@ -100,6 +100,19 @@ impl Namespaces {
                 .is_some_and(|s| s.public)
     }
 
+    /// Match call lookup at the prompt. A dot can belong to an ordinary
+    /// Forth name, so try the complete spelling before a field projection.
+    pub(crate) fn inspection_key(&self, spelling: &str) -> Result<String, Diagnostic> {
+        let end = usize::MAX..usize::MAX;
+        let key = self.key(spelling, &end)?;
+        if !self.symbols.contains_key(&key)
+            && let Some((base, field)) = spelling.split_once('.')
+        {
+            return Ok(format!("{}.{field}", self.key(base, &end)?));
+        }
+        Ok(key)
+    }
+
     /// Return a canonical lookup key. Keep a missing local key for forward
     /// call diagnostics. Imported names can never fall through to the root.
     pub(crate) fn key(&self, name: &str, site: &Span) -> Result<String, Diagnostic> {
