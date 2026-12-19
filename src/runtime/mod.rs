@@ -85,6 +85,7 @@ pub(crate) fn leaves(stack: &[Value]) -> impl Iterator<Item = &Value> {
     })
 }
 
+pub(crate) use tasks::TEXT_WORK_LIMIT;
 pub(crate) const IMAGE_WORK_LIMIT: usize = 16 * 1024 * 1024;
 
 pub(crate) fn evaluate(
@@ -133,7 +134,7 @@ pub(crate) fn evaluate(
             stage_site: None,
             steps: 100_000,
             image_work: IMAGE_WORK_LIMIT,
-            bytes: 4 * 1024 * 1024,
+            bytes: TEXT_WORK_LIMIT,
         };
         let mut frame = stack.iter().cloned().map(Some).collect();
         machine.run(&program.instructions, &mut frame, 0, 0)?;

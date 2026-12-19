@@ -81,8 +81,10 @@ pub fn tick() -> ResultOf<()> {
     })
 }
 
+pub const TEXT_WORK_LIMIT: usize = 4 << 20;
+
 pub fn text(n: usize) -> ResultOf<()> {
-    CURRENT.with_borrow(|b| charge(&b.text, n, 4 << 20, "text budget exceeded"))
+    CURRENT.with_borrow(|b| charge(&b.text, n, TEXT_WORK_LIMIT, "text budget exceeded"))
 }
 
 pub fn transfer(n: usize) -> ResultOf<()> {

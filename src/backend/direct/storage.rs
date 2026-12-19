@@ -29,6 +29,17 @@ fn trap_if(out: &mut InstructionSink<'_>) {
     out.if_(BlockType::Empty).unreachable().end();
 }
 
+// Grow only when the high-water mark exceeds the pages already available.
+fn grow(out: &mut InstructionSink<'_>, cursor: u32, pages: u32) {
+    out.global_get(cursor).i32_const(PAGE - 1).i32_add();
+    out.i32_const(16).i32_shr_u().local_tee(pages);
+    out.memory_size(0).i32_gt_u().if_(BlockType::Empty);
+    out.local_get(pages).memory_size(0).i32_sub().memory_grow(0);
+    out.i32_const(-1).i32_eq();
+    trap_if(out);
+    out.end();
+}
+
 pub(super) struct Storage {
     cells: i32, // bytes before the first buffer slot
     table: i32, // total bytes in one metadata table
@@ -152,13 +163,7 @@ impl Storage {
             .i32_const(8)
             .i32_add()
             .global_set(self.cursor);
-        out.global_get(self.cursor).i32_const(PAGE - 1).i32_add();
-        out.i32_const(16).i32_shr_u().local_tee(PAGES);
-        out.memory_size(0).i32_gt_u().if_(BlockType::Empty);
-        out.local_get(PAGES).memory_size(0).i32_sub().memory_grow(0);
-        out.i32_const(-1).i32_eq();
-        trap_if(out);
-        out.end();
+        grow(out, self.cursor, PAGES);
         out.local_get(HANDLE).local_get(0).i32_store(mem(0));
         out.local_get(HANDLE)
             .local_get(HANDLE)

@@ -57,7 +57,7 @@ pub(super) fn run(
         stage_site: None,
         steps: 100_000,
         image_work: 0,
-        bytes: 4 << 20,
+        bytes: super::TEXT_WORK_LIMIT,
     };
     let word = &words[target];
     let mut slots = vec![Some(input.unpack())];
