@@ -134,3 +134,44 @@ fn child_fault_and_shared_limits_roll_back_the_whole_scope() {
     assert!(s.submit(&many).unwrap_err().contains("task limit"));
     assert_eq!(s.submit("42 ' count spawn join").unwrap(), "[ 9, 0 ]");
 }
+
+#[test]
+fn loop_provenance_and_retained_quotes_cannot_bypass_worker_checks() {
+    let mut s = Session::default();
+    s.submit("0 variable x : get-x ( i32 -- i32 ) x @ + ; : safe ( i32 -- i32 ) 1+ ;")
+        .unwrap();
+    // Only the second trip through the loop would try to spawn get-x.
+    let error = s
+        .submit("' safe begin 1 over spawn join drop drop ' get-x 1 until drop")
+        .unwrap_err();
+    assert!(error.contains("worker"), "{error}");
+    s.submit("1 ' get-x").unwrap();
+    assert!(s.submit("spawn join").unwrap_err().contains("worker"));
+    assert_eq!(s.submit("execute").unwrap(), "[ 1 ]");
+}
+
+#[test]
+fn task_snapshot_transfer_budget_counts_both_directions_once() {
+    let mut s = Session::default();
+    s.submit(": echo ( String -- String ) ;").unwrap();
+    s.submit(&format!("\"{}\" string", "a".repeat(32768)))
+        .unwrap();
+    let pair = "' echo spawn join ";
+    assert!(
+        s.submit(&(pair.repeat(16) + "& len nip"))
+            .unwrap()
+            .contains("32768")
+    );
+    s.submit("drop").unwrap();
+    s.submit(&format!("\"{}\" string", "b".repeat(32768)))
+        .unwrap();
+    assert!(
+        s.submit(&pair.repeat(17))
+            .unwrap_err()
+            .contains("transfer budget")
+    );
+    assert_eq!(
+        s.submit("' echo spawn join & len nip").unwrap(),
+        "[ 32768 ]"
+    );
+}

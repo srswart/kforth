@@ -67,6 +67,18 @@ def check_workers(browser):
         assert page.evaluate("active") == 0
     page.locator("#reset").click()
     page.locator("#source").fill(PROGRAM)
+    # Force a child failure with the other worker still held. Failure must
+    # revoke its sibling before timeout, even if that stale reply arrives.
+    page.locator("#source").fill(": fail ( i32 -- i32 ) 0 / ; : sq ( i32 -- i32 ) dup * ; "
+                                 "3 ' sq spawn 1 ' fail spawn join swap join +")
+    page.locator("#run").click()
+    page.wait_for_function("held.length === 2")
+    page.evaluate("held.splice(results.slice(-2).indexOf(null),1)[0]()")
+    page.wait_for_function("active === 0", timeout=2500)
+    page.locator("#log .error").last.filter(has_text="division by zero").wait_for()
+    page.evaluate("held.pop()()")
+    assert page.locator("#depth").inner_text() == "0"
+    page.locator("#source").fill(PROGRAM)
     for unavailable in ["class { constructor() { throw Error('blocked') } }", "undefined"]:
         page.evaluate(f"() => {{ window.Worker = {unavailable} }}")
         page.locator("#run").click()
