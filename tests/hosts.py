@@ -179,7 +179,7 @@ CASES = [
         ("sum-to", [-1], 0), ("sum-to", [-3], 0), ("sum-to", [100], 5050),
     ]),
     ("tests/fixtures/direct-strings.kf", 26, [
-        ("independent", [], 26), ("choice", [1], 6), ("choice", [0], 8),
+        ("utf8-nip", [], 2), ("independent", [], 26), ("choice", [1], 6), ("choice", [0], 8),
         ("repeat-text", [0], 0), ("repeat-text", [1000], 2000),
         ("loans", [], 3), ("mixed", [], 42), ("recycle", [100], 0), ("independent", [], 26),
     ]),
@@ -244,7 +244,7 @@ def command(path, host, work, answer):
     return f"stdout = {output!r}"
 
 
-async def browser(path, calls, direct):
+async def browser(path, calls, direct_source):
     from playwright.async_api import async_playwright
 
     async with async_playwright() as playwright:
@@ -255,7 +255,7 @@ async def browser(path, calls, direct):
             print("Chromium", chromium.version)
             page = await chromium.new_page()
             result = await page.evaluate(
-                """async ([bytes, calls, direct]) => {
+                """async ([bytes, calls, directSource]) => {
                     const module = await WebAssembly.compile(new Uint8Array(bytes));
                     if (WebAssembly.Module.imports(module).length)
                         throw new Error("unexpected browser imports");
@@ -273,7 +273,10 @@ async def browser(path, calls, direct):
                     }
                     const other = (withOutput || exports.observe || exports.checksum) && (await WebAssembly.instantiate(module, {})).exports;
                     if (withOutput && (read(exports) || read(other))) throw Error("initial text");
-                    if (direct && exports.independent) {
+                    if (directSource === "tests/fixtures/direct-strings.kf") {
+                        // A free list left over from another arena can overlap a growing string.
+                        if (exports.recycle(1) || exports["repeat-text"](20) !== 40 ||
+                            exports.independent() !== 26) throw Error("stale string handle");
                         // Length alone cannot expose a missing prefix copy on relocation.
                         const pages = exports.memory.buffer.byteLength;
                         exports.independent();
@@ -283,7 +286,7 @@ async def browser(path, calls, direct):
                         if (exports.memory.buffer.byteLength !== pages)
                             throw Error("empty owners leaked descriptors");
                     }
-                    if (direct && exports["copy-size"]) {
+                    if (directSource === "tests/fixtures/text-work.kf") {
                         let size;
                         for (let i = 0; i < 4; i++) {
                             try { exports.grow(65537); throw Error("missing text trap"); }
@@ -329,7 +332,7 @@ async def browser(path, calls, direct):
                         return [value ?? null, text];
                     });
                 }""",
-                [list(path.read_bytes()), [[name, args, value == "trap", *output] for name, args, value, *output in calls], direct],
+                [list(path.read_bytes()), [[name, args, value == "trap", *output] for name, args, value, *output in calls], direct_source],
             )
             expected = [[v, *out] if out else v for _, _, v, *out in calls]
             if result != expected:
@@ -358,7 +361,8 @@ def check_host(compiler, host, work, source, answer, calls):
     if host not in ("wasm", "wasm-direct"):
         return command(path, host, work, answer)
     try:
-        return asyncio.run(asyncio.wait_for(browser(path, calls, host == "wasm-direct"), timeout=45))
+        direct_source = str(source) if host == "wasm-direct" else None
+        return asyncio.run(asyncio.wait_for(browser(path, calls, direct_source), timeout=45))
     except RuntimeError:
         raise
     except Exception as error:

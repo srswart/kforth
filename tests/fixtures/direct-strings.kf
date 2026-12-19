@@ -1,4 +1,5 @@
 : greet ( String -- String ) "🙂" append ;
+export : utf8-nip ( -- i32 ) "é" string & len nip ;
 export : independent ( -- i32 )
     "é" string clone &mut "🙂" push & len nip
     swap & len nip 10 * + ;
