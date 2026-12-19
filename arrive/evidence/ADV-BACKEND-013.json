@@ -1,0 +1,72 @@
+[
+  {
+    "file": "src/backend/direct/records.rs",
+    "quote": "            layouts.insert(&word.path, Layout { fields, leaves });",
+    "advance": "ADV-BACKEND-013",
+    "serves": {
+      "advance": "ADV-BACKEND-013",
+      "question": 5
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I shortened the keys to bare record names. The original tags(4) still returned 11 even though East had one field and West had two. The first selector only needed the first integer in either layout. Making East hold a nested pair exposed the collision even though both records now have exactly two integer leaves.",
+    "evidence": "In a disposable fddccdd build I used word.name at insertion and the last name component at lookup. The f40136f fixture returned 7 in Node instead of 11. The earlier fixture passed with the same faulty compiler.",
+    "topic": "data"
+  },
+  {
+    "file": "src/backend/direct/records.rs",
+    "quote": "            } else if matches!(source.ty, Type::Record(_)) && layout.leaves[i] == Type::String {",
+    "advance": "ADV-BACKEND-013",
+    "serves": {
+      "advance": "ADV-BACKEND-013",
+      "question": 3
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I ran the sibling cleanup on a shared read too. The score just lost its three text bytes, but project jumped from 10 to 8268. In that case the discarded spare string had already filled the free list. The corrupted length was a descriptor address. Unpacking the same record still gave 54.",
+    "evidence": "In an isolated fddccdd build I removed the owner check in project. Node returned 37 for score(3,7) and 8268 for project before and after the discard loop. The integer-only pack still gave 37.",
+    "topic": "data"
+  },
+  {
+    "file": "src/backend/direct/records.rs",
+    "quote": "    pub fn discard(&self, source: Value, mut release: impl FnMut(u32)) {",
+    "advance": "ADV-BACKEND-013",
+    "serves": {
+      "advance": "ADV-BACKEND-013",
+      "question": 6
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I omitted only releases on whole-record drops. All numeric answers stayed correct. The original discard loop grew from one page to 19. Including a nested parcel and a second label in 2drop raised the same test to 74 pages.",
+    "evidence": "With the String branch in discard disabled in a disposable fddccdd compiler, I ran project, unpack, discard-fields(100000) and project in Node. I compared the fixtures before and after f40136f. The unmodified direct build stayed at one 64 KiB page.",
+    "topic": "performance"
+  },
+  {
+    "file": "src/backend/direct.rs",
+    "quote": "                frame.send(out, inputs);",
+    "advance": "ADV-BACKEND-013",
+    "serves": {
+      "advance": "ADV-BACKEND-013",
+      "question": 4
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "The first token dispatch test passed even when I removed this send. The constructor immediately before execute had left the right coordinate in a global. One unrelated constructor made the bug visible. Changing its second coordinate changed the result even though both of its fields had already been dropped.",
+    "evidence": "I removed the execute argument send from fddccdd in isolation. Node returned 73 and 37 on the old fixture, 93 and 39 on f40136f, and 53 and 35 after I changed the discarded pair to (8,5).",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/backend/direct.rs",
+    "quote": "        frame.send(out, word.output.as_slice());",
+    "advance": "ADV-BACKEND-013",
+    "serves": {
+      "advance": "ADV-BACKEND-013",
+      "question": 1
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I omitted the extra result fields at every private return. Both pack and score still compiled and ran without a trap. They agreed on the same wrong answer, 30. The nested four-digit example kept just the leading digit and returned 1000.",
+    "evidence": "On a separate build of fddccdd I removed only the send at the end of lower. In Node I called pack and score with 3 and 7 on the same instance and nested on direct-records.kf. The normal answers were 37, 40 and 1234.",
+    "topic": "change-safety"
+  }
+]
