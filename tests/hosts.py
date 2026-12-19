@@ -36,6 +36,10 @@ def library_args(source):
 
 
 CASES = [
+    ("examples/tasks.kf", 500, [
+        ("total", [], 500), ("difference", [], -300), ("ordered", [], -300),
+        ("sizes", [], 34), ("total", [], 500),
+    ]),
     ("examples/library/combined.kf", 20, [("combined", [4], 20), ("combined", [-3], -15)]),
     ("examples/library/difference.kf", 4, [("difference", [4], 4), ("difference", [-3], -3)]),
     ("examples/modules.kf", 20, [("twice", [4], 8), ("thrice", [4], 12), ("twice", [-3], -6)]),
@@ -321,6 +325,15 @@ def main():
         error = subprocess.run([compiler, "check", rejected], cwd=work, capture_output=True)
         assert error.returncode == 1 and b"duplicate" in error.stderr
         print("PASS compiled dictionary rejects case-folded redefinition")
+        tasks = (ROOT / "tests/fixtures/task-failure.kf").read_text()
+        for case, reason in [("blocked", "channel deadlock"), ("closed", "receiver closed"),
+                             ("excess", "instruction budget"), ("65 limit", "task limit")]:
+            probe = work / "probe.kf"
+            probe.write_text(tasks.replace("0 risky ;", f"{case} ;"))
+            for host in ["native", "wasi"]:
+                result = check_host(compiler, host, work, probe, reason, [])
+                print(f"PASS {host} {case}: {result}")
+        print("Native uses up to two threads by default. Compiled Wasm and WASI run cooperatively.")
         output = [
             ("examples/format.kf", ("A   B\nAB\n7 \n", 7), [
                 ("report", [], 7, "A   B\nAB\n7 \n"),
@@ -343,6 +356,12 @@ def main():
             ]),
         ]
         failures = [
+            ("tests/fixtures/task-failure.kf", "division by zero", [
+                ("risky", [0], "trap"), ("current", [], 3),
+                ("excess", [], "trap"), ("blocked", [], "trap"), ("closed", [], "trap"),
+                ("limit", [65], "trap"), ("limit", [64], 0),
+                ("risky", [3], 4), ("current", [], 7),
+            ]),
             ("tests/fixtures/retained.kf", 404, [
                 ("observe", [], 300), ("update", [0], 404), ("update", [4], "trap"),
                 ("observe", [], 404), ("exceed", [], "trap"), ("update", [1], 505),

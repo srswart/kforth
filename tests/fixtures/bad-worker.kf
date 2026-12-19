@@ -1,0 +1,1 @@
+: echo ( String -- String ) ; : bad ( String -- String ) & swap ' echo spawn join nip ;

@@ -1,0 +1,29 @@
+: square ( i32 -- i32 ) dup * ;
+
+export : total ( -- i32 )
+    10 ' square spawn
+    20 ' square spawn
+    join swap join + ;
+
+export : difference ( -- i32 )
+    10 ' square spawn
+    20 ' square spawn
+    join swap join swap - ;
+
+export : ordered ( -- i32 )
+    10 ' square spawn channel
+    20 ' square spawn send >r
+    recv swap r> join close
+    recv swap close - ;
+
+record: Note ( body String ) ;
+: echo ( Note -- Note ) ;
+
+export : sizes ( -- i32 )
+    "one" string Note ' echo spawn channel
+    "four" string Note send >r
+    recv Note.body & len nip swap
+    r> join close recv Note.body & len nip
+    swap close swap 10 * + ;
+
+: main ( -- i32 ) total ;

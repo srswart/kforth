@@ -1,0 +1,16 @@
+3 variable saved
+: div ( i32 -- i32 ) 12 swap / ;
+: count ( i32 -- i32 ) begin 1- dup 0= until ;
+
+export : current ( -- i32 ) saved @ ;
+export : risky ( i32 -- i32 )
+    7 saved ! 10000 ' count spawn swap ' div spawn join swap join + ;
+export : blocked ( -- i32 )
+    1 channel 2 send join close close 0 ;
+export : closed ( -- i32 )
+    1 channel 2 send swap close join close 0 ;
+export : excess ( -- i32 )
+    14000 ' count spawn 14000 ' count spawn join swap join + ;
+export : limit ( i32 -- i32 )
+    begin 1 ' count spawn join drop 1- dup 0= until ;
+: main ( -- i32 ) 0 risky ;

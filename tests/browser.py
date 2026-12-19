@@ -192,6 +192,22 @@ def check_parity(page):
             assert results == expected, (name, results, expected)
             print(f"PASS compiled program and both REPLs agree for {name}: {results}")
 
+        source = (ROOT / "tests/fixtures/task-failure.kf").read_text()
+        probes = ["0 risky", "excess", "blocked", "closed", "65 limit"]
+        failures = ["division by zero", "instruction budget", "deadlock", "closed", "task limit"]
+        expressions = [*probes, "current", "3 risky", "current"]
+        terminal = subprocess.run([compiler, "repl"], input=source + "\n".join(expressions) + "\n",
+                                  text=True, capture_output=True, check=True, timeout=20)
+        assert terminal.stdout.endswith("[ 3 ]\n[ 3, 4 ]\n[ 3, 4, 7 ]\n"), terminal
+        assert all(error in terminal.stderr for error in failures), terminal
+        replies = page.evaluate("""async ([source, expressions]) => {
+            const engine = await (await import("./engine.js")).connect();
+            engine.submit(source);
+            return expressions.map(x => engine.submit(x).text);
+        }""", [source, expressions])
+        assert all(err in reply for err, reply in zip(failures, replies)), replies
+        assert replies[-3:] == ["[ 3 ]", "[ 3, 4 ]", "[ 3, 4, 7 ]"], replies
+        print("PASS terminal and browser task faults, limits, closure and clean recovery")
         source = (ROOT / "examples/dispatch.kf").read_text()
         commands = source + "\nsee add-42\nsee add-2\n10 make adder ADD-42\nsee add-42\n1 dispatch 0 dispatch\n"
         result = subprocess.run([compiler, "repl"], cwd=work, input=commands,
@@ -205,7 +221,7 @@ def check_parity(page):
         assert "exclusive borrow" in result.stderr and result.stdout.endswith("[ 891568578 ]\n"), result
         print("PASS terminal checksum conflict and recovery")
 
-        for name in ["bad-generic", "bad-record", "bad-splice", "bad-crc", "bad-stage", "bad-token", "bad-buffer", "bad-cell", "bad-library", "bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
+        for name in ["bad-worker", "bad-generic", "bad-record", "bad-splice", "bad-crc", "bad-stage", "bad-token", "bad-buffer", "bad-cell", "bad-library", "bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
             path = ROOT / "tests" / "fixtures" / f"{name}.kf"
             error = subprocess.run([compiler, "check", path], cwd=work, text=True,
                                    capture_output=True, timeout=10)
