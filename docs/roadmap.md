@@ -1,6 +1,6 @@
 # kforth roadmap
 
-**[Phase 16](#phase-16) is underway.** Direct Wasm now handles checked integer conditionals. Next up are [loops and logical depth](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-008.md). Work through [Phase 15](#phase-15) is complete. Try [five experiments with the current CLI](learning/roadmap-16-20.md) to see what each phase builds on.
+**[Phase 16](#phase-16) is underway.** Direct Wasm now handles checked integer branches, loops and `depth`. Next up is [linking generated words, modules and execution tokens](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-009.md). Work through [Phase 15](#phase-15) is complete. Try [five experiments with the current CLI](learning/roadmap-16-20.md) to see what each phase builds on.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -165,10 +165,10 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 ## Phase 16
 
-**Full direct Wasm backend.** Extend the direct compiler to the portable programs accepted by the Rust-backed browser target. One of twelve advances is complete. [Lesson 71](learning/phase-16.md) shows how integer branches carry values across both stacks. The full target requires agreement on results, output, state and traps. Keep the Rust backend as the default and reference while measuring the larger programs. This scope excludes native executables, WASI entry points and interactive-only UI words. [Learning exercise](learning/roadmap-16-20.md#direct-wasm).
+**Full direct Wasm backend.** Extend the direct compiler to the portable programs accepted by the Rust-backed browser target. Two of twelve advances are complete. [Lessons 71–72](learning/phase-16.md) show how branches and loops carry values across both stacks. The full target requires agreement on results, output, state and traps. Keep the Rust backend as the default and reference while measuring the larger programs. This scope excludes native executables, WASI entry points and interactive-only UI words. [Learning exercise](learning/roadmap-16-20.md#direct-wasm).
 
 1. [ADV-BACKEND-007](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-007.md) · Lower checked conditionals to direct Wasm **(complete)**
-2. [ADV-BACKEND-008](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-008.md) · Preserve both stacks across loops and nested calls
+2. [ADV-BACKEND-008](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-008.md) · Preserve both stacks across loops and nested calls **(complete)**
 3. [ADV-BACKEND-009](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-009.md) · Link generated words, modules and typed execution tokens
 4. [ADV-BACKEND-010](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-010.md) · Publish bounded UTF-8 output from direct exports
 5. [ADV-BACKEND-011](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-011.md) · Implement per-instance cells, owned buffers and rollback

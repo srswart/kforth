@@ -1,4 +1,4 @@
-# Phase 16 · Conditional execution in direct Wasm
+# Phase 16 · Branches, loops and stack depth in direct Wasm
 
 [ADV-BACKEND-007](../../arrive/systems/081-freecast-core/advances/ADV-BACKEND-007.md) · [Checker rules](../tech-direction/prototype-contract.md#phase-6c-conditionals) · [Wasm subset](../tech-direction/prototype-contract.md#direct-wasm-experiment)
 
@@ -61,3 +61,84 @@ In Forth, skipping the body simply preserves the stack. In the [checker](../../s
 **Counterexample.** Run `kforth check tests/fixtures/bad-join.kf`. One arm leaves an extra shared loan. The checker rejects the word at `THEN` before either compiler can run, even if a particular caller would always take the other arm.
 
 Try T29, D29, R29 and W29 in the [public prompts](practice.jsonl) before reading the [answers](checks.md#phase-16--conditional-wasm).
+
+## 72 · What survives one more iteration?
+
+[ADV-BACKEND-008](../../arrive/systems/081-freecast-core/advances/ADV-BACKEND-008.md) adds both loop forms and `depth` to direct Wasm. Start with a fresh REPL. Predict what happens for zero and two trips.
+
+```forth
+: flip-n ( i32 i32 i32 -- i32 )
+    0 max >r
+    BEGIN swap r> 1- dup >r 0<= UNTIL
+    r> drop - ;
+3 7 0 flip-n
+clear
+3 7 2 flip-n
+```
+
+<details><summary>Follow the data stack and the return stack</summary>
+
+`BEGIN … UNTIL` tests after the body. Zero trips still means one swap, so the first call computes 7 − 3 and returns 4. In the second call, the counter starts at 2.
+
+| Point in the second call | Data stack | Return stack |
+| --- | --- | --- |
+| First `BEGIN` | `[ 3, 7 ]` | `[ 2 ]` |
+| First `UNTIL` consumes zero and repeats | `[ 7, 3 ]` | `[ 1 ]` |
+| Second `UNTIL` consumes a true flag and exits | `[ 3, 7 ]` | `[ 0 ]` |
+| After `r> drop -` | `[ -4 ]` | `[ ]` |
+
+The [checker](../../src/checker/mod.rs) verifies that both stacks have the right types and heights to repeat. It records which values replace the old ones. An ordinary `swap` can just reorder value IDs. At a loop boundary the next iteration reads the original slots again, so their contents must change.
+
+For a swap, writing the first slot too soon turns `[ 3, 7 ]` into `[ 7, 7 ]`. The [direct emitter](../../src/backend/direct.rs) reads all changing values onto the Wasm operand stack before writing the destinations in reverse order. That temporary stack is separate from both kforth stacks.
+
+</details>
+
+Now compare [two compiled loops](../../tests/fixtures/direct-loops.kf) with the same arguments. In a POSIX shell with Node and the updated CLI, run these commands from the repository root.
+
+```sh
+module=$(kforth build tests/fixtures/direct-loops.kf --target wasm-direct)
+node - "$module" <<'JS'
+const bytes = require("node:fs").readFileSync(process.argv[2])
+const {exports: words} = new WebAssembly.Instance(new WebAssembly.Module(bytes))
+for (const n of [0, 1, 2]) {
+  console.log(n, words["flip-n"](3, 7, n), words.cross(3, 7, n))
+}
+JS
+```
+
+<details><summary>Which input distinguishes WHILE from UNTIL?</summary>
+
+| Count | `flip-n` | `cross` |
+| ---: | ---: | ---: |
+| 0 | 4 | −4 |
+| 1 | 4 | 4 |
+| 2 | −4 | −4 |
+
+`cross` moves the counter and one operand to the return stack. Its test retrieves them both. A zero flag exits before the first exchange. The subtraction sees the values left by that test. Try `kforth check tests/fixtures/bad-loop.kf` to see what the checker reports when a word tries to repeat with an extra saved value.
+
+</details>
+
+### Counting through a call
+
+In a fresh REPL, predict the two answers. Explain why 88 never contributes to either count.
+
+```forth
+: measure-depth ( i32 -- i32 ) depth nip ;
+: middle ( i32 -- i32 ) 41 swap measure-depth nip ;
+: outside ( i32 -- i32 ) 88 >r 7 swap middle nip r> drop ;
+5 outside
+clear
+99 5 outside
+```
+
+<details><summary>Inspect the caller's contribution</summary>
+
+The answers are `[ 3 ]` and `[ 99, 4 ]`. At the first `depth`, the logical data stack holds 7, 41 and 5. The second call also has 99 below them. The 88 is on a private return stack. The three `nip` operations each discard one value below the result as the calls return.
+
+In a conventional Forth, `depth` can count a physical data stack. Direct Wasm uses locals. The checker records the number of local data values below a call's arguments. Words that need `depth` pass that count plus their own caller's contribution to the next internal call. When JavaScript calls an export, its wrapper supplies zero for the unseen caller. The host still passes just the declared arguments.
+
+The [depth fixture](../../tests/fixtures/direct-depth.kf) includes an exported helper called from inside a loop. Compare `probe-loop(3)` with `total()`. The first call observes depth 2 three times, returning 6. In `total`, an earlier 3 stays below the loop. Each query now yields 3, so the final sum is 3 + 9 = 12.
+
+</details>
+
+Try T30, D30, R30 and W30 in the [public prompts](practice.jsonl) before opening the [answer key](checks.md#phase-16--loops-and-depth).

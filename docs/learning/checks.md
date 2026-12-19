@@ -210,9 +210,20 @@ These v0.12.0 prompts use the direct compiler from [lesson 71](phase-16.md). Sav
 | ID | Answer or example solution | Probes and controls |
 | --- | --- | --- |
 | T29 | At zero the data stack holds 4 and the return stack holds 9. The result is −5. At −2 the data stack holds 9 and the return stack holds 4. The result is 5. | Equal operands conceal a missing exchange. Compare both flags with distinct values. |
-| D29 | The direct compiler still encounters the unsupported `depth` operation while emitting both arms. Use `export : test ( -- i32 ) 42 ;`. | A zero flag prevents runtime execution. It cannot remove the unsupported instruction from the checked definition. |
+| D29 | In the conditional-only build (`38d9b7f`), the direct compiler encountered unsupported `depth` while emitting both arms. `export : test ( -- i32 ) 42 ;` worked there. With lesson 72, the original also returns 42. | A zero flag prevents runtime execution. It cannot remove the unsupported instruction from the checked definition. |
 | R29 | `export : ratio ( i32 -- i32 ) dup 0= IF drop 0 ELSE 12 swap / THEN ;` | Inputs 0, 3 and −2 yield 0, 4 and −6. Dividing before testing the input traps on 0. |
 | W29 | `export : gate ( i32 -- i32 ) IF 10 ELSE 0 THEN ;` | Inputs −3, 0 and 1 yield 10, 0 and 10. A leading `0>` incorrectly returns 0 on the negative flag. |
+
+## Phase 16 · Loops and depth
+
+Use [lesson 72](phase-16.md#72--what-survives-one-more-iteration) with the v0.12.0 CLI containing direct loop support. For W30, build with `--target wasm-direct` and call the named export.
+
+| ID | Answer or example solution | Probes and controls |
+| --- | --- | --- |
+| T30 | After consuming the first flag, data holds 7 and 3, with 1 saved. The second test leaves 3 and 7 with 0 saved. The result is −4. | Count 0 still swaps once, returning 4. A pre-test loop would skip the swap. |
+| D30 | `[ 1 ]` and `[ 17, 2 ]`. The 42 lives on the return stack. The caller's 17 counts toward data depth and survives the call. | An implementation that counts only the current frame would return 1 for both calls. |
+| R30 | `: countdown ( i32 -- i32 ) BEGIN dup 0> WHILE 1- REPEAT ;` | Inputs 3, 0 and −2 give 0, 0 and −2. The original incorrectly yields −1 and −3 on the last two. |
+| W30 | `export : triangle ( i32 -- i32 ) 0 >r BEGIN dup 0> WHILE dup r> + >r 1- REPEAT drop r> ;` | Inputs −1, 0, 1, 2 and 4 yield 0, 0, 1, 3 and 10. Replacing the sum with `r> 1+ >r` returns 2 on input 2. |
 
 ## A future small-model trial
 
