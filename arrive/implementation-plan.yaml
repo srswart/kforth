@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-19T15:01:45Z'
+  updated_at: '2026-12-19T15:14:14Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -749,7 +749,7 @@ passes:
           - id: ADV-BACKEND-010
             advance_id: ADV-BACKEND-010
             title: "Publish bounded UTF-8 output from direct exports"
-            status: planned
+            status: in_progress
             owner: 081-freecast
             dependencies: [ADV-BACKEND-009]
             notes: "Check that `report()` returns 7 and writes exactly `\"A   B\\nAB\\n7 \\n\"`. Verify the 8 KiB boundary and a multibyte scalar."

@@ -1,3 +1,5 @@
+pub(crate) const OUTPUT_LIMIT: usize = 8192;
+
 // Shared by the interpreter and generated Rust. Each top-level call owns its text.
 #[derive(Default)]
 pub struct Output(String);
@@ -17,7 +19,7 @@ impl Output {
     }
 
     fn append(&mut self, text: &str) -> Result<(), &'static str> {
-        if self.0.len() + text.len() > 8192 {
+        if self.0.len() + text.len() > OUTPUT_LIMIT {
             return Err("output exceeds 8 KiB");
         }
         self.0.push_str(text);

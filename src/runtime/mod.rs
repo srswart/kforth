@@ -1,7 +1,7 @@
 //! Execute the same checked value IDs that the Rust backend lowers to locals.
 mod channel;
 mod division;
-mod output;
+pub(crate) mod output;
 #[cfg(target_arch = "wasm32")]
 pub mod remote;
 pub(crate) mod storage;

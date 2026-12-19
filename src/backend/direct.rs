@@ -29,7 +29,7 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         if word.emitted() {
             let arity = word.inputs.len() + usize::from(word.needs_depth);
             callees[index] = Some(Callee {
-                function: declare(&mut types, &mut funcs, arity, word),
+                function: declare(&mut types, &mut funcs, arity, word.output.is_some()),
                 needs_depth: word.needs_depth,
             });
         }
@@ -67,7 +67,12 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
     let mut exports = ExportSection::new();
     for (index, word) in public {
         let target = if word.needs_depth {
-            let wrapper = declare(&mut types, &mut funcs, word.inputs.len(), word);
+            let wrapper = declare(
+                &mut types,
+                &mut funcs,
+                word.inputs.len(),
+                word.output.is_some(),
+            );
             let mut body = Function::new([]);
             let mut out = body.instructions();
             for input in &word.inputs {
@@ -101,12 +106,12 @@ fn declare(
     types: &mut TypeSection,
     funcs: &mut FunctionSection,
     arity: usize,
-    word: &Word<'_>,
+    returns_value: bool,
 ) -> u32 {
     let index = funcs.len();
     types.ty().function(
         std::iter::repeat_n(ValType::I32, arity),
-        word.output.map(|_| ValType::I32),
+        returns_value.then_some(ValType::I32),
     );
     funcs.function(index);
     index

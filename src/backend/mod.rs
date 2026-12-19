@@ -42,6 +42,14 @@ pub struct Package {
     pub source: String,
 }
 
+fn uses_output(words: &[Word<'_>]) -> bool {
+    words
+        .iter()
+        .filter(|w| w.emitted())
+        .flat_map(|w| &w.instructions)
+        .any(|i| matches!(i.op, Op::Emit | Op::Cr | Op::Print))
+}
+
 pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
     let words = module.compiled_words();
     if words
@@ -51,11 +59,7 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
     {
         return Err("UI words require an interactive browser session".into());
     }
-    let output = words
-        .iter()
-        .filter(|w| w.emitted())
-        .flat_map(|w| &w.instructions)
-        .any(|i| matches!(i.op, Op::Emit | Op::Cr | Op::Print));
+    let output = uses_output(words);
     let mut source = String::from("#![allow(dead_code, unused_variables)]\n");
     if words
         .iter()
