@@ -225,6 +225,17 @@ Use [lesson 72](phase-16.md#72--what-survives-one-more-iteration) with the v0.12
 | R30 | `: countdown ( i32 -- i32 ) BEGIN dup 0> WHILE 1- REPEAT ;` | Inputs 3, 0 and −2 give 0, 0 and −2. The original incorrectly yields −1 and −3 on the last two. |
 | W30 | `export : triangle ( i32 -- i32 ) 0 >r BEGIN dup 0> WHILE dup r> + >r 1- REPEAT drop r> ;` | Inputs −1, 0, 1, 2 and 4 yield 0, 0, 1, 3 and 10. Replacing the sum with `r> 1+ >r` returns 2 on input 2. |
 
+## Phase 16 · Linking and tokens
+
+Use [lesson 73](phase-16.md#73--which-word-does-execute-call) and a fresh REPL for T31 through R31. Build W31 with `--target wasm-direct`.
+
+| ID | Answer or example solution | Probes and controls |
+| --- | --- | --- |
+| T31 | After the first call, data holds 41 and the return stack holds the second token for `inc`. The final result is 42. | Omitting `r>` leaves 41 where the next `execute` needs a token. |
+| D31 | `inc` returns one integer. `sink` returns nothing. Use `: keep ( i32 -- i32 ) ;` and quote `keep` in the false arm. | `8 0 choose` gives 8. `8 1 choose` gives 9. Identical input types alone cannot justify a join. |
+| R31 | `: apply ( i32 -- i32 ) ' plus-seven execute ;` | Inputs 5 and −7 give 12 and 0. The number 7 cannot select a word. The template produces a word that you can quote. |
+| W31 | `: inc ( i32 -- i32 ) 1+ ; : dec ( i32 -- i32 ) 1- ; export : adjust ( i32 i32 -- i32 ) IF ' inc ELSE ' dec THEN execute ;` | `adjust(8,0)` gives 7. Flags 1 and −1 both yield 9. Adding `0>` before `IF` misclassifies −1. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

@@ -200,6 +200,8 @@ The first advance adds integer conditionals to the direct emitter. It uses an em
 
 The second advance uses a Wasm block for the exit and a loop for the next iteration. Transfers back to the header read all sources before writing any destination. A private argument carries the caller's data depth through words that need it. Host wrappers pass zero and keep the original export signatures. [Lesson 72](learning/phase-16.md#72--what-survives-one-more-iteration) traces a swap and a nested call.
 
+The third advance separates checked word IDs from Wasm function indices. Compile-time definitions have no runtime function. Generated bodies, quotation helpers and concrete integer specializations get indices before any call is lowered. Both backends use the same list of compatible targets quoted in the current body. [Lesson 73](learning/phase-16.md#73--which-word-does-execute-call) shows how a token selects one of those targets.
+
 | Phase | How to tell when it works |
 | --- | --- |
 | [16 · Direct Wasm](roadmap.md#phase-16) | Both routes pass the portable browser tests, including failures and recovery. Publish updated cost measurements. |

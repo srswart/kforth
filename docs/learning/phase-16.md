@@ -1,4 +1,4 @@
-# Phase 16 · Branches, loops and stack depth in direct Wasm
+# Phase 16 · Compiling checked kforth to Wasm
 
 [ADV-BACKEND-007](../../arrive/systems/081-freecast-core/advances/ADV-BACKEND-007.md) · [Checker rules](../tech-direction/prototype-contract.md#phase-6c-conditionals) · [Wasm subset](../tech-direction/prototype-contract.md#direct-wasm-experiment)
 
@@ -142,3 +142,83 @@ The [depth fixture](../../tests/fixtures/direct-depth.kf) includes an exported h
 </details>
 
 Try T30, D30, R30 and W30 in the [public prompts](practice.jsonl) before opening the [answer key](checks.md#phase-16--loops-and-depth).
+
+## 73 · Which word does execute call?
+
+[ADV-BACKEND-009](../../arrive/systems/081-freecast-core/advances/ADV-BACKEND-009.md) links generated words, imported modules and concrete integer specializations. Start with [dispatch.kf](../../examples/dispatch.kf) in a fresh REPL. Predict what `execute` will find on the stack for each flag.
+
+```forth
+define: adder ( i32 -- i32 ) param + ;
+[ 6 7 * ] make adder add-42
+2 make adder add-2
+: dispatch ( i32 -- i32 )
+    1 swap IF ' add-42 ELSE ' add-2 THEN execute ;
+0 dispatch
+clear
+1 dispatch
+```
+
+<details><summary>Separate the recipe, the stack effect and the selected word</summary>
+
+`make` produces two words at check time. Each consumes one integer and returns one integer. The tick quotes a particular word. It leaves an execution token on the stack. Here `xt(name)` is trace notation.
+
+| Step | Flag 0 | Flag 1 |
+| --- | --- | --- |
+| After `1 swap` | `[ 1, 0 ]` | `[ 1, 1 ]` |
+| After `THEN` | `[ 1, xt(add-2) ]` | `[ 1, xt(add-42) ]` |
+| After `execute` | `[ 3 ]` | `[ 43 ]` |
+
+The [checker](../../src/checker/mod.rs) uses one effect identity for both tokens so the branches can join. The token still needs the selected word's own identity. Using the shared effect as the target would give 43 twice.
+
+A traditional Forth can use an address as an execution token. Here `9 execute` is rejected. The compiler only permits quoted words with the correct effect from the current body. A token can travel through `swap`, `dup` or the return stack without becoming a plain integer.
+
+</details>
+
+Now run the example from the repository root with the updated CLI and Node. Predict which functions the browser can see.
+
+```sh
+module=$(kforth build examples/dispatch.kf --target wasm-direct)
+node - "$module" <<'JS'
+const bytes = require("node:fs").readFileSync(process.argv[2])
+const {exports: words} = new WebAssembly.Instance(new WebAssembly.Module(bytes))
+console.log(Object.keys(words).join(", "))
+console.log(words.dispatch(0), words.dispatch(1), words.dispatch(-7))
+JS
+```
+
+<details><summary>Match each checked name to the emitted module</summary>
+
+Only `dispatch` is public. The calls return 3, 43 and 43. The direct compiler assigns these indices for this file.
+
+| Name | Checked word ID | Wasm function index |
+| --- | ---: | ---: |
+| `adder` | 0 | No runtime body |
+| `add-42` | 1 | 0 |
+| `add-2` | 2 | 1 |
+| `dispatch` | 3 | 2 |
+| `main` | 4 | 3 |
+| Public `dispatch` wrapper | — | 4 |
+
+The wrapper starts the caller depth at zero. The [linker](../../src/backend/direct.rs) assigns all function indices before emitting any calls. This also handles concrete generic instances that come after their callers in the checked module.
+
+To see the risk, imagine a template followed by `inc`, `dec` and a public word calling `inc`. Checked ID 1 identifies `inc`, while Wasm function 1 implements `dec`. Both accept one integer. A module that directly calls index 1 can pass Wasm validation yet return 4 for input 5. The correct result is 6.
+
+</details>
+
+### Same name, different modules
+
+Open [direct-link.kf](../../tests/fixtures/direct-link.kf). Both modules define a private generic `pick-one`. The left one drops the top item. The right one removes the item just below it. Change the build command above to use that file and replace the two `console.log` lines with this one.
+
+```js
+console.log(words["select-pair"](3, 7, 1), words["select-pair"](3, 7, 0))
+```
+
+<details><summary>Check the specialization and visibility rules</summary>
+
+The answers are 3 and 7. The checker specializes each generic using its qualified identity and concrete argument types. Neither private instance appears in the host exports. Both calls reach the right implementation even though the names and signatures coincide.
+
+Try `kforth check tests/fixtures/bad-private.kf` and `kforth check tests/fixtures/bad-token.kf`. The first tries to quote a private helper through an import. The second tries to execute an integer. Both fail before Wasm emission. The [direct compiler tests](../../tests/direct.rs) also inspect the emitted calls to catch an unquoted or incompatible target.
+
+</details>
+
+Try T31, D31, R31 and W31 in the [public prompts](practice.jsonl) before opening the [answer key](checks.md#phase-16--linking-and-tokens).
