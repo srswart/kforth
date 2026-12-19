@@ -79,6 +79,36 @@ fn lower(word: &Word<'_>, out: &mut InstructionSink<'_>) -> Result<(), String> {
             Op::Integer(n) => {
                 out.i32_const(n);
             }
+            Op::Begin { .. } => {
+                // Branching to the block exits. Branching to the loop repeats.
+                out.block(BlockType::Empty).loop_(BlockType::Empty);
+                continue;
+            }
+            Op::LoopTest { until, .. } => {
+                out.local_get(arg(0));
+                if !until {
+                    out.i32_eqz();
+                }
+                out.if_(BlockType::Empty);
+                // The test can leave both stacks different from the loop header.
+                for (value, result) in inst.inputs[1..].iter().zip(&inst.outputs) {
+                    out.local_get(value.id as u32).local_set(result.id as u32);
+                }
+                out.br(2).end(); // Cross the if and loop to exit the block.
+                continue;
+            }
+            Op::Repeat { .. } => {
+                // A swap can reuse the same locals. Read all sources before
+                // writing any destination, then pop in reverse order.
+                for value in &inst.inputs {
+                    out.local_get(value.id as u32);
+                }
+                for dest in inst.outputs.iter().rev() {
+                    out.local_set(dest.id as u32);
+                }
+                out.br(0).end().end();
+                continue;
+            }
             Op::If { .. } => {
                 out.local_get(arg(0)).if_(BlockType::Empty);
                 continue;
