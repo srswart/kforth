@@ -1,5 +1,6 @@
 //! Per-instance transactions. See docs/tech-direction/storage.md for the layout.
 use super::{Op, Word, declare, global};
+use crate::backend::{storage_declarations, uses_buffers};
 use crate::runtime::{
     output::OUTPUT_LIMIT,
     storage::{MAX_BUFFER, RETAINED, WORK},
@@ -50,17 +51,12 @@ impl Storage {
         globals: &mut GlobalSection,
         data: &mut DataSection,
     ) -> Result<Option<Self>, String> {
-        let (values, lengths) = super::super::storage_declarations(words);
-        let buffers = !lengths.is_empty()
-            || words.iter().filter(|w| w.emitted()).any(|w| {
-                w.inputs.iter().any(|v| v.ty == super::Type::Buffer)
-                    || w.instructions.iter().any(|i| i.op == Op::Buffer)
-            });
-        if values.is_empty() && !buffers {
+        let (values, lengths) = storage_declarations(words);
+        if values.is_empty() && lengths.is_empty() && !uses_buffers(words) {
             return Ok(None);
         }
         // Prove all offsets (including page rounding) fit a positive Wasm i32.
-        // Each nonempty temporary pays at least one byte for its 8-byte descriptor.
+        // Each 8-byte temporary descriptor accompanies at least one charged byte.
         let cells = values.len() as u64 * 4;
         let table = cells + lengths.len() as u64 * SLOT as u64;
         let bank = table

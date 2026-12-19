@@ -50,6 +50,13 @@ fn uses_output(words: &[Word<'_>]) -> bool {
         .any(|i| matches!(i.op, Op::Emit | Op::Cr | Op::Print))
 }
 
+fn uses_buffers(words: &[Word<'_>]) -> bool {
+    words.iter().filter(|w| w.emitted()).any(|w| {
+        w.inputs.iter().any(|v| v.ty == Type::Buffer)
+            || w.instructions.iter().any(|i| i.op == Op::Buffer)
+    })
+}
+
 fn storage_declarations(words: &[Word<'_>]) -> (Vec<i32>, Vec<i32>) {
     let cells: Vec<_> = words
         .iter()
@@ -109,13 +116,7 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         source.push_str(include_str!("../runtime/channel.rs"));
         source.push_str("}\n");
     }
-    let managed = concurrent
-        || !cells.is_empty()
-        || !lengths.is_empty()
-        || words.iter().filter(|w| w.emitted()).any(|w| {
-            w.inputs.iter().any(|v| v.ty == Type::Buffer)
-                || w.instructions.iter().any(|i| i.op == Op::Buffer)
-        });
+    let managed = concurrent || !cells.is_empty() || !lengths.is_empty() || uses_buffers(words);
     if managed {
         source.push_str(include_str!("../runtime/storage.rs"));
         writeln!(

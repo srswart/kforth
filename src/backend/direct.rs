@@ -1,12 +1,12 @@
 //! Direct Wasm MVP emission. Link checked word IDs to private function indices.
 mod output;
 mod storage;
-use crate::syntax::Resource;
 
 use super::{
     Binary, CheckedModule, Comparison, Division, Op, Type, Unary, Value, Word, check_export_name,
     quoted_targets, uses_output,
 };
+use crate::syntax::Resource;
 use wasm_encoder::{
     BlockType, CodeSection, ConstExpr, DataSection, ExportKind, ExportSection, Function,
     FunctionSection, GlobalSection, GlobalType, InstructionSink, MemorySection, MemoryType, Module,
@@ -69,7 +69,7 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
                 .iter()
                 .flat_map(|i| i.inputs.iter().chain(&i.outputs)),
         );
-        if values.clone().any(|v| {
+        if let Some(value) = values.clone().find(|v| {
             !matches!(
                 v.ty,
                 Type::I32
@@ -81,7 +81,7 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
                     | Type::Exclusive(Resource::Buffer)
             )
         }) {
-            return Err(error("type"));
+            return Err(error(&format!("type {}", value.ty)));
         }
         if word.exported {
             check_export_name(word.name)?;
