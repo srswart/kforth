@@ -13,6 +13,7 @@ from playwright.sync_api import sync_playwright
 
 from compiler_browser import check_compiler
 from compiler_workers import check_compiler_workers
+from compiler_exports import check_compiler_exports
 from compile_editor import check_compile_editor, check_compile_order
 from controls import check_controls, check_graphics, check_pending_click
 from task_browser import check_workers
@@ -988,6 +989,7 @@ def main():
             check_compiler(browser)
             check_compile_order(browser)
             check_compiler_workers(browser)
+            check_compiler_exports(browser)
             check_compile_editor(page)
             check_controls(browser)
             check_pending_click(browser)
