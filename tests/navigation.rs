@@ -185,3 +185,23 @@ fn generated_names_return_the_invocation_and_template_and_compiler_words_keep_th
         .definitions(ROOT, at(text, "finish! ;"));
     assert_eq!(targets[0].range.start, at(text, "finish! ("));
 }
+
+#[test]
+fn return_stack_reads_have_no_data_stack_input() {
+    let text = ": test ( i32 -- i32 ) >r r@ r> + ;";
+    let view = project(text).snapshot();
+    for op in ["r@", "r>"] {
+        let description = view.hover(ROOT, at(text, op)).unwrap().description;
+        assert!(description.contains("( -- i32 )"), "{description}");
+    }
+}
+
+#[test]
+fn a_rejected_dictionary_cannot_redirect_an_existing_call() {
+    let text = ": answer ( -- i32 ) 42 ; : main ( -- i32 ) answer ; : ANSWER ( -- i32 ) 0 ;";
+    let view = project(text).snapshot();
+    let p = at(text, "answer ;");
+    assert!(view.definitions(ROOT, p).is_empty());
+    assert!(view.hover(ROOT, p).is_none());
+    assert!(labels(&view, p).is_empty());
+}

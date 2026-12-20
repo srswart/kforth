@@ -157,6 +157,15 @@ fn locked_callers_retain_visibility_and_pinned_file_identity() {
             .diagnostics
             .is_empty()
     );
+    let call = Encoding::Utf16
+        .position(
+            project.caller(),
+            project.caller().find("Double::scale").unwrap(),
+        )
+        .unwrap();
+    let targets = ws.snapshot().definitions(ROOT, call);
+    assert_eq!(targets.len(), 1);
+    assert!(targets[0].file.ends_with("/double.kf"));
     let hidden = "use: Base";
     ws.edit(ROOT, 1, hidden);
     let checked = ws.accept(ws.snapshot().check()).unwrap();
@@ -177,6 +186,7 @@ fn locked_callers_retain_visibility_and_pinned_file_identity() {
         let checked = ws.accept(ws.snapshot().check()).unwrap();
         let error = &checked.diagnostics[0];
         assert_eq!(error.primary.file, base);
+        assert!(ws.snapshot().definitions(ROOT, call).is_empty());
         assert!(error.message.contains("locked"));
         assert_eq!(error.primary.version, Some(version));
         assert_eq!(token(&edit, &error.primary), changed);

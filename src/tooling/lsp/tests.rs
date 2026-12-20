@@ -147,3 +147,19 @@ fn cancellation_of_hover_does_not_cancel_the_pending_diagnostic_push() {
     assert_eq!(s.out[1]["method"], "textDocument/publishDiagnostics");
     assert_eq!(s.out[1]["params"]["version"], 1);
 }
+
+#[test]
+fn pending_definition_is_superseded_and_broken_edits_have_no_query_base() {
+    let mut s = open(true);
+    let params = json!({"textDocument":{"uri":FILE},"position":{"line":0,"character":1}});
+    s.request(json!(8), "textDocument/definition", &params);
+    let late = s.start().unwrap().execute();
+    s.notify("textDocument/didChange", &json!({"textDocument":{"uri":FILE,"version":2},
+        "contentChanges":[{"range":{"start":{"line":123,"character":1},"end":{"line":123,"character":2}},"text":"x"}]}));
+    s.complete(late);
+    assert_eq!(s.out[0]["error"]["code"], -32801);
+    assert_eq!(s.out[1]["method"], "window/logMessage");
+    s.request(json!(9), "textDocument/hover", &params);
+    assert_eq!(s.out.last().unwrap()["error"]["code"], -32602);
+    assert!(s.start().is_none());
+}
