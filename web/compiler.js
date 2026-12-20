@@ -5,6 +5,8 @@ export function setupCompiler(project, reveal, jobs) {
   let revision = 0;
   let request = 0;
   let current = null;
+  let form = null;
+  let downloadURL = null;
 
   function show(state, title, message = "") {
     panel.hidden = false;
@@ -22,9 +24,29 @@ export function setupCompiler(project, reveal, jobs) {
     }
   }
 
+  function revokeDownload() {
+    if (downloadURL) URL.revokeObjectURL(downloadURL);
+    downloadURL = null;
+  }
+
+  function download() {
+    revokeDownload();
+    const link = document.createElement("a");
+    link.download = current.filename;
+    const blob = new Blob([current.bytes], {type: "application/wasm"});
+    const url = URL.createObjectURL(blob);
+    link.href = downloadURL = url;
+    link.click();
+    setTimeout(() => {
+      if (downloadURL === url) revokeDownload();
+    }, 1000);
+  }
+
   function discard() {
     request++;
     jobs()?.cancel();
+    revokeDownload();
+    form = null;
     current = null;
   }
 
@@ -67,18 +89,30 @@ export function setupCompiler(project, reveal, jobs) {
   function button(label, action) {
     const node = document.createElement("button");
     node.textContent = label;
-    node.onclick = action;
+    node.onclick = () => {
+      if (panel.contains(node)) action();
+    };
     panel.append(node);
     return node;
   }
 
   function actions() {
-    for (const word of current.exports) {
-      if (word.inputs.length === 0) {
-        button("Call " + word.name, () => invoke(word.name)).dataset.export = word.name;
+    if (form) {
+      panel.append(form);
+    } else {
+      for (const word of current.exports) {
+        button("Call " + word.name, () => invoke(word.name, [])).dataset.export = word.name;
       }
     }
+    button("Download Wasm", download).id = "download-wasm";
     button("Reset build", reset).id = "reset-build";
+  }
+
+  function clearResult() {
+    if (panel.dataset.state === "ready") return;
+    panel.dataset.state = "ready";
+    panel.querySelector("strong").textContent = buildTitle();
+    panel.querySelector(".program-output, p")?.remove();
   }
 
   function pending(state, title) {
@@ -98,9 +132,15 @@ export function setupCompiler(project, reveal, jobs) {
     if (current) actions();
   }
 
+  function buildTitle() {
+    return "Compiled · " + current.bytes.length + " bytes";
+  }
+
   function ready() {
-    const exports = current.exports.map(word => word.name).join(", ");
-    show("ready", "Compiled · " + current.bytes.length + " bytes", "Exports · " + exports);
+    if (current.exports.length > 3 || current.exports.some(word => word.inputs.length)) {
+      form = exportForm(current.exports, invoke, clearResult);
+    }
+    show("ready", buildTitle());
     actions();
   }
 
@@ -111,20 +151,23 @@ export function setupCompiler(project, reveal, jobs) {
     result.textContent = value ?? "void";
     panel.firstElementChild.append(" ", result);
     if (output) {
+      const group = document.createElement("div");
+      group.className = "program-output";
       const text = document.createElement("pre");
       text.id = "call-output";
       text.setAttribute("aria-label", "Program output");
       text.textContent = output;
-      panel.append(text);
+      group.append("Output", text);
+      panel.append(group);
     }
     actions();
   }
 
-  async function invoke(name) {
+  async function invoke(name, args) {
     const attempt = ++request;
     pending("calling", "Calling " + name + "…");
     try {
-      const {value, output} = await jobs().invoke(current, name);
+      const {value, output} = await jobs().invoke(current, name, args);
       if (attempt !== request) return;
       returned(name, value, output);
     } catch (error) {
@@ -133,9 +176,9 @@ export function setupCompiler(project, reveal, jobs) {
   }
 
   async function compile() {
+    discard();
     const id = ++request;
     const {root, libraries, names} = project();
-    current = null;
     pending("pending", "Compiling…");
     try {
       const result = await jobs().compile(root, libraries);
@@ -144,7 +187,8 @@ export function setupCompiler(project, reveal, jobs) {
         report(result.diagnostic, names);
         return;
       }
-      current = {...result, revision};
+      const stem = names[0].replace(/\.kf$/i, "") || "main";
+      current = {...result, revision, filename: stem + ".wasm"};
       ready();
     } catch (error) {
       if (id === request) failure(error);
@@ -152,4 +196,68 @@ export function setupCompiler(project, reveal, jobs) {
   }
 
   return {compile, changed, reset, get current() { return current; }};
+}
+
+// Keep the selected word and arguments across calls to the same build.
+function exportForm(words, invoke, clearResult) {
+  const form = document.querySelector("#export-template").content.firstElementChild.cloneNode(true);
+  const select = form.querySelector("select");
+  const fields = form.querySelector("#arguments");
+  const error = form.querySelector("#argument-error");
+  for (const word of words) {
+    const effect = [...word.inputs, "--"];
+    if (word.output) effect.push(word.output);
+    select.add(new Option(word.name + " ( " + effect.join(" ") + " )", word.name));
+  }
+
+  function inputs() {
+    const word = words[select.selectedIndex];
+    fields.replaceChildren(...word.inputs.map((type, index) => {
+      const input = document.createElement("input");
+      input.placeholder = "Arg " + (index + 1);
+      input.setAttribute("aria-label", "Argument " + (index + 1) + " (" + type + ")");
+      input.setAttribute("aria-describedby", "argument-error");
+      input.spellcheck = false;
+      return input;
+    }));
+  }
+
+  function clearError() {
+    error.textContent = "";
+    fields.querySelector("[aria-invalid]")?.removeAttribute("aria-invalid");
+  }
+
+  inputs();
+  select.onchange = inputs;
+  form.oninput = () => {
+    if (!form.isConnected) return;
+    clearError();
+    clearResult();
+  };
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (!form.isConnected) return;
+    clearResult();
+    clearError();
+    const word = words[select.selectedIndex];
+    const controls = fields.querySelectorAll("input");
+    if (!word || word.inputs.length !== controls.length) {
+      error.textContent = "The arguments must match the selected signature.";
+      return;
+    }
+    const args = [];
+    for (const [i, field] of controls.entries()) {
+      const text = field.value.trim();
+      const value = Number(text);
+      if (!/^[+-]?[0-9]+$/.test(text) || value < -2147483648 || value > 2147483647) {
+        error.textContent = "Argument " + (i + 1) + " needs an integer from -2147483648 to 2147483647.";
+        field.setAttribute("aria-invalid", "true");
+        field.focus();
+        return;
+      }
+      args.push(value);
+    }
+    invoke(word.name, args);
+  };
+  return form;
 }

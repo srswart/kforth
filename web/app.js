@@ -205,7 +205,7 @@ $("#erase").onclick = () => log.replaceChildren();
 $("#guide").onclick = () => $("dialog").showModal();
 search.oninput = renderWords;
 document.addEventListener("keydown", event => {
-  if (event.key === "/" && !event.target.matches("textarea, input") && !$("dialog").open) {
+  if (event.key === "/" && !event.target.matches("textarea, input, select") && !$("dialog").open) {
     event.preventDefault();
     search.focus();
   }

@@ -108,15 +108,15 @@ BEGIN dup 0> WHILE
   & R@ 1- b@ sum @ + sum !
   R> 1-
 REPEAT drop data ! sum @`,
-  "Console output": `: gap ( i32 -- )
+  "Console output": `export : gap ( i32 -- )
     65 emit spaces
     66 emit cr ;
 
-: report ( -- i32 )
+export : report ( -- i32 )
     3 gap 0 gap
     7 dup . cr ;
 
-report`,
+: main ( -- i32 ) report ;`,
   "Image studio": `: negative ( Image -- Image )
     &mut invert ;
 
