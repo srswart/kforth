@@ -13,7 +13,7 @@ advance:
   external_refs: []
   reviewability_score: 41
   risk_flags: []
-  evidence: [tests:unit, tests:integration, tests:e2e, automation:controls, docs:updated]
+  evidence: ["tests:unit", "tests:integration", "tests:e2e", "automation:controls", "docs:updated", "ci:passed"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
