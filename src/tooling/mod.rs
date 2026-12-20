@@ -41,6 +41,10 @@ struct Document {
 }
 
 impl Document {
+    fn version(&self) -> Option<i32> {
+        self.open.as_ref().map(|(version, _)| *version)
+    }
+
     fn text(&self) -> Option<&str> {
         self.open
             .as_ref()
@@ -127,8 +131,8 @@ impl Workspace {
 
     /// Supply an entire unsaved buffer. Ignore obsolete versions until close.
     pub fn edit(&mut self, file: &str, version: i32, text: &str) -> bool {
-        if let Some((current, _)) = self.0.documents.get(file).and_then(|d| d.open.as_ref())
-            && version <= *current
+        if let Some(current) = self.0.documents.get(file).and_then(Document::version)
+            && version <= current
         {
             return false;
         }
@@ -239,7 +243,7 @@ impl Snapshot {
         };
         Location {
             file: file.into(),
-            version: doc.and_then(|d| d.open.as_ref().map(|(v, _)| *v)),
+            version: doc.and_then(Document::version),
             range: at(span.start)..at(span.end),
             span,
         }
