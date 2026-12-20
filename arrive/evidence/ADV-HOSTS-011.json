@@ -1,0 +1,72 @@
+[
+  {
+    "file": "src/checker/coverage.rs",
+    "quote": "                    .any(|i| i.op == b.3 && source[i.span.clone()].eq_ignore_ascii_case(b.0))",
+    "advance": "ADV-HOSTS-011",
+    "serves": {
+      "advance": "ADV-HOSTS-011",
+      "question": 1
+    },
+    "kind": "keep",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "I rewrote the two flag words as −1 and 0 in a copy of the fixture. Both forms returned −2 and produced the same constant operations. Checking just the lowered operations would have given credit for two words that no example spelled.",
+    "evidence": "Run the portable_vocabulary test binary from a temporary copy of examples and tests/fixtures. Replace true 2* false with -1 2* 0 in vocabulary.kf. The test reports both names missing. The REPL gives [ -2 ] in both cases."
+  },
+  {
+    "file": "tests/hosts.py",
+    "quote": "        calls = calls + [(\"forward\", [], None)]",
+    "advance": "ADV-HOSTS-011",
+    "serves": {
+      "advance": "ADV-HOSTS-011",
+      "question": 2
+    },
+    "kind": "keep",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "I removed this one void call. All seven scalar expectations were still available, including total, which invokes forward internally. A caller could lose access to forward without losing a single numerical answer.",
+    "evidence": "Run browser with just the direct-depth entries from CASES. Chromium reported unexpected or untested export forward. Passing the augmented list ran eight calls twice."
+  },
+  {
+    "file": "tests/hosts.py",
+    "quote": "        work = Path(tempfile.mkdtemp(dir=work))",
+    "advance": "ADV-HOSTS-011",
+    "serves": {
+      "advance": "ADV-HOSTS-011",
+      "question": 3
+    },
+    "kind": "keep",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "I compiled a one-word source returning 7, then replaced its body with a stack underflow at the same path. The failed build left all 40 bytes of the old module intact. A check of the file header would still have accepted it.",
+    "evidence": "At 0b1c4a9, build export : f ( -- i32 ) 7 ; with wasm-direct, change 7 to dup, and rebuild. Returning the first path from a stubbed build made check_host report unexpected artifact path."
+  },
+  {
+    "file": "tests/browser.py",
+    "quote": "            const bare = await connect(), enabled = await connect(() => [true, true, true]);",
+    "advance": "ADV-HOSTS-011",
+    "serves": {
+      "advance": "ADV-HOSTS-011",
+      "question": 4
+    },
+    "kind": "tried",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "My first positive UI control ran inside Chromium and still reported button unavailable in this host. Both compilers already rejected the source as intended. The missing input was the browser engine's capability callback, which the playground normally supplies.",
+    "evidence": "The first local tests/browser.py run stopped after 72 passes. The same interactive.kf returned [ 42 ] with all three controls enabled. The bare connection reproduced the error."
+  },
+  {
+    "file": "tests/browser.py",
+    "quote": "                diagnostic = diagnostic.replace(\"input:5:21:\", \"input:1:21:\")",
+    "advance": "ADV-HOSTS-011",
+    "serves": {
+      "advance": "ADV-HOSTS-011",
+      "question": 5
+    },
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "observed",
+    "body": "The initial list of shared diagnostics omitted this privacy error. Feeding the file straight into the terminal changed more than the filename. The module and its use had already succeeded, making the failing fifth line the first line of a new submission.",
+    "evidence": "Compare kforth check tests/fixtures/bad-private.kf and kforth repl < tests/fixtures/bad-private.kf. Both identify Box::hidden at column 21. The terminal gives input line 1 and the editor gives line 5."
+  }
+]
