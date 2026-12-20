@@ -232,9 +232,21 @@ fn shared_dependency_changes_refresh_callers_and_close_restores_the_backing_copy
     c.open(LIB, module);
     assert!(c.diagnostics(LIB, 1).is_empty());
     c.change(LIB, 2, json!([{"text":module.replace("pub ","")}]));
-    assert_eq!(c.diagnostics(FILE, 1)[0]["range"], range(0, 25, 26));
-    assert!(c.diagnostics(LIB, 2).is_empty());
-    assert_eq!(c.diagnostics(second, 1)[0]["range"], range(0, 25, 26));
+    let mut expected = vec![FILE, second, LIB];
+    while !expected.is_empty() {
+        let update = c.receive();
+        assert_eq!(update["method"], "textDocument/publishDiagnostics");
+        let params = &update["params"];
+        let uri = params["uri"].as_str().unwrap();
+        expected.remove(expected.iter().position(|&file| file == uri).unwrap());
+        if uri == LIB {
+            assert_eq!(params["version"], 2);
+            assert_eq!(params["diagnostics"], json!([]));
+        } else {
+            assert_eq!(params["version"], 1);
+            assert_eq!(params["diagnostics"][0]["range"], range(0, 25, 26));
+        }
+    }
     c.notify("textDocument/didClose", json!({"textDocument":{"uri":LIB}}));
     assert!(c.diagnostics(LIB, 2).is_empty());
     for file in [FILE, second] {

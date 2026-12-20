@@ -218,20 +218,24 @@ impl Snapshot {
 
     /// Parse and check complete affected projects. Never invoke the program or a backend.
     pub fn check(&self) -> Report {
-        let diagnostics = self
-            .0
-            .roots
-            .iter()
-            .filter_map(|(file, root)| {
-                root.checked
-                    .get_or_init(|| self.check_root(file, root))
-                    .clone()
-            })
-            .collect();
-        Report {
+        self.check_until(|| false).unwrap()
+    }
+
+    // A single root check is atomic. A cancelled worker can skip all remaining callers.
+    fn check_until(&self, cancelled: impl Fn() -> bool) -> Option<Report> {
+        let mut diagnostics = Vec::new();
+        for (file, root) in &self.0.roots {
+            if cancelled() {
+                return None;
+            }
+            if let Some(error) = root.checked.get_or_init(|| self.check_root(file, root)) {
+                diagnostics.push(error.clone());
+            }
+        }
+        Some(Report {
             source: self.0.clone(),
             diagnostics,
-        }
+        })
     }
 
     fn location(&self, file: &str, span: Span) -> Location {
