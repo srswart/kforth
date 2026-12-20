@@ -260,3 +260,38 @@ fn a_manifest_cannot_redirect_its_own_entry_or_escape_the_package() {
         assert!(err.contains(hint), "{err}");
     }
 }
+
+#[test]
+fn diagnostics_distinguish_missing_content_from_a_changed_byte() {
+    let original = encoded();
+    for (bad, why) in [
+        (
+            original.replace(&file(BASE_PATH, BASE), ""),
+            "expected file entry",
+        ),
+        (
+            original.replace("Factor.n *", "Factor.n +"),
+            "checksum mismatch",
+        ),
+    ] {
+        let err = bundle::import(bad.as_bytes(), LOCK).unwrap_err();
+        assert!(err.contains(why) && err.contains(BASE_PATH), "{err}");
+    }
+}
+
+#[test]
+fn valid_sized_caller_and_canonical_lengths_are_required_on_both_paths() {
+    let r = Tree::new("limit").snapshot(false);
+    let full = COMBINED.to_owned() + &" ".repeat(65536 - COMBINED.len());
+    let bytes = bundle::export(&r, &full).unwrap();
+    assert_eq!(bundle::import(&bytes, LOCK).unwrap().caller(), full);
+    let too_big = format!("{full} ");
+    let text = String::from_utf8(bytes).unwrap();
+    let over = text.replace(&file("main.kf", &full), &file("main.kf", &too_big));
+    assert!(bundle::import(over.as_bytes(), LOCK).is_err());
+    assert!(bundle::export(&r, &too_big).is_err());
+    for n in ["065536", "+65536"] {
+        let bad = text.replace("main.kf 65536 ", &format!("main.kf {n} "));
+        assert!(bundle::import(bad.as_bytes(), LOCK).is_err());
+    }
+}

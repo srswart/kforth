@@ -33,10 +33,6 @@ impl Project {
     }
 }
 
-fn header(path: &str, data: &[u8]) -> String {
-    format!("file {path} {} {:x}", data.len(), Sha256::digest(data))
-}
-
 fn check_entry(index: usize, path: &str) -> Result<(), String> {
     if index >= MAX_ENTRIES || path.len() > MAX_PATH {
         return Err("bundle entry count or path exceeds limit".into());
@@ -54,7 +50,7 @@ pub fn export(resolution: &Resolution, caller: &str) -> Result<Vec<u8>, String> 
     let mut count = 0;
     let mut add = |path: &str, data: &str| -> Result<(), String> {
         check_entry(count, path)?;
-        let line = header(path, data.as_bytes());
+        let line = format!("file {path} {} {:x}", data.len(), Sha256::digest(data));
         if bytes.len() + line.len() + data.len() + 2 > MAX_BYTES {
             return Err("bundle exceeds 8 MiB limit".into());
         }
@@ -94,7 +90,7 @@ impl<'a> Reader<'a> {
     // where an alias or a second spelling could replace an earlier entry.
     fn entry(&mut self, path: &str, limit: u64) -> Result<&'a str, String> {
         check_entry(self.count, path)?;
-        let invalid = || format!("expected file entry {path} with canonical length and SHA-256");
+        let invalid = || format!("expected file entry {path}");
         let end = self
             .rest
             .iter()
@@ -102,22 +98,24 @@ impl<'a> Reader<'a> {
             .position(|&b| b == b'\n')
             .ok_or_else(invalid)?;
         let line = std::str::from_utf8(&self.rest[..end]).map_err(|_| invalid())?;
-        let len = line
-            .strip_prefix("file ")
-            .and_then(|s| s.strip_prefix(path))
-            .and_then(|s| s.strip_prefix(' '))
+        let (length, checksum) = line
+            .strip_prefix(&format!("file {path} "))
             .and_then(|s| s.split_once(' '))
-            .and_then(|(n, _)| n.parse::<usize>().ok())
             .ok_or_else(invalid)?;
-        if len as u64 > limit {
-            return Err(format!("bundle entry {path} exceeds byte limit"));
+        let len = length
+            .parse::<usize>()
+            .map_err(|_| format!("invalid length for {path}"))?;
+        if length != len.to_string() || len as u64 > limit {
+            return Err(format!("invalid or oversized length for {path}"));
         }
         let (body, rest) = self.rest[end + 1..]
             .split_at_checked(len)
-            .ok_or_else(invalid)?;
-        self.rest = rest.strip_prefix(b"\n").ok_or_else(invalid)?;
-        if line != header(path, body) {
-            return Err(invalid());
+            .ok_or_else(|| format!("truncated entry {path}"))?;
+        self.rest = rest
+            .strip_prefix(b"\n")
+            .ok_or_else(|| format!("missing separator after {path}"))?;
+        if checksum != format!("{:x}", Sha256::digest(body)) {
+            return Err(format!("checksum mismatch for {path}"));
         }
         self.count += 1;
         std::str::from_utf8(body).map_err(|_| format!("invalid UTF-8 in {path}"))
