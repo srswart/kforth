@@ -25,6 +25,10 @@ impl Drop for Client {
 
 impl Client {
     fn new(zero_based: bool) -> Self {
+        Self::for_client(zero_based, "test")
+    }
+
+    fn for_client(zero_based: bool, client: &str) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_kforth"))
             .args(["dap", "--stdio"])
             .env("PATH", "")
@@ -57,7 +61,13 @@ impl Client {
             seq: 0,
             received: 0,
         };
-        let caps=c.ok("initialize",json!({"adapterID":"kforth","linesStartAt1":!zero_based,"columnsStartAt1":!zero_based,"pathFormat":"path"}));
+        let caps = c.ok(
+            "initialize",
+            json!({
+                "clientID":client, "adapterID":"kforth", "linesStartAt1":!zero_based,
+                "columnsStartAt1":!zero_based, "pathFormat":"path"
+            }),
+        );
         assert_eq!(caps["supportsConfigurationDoneRequest"], true);
         assert_ne!(caps["supportsSetVariable"], true);
         c
@@ -391,4 +401,34 @@ fn changed_dependency_aborts_even_when_the_entry_file_is_untouched() {
     c.event("terminated");
     c.ok("disconnect", json!({}));
     c.closed();
+}
+
+#[test]
+fn zed_loan_walkthrough_steps_from_the_borrow_to_the_byte_count() {
+    let mut c = Client::for_client(false, "zed");
+    let path = fs::canonicalize("examples/zed/loan.kf").unwrap();
+    c.launch(json!({"program":path,"stopOnEntry":true}));
+    assert_eq!(c.breaks(&path, json!([{"line":5}]))[0]["verified"], true);
+    c.ok("configurationDone", json!({}));
+    assert_eq!(c.event("stopped")["reason"], "entry");
+    for (command, reason, ty) in [
+        ("continue", "breakpoint", "&String"),
+        ("next", "step", "i32"),
+    ] {
+        c.step(command);
+        assert_eq!(c.event("stopped")["reason"], reason);
+        let frame = &c.stack()[0];
+        assert_eq!(frame["line"], 5);
+        let data = c.scope(frame, "Data stack");
+        let items = c.vars(&data);
+        assert_eq!(items[0]["type"], ty);
+        if command == "next" {
+            assert_eq!(items[0]["value"], "5");
+        }
+        let saved = c.scope(frame, "Return stack");
+        assert_eq!(c.vars(&saved)[0]["value"], "4");
+    }
+    c.step("continue");
+    assert_eq!(c.event("output")["output"], "[ 9 ]\n");
+    c.ended(0);
 }

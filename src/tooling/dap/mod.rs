@@ -10,7 +10,12 @@ use crate::{
 use inspect::Stop;
 use serde_json::{Value, json};
 use source::{Bases, Program};
-use std::{io, sync::mpsc, thread};
+use std::{
+    io,
+    sync::mpsc,
+    thread,
+    time::{Duration, Instant},
+};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Phase {
@@ -40,6 +45,8 @@ struct Adapter {
     program: Option<Program>,
     number: usize,
     last: Option<Location>,
+    zed_client: bool,
+    next_stop_after: Option<Instant>,
     pause: bool,
     failure: Option<io::Error>,
 }
@@ -71,6 +78,8 @@ pub fn run() -> io::Result<()> {
         program: None,
         number: 0,
         last: None,
+        zed_client: false,
+        next_stop_after: None,
         pause: false,
         failure: None,
     };
@@ -118,6 +127,12 @@ impl Adapter {
         }
         if matches!(next, Next::Resume(_)) {
             self.phase = Phase::Running;
+            // Zed 1.33 handles the response and the following stop on separate
+            // tasks. A late response can clear a new stop. Pace only fast
+            // repeat stops in that client, never the interpreter's operations.
+            if self.zed_client {
+                self.next_stop_after = Some(Instant::now() + Duration::from_millis(25));
+            }
         }
         if matches!(next, Next::Abort) && self.phase != Phase::Ended {
             self.phase = Phase::Ended;
@@ -143,6 +158,7 @@ impl Adapter {
         }
         if command == "initialize" && self.phase == Phase::New {
             self.bases = Some(Bases::new(args)?);
+            self.zed_client = args["clientID"] == "zed";
             self.phase = Phase::Ready;
             return Ok(
                 json!({"supportsConfigurationDoneRequest":true,"supportsTerminateRequest":true}),
@@ -281,6 +297,13 @@ impl Adapter {
         } else {
             "step"
         };
+        if let Some(delay) = self
+            .next_stop_after
+            .take()
+            .and_then(|t| t.checked_duration_since(Instant::now()))
+        {
+            thread::sleep(delay);
+        }
         if program.unchanged().is_err() {
             return Ok(Action::Abort);
         }
