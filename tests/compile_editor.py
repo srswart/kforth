@@ -83,7 +83,31 @@ def check_compile_editor(page, touch=False):
     editor.fill(": main ( -- i32 ) 42 ;")
     press("#compile")
     assert "exported word" in state("error") and not page.locator("#build button").count()
+    # Two different files may share a basename. Open the exact attachment
+    # even if the error follows CRLF line endings and non-BMP text.
+    press("#libraries")
+    bad = 'module: Bad\r\n: badword ( -- ) "🙂" drop missing ;\r\n;module'
+    page.locator("#library-input").set_input_files([
+        {"name": "copy.kf", "mimeType": "text/plain", "buffer": body.encode()}
+        for body in ["module: Good ;module", bad]
+    ])
+    page.wait_for_function("document.querySelectorAll('#library-list summary').length === 2")
+    press("#close-libs")
+    editor.fill("export : answer ( -- i32 ) 42 ;")
+    press("#compile")
+    assert "copy.kf:2:27" in state("error")
+    press("#build [data-site=location]")
+    assert selected() == "missing" and editor.input_value().startswith("module: Bad")
+    fixed = editor.input_value().replace("missing", "")
+    editor.fill(fixed)
+    press("#compile")
+    assert "answer" in state("ready")
+    with page.expect_download() as download:
+        press("#save")
+    assert download.value.suggested_filename == "copy.kf"
+    assert download.value.path().read_text() == fixed
     press("#reset")
+    assert page.locator("#build").is_hidden() and editor.input_value() == fixed
     select("Getting started")
     print("PASS unsaved project, navigable root, loan and expansion, recovery", "touch" if touch else "desktop")
 
@@ -136,6 +160,18 @@ def check_compile_order(browser):
         page.evaluate("held.pop().finish()")
         assert page.evaluate("current()") is None
         assert page.locator("#build").get_attribute("data-state") not in ("pending", "ready")
+    build(good)
+    page.locator("#libraries").click()
+    page.locator("#library-input").set_input_files(ROOT / "examples/library/base.kf")
+    page.wait_for_function("document.querySelector('#library-list').children.length === 1")
+    page.locator("#close-libs").click()
+    page.evaluate("held.pop().finish()")
+    assert page.evaluate("current()") is None
+    build(None)
+    page.locator("#upload").set_input_files(ROOT / "examples/math.kf")
+    page.get_by_text("math.kf", exact=True).wait_for()
+    page.evaluate("held.pop().finish()")
+    assert page.evaluate("current()") is None
     page.close()
     print("PASS reverse delivery, repeated builds, late success after reset, replacement and edit")
 
