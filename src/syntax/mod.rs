@@ -824,6 +824,13 @@ impl<'a> Parser<'a> {
     }
 }
 
+/// Validate a single manifest token with the same rules as `module:` and `use:`.
+pub(crate) fn valid_module_name(source: &str) -> bool {
+    Parser { source, offset: 0 }
+        .module_name()
+        .is_ok_and(|name| name.value == source)
+}
+
 fn loop_closer(word: &str) -> bool {
     ["while", "repeat", "until"]
         .iter()

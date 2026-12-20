@@ -1,0 +1,189 @@
+//! Explicitly supplied local source packages.
+mod manifest;
+pub use manifest::{Manifest, Module, Requirement, parse};
+
+use crate::{Diagnostic, Span, libraries::module_key, syntax};
+use std::{
+    collections::{HashMap, HashSet},
+    fs,
+    io::{self, Read},
+    path::Path,
+};
+
+#[derive(Debug)]
+pub struct Package {
+    pub manifest: Manifest,
+    /// Source text in manifest declaration order.
+    pub sources: Vec<String>,
+}
+
+const LIMIT: u64 = 64 * 1024;
+
+// Keep the original manifest text until the last ownership check can report a site.
+struct Input<'a> {
+    path: &'a Path,
+    text: String,
+    manifest: Manifest,
+}
+
+impl Input<'_> {
+    fn error(&self, span: &Span, message: impl Into<String>) -> String {
+        Diagnostic::new(span.clone(), message).render(&self.path.to_string_lossy(), &self.text)
+    }
+
+    fn sources(&self) -> Result<Vec<String>, String> {
+        let absolute = self
+            .path
+            .canonicalize()
+            .map_err(|e| format!("{}: {e}", self.path.display()))?;
+        let dir = absolute.parent().unwrap();
+        let mut allowed = HashSet::new();
+        for module in &self.manifest.modules {
+            allowed.insert(module_key(&module.name));
+        }
+        for dep in &self.manifest.requires {
+            allowed.extend(dep.modules.iter().map(|m| module_key(m)));
+        }
+        let mut remaining = LIMIT;
+        let mut sources = Vec::new();
+        for module in &self.manifest.modules {
+            let path = dir.join(&module.path);
+            let source = read_source(dir, &module.path, remaining)
+                .map_err(|e| self.error(&module.path_span, e.to_string()))?;
+            remaining -= source.len() as u64;
+            let header = syntax::library_header(&source)
+                .map_err(|e| e.render(&path.to_string_lossy(), &source))?;
+            if !header.name.value.eq_ignore_ascii_case(&module.name) {
+                return Err(Diagnostic::new(
+                    header.name.span,
+                    format!(
+                        "expected module {} declared by {}",
+                        module.name,
+                        self.path.display()
+                    ),
+                )
+                .render(&path.to_string_lossy(), &source));
+            }
+            for import in header.imports {
+                if !allowed.contains(&module_key(import.value)) {
+                    return Err(Diagnostic::new(
+                        import.span,
+                        format!("undeclared module in package {}", self.manifest.name),
+                    )
+                    .render(&path.to_string_lossy(), &source));
+                }
+            }
+            sources.push(source);
+        }
+        Ok(sources)
+    }
+}
+
+// Input paths already have portable, normal components. Check the actual
+// directory entries too, including links in the middle of a source path.
+fn read_source(root: &Path, relative: &str, limit: u64) -> io::Result<String> {
+    let mut path = root.to_owned();
+    for part in relative.split('/') {
+        path.push(part);
+        if fs::symlink_metadata(&path)?.is_symlink() {
+            return Err(io::Error::other(
+                "symbolic links are not allowed in source paths",
+            ));
+        }
+    }
+    let resolved = path.canonicalize()?;
+    if !resolved.starts_with(root) {
+        return Err(io::Error::other("source path escapes package directory"));
+    }
+    read(&resolved, limit)
+}
+
+fn read(path: &Path, limit: u64) -> io::Result<String> {
+    let meta = fs::symlink_metadata(path)?;
+    if !meta.is_file() {
+        return Err(io::Error::other(
+            "expected a regular file, no symbolic links",
+        ));
+    }
+    let mut text = String::new();
+    fs::File::open(path)?
+        .take(limit + 1)
+        .read_to_string(&mut text)?;
+    if text.len() as u64 > limit {
+        return Err(io::Error::other("package exceeds 64 KiB"));
+    }
+    Ok(text)
+}
+
+fn ownership(inputs: &[Input<'_>]) -> Result<(), String> {
+    let mut versions = HashMap::new();
+    let mut owners = HashMap::new();
+    for input in inputs {
+        let manifest = &input.manifest;
+        if versions
+            .insert(manifest.name.as_str(), manifest.version.as_str())
+            .is_some()
+        {
+            return Err(input.error(&manifest.name_span, "duplicate package"));
+        }
+        for module in &manifest.modules {
+            if let Some((previous, _)) =
+                owners.insert(module_key(&module.name), (&manifest.name, module.public))
+            {
+                return Err(input.error(
+                    &module.name_span,
+                    format!("duplicate module owned by {previous} and {}", manifest.name),
+                ));
+            }
+        }
+    }
+    for input in inputs {
+        for dep in &input.manifest.requires {
+            let Some(&version) = versions.get(dep.name.as_str()) else {
+                return Err(input.error(&dep.span, "missing dependency package"));
+            };
+            if version != dep.version {
+                return Err(input.error(
+                    &dep.span,
+                    format!("requires version {}, supplied {version}", dep.version),
+                ));
+            }
+            for name in &dep.modules {
+                if owners.get(&module_key(name)) != Some(&(&dep.name, true)) {
+                    return Err(input.error(
+                        &dep.span,
+                        format!("{name} is not a public module of {}", dep.name),
+                    ));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Check one explicitly supplied set of local packages. All dependencies must
+/// already be present. Returns the packages in input order without running code.
+pub fn load<P: AsRef<Path>>(paths: &[P]) -> Result<Vec<Package>, String> {
+    let mut inputs = Vec::new();
+    for path in paths {
+        let path = path.as_ref();
+        let text = read(path, LIMIT).map_err(|e| format!("{}:1:1: {e}", path.display()))?;
+        let manifest = parse(&text).map_err(|e| e.render(&path.to_string_lossy(), &text))?;
+        inputs.push(Input {
+            path,
+            text,
+            manifest,
+        });
+    }
+    ownership(&inputs)?;
+    inputs
+        .into_iter()
+        .map(|input| {
+            let sources = input.sources()?;
+            Ok(Package {
+                manifest: input.manifest,
+                sources,
+            })
+        })
+        .collect()
+}

@@ -4,6 +4,7 @@ pub mod backend;
 pub mod bindings;
 pub mod checker;
 pub mod libraries;
+pub mod packages;
 pub mod repl;
 pub mod syntax;
 
