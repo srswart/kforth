@@ -412,30 +412,38 @@ impl Session {
                     declaration: None,
                 }),
             )
-            .chain(BUILTINS.iter().map(|&(name, effect, detail, _)| WordInfo {
-                name: name.into(),
-                effect: effect.into(),
-                detail: detail.into(),
-                user: false,
-                library: false,
-                kind: "builtin",
-                declaration: None,
-            }))
-            .chain(bindings::all().map(|b| WordInfo {
-                name: b.name.into(),
-                effect: if b.op == Operation::Image(ImageOp::Invert) {
-                    format!("i32 -- i32 | {}", b.effect())
-                } else {
-                    b.effect()
-                },
-                detail: b.help.into(),
-                user: false,
-                library: false,
-                kind: "builtin",
-                declaration: None,
-            }))
+            .chain(primitives())
     }
+}
 
+fn primitives() -> impl Iterator<Item = WordInfo> {
+    BUILTINS
+        .iter()
+        .map(|&(name, effect, detail, _)| WordInfo {
+            name: name.into(),
+            effect: effect.into(),
+            detail: detail.into(),
+            user: false,
+            library: false,
+            kind: "builtin",
+            declaration: None,
+        })
+        .chain(bindings::all().map(|b| WordInfo {
+            name: b.name.into(),
+            effect: if b.op == Operation::Image(ImageOp::Invert) {
+                format!("i32 -- i32 | {}", b.effect())
+            } else {
+                b.effect()
+            },
+            detail: b.help.into(),
+            user: false,
+            library: false,
+            kind: "builtin",
+            declaration: None,
+        }))
+}
+
+impl Session {
     /// Host capabilities survive a reset. Text and registrations belong to a session.
     pub fn set_controls(&mut self, controls: Controls) {
         self.view.set_controls(controls);

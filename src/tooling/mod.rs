@@ -80,6 +80,16 @@ struct Root {
     checked: Arc<OnceLock<Option<Diagnostic>>>,
 }
 
+impl Root {
+    fn file<'a>(&'a self, caller: &'a str, index: usize) -> &'a str {
+        if index == 0 {
+            caller
+        } else {
+            &self.libraries[index - 1].0
+        }
+    }
+}
+
 #[derive(Clone, Default)]
 struct State {
     revision: u64,
@@ -232,7 +242,7 @@ impl Snapshot {
             if cancelled() {
                 return None;
             }
-            if let Some(error) = root.checked.get_or_init(|| self.check_root(file, root)) {
+            if let Some(error) = self.checked(file, root) {
                 diagnostics.push(error.clone());
             }
         }
@@ -240,6 +250,10 @@ impl Snapshot {
             source: self.0.clone(),
             diagnostics,
         })
+    }
+
+    fn checked<'a>(&self, file: &str, root: &'a Root) -> &'a Option<Diagnostic> {
+        root.checked.get_or_init(|| self.check_root(file, root))
     }
 
     fn location(&self, file: &str, span: Span) -> Location {
@@ -286,14 +300,7 @@ impl Snapshot {
             }
             libraries.push(text);
         }
-        let locate = |site: libraries::Site| {
-            let id = if site.file == 0 {
-                file
-            } else {
-                &root.libraries[site.file - 1].0
-            };
-            self.location(id, site.span)
-        };
+        let locate = |site: libraries::Site| self.location(root.file(file, site.file), site.span);
         let project = match libraries::assemble_project(caller, &libraries) {
             Ok(project) => project,
             Err(e) => return Some(error(locate(e.site), e.message)),
