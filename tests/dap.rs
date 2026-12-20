@@ -134,7 +134,6 @@ impl Client {
     }
     fn step(&mut self, op: &str) {
         self.ok(op, json!({"threadId":1}));
-        self.event("continued");
     }
     fn ended(&mut self, code: i32) {
         assert_eq!(self.event("exited")["exitCode"], code);

@@ -28,7 +28,6 @@ def replay(server):
 
     def resume(command):
         request(command, threadId=1)
-        event("continued")
 
     def top():
         frame = request("stackTrace", threadId=1)["stackFrames"][0]
