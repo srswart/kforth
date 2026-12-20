@@ -1,4 +1,5 @@
 """Build and test the actual static site on a temporary loopback port."""
+import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
@@ -12,6 +13,7 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 from compiler_browser import check_compiler
+from compiler_offline import check_compiler_offline
 from compiler_workers import check_compiler_workers
 from compiler_exports import check_compiler_exports
 from compile_editor import check_compile_editor, check_compile_order
@@ -971,6 +973,9 @@ def check_picker(page):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--compiler-offline", action="store_true", help="only the offline compiler workflows and controls")
+    args = parser.parse_args()
     subprocess.run([sys.executable, "web/build.py"], cwd=ROOT, check=True)
     serve = partial(Static, directory=ROOT / "target" / "playground")
     with ThreadingHTTPServer(("127.0.0.1", 0), serve) as server, sync_playwright() as pw:
@@ -978,9 +983,13 @@ def main():
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
         try:
             print("Chromium", browser.version)
+            base = f"http://127.0.0.1:{server.server_port}/"
+            check_compiler_offline(browser, base)
+            if args.compiler_offline:
+                return
             page = browser.new_page()
             page.set_default_timeout(5000)
-            page.goto(f"http://127.0.0.1:{server.server_port}/")
+            page.goto(base)
             imports = page.evaluate("""async () => {
                 const bytes = await (await fetch("./kforth.wasm")).arrayBuffer();
                 return WebAssembly.Module.imports(await WebAssembly.compile(bytes));
