@@ -105,6 +105,10 @@ impl Type {
         }
     }
 
+    pub(crate) fn is_map(self) -> bool {
+        matches!(self, Self::Sequence(s) if s.keyed)
+    }
+
     pub fn is_copy(self) -> bool {
         matches!(
             self,
@@ -333,8 +337,9 @@ impl<'a> Parser<'a> {
         if first.value.eq_ignore_ascii_case("generic:") {
             return Ok(Some(self.definition(false, Form::Generic, records)?));
         }
-        if first.value.eq_ignore_ascii_case("sequence:") {
-            return Ok(Some(self.sequence(records)?));
+        let keyed = first.value.eq_ignore_ascii_case("map:");
+        if keyed || first.value.eq_ignore_ascii_case("sequence:") {
+            return Ok(Some(self.sequence(records, keyed)?));
         }
         if first.value.eq_ignore_ascii_case("record:") {
             return Ok(Some(self.record(records)?));

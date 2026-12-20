@@ -39,7 +39,17 @@ pub(super) fn constructor<'a>(def: Definition<'a>, names: &super::Names) -> Word
 }
 
 impl SequenceOp {
-    pub(crate) fn methods() -> &'static [(&'static str, Self)] {
+    pub(crate) fn methods(owner: Type) -> &'static [(&'static str, Self)] {
+        if owner.is_map() {
+            return &[
+                ("put", Self::Put),
+                ("has?", Self::Has),
+                ("get", Self::Get),
+                ("remove", Self::Remove),
+                ("key-at", Self::KeyAt),
+                ("capacity", Self::Capacity),
+            ];
+        }
         &[
             ("push", Self::Push),
             ("pop", Self::Pop),
@@ -49,7 +59,7 @@ impl SequenceOp {
     }
 
     pub(crate) fn needs_copy(self) -> bool {
-        self == Self::At
+        matches!(self, Self::At | Self::Get)
     }
 
     pub(crate) fn inputs(self, owner: Type, item: Type) -> Vec<Type> {
@@ -59,16 +69,20 @@ impl SequenceOp {
         match self {
             Self::Push => vec![exclusive, item],
             Self::Pop => vec![exclusive],
-            Self::At => vec![shared, Type::I32],
+            Self::At | Self::KeyAt => vec![shared, Type::I32],
+            Self::Get | Self::Has => vec![shared, Type::String],
+            Self::Put => vec![exclusive, Type::String, item],
+            Self::Remove => vec![exclusive, Type::String],
             Self::Capacity => vec![shared],
         }
     }
 
     pub(crate) fn output(self, item: Type) -> Option<Type> {
         match self {
-            Self::Push => None,
-            Self::Pop | Self::At => Some(item),
-            Self::Capacity => Some(Type::I32),
+            Self::Push | Self::Put => None,
+            Self::Pop | Self::At | Self::Get | Self::Remove => Some(item),
+            Self::KeyAt => Some(Type::String),
+            Self::Capacity | Self::Has => Some(Type::I32),
         }
     }
 }
@@ -87,19 +101,25 @@ pub(super) fn projection<'a>(
     };
     if let Some(Word {
         origin: Origin::Sequence(item),
+        output: Some(owner),
         ..
     }) = words.get(record)
     {
-        let &(_, method) = SequenceOp::methods()
+        let kind = if owner.ty.is_map() { "map" } else { "sequence" };
+        let &(_, method) = SequenceOp::methods(owner.ty)
             .iter()
             .find(|(name, _)| name.eq_ignore_ascii_case(field))
             .ok_or_else(|| {
-                Diagnostic::new(span.clone(), format!("unknown sequence operation {field}"))
+                Diagnostic::new(span.clone(), format!("unknown {kind} operation {field}"))
             })?;
         if method.needs_copy() && !item.is_copy() {
             return Err(Diagnostic::new(
                 span.clone(),
-                "indexed reads require a copyable element, use pop to move it out",
+                if owner.ty.is_map() {
+                    "get requires a copyable value, use remove to move it out"
+                } else {
+                    "indexed reads require a copyable element, use pop to move it out"
+                },
             ));
         }
         return Ok(Some(Op::Sequence {

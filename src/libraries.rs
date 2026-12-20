@@ -14,6 +14,8 @@ use std::{
 pub fn standard_module(name: &str) -> Option<&'static str> {
     if name.eq_ignore_ascii_case("numeric") {
         Some(include_str!("../stdlib/numeric.kf"))
+    } else if name.eq_ignore_ascii_case("maps") {
+        Some(include_str!("../stdlib/maps.kf"))
     } else if name.eq_ignore_ascii_case("sequences") {
         Some(include_str!("../stdlib/sequences.kf"))
     } else if name.eq_ignore_ascii_case("text") {

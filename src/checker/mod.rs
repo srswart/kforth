@@ -126,6 +126,11 @@ pub enum SequenceOp {
     Pop,
     At,
     Capacity,
+    Put,
+    Has,
+    Get,
+    Remove,
+    KeyAt,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -789,7 +794,7 @@ pub(crate) const BUILTINS: &[Builtin] = &[
     ),
     (
         "len",
-        "&String -- i32 | &Buffer -- i32 | &Sequence -- i32",
+        "&String -- i32 | &Buffer -- i32 | &Sequence -- i32 | &Map -- i32",
         "Read the byte length and end this borrow.",
         Op::Len,
     ),
@@ -1044,6 +1049,7 @@ fn check_definitions<'a>(
         .filter_map(|d| {
             let member = match d.form {
                 Form::Record(_) => "record field",
+                Form::Sequence(_) if d.output.as_ref().unwrap().value.is_map() => "map operation",
                 Form::Sequence(_) => "sequence operation",
                 _ => return None,
             };
@@ -1328,7 +1334,11 @@ fn take_inputs(
             if matches!(args[0].ty, Type::Sequence(_)) && op == Op::Clone {
                 return Err(Diagnostic::new(
                     span.clone(),
-                    "cannot clone a sequence, move it instead",
+                    if args[0].ty.is_map() {
+                        "cannot clone a map, move it instead"
+                    } else {
+                        "cannot clone a sequence, move it instead"
+                    },
                 ));
             }
             if matches!(args[0].ty, Type::Record(_)) && op != Op::Borrow {

@@ -164,11 +164,15 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
     }
     for (index, word) in words.iter().enumerate() {
         if let crate::checker::Origin::Sequence(item) = word.origin {
+            let mut element = rust_type(item);
+            if word.output.unwrap().ty.is_map() {
+                element = format!("(String, {element})");
+            }
             writeln!(
                 source,
                 "type {} = Sequence<{}>;",
                 rust_type(word.output.unwrap().ty),
-                rust_type(item)
+                element
             )
             .unwrap();
         }
@@ -627,6 +631,26 @@ fn emit_word(
                 let seq = args[0].id;
                 match method {
                     SequenceOp::Capacity => format!("v{seq}.capacity as i32"),
+                    SequenceOp::Put => {
+                        format!("v{seq}.put(state, v{}, v{})?", args[1].id, args[2].id)
+                    }
+                    SequenceOp::Has => format!(
+                        "-i32::from(v{seq}.find(state, &v{})?.is_some())",
+                        args[1].id
+                    ),
+                    SequenceOp::Get => format!("*v{seq}.get(state, &v{})?", args[1].id),
+                    SequenceOp::Remove => format!("v{seq}.remove(state, &v{})?", args[1].id),
+                    SequenceOp::KeyAt => {
+                        let charge = if concurrent {
+                            "tasks::text(key.len())?;"
+                        } else {
+                            ""
+                        };
+                        format!(
+                            "{{ let key = &v{seq}.at(state, v{})?.0; {charge} key.clone() }}",
+                            args[1].id
+                        )
+                    }
                     SequenceOp::Push => format!("v{seq}.push(state, v{})?", args[1].id),
                     SequenceOp::Pop => format!("v{seq}.pop(state)?"),
                     SequenceOp::At => format!("*v{seq}.at(state, v{})?", args[1].id),

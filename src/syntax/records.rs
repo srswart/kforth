@@ -20,6 +20,7 @@ pub struct RecordType {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SequenceType {
     name: [u8; 50],
+    pub(crate) keyed: bool,
     pub(crate) weight: u8,
 }
 
@@ -78,8 +79,13 @@ impl<'a> Parser<'a> {
         Ok((name, path))
     }
 
-    pub(super) fn sequence(&mut self, records: &mut Records) -> Result<Definition<'a>, Diagnostic> {
-        let (name, path) = self.type_name(records, "sequence")?;
+    pub(super) fn sequence(
+        &mut self,
+        records: &mut Records,
+        keyed: bool,
+    ) -> Result<Definition<'a>, Diagnostic> {
+        let kind = if keyed { "map" } else { "sequence" };
+        let (name, path) = self.type_name(records, kind)?;
         let item = self.next()?.ty(records)?;
         let weight = match item.value {
             Type::I32 | Type::String => 1,
@@ -87,7 +93,7 @@ impl<'a> Parser<'a> {
             _ => {
                 return Err(Diagnostic::new(
                     item.span,
-                    "sequence element must be i32, String or a record",
+                    format!("{kind} element must be i32, String or a record"),
                 ));
             }
         };
@@ -96,7 +102,9 @@ impl<'a> Parser<'a> {
         stop.expect(";")?;
         let mut seq = SequenceType {
             name: [0; 50],
-            weight,
+            keyed,
+            // The first cell of a map entry owns its key.
+            weight: weight + u8::from(keyed),
         };
         seq.name[..path.len()].copy_from_slice(path.as_bytes());
         let ty = Type::Sequence(seq);
@@ -151,7 +159,7 @@ impl<'a> Parser<'a> {
             if matches!(ty.value, Type::Sequence(_)) {
                 return Err(Diagnostic::new(
                     ty.span,
-                    "sequence fields are not supported",
+                    "sequence and map fields are not supported",
                 ));
             }
             record.size += match ty.value {

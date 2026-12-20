@@ -26,9 +26,16 @@ pub(crate) enum Value {
     Handle(Element),
     Task(usize),
     Port(usize),
+    Map(
+        crate::syntax::SequenceType,
+        storage::Sequence<(Rc<String>, Value)>,
+    ),
     Sequence(crate::syntax::SequenceType, storage::Sequence<Value>),
     Record(crate::syntax::RecordType, Rc<Vec<Value>>),
-    Token { target: usize, effect: usize },
+    Token {
+        target: usize,
+        effect: usize,
+    },
     Cell(usize),
     BufferCell(usize),
     Text(Rc<str>),
@@ -49,7 +56,7 @@ impl Value {
         match self {
             Self::Handle(element) => Type::Element(*element),
             Self::Int(_) => Type::I32,
-            Self::Sequence(ty, _) => Type::Sequence(*ty),
+            Self::Map(ty, _) | Self::Sequence(ty, _) => Type::Sequence(*ty),
             Self::Record(ty, _) => Type::Record(*ty),
             Self::Token { effect, .. } => Type::Xt(*effect),
             Self::Cell(_) => Type::Cell,
@@ -68,6 +75,11 @@ impl Value {
         match self {
             Self::Text(s) => s.len(),
             Self::Owned(s) => s.len(),
+            Self::Map(_, map) => map
+                .items
+                .iter()
+                .map(|(key, value)| key.len() + value.text_bytes())
+                .sum(),
             Self::Sequence(_, seq) => seq.items.iter().map(Value::text_bytes).sum(),
             Self::Record(_, fields) => fields.iter().map(Value::text_bytes).sum(),
             _ => 0,
@@ -81,6 +93,7 @@ pub(crate) fn leaves(stack: &[Value]) -> impl Iterator<Item = &Value> {
     std::iter::from_fn(move || {
         loop {
             match pending.pop()? {
+                Value::Map(_, map) => pending.extend(map.items.iter().rev().map(|(_, v)| v)),
                 Value::Sequence(_, seq) => pending.extend(seq.items.iter().rev()),
                 Value::Record(_, fields) => pending.extend(fields.iter().rev()),
                 other => return Some(other),
@@ -225,6 +238,43 @@ impl Machine<'_, '_, '_> {
             .checked_sub(bytes)
             .ok_or("text budget exceeded")?;
         Ok(())
+    }
+
+    fn map_op(
+        &mut self,
+        slots: &mut Frame,
+        owner: usize,
+        inst: &Instruction<'_>,
+    ) -> Result<Option<Value>, &'static str> {
+        use crate::checker::SequenceOp;
+        use Value::*;
+        let mut operands = inst.inputs[1..].iter().map(|v| slots[v.id].take().unwrap());
+        let key = operands.next();
+        let value = operands.next();
+        let Some(Map(_, map)) = &mut slots[owner] else {
+            unreachable!()
+        };
+        let Op::Sequence { method, .. } = inst.op else {
+            return Ok(Some(Int(map.items.len() as i32)));
+        };
+        Ok(Some(match (method, key) {
+            (SequenceOp::Capacity, _) => Int(map.capacity as i32),
+            (SequenceOp::KeyAt, Some(Int(i))) => {
+                let key = &map.at(self.storage, i)?.0;
+                self.charge(key.len())?;
+                Owned(Rc::new(key.as_ref().clone()))
+            }
+            (SequenceOp::Has, Some(Owned(key))) => {
+                Int(-i32::from(map.find(self.storage, &key)?.is_some()))
+            }
+            (SequenceOp::Get, Some(Owned(key))) => map.get(self.storage, &key)?.clone(),
+            (SequenceOp::Remove, Some(Owned(key))) => map.remove(self.storage, &key)?,
+            (SequenceOp::Put, Some(Owned(key))) => {
+                map.put(self.storage, key, value.unwrap())?;
+                return Ok(None);
+            }
+            _ => unreachable!("checked map method"),
+        }))
     }
 
     fn charge_image(&mut self, bytes: usize) -> Result<(), &'static str> {
@@ -512,17 +562,24 @@ impl Machine<'_, '_, '_> {
                     let Type::Sequence(ty) = inst.outputs[0].ty else {
                         unreachable!()
                     };
-                    Sequence(
-                        ty,
-                        self.storage
-                            .sequence(get(0).integer(), ty.weight as usize)?,
-                    )
+                    let capacity = get(0).integer();
+                    if ty.keyed {
+                        Map(ty, self.storage.sequence(capacity, ty.weight as usize)?)
+                    } else {
+                        Sequence(ty, self.storage.sequence(capacity, ty.weight as usize)?)
+                    }
                 }
                 Op::SequenceLen | Op::Sequence { .. } => {
                     use crate::checker::SequenceOp;
                     let Reference(owner) = *get(0) else {
                         unreachable!()
                     };
+                    if matches!(slots[owner], Some(Map(..))) {
+                        if let Some(result) = self.map_op(slots, owner, inst)? {
+                            store(slots, inst.outputs[0].id, result);
+                        }
+                        continue;
+                    }
                     let operand = inst.inputs.get(1).map(|v| slots[v.id].take().unwrap());
                     let Some(Sequence(_, seq)) = &mut slots[owner] else {
                         unreachable!()
@@ -538,6 +595,7 @@ impl Machine<'_, '_, '_> {
                             SequenceOp::At => {
                                 seq.at(self.storage, operand.unwrap().integer())?.clone()
                             }
+                            _ => unreachable!("map methods handled above"),
                         }
                     } else {
                         Int(seq.items.len() as i32)

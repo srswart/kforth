@@ -75,6 +75,10 @@ impl WordInfo {
                 "compiler",
                 format!("Compiler word at expansion depth {depth}\n{definition}"),
             ),
+            Origin::Sequence(item) if word.output.unwrap().ty.is_map() => (
+                "map",
+                format!("Map {} of {item} ( {effect} )\n{definition}", word.path),
+            ),
             Origin::Sequence(item) => (
                 "sequence",
                 format!(
@@ -274,6 +278,7 @@ impl Session {
 
     fn describe(&self, v: &Value) -> String {
         match v {
+            Value::Map(ty, map) => format!("{}({}/{})", ty.name(), map.items.len(), map.capacity),
             Value::Sequence(ty, seq) => {
                 format!("{}({}/{})", ty.name(), seq.items.len(), seq.capacity)
             }
@@ -337,6 +342,7 @@ impl Session {
                     ("module:", "syntax", "Start a namespace. End it with ;module and mark public definitions with pub."),
                     ("use:", "syntax", "Import a module. Call a particular word as Module::word."),
                     ("generic:", "syntax", "Use T, U and V in a signature. Each call checks the body for its concrete input types."),
+                    ("map:", "syntax", "Declare map: Scores i32 ; then use Scores.put, Scores.has?, Scores.get, Scores.remove, Scores.key-at and Scores.capacity."),
                     ("sequence:", "syntax", "Declare sequence: Labels Label ; then use Labels, Labels.push, Labels.pop and Labels.capacity."),
                     ("record:", "syntax", "Define named fields with record: Point ( x i32 y i32 ) ; then use Point, Point.x or Point.*."),
                     ("compiler:", "syntax", "Build a checked compiler word. Use literal N and postpone NAME to insert instructions in a definition."),
@@ -640,6 +646,7 @@ impl Session {
         let reserved: usize = stack
             .iter()
             .map(|v| match v {
+                Value::Map(_, map) => 1 + map.capacity * map.weight,
                 Value::Sequence(_, seq) => 1 + seq.capacity * seq.weight,
                 _ => 0,
             })
@@ -670,7 +677,7 @@ impl Session {
                     .push((word.path.to_ascii_lowercase(), word.output.unwrap().ty));
                 let seq = &word.path;
                 let owner = word.output.unwrap().ty;
-                for &(method, op) in checker::SequenceOp::methods() {
+                for &(method, op) in checker::SequenceOp::methods(owner) {
                     if op.needs_copy() && !item.is_copy() {
                         continue;
                     }
@@ -685,7 +692,7 @@ impl Session {
                         effect,
                         user: true,
                         library: false,
-                        kind: "sequence",
+                        kind: info.kind,
                         declaration: None,
                     });
                 }

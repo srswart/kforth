@@ -1,0 +1,7 @@
+module: Maps
+    pub map: IntMap i32 ;
+    pub map: StringMap String ;
+
+    pub : one-entry ( String i32 -- IntMap )
+        >r >r 1 IntMap &mut r> r> IntMap.put ;
+;module

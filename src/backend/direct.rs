@@ -42,6 +42,12 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         output::helpers(&mut types, &mut funcs, &mut code, &mut exports)
     });
 
+    if words
+        .iter()
+        .any(|w| w.output.is_some_and(|v| v.ty.is_map()))
+    {
+        return Err("wasm-direct: unsupported map".into());
+    }
     let records = records::Records::new(words);
     let store = storage::Storage::build(
         words,

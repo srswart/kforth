@@ -215,6 +215,53 @@ impl<T> Sequence<T> {
     }
 }
 
+// A map is a private sequence of (owned key, value) entries. The interpreter
+// keeps keys in Rc for snapshots. Emitted programs use plain String.
+pub const MAP_KEY_BYTES: usize = 1024;
+pub const MAP_PROBE_BYTES: usize = 64;
+
+impl<K: std::borrow::Borrow<String>, T> Sequence<(K, T)> {
+    pub fn find(&self, state: &mut Store, key: &str) -> Result<Option<usize>, &'static str> {
+        if key.len() > MAP_KEY_BYTES {
+            return Err("map key exceeds 1024 bytes");
+        }
+        let probe = 1 + key.len().div_ceil(MAP_PROBE_BYTES);
+        for (i, (candidate, _)) in self.items.iter().enumerate() {
+            state.sequence_charge(probe)?;
+            if candidate.borrow() == key {
+                return Ok(Some(i));
+            }
+        }
+        Ok(None)
+    }
+
+    pub fn put(&mut self, state: &mut Store, key: K, value: T) -> Result<(), &'static str> {
+        // Search even a full map. Replacement never needs another slot.
+        if let Some(i) = self.find(state, key.borrow())? {
+            state.sequence_charge(self.weight)?;
+            self.items[i].1 = value;
+            Ok(())
+        } else if self.items.len() == self.capacity {
+            Err("map is full")
+        } else {
+            self.push(state, (key, value))
+        }
+    }
+
+    pub fn get(&self, state: &mut Store, key: &str) -> Result<&T, &'static str> {
+        let i = self.find(state, key)?.ok_or("missing map key")?;
+        state.sequence_charge(self.weight)?;
+        Ok(&self.items[i].1)
+    }
+
+    pub fn remove(&mut self, state: &mut Store, key: &str) -> Result<T, &'static str> {
+        let i = self.find(state, key)?.ok_or("missing map key")?;
+        // Charge the removed entry and the entire suffix before moving it.
+        state.sequence_charge((self.items.len() - i) * self.weight)?;
+        Ok(self.items.remove(i).1)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

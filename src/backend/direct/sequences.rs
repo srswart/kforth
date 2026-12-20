@@ -126,7 +126,7 @@ impl Pool {
                     .i32_load(mem(0))
                     .i32_ge_u();
             }
-            SequenceOp::Capacity => unreachable!(),
+            _ => unreachable!("not an indexed sequence operation"),
         }
         trap_if(out);
         out.i32_const(ty.weight as i32).call(self.charge);
