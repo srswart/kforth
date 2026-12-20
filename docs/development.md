@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [94 lessons and 208 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [95 lessons and 212 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -180,6 +180,8 @@ python3 tests/task_browser.py
 Run the binary at the path printed by `build`. Set `KFORTH_WORKERS` when running the binary or the terminal REPL. The default and maximum are two native workers per execution. With zero, the parent runs each job inline. The gated Rust test explicitly provisions two slots. The [offline test](../tests/task_browser.py) uses the same Playwright setup as the [host tests](#test-all-three-hosts). See [the executor matrix](tech-direction/safe-concurrency.md#execution-paths) for the limits of the evidence.
 
 ## Try modules and libraries
+
+[Lesson 95](learning/phase-19.md#95--what-travels-with-a-locked-project) covers [portable bundles](tech-direction/packages.md#portable-offline-bundles). Run `cargo test --locked --test bundles` to exercise the reader after both source directories have been removed. The [example](../examples/bundle.rs) can inspect a bundle without evaluating the caller.
 
 [Lesson 94](learning/phase-19.md#94--can-the-right-answer-hide-a-stale-lock) tests a shared dependency and a stale lock. Run `cargo test --locked --test resolution`. The [lock example](../examples/lock_packages.rs) has separate create, locked and update operations.
 

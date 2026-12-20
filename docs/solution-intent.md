@@ -260,7 +260,9 @@ A [manifest](tech-direction/packages.md) ties a versioned package to specific so
 
 The parser takes text and has no filesystem dependencies. A separate local reader confines paths to a package directory. The inspector checks a supplied set. The [resolver](tech-direction/packages.md#dependency-resolution-and-locking) selects one compatible version per reachable package. Its lock records logical names, versions, edges, paths within each package and SHA-256 digests. A locked check admits only pinned versions. The host can assemble callers from the same verified bytes without reopening files.
 
-The caller may import public modules of its direct roots. A shared dependency can supply code to both roots without exposing its modules to the caller. The existing library assembler orders those modules. Bundles and CLI and browser integration are [later advances](roadmap.md#phase-19).
+The caller may import public modules of its direct roots. A shared dependency can supply code to both roots without exposing its modules to the caller. The existing library assembler orders those modules.
+
+A [portable bundle](tech-direction/packages.md#portable-offline-bundles) carries those exact inputs to another host. The recipient checks the dependency graph against its own trusted lock and can keep the previous project if any entry fails. The caller travels in the same file and requires separate review. The package API and Rust example work today. CLI and browser integration follow in [Phase 19](roadmap.md#phase-19).
 
 ### Design tradeoffs
 

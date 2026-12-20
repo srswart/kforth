@@ -136,3 +136,82 @@ Cargo's `--locked` protects Rust dependencies. The operation after `--` controls
 Run `cargo test --locked --test resolution`. In the [update test](../../tests/resolution.rs) both consumers accept `^1.0.0`. Adding 1.10.0 leaves an existing 1.2.0 pin alone. An explicit update prefers 1.10.0 because version components compare numerically. Try [T52 through W52](practice.jsonl) before reading the [answers](checks.md#package-locks).
 
 </details>
+
+## 95 · What travels with a locked project?
+
+**Predict before running.** You have an empty directory, a built inspector, a trusted copy of `kforth.lock` and one bundle. Both Double and Triple need Base. How many copies of `base.kf` must travel? Does carrying Base let the caller import it?
+
+<details>
+<summary>Count the files</summary>
+
+Eight entries travel. The lock and caller come first, then three manifests and three module files. The resolver selects one shared Base. Only Double and Triple are direct roots. The caller can use their public modules. Trying `use: Base` in the caller fails even though its bytes are present.
+
+</details>
+
+### Try it offline
+
+Start at the checkout root with stable Rust, Cargo and Python 3. These shell commands build the example once and use a fresh directory. On Windows the built example has an `.exe` suffix.
+
+```sh
+cargo build --locked --example bundle
+lab=$(mktemp -d)
+cp target/debug/examples/bundle "$lab/"
+cp examples/library/kforth.lock "$lab/"
+"$lab/bundle" pack examples/library/kforth.lock examples/library/combined.kf "$lab/combined.kfb" scale-double,scale-triple examples/library/base.kfp examples/library/double.kfp examples/library/triple.kfp
+(cd "$lab" && ./bundle inspect kforth.lock combined.kfb)
+```
+
+The inspector prints three lines, `scale-base 1.0.0`, `scale-double 1.0.0` and `scale-triple 1.0.0`. It needs no checkout or cache. Supply your own trusted lock, here copied from the checkout before packing.
+
+The reader verifies exact bytes, package ownership and visible imports. It never executes a word. A host can hand the assembled source to kforth for stack, type and ownership checks before execution. Unlike a Forth session that loads a file into the current dictionary as it reads, this reader builds a separate project first.
+
+### Trace the caller
+
+[Combined](../../examples/library/combined.kf) runs `4 combined`. Predict the stack after each word. What would [Difference](../../examples/library/difference.kf) return using the same lock?
+
+<details>
+<summary>Walk the stack, with the top on the right</summary>
+
+| Token | Stack | What changed |
+| --- | --- | --- |
+| `4` | `[ 4 ]` | Input |
+| `dup` | `[ 4 4 ]` | Two copies of the integer |
+| `Double::scale` | `[ 4 8 ]` | Base multiplies by two |
+| `swap` | `[ 8 4 ]` | The original input is on top |
+| `Triple::scale` | `[ 8 12 ]` | Base multiplies by three |
+| `+` | `[ 20 ]` | Add the results |
+
+Difference arranges the values for `12 8 -`, leaving `[ 4 ]`. Both callers use exactly the same libraries. Run `cargo test --locked --test bundles portable_in_both_orders` to execute both after their source directories disappear.
+
+</details>
+
+### Break a copy
+
+This edit preserves every entry length. Predict which check fails. Does replacing just the entry checksum fix it?
+
+```sh
+python3 - "$lab" <<'PY'
+from pathlib import Path
+import sys
+lab = Path(sys.argv[1])
+data = (lab / "combined.kfb").read_bytes()
+assert data.count(b"Factor.n *") == 1
+(lab / "changed.kfb").write_bytes(data.replace(b"Factor.n *", b"Factor.n +"))
+PY
+(cd "$lab" && ./bundle inspect kforth.lock changed.kfb)
+(cd "$lab" && ./bundle inspect kforth.lock combined.kfb)
+cargo test --locked --test bundles expected_lock_protects_dependencies
+```
+
+<details>
+<summary>Diagnose the failure and decide what to trust</summary>
+
+The first inspection fails with `checksum mismatch for sources/scale-base/base.kf`. The second succeeds. Recomputing the entry checksum alone gets past the file check. Rebuilding the lock from these bytes exposes the change to Base. Restore the original source to keep the approved dependency.
+
+If you accept the sender's altered lock as well, the two calls become `4 2 +` and `4 3 +`. The total is now 13. The test demonstrates both outcomes.
+
+One more trap remains. Changing the caller to `5 combined` and refreshing its checksum passes the original dependency lock. It returns 25. Review the caller or verify the whole bundle against a trusted digest before running it.
+
+</details>
+
+Read the [format](../tech-direction/packages.md#portable-offline-bundles) and [reader](../../src/packages/bundle.rs). Try [T53 through W53](practice.jsonl) before opening the [answer key](checks.md#offline-bundles).

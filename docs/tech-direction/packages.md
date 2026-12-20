@@ -87,3 +87,38 @@ The [lock API](../../src/packages/lockfile.rs) and example use these modes.
 The lock is limited to 4 MiB. Writes use a new temporary file in the same directory, sync the contents, then publish by hard link for creation or rename for replacement. The filesystem must support the chosen operation. A failed write leaves the previous lock in place. Coordinate simultaneous updates externally. The lock detects changes relative to a trusted copy, so review changes to the lock itself in version control.
 
 See [Lesson 94](../learning/phase-19.md#94--can-the-right-answer-hide-a-stale-lock) and the [resolution tests](../../tests/resolution.rs). No registry or automatic discovery is involved.
+
+## Portable offline bundles
+
+A `.kfb` file carries one caller and the exact dependencies selected for its direct roots. The [Rust example](../../examples/bundle.rs) packs from a checkout using `LockMode::Locked` and refuses to overwrite a destination. See [Lesson 95](../learning/phase-19.md#95--what-travels-with-a-locked-project) for a round trip and a damaged copy.
+
+### Format 1
+
+Start with `kforth-bundle 1` and a single LF. Encode each regular file as a UTF-8 header, the exact payload bytes and one separator LF. A header looks like this, where `LF` means one byte `0a`.
+
+```text
+file PATH LENGTH SHA256<LF>
+<exactly LENGTH bytes><LF>
+```
+
+Separate the four fields with single ASCII spaces. Use unsigned decimal byte lengths with no padding, and 64 lowercase hex digits for SHA-256 of the payload alone. Preserve UTF-8, CRLF and any final newline in the payload. Never search source text for the next header. There is no compression, timestamp, link type, directory record or end marker. End immediately after the last separator.
+
+| Order | Logical path | Contents |
+| --- | --- | --- |
+| 1 | `kforth.lock` | Exact [canonical lock](#lock-format-and-operations) |
+| 2 | `main.kf` | Caller, independent of its filename |
+| 3 | `manifests/NAME.kfp` | One manifest per selected package in ascending ASCII package name order |
+| 4 | `sources/NAME/PATH` | Every declared file, including private modules, grouped in that same package order and then in declaration order |
+
+Use the manifest's normalized relative path for `PATH`. A shared dependency appears once. Unselected releases and unrelated files stay behind. The encoded limit is 8 MiB including framing, with at most 4,096 files, 512 ASCII bytes per logical path and 608 bytes per header excluding LF. The lock is limited to 4 MiB. Allow up to 64 KiB each for the caller, each manifest and each package's combined sources. The resolver's root, package and search limits still apply.
+
+### Opening a project
+
+1. [`bundle::export`](../../src/packages/bundle.rs) takes a `Resolution` and caller. It checks assembly and uses only the captured texts. It never rescans the directory.
+2. `bundle::import(bytes, expected_lock)` compares the first file with a separately supplied lock. The lock names the roots and exact pins. For each expected manifest, check the entry name, length, checksum, UTF-8, manifest syntax and pinned identity. Pass the resulting inputs back through the resolver.
+3. Read each expected module in order. Only the next exact logical name is valid. Reject duplicate, linked, escaping, missing, reordered or trailing entries. Check ownership and imports, reconstruct the canonical lock from the received texts and compare every byte again. A changed source with a newly computed entry checksum still fails this comparison.
+4. Check caller assembly and direct visibility before returning an owned `Project`. Only then can a host replace its previous project. `Project::assemble()` prepares the input for the usual checker or interpreter. Import itself performs no filesystem access, extraction, network lookup, installation or execution.
+
+**Trust comes from outside the bundle.** Supply a lock from a reviewed revision or another trusted channel. Anyone able to replace the contents can recompute every internal checksum. The dependency lock excludes `main.kf` so that different callers can share it. Review the caller or verify an independently authenticated digest of the entire bundle before execution. Successful inspection alone makes no claim about the publisher, type correctness or runtime behavior.
+
+The [bundle tests](../../tests/bundles.rs) exercise this API. The installed CLI and playground still accept the existing project inputs.

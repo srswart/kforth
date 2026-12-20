@@ -469,6 +469,17 @@ Use [Lesson 94](phase-19.md#94--can-the-right-answer-hide-a-stale-lock) and the 
 | R52 | `requires scale-base 1.0.0 Base` | The two exact requirements now agree. `^2.0.0` still excludes 1.0.0. A failed update leaves the old lock intact. |
 | W52 | `cargo run --quiet --locked --example lock_packages -- create lab.lock scale-double examples/library/base.kfp examples/library/double.kfp` | Replace `create` with `locked` to verify. Double is visible. Base is transitive. Omitting Base's manifest fails even though the caller cannot import it. |
 
+### Offline bundles
+
+Use [Lesson 95](phase-19.md#95--what-travels-with-a-locked-project) and the [bundle tests](../../tests/bundles.rs).
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T53 | Eight entries, one Base. `[ 4 ]` → `[ 4 4 ]` → `[ 4 8 ]` → `[ 8 4 ]` → `[ 8 12 ]` → `[ 20 ]`. | Inspection only lists three packages. Counting one Base per edge double-counts a shared file. A duplicate entry fails. |
+| D53 | The rebuilt lock contains a different digest for Base. With both altered locks accepted, `6 7 +` gives 13. | Editing the source alone fails at the entry checksum. Recomputing that checksum moves the error to the lock. |
+| R53 | Restore the reviewed `4 combined` caller and repack with the unchanged trusted lock. | `5 combined` gives 25 under the same lock. Verify the caller independently. A dependency update cannot restore caller bytes. |
+| W53 | `./bundle inspect kforth.lock difference.kfb` prints scale-base, scale-double and scale-triple in that order, each at 1.0.0. | Supplying `difference.kfb` twice fails the expected lock header check. The result 4 appears only on execution. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

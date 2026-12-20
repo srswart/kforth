@@ -135,6 +135,17 @@ cargo run --locked --example lock_packages -- locked examples/library/kforth.loc
 
 Expect one `package scale-base` and two `requires scale-base` lines. Both consumers use the same version. [Lesson 94](docs/learning/phase-19.md#94--can-the-right-answer-hide-a-stale-lock) shows how to detect a source edit even when the answer stays 20. These package commands are Rust examples. The installed compiler continues to take `--lib` files.
 
+### Take the project offline
+
+From the checkout root, pack the program and its locked libraries into a new file. Use an unused output name for each run.
+
+```sh
+cargo run --quiet --locked --example bundle -- pack examples/library/kforth.lock examples/library/combined.kf combined.kfb scale-double,scale-triple examples/library/base.kfp examples/library/double.kfp examples/library/triple.kfp
+cargo run --quiet --locked --example bundle -- inspect examples/library/kforth.lock combined.kfb
+```
+
+The [example](examples/bundle.rs) lists Base, Double and Triple at 1.0.0 without running the program. A built inspector needs only the bundle and an independently trusted copy of the lock. Review the caller separately before execution. [Lesson 95](docs/learning/phase-19.md#95--what-travels-with-a-locked-project) shows what happens if one byte changes.
+
 ## Try direct WebAssembly generation
 
 A Wasm backend turns checked kforth code into a `.wasm` file. The `wasm` route generates Rust and runs Cargo. The `wasm-direct` route writes the module inside kforth with no external compiler. Both can run locally in a browser or Node. Neither requires a cloud service.
