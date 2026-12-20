@@ -323,15 +323,15 @@ h3:first-child { margin-top: 0; }
 }
 
 /* The caller follows the public signature in stack order. */
-#build:not([hidden]):has(#export-form) { max-height: 188px; }
+#build:not([hidden]):has(#export-form) { max-height: 204px; }
 #export-form { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; width: 100%; }
 #export-name, #arguments input {
   height: 34px; min-width: 0; max-width: 100%; border: 1px solid #42445b; border-radius: 6px;
   padding: 0 9px; color: #eeedfb; background: #10111b; font: 13px var(--mono);
 }
-#export-name { flex: 2 1 220px; text-overflow: ellipsis; }
-#arguments { display: contents; }
-#arguments input { flex: 1 1 88px; width: 8em; }
+#export-name { flex: 2 1 255px; text-overflow: ellipsis; }
+#arguments:not(:empty) { display: flex; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; gap: 6px; }
+#arguments input { flex: 1 1 auto; width: 112px; }
 #arguments input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 #arguments input[aria-invalid] { border-color: #ff9898; }
 #argument-error { flex-basis: 100%; color: #ffa4a4; }
@@ -340,7 +340,7 @@ h3:first-child { margin-top: 0; }
 #build #call-export:hover { background: #c9baff; }
 #build #download-wasm { margin-left: auto; }
 .program-output {
-  display: flex; gap: 10px; align-items: baseline; width: 100%; min-width: 0;
+  display: flex; gap: 10px; align-items: baseline; width: 100%; min-width: 0; white-space: nowrap; overflow-wrap: normal;
   color: var(--muted); font-size: 12px;
 }
 .program-output #call-output { min-width: 0; max-height: 5em; color: #efeff7; }
@@ -348,6 +348,12 @@ h3:first-child { margin-top: 0; }
   main:has(#export-form, #build[data-state="calling"]) { --editor-height: 450px; }
   #build:not([hidden]):has(#export-form) { max-height: 230px; }
   #export-name, #arguments input { font-size: 16px; height: 38px; }
-  #export-name { flex-basis: 100%; }
-  #build #call-export { min-height: 38px; }
+  #export-name { flex-basis: 180px; }
+  #export-form:has(input) #export-name { flex-basis: 100%; }
+  #arguments input { width: 120px; padding-inline: 5px; }
+  #build #call-export { min-height: 38px; padding-inline: 11px; }
+}
+@media (max-width: 359px) {
+  #build:not([hidden]):has(#export-form) { max-height: 254px; }
+  #export-name { font-size: 14px; padding-inline: 3px; }
 }

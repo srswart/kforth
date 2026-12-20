@@ -42,12 +42,16 @@ export function setupCompiler(project, reveal, jobs) {
     }, 1000);
   }
 
-  function discard() {
-    request++;
-    jobs()?.cancel();
+  function releaseBuild() {
     revokeDownload();
     form = null;
     current = null;
+  }
+
+  function discard() {
+    request++;
+    jobs()?.cancel();
+    releaseBuild();
   }
 
   function reset() {
@@ -176,8 +180,8 @@ export function setupCompiler(project, reveal, jobs) {
   }
 
   async function compile() {
-    discard();
     const id = ++request;
+    releaseBuild();
     const {root, libraries, names} = project();
     pending("pending", "Compiling…");
     try {

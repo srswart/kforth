@@ -17,6 +17,7 @@ def check_compiler_exports(browser):
     page.on("pageerror", lambda e: errors.append(str(e)[:140]))
     page.evaluate("""() => {
       window.calls = 0;
+      window.created = 0;
       window.downloads = new Set();
       const post = Worker.prototype.postMessage;
       Worker.prototype.postMessage = function(job, transfer) {
@@ -26,7 +27,7 @@ def check_compiler_exports(browser):
       const create = URL.createObjectURL, revoke = URL.revokeObjectURL;
       URL.createObjectURL = blob => {
         const url = create(blob);
-        if (blob.type === "application/wasm") downloads.add(url);
+        if (blob.type === "application/wasm") { created++; downloads.add(url); }
         return url;
       };
       URL.revokeObjectURL = url => { downloads.delete(url); revoke(url); };
@@ -67,15 +68,20 @@ def check_compiler_exports(browser):
         assert value.text_content() == str(expected)
         assert output.all_text_contents() == ([text] if text else [])
 
-    def download(filename, name, args, expected, text=""):
+    def download(filename, name, args, expected, text="", root=None, libraries=()):
         with page.expect_download() as saved:
             save.click()
         assert saved.value.suggested_filename == filename
         data = saved.value.path().read_bytes()
         with tempfile.TemporaryDirectory() as work:
             path = Path(work) / "edited.kf"
-            path.write_text(editor.input_value(), encoding="utf-8")
-            wasm = run([cli, "build", path, "--target", "wasm-direct"], work, "CLI build").decode().strip()
+            path.write_text(root or editor.input_value(), encoding="utf-8")
+            options = []
+            for i, source in enumerate(libraries):
+                lib = Path(work) / f"lib{i}.kf"
+                lib.write_text(source, encoding="utf-8")
+                options.extend(["--lib", lib])
+            wasm = run([cli, "build", path, "--target", "wasm-direct", *options], work, "CLI build").decode().strip()
             assert data == Path(wasm).read_bytes()
         # A separate browser context, no playground scripts, imports or shared memory.
         host = browser.new_page(offline=True)
@@ -99,6 +105,10 @@ def check_compiler_exports(browser):
     assert select.locator("option").all_text_contents() == [
         "square ( i32 -- i32 )", "calculate ( i32 i32 -- i32 )"]
     invoke("calculate", [3, 4], 49)
+    for width in (320, 360):
+        page.set_viewport_size({"width": width, "height": 820})
+        invoke("calculate", [-2147483648, 2147483647], 1)
+        assert fields.evaluate_all("inputs => inputs.every(i => i.scrollWidth <= i.clientWidth)")
     original = download("main.wasm", "calculate", [3, 4], 49)
     page.evaluate("window.oldSave = document.querySelector('#download-wasm')")
     editor.fill(editor.input_value().replace("+ square", "- square"))
@@ -106,6 +116,7 @@ def check_compiler_exports(browser):
     assert not select.count() and not save.count() and not value.count()
     assert page.evaluate("downloads.size === 0")
     compile_project()
+    assert page.evaluate("() => { const count = created; oldSave.click(); return created === count }")
     invoke("calculate", [3, 4], 1)
     assert download("main.wasm", "calculate", [3, 4], 1) != original
     page.set_viewport_size({"width": 1280, "height": 850})
@@ -115,13 +126,34 @@ def check_compiler_exports(browser):
     invoke("report", [], 7, report)
     download("main.wasm", "report", [], 7, report)
     invoke("gap", [0], "void", "AB\n")
-    print("PASS typed exports, CLI-identical downloads before and after edits, external report")
 
+    example("Modules and libraries")
+    root = editor.input_value()
+    compile_project()
+    invoke("combined", [4], 20)
+    page.click("#libraries")
+    page.locator("#library-list summary").first.click()
+    page.locator("#library-list .edit-library").first.click()
+    editor.fill(editor.input_value().replace("Factor.n * ;", "Factor.n * 1+ ;"))
+    state("changed")
+    assert not save.count()
+    compile_project()
+    invoke("combined", [4], 22)
+    libraries = [editor.input_value()]
+    libraries.extend((ROOT / f"examples/library/{n}.kf").read_text() for n in ("double", "triple"))
+    download("combined.wasm", "combined", [4], 22, root=root, libraries=libraries)
+    print("PASS typed exports, CLI-identical downloads after root and library edits, external report")
+
+    example("Arithmetic")
     editor.fill((ROOT / "examples/numbers.kf").read_text())
     compile_project()
     invoke("signed-pair", [-17, 5], 1)
     invoke("signed-pair", [5, -17], 5)
     before = page.evaluate("calls")
+    fields.last.evaluate("e => e.remove()")
+    page.click("#call-export")
+    assert "signature" in page.inner_text("#argument-error") and page.evaluate("calls") == before
+    select.select_option("timer")
     for bad in ("", " ", "1.5", "1e2", "12x", "0x20", "+", "-2147483649", "2147483648"):
         choose("signed-pair", 8, bad)
         fields.last.press("Enter")
