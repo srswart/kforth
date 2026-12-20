@@ -333,17 +333,18 @@ kforth build examples/text.kf --target wasi
 
 `check` runs through semantic checking without Cargo. `build` defaults to native and accepts explicit `native`, `wasm`, `wasi` or the experimental `wasm-direct`. Use separate output directories by input and target under `target/kforth/`. Print the final artifact path on success. Report failures on stderr with a nonzero exit code and never return a stale artifact.
 
-| Target | Cargo output | Execution oracle |
+| Target | Build output | Execution oracle |
 | --- | --- | --- |
 | Native host | Binary for the default Rust target | Run it. Require exit 0 and stdout `49` followed by a newline. |
-| Browser | `wasm32-unknown-unknown` cdylib | Instantiate bytes in a browser with no imports. Require `exports.square(12) === 144` and `exports.calculate(3, 4) === 49`. |
+| Browser (`wasm-direct`) | Import-free `program.wasm` emitted inside kforth | Use the same exports and check the [work limits](../evaluations/phase-16.md#where-the-answers-differ). |
+| Browser (`wasm`) | `wasm32-unknown-unknown` cdylib | Instantiate bytes in a browser with no imports. Require `exports.square(12) === 144` and `exports.calculate(3, 4) === 49`. |
 | WASI Preview 1 | `wasm32-wasip1` command | Run with Wasmtime. Require exit 0 and the same stdout as native. |
 
 Generate an entry wrapper calling the internal `main` for both command targets. Require at least one explicit export for the browser. Keep implementation symbols separate from exported names and diagnose collisions with generated or runtime symbols. For text, expect `4` plus newline on the command targets and `exports.message_size() === 4` in the browser.
 
 ### Direct Wasm experiment
 
-`kforth build examples/math.kf --target wasm-direct` runs the same file assembly, parser and ownership checker as every build. [`backend::emit_wasm`](../../src/backend/direct.rs) accepts only a checked module. A successful build writes `target/kforth/<source-id>/wasm-direct/program.wasm` and prints its absolute path. The normal `wasm` target still uses Cargo.
+`kforth build examples/math.kf --target wasm-direct` runs the same file assembly, parser and ownership checker as every build. [`backend::emit_wasm`](../../src/backend/direct.rs) accepts only a checked module. A successful build writes `target/kforth/<source-id>/wasm-direct/program.wasm` and prints its absolute path. The normal `wasm` target still uses Cargo. The [Phase 16 decision](../evaluations/phase-16-performance.md) recommends direct emission for the upcoming browser compiler and leaves the CLI defaults intact.
 
 - Public signatures take zero or more `i32` inputs and return zero or one integer. Private signatures can also move buffers, strings, images and records built from supported types. Checked execution tokens can be used inside a word. They cannot cross a host or word boundary. At least one explicit export is required. Both routes use the same reserved-name checks and preserve spelling.
 - Supported operations include integer literals, stack shuffles and copies, balanced return-stack transfers, direct calls, wrapping arithmetic, comparisons, bitwise logic, checked shifts, `within` and the division family. True flags are −1. Division widens to signed 64 bits before wrapping results. Division by zero and shift counts outside 0–31 trap.

@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [81 lessons and 156 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [82 lessons and 160 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -295,6 +295,8 @@ Build `examples/checksum.kf` and `examples/image.kf` with `--target wasm-direct`
 Build `tests/fixtures/direct-tasks.kf` with `--target wasm-direct`. Expect `total()` to return 500 and `difference()` to return −300. [Lesson 79](learning/phase-16.md#79--when-is-a-task-finished) compares two join orders, a worker trap and a successful retry.
 
 Build `examples/tasks.kf` with `--target wasm-direct` for the complete example. Expect `ordered()` to return −300 and `sizes()` to return 34. [Lesson 80](learning/phase-16.md#80--when-can-a-send-finish) shows when a waiting send can finish, why a premature join traps and how to run another call on the same instance.
+
+For the [Phase 16 comparison](evaluations/phase-16-performance.md), run `node tests/perf/run.mjs --report docs/evaluations/phase-16-comparison.json` from the repository root. [Lesson 82](learning/phase-16.md#82--which-clock-matters) shows when the cost of building a module matters and how to check state across batches.
 
 ## Test all three hosts
 

@@ -52,6 +52,8 @@ kforth build math.kf --target wasi
 
 ## Try direct WebAssembly generation
 
+A Wasm backend turns checked kforth code into a `.wasm` file. The `wasm` route generates Rust and runs Cargo. The `wasm-direct` route writes the module inside kforth with no external compiler. Both can run locally in a browser or Node. Neither requires a cloud service.
+
 Open `phase-15.html` in a recent [binary kit](https://github.com/srswart/freecast/actions/workflows/kforth.yml). Change the inputs or select **Signed division** and **Zero divisor**. Both modules run locally in the browser.
 
 To build your own module, run these commands in the kit folder. Use `examples/math.kf` in a source checkout.
@@ -60,7 +62,7 @@ To build your own module, run these commands in the kit folder. Use `examples/ma
 kforth build math.kf --target wasm-direct
 ```
 
-The command prints the path to an import-free Wasm module. This experimental route supports integer programs with branches, loops, `depth`, modules, generated words, concrete generic calls, typed execution tokens, cells, owned buffers, strings and nested records. Each call allows 4 MiB of text work and 8 KiB of UTF-8 output. The seven reviewed bindings include `crc32` and six image words. Try `examples/checksum.kf` or `examples/image.kf`. Scoped tasks and capacity-one channels run on one thread. Try `kforth build examples/tasks.kf --target wasm-direct`. The [results and commands](https://github.com/srswart/freecast/blob/master/docs/evaluations/phase-15.md) explain the measurements and limitations.
+The command prints the path to an import-free Wasm module. This experimental route supports integer programs with branches, loops, `depth`, modules, generated words, concrete generic calls, typed execution tokens, cells, owned buffers, strings and nested records. Each call allows 4 MiB of text work and 8 KiB of UTF-8 output. The seven reviewed bindings include `crc32` and six image words. Try `examples/checksum.kf` or `examples/image.kf`. Scoped tasks and capacity-one channels run on one thread. Try `kforth build examples/tasks.kf --target wasm-direct`. See the [six-program comparison and target decision](docs/evaluations/phase-16-performance.md).
 
 ## Update or remove
 

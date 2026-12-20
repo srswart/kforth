@@ -2,7 +2,7 @@
 
 [ADV-HOSTS-011](../../arrive/systems/081-freecast-core/advances/ADV-HOSTS-011.md) · [Lesson 81](../learning/phase-16.md#81--can-two-compilers-agree-and-still-be-wrong) · [Host runner](../../tests/hosts.py)
 
-Both browser targets pass the specified traces for **59 programs and 247 distinct program exports**. Of 480 calls per pass, 471 have identical expectations. Five calls cross a work limit enforced by direct Wasm. Four subsequent reads observe the difference. All nine are listed below. No fixture or run is unaccounted for. The Rust route remains the default pending [ADV-HOSTS-012](../../arrive/systems/081-freecast-core/advances/ADV-HOSTS-012.md).
+Both browser targets pass the specified traces for **59 programs and 247 distinct program exports**. Of 480 calls per pass, 471 have identical expectations. Five calls cross a work limit enforced by direct Wasm. Four subsequent reads observe the difference. All nine are listed below. No fixture or run is unaccounted for. The [Phase 16 measurements and recommendation](phase-16-performance.md) keep `--target wasm` on Rust.
 
 ## Reproduce
 

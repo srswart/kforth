@@ -1,6 +1,6 @@
 # kforth roadmap
 
-**[Phase 16](#phase-16) is underway.** Both Wasm compilers pass the [portable host tests](evaluations/phase-16.md). Next up is [measuring both routes and deciding the default](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-012.md). Work through [Phase 15](#phase-15) is complete. Try [five experiments with the current CLI](learning/roadmap-16-20.md) to see what each phase builds on.
+**[Phase 16](#phase-16) is complete.** Both Wasm routes pass the [portable host suite](evaluations/phase-16.md). The [matched comparison](evaluations/phase-16-performance.md) supports using direct emission for the [Phase 17 browser compiler](#phase-17). The CLI targets stay the same. Try [five experiments with the current CLI](learning/roadmap-16-20.md).
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -20,7 +20,7 @@
 | 14 | Small language model evaluation using kforth | Complete |
 | 14A | Model size and structured kforth teaching | Complete |
 | 15 | Performance and direct Wasm generation experiments | Complete |
-| 16 | Full direct Wasm backend | In progress |
+| 16 | Full direct Wasm backend | Complete |
 | 17 | Interactive browser-based compiler | Planned |
 | 18 | Expanded standard library and data structures | Planned |
 | 19 | Package management and reusable libraries | Planned |
@@ -36,7 +36,7 @@ For each new concept, add a worked trace, a counterexample and a runnable exerci
 
 The examples and acceptance checks for planned work are proposals. The dependency order preserves the roadmap sequence. It does not imply that every phase needs features from every earlier one.
 
-For portable language changes, check a complete program on native, WASI, compiled browser Wasm, the terminal REPL and the browser REPL. Compare both browser compilers wherever direct emission is supported. Phase 16 aims to extend this comparison to the full portable browser contract. Use `python3 tests/hosts.py` and `python3 tests/browser.py` alongside the Rust tests. Check rejected inputs and the state left after failure as well as successful results. Test browser-specific behavior in the browser. For evaluation and performance work, record the inputs, environment and limitations alongside the results.
+For portable language changes, check a complete program on native, WASI, compiled browser Wasm, the terminal REPL and the browser REPL. Compare both browser compilers wherever direct emission is supported. The [Phase 16 inventory](evaluations/phase-16.md) checks every portable fixture on both routes. Use `python3 tests/hosts.py` and `python3 tests/browser.py` alongside the Rust tests. Check rejected inputs and the state left after failure as well as successful results. Test browser-specific behavior in the browser. For evaluation and performance work, record the inputs, environment and limitations alongside the results.
 
 Three observations from v0.4.1 supply regression cases. Each CFUNote links to a question in its advance.
 
@@ -165,7 +165,7 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 ## Phase 16
 
-**Full direct Wasm backend.** Extend the direct compiler to the portable programs accepted by the Rust-backed browser target. Eleven of twelve advances are complete. [Lessons 71–81](learning/phase-16.md) trace branches, loops, stack depth, token dispatch, output, storage, strings, records, bindings, tasks, channels and comparison tests. The full target requires agreement on results, output, state and traps. Keep the Rust backend as the default and reference while measuring the larger programs. This scope excludes native executables, WASI entry points and interactive-only UI words. [Learning exercise](learning/roadmap-16-20.md#direct-wasm).
+**Full direct Wasm backend.** All twelve advances are complete. [Lessons 71–82](learning/phase-16.md) trace branches, loops, stack depth, token dispatch, output, storage, strings, records, bindings, tasks, channels, conformance and measurement. Direct emission covers the 59 portable programs in the [coverage report](evaluations/phase-16.md). The [target decision](evaluations/phase-16-performance.md) keeps `wasm` on Rust and `wasm-direct` explicit. Native executables, WASI entry points and interactive UI controls have separate hosts. [Learning exercise](learning/roadmap-16-20.md#direct-wasm).
 
 1. [ADV-BACKEND-007](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-007.md) · Lower checked conditionals to direct Wasm **(complete)**
 2. [ADV-BACKEND-008](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-008.md) · Preserve both stacks across loops and nested calls **(complete)**
@@ -178,7 +178,7 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 9. [ADV-BACKEND-014](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-014.md) · Execute scoped tasks with a bounded Wasm scheduler **(complete)**
 10. [ADV-BACKEND-015](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-015.md) · Transfer owned messages across bounded Wasm channels **(complete)**
 11. [ADV-HOSTS-011](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-011.md) · Verify direct Wasm against the portable language contract **(complete)**
-12. [ADV-HOSTS-012](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-012.md) · Measure the full backend and document the target decision
+12. [ADV-HOSTS-012](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-012.md) · Measure the full backend and document the target decision **(complete)**
 
 ## Phase 17
 

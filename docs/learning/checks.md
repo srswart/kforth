@@ -324,6 +324,17 @@ Try [lesson 81](phase-16.md#81--can-two-compilers-agree-and-still-be-wrong) firs
 | R39 | `export : attempt ( i32 -- i32 ) dup saved ! 65 emit 8 swap / ;` | With `swap` expect T39 and cells 2, 2, 4. Without it all three results are zero, every call emits 65 and the cells are 2, 0, 4. |
 | W39 | `5 variable saved export : store-ratio ( i32 -- i32 ) dup saved ! 65 emit 12 swap / ; export : current ( -- i32 ) saved @ ;` | Results and bytes match T39. Cells are 3, 3, 6. Replacing the first body with `65 emit 12 swap / dup saved !` gives the same results and bytes but cells 4, 4, 2. |
 
+## Phase 16 · Choosing a backend
+
+Try [lesson 82](phase-16.md#82--which-clock-matters) first. For T40 and W40, preserve the instance between calls.
+
+| ID | Answer or example solution | Probes and controls |
+| --- | --- | --- |
+| T40 | The first call returns −2. Restarting the input sequence gives −1, 10, 0, 11. The final packed value is 11. | A fresh instance for the four inputs gives −2, 10, −1, 11 and a packed value of −89. |
+| D40 | The direct median is about 31% lower, but 34.87–73.38 ms overlaps 52.61–63.68 ms. The decision rule gives no clear winner. | Changing the direct maximum to 49 ms would separate the ranges and pass both criteria. |
+| R40 | `export : portion ( i32 -- i32 ) dup 0= IF drop 0 ELSE 100 swap / THEN ;` | The original consumes the divisor in `0=`. On 0, 4, −5 and 3, expect 0, 25, −20 and 33. Swapping the division operands gives zero on all four. |
+| W40 | `0 variable hits export : count-hit ( i32 -- i32 ) IF hits @ 1+ hits ! THEN hits @ ;` | Inputs 0, 1, −1, 0 return 0, 1, 2, 2. Testing `0>` instead of nonzero gives 0, 1, 1, 1. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

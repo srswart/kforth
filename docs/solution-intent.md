@@ -194,7 +194,7 @@ The [roadmap](roadmap.md) links the objectives through Phase 20 to individual ad
 | Measure transfer from examples | [Model size and worked examples](roadmap.md#phase-14a) | Verify the lesson and measure paired changes on the same tasks for both model sizes. |
 | Measure direct Wasm | [Benchmark and experimental emitter](roadmap.md#phase-15) | Check independent integer and trap cases, then compare matched builds, sizes and calls. |
 
-### Phase 16 in progress and plans through Phase 20
+### Phase 16 results and plans through Phase 20
 
 The first advance adds integer conditionals to the direct emitter. It uses an empty Wasm block signature and writes each selected result into a local assigned by `Body::conditional`. That gives the next instruction a single location for each changed value, including values on the return stack. [Lesson 71](learning/phase-16.md) walks through both paths.
 
@@ -218,9 +218,11 @@ The tenth advance gives each [direct Wasm channel](tech-direction/safe-concurren
 
 The eleventh advance checks [59 portable programs on both Wasm targets](evaluations/phase-16.md). The tests distinguish wrong answers, traps, stale output and skipped programs. They record nine expected differences caused by the direct work limits. [Lesson 81](learning/phase-16.md#81--can-two-compilers-agree-and-still-be-wrong) shows why matching results alone can hide a storage mistake.
 
+The final advance [compared six programs](evaluations/phase-16-performance.md). Direct emission shortened the wait for a new build on all six. Startup ranges for existing modules overlapped on every program. Use direct emission for in-browser compilation in Phase 17. Keep the Rust reference, native default and both explicit Wasm targets.
+
 | Phase | How to tell when it works |
 | --- | --- |
-| [16 · Direct Wasm](roadmap.md#phase-16) | Both routes pass the portable browser tests, including failures and recovery. Publish updated cost measurements. |
+| [16 · Direct Wasm](roadmap.md#phase-16) | Both routes pass the portable browser tests, including failures and recovery. See the [measured costs and target decision](evaluations/phase-16-performance.md). |
 | [17 · Browser compiler](roadmap.md#phase-17) | Edit, compile and run offline, then open the saved module in an independent host. |
 | [18 · Standard library](roadmap.md#phase-18) | Calculate a sum and frequency table across hosts. Reject an invalid move during traversal. |
 | [19 · Packages](roadmap.md#phase-19) | Move two projects with a shared locked library to another machine and reproduce both answers offline. |

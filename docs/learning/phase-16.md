@@ -881,3 +881,55 @@ Both compilers also agree on the changed program. The result and output columns 
 Compare the [small output fixture](../../tests/fixtures/output-trap.kf) with the [state checks after a blocked send](../../tests/fixtures/channel-work.kf). The [coverage report](../evaluations/phase-16.md) shows what the host suite checks independently and where work limits differ.
 
 Try T39, D39, R39 and W39 in the [practice set](practice.jsonl) before opening the [answer key](checks.md#phase-16--testing-two-compilers).
+
+## 82 · Which clock matters?
+
+You press **Build** after editing a word. A friend calls the same word from a saved module. Would a faster compiler help both of you?
+
+A backend takes the checked program and produces runnable code. With `--target wasm`, kforth writes Rust and Cargo runs the Rust compiler. With `--target wasm-direct`, kforth writes Wasm itself. Both routes start from the same checked words. A browser or Node then compiles and instantiates the Wasm bytes. Hosting the module on a server is optional.
+
+### Predict the stack and the state
+
+Try this word from [direct-storage.kf](../../tests/fixtures/direct-storage.kf) in a fresh REPL. The rightmost value is on top.
+
+```forth
+-3 variable a
+9 variable b
+: choose ( i32 -- i32 ) IF a ELSE b THEN dup >r @ 1+ r@ ! r> @ ;
+1 choose
+clear
+1 choose 0 choose -1 choose 0 choose
+a @ 100 * b @ +
+```
+
+What would change if the benchmark created a fresh instance at `clear`? How could you tell if it had reset only the input index?
+
+<details>
+<summary>Trace the calls</summary>
+
+The checker knows that both arms leave a cell of the same type. At runtime, 1 selects `a`. After `dup >r` there is a copy of its location on each stack. `@ 1+` leaves −2 on the data stack. `r@ !` writes −2, then `r> @` reads it back. The return stack is empty.
+
+`clear` empties the data stack. The cells still hold −2 and 9. The next four calls leave `[ -1, 10, 0, 11 ]`. The packed state adds another 11 on top. With fresh cells the four calls would leave `[ -2, 10, -1, 11 ]` and the packed value would be −89. The same inputs can legitimately produce different answers depending on earlier calls.
+
+</details>
+
+### Try the decision rule
+
+In a checkout, run the following command. Find the `cells` rows for `coldResult`, `startup` and `batch`. Each shows Rust first, then direct. Divide nanoseconds by 1,000,000 for milliseconds.
+
+```sh
+node tests/perf/run.mjs --report docs/evaluations/phase-16-comparison.json
+```
+
+Which row would matter after editing the source, which for loading an existing file, and which for a tight loop? Why does just one of the three have a star?
+
+<details>
+<summary>Compare with the seven measured rounds</summary>
+
+The cold first-result estimate includes the build. Its median fell from 448.18 to 4.15 ms. The editor could benefit, although loading the compiler itself was outside the clocks. A saved file skips that build. Startup medians were 1.25 and 0.75 ms, but the ranges overlapped. For a million calls the median fell from 56.80 to 39.47 ms. The slowest direct batch took 73.38 ms, exceeding even the slowest Rust batch.
+
+A star requires a median change of at least 20% **and** disjoint ranges. Only the cold estimate clears both tests here. See the [complete results](../evaluations/phase-16-performance.md) for examples where the repeated calls do separate.
+
+</details>
+
+Try T40, D40, R40 and W40 in the [practice set](practice.jsonl) before opening the [answers](checks.md#phase-16--choosing-a-backend).
