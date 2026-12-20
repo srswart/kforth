@@ -1,0 +1,20 @@
+==================
+Punctuation and comments
+==================
+\ show the top
+: value? ( i32 -- i32 ) dup 0= IF drop -1 THEN ;
+( leave it ) 4 >r "a b" string & len nip r> +
+---
+(source_file
+  (line_comment)
+  (definition (word) (effect))
+  (word) (word) (word) (word) (number) (word) (word)
+  (comment) (number) (word) (string) (word) (word) (word) (word) (word) (word))
+
+==================
+Module names and adjacent punctuation
+==================
+use: Triple
+: main ( -- i32 ) 4 Triple::scale ;
+---
+(source_file (word) (word) (definition (word) (effect)) (number) (word) (word))

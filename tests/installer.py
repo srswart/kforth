@@ -92,6 +92,32 @@ class Installer(unittest.TestCase):
         self.install("--uninstall", source=kit)
         self.assertFalse(self.exe.exists())
 
+    def test_zed_install_and_second_clients(self):
+        report = self.install("--offline", "--zed", path=os.environ["PATH"])
+        self.assertIn(str(ROOT / "editors" / "zed"), report)
+        for script, expected in [("lsp", "Version 2 returned 0"),
+                                 ("navigation", "triple.kf"), ("dap", "Result [ 5 ]")]:
+            output = self.run_tool(sys.executable, "-B", ROOT / "examples" / f"{script}.py", self.exe)
+            self.assertIn(expected, output)
+        self.install("--uninstall")
+        self.assertFalse(self.exe.exists())
+
+    @unittest.skipIf(os.name == "nt", "POSIX executable fixture")
+    def test_zed_rejects_an_older_binary_before_replacement(self):
+        kit = self.work / "kit"
+        kit.mkdir()
+        shutil.copy(ROOT / "install.py", kit)
+        (kit / "editors/zed").mkdir(parents=True)
+        (kit / "editors/zed/extension.toml").touch()
+        candidate = kit / NAME
+        candidate.write_text('#!/bin/sh\ncase "$1" in\n'
+                             '  --version) echo "kforth 0.12.0" ;;\n'
+                             '  repl) echo "[ 49 ]" ;;\n'
+                             '  --help) echo "kforth lsp [--stdio]" ;;\nesac\n')
+        candidate.chmod(0o755)
+        self.install("--zed", source=kit, error="dap")
+        self.assertFalse(self.exe.exists())
+
     def test_update_and_removal_preserve_other_files(self):
         self.exe.parent.mkdir(parents=True)
         other = self.exe.parent / "keep me"
