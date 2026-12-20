@@ -204,3 +204,56 @@ fn links_cannot_reach_outside_the_manifest_directory() {
         );
     }
 }
+
+#[test]
+fn each_required_name_must_come_from_the_named_provider() {
+    let dir = Folder::new();
+    let base = dir.write("base.kfp", BASE);
+    dir.write("base.kf", "module: Base ;module");
+    let more = dir.write(
+        "more.kfp",
+        &BASE.replace("base", "more").replace("Base", "More"),
+    );
+    dir.write("more.kf", "module: More ;module");
+    let double = dir.write(
+        "double.kfp",
+        &DOUBLE.replace("1.0.0 Base", "1.0.0 Base More"),
+    );
+    dir.write("double.kf", "module: Double use: More ;module");
+    let err = load(&[&base, &more, &double]).unwrap_err();
+    assert!(
+        err.contains("double.kfp:6:32") && err.contains("scale-base"),
+        "{err}"
+    );
+    dir.write(
+        "double.kfp",
+        &format!("{DOUBLE}requires scale-more 1.0.0 More\n"),
+    );
+    load(&[base, more, double]).unwrap();
+}
+
+#[test]
+fn a_package_shares_a_source_budget_and_ignores_unlisted_files() {
+    let dir = Folder::new();
+    fs::create_dir(dir.0.join("src")).unwrap();
+    let spec = format!(
+        "{}private Extra extra.kf",
+        BASE.replace("base.kf", "src/base.kf")
+    );
+    let manifest = dir.write("test.kfp", &spec);
+    dir.write("src/base.kf", "module: Base ;module");
+    dir.write("unlisted.kf", "module: Base ;module");
+    let n = 65536 - "module: Base ;module".len();
+    for bytes in [n, n + 1] {
+        dir.write(
+            "extra.kf",
+            &format!("{:width$}", "module: Extra ;module", width = bytes),
+        );
+        let result = load(&[&manifest]);
+        if bytes == n {
+            assert_eq!(result.unwrap()[0].sources.len(), 2);
+        } else {
+            assert!(result.unwrap_err().contains("64 KiB"));
+        }
+    }
+}
