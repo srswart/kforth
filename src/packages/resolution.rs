@@ -180,9 +180,6 @@ fn choose<'a>(
     drop(needs);
     let mut failure = None;
     for index in choices {
-        if *budget == 0 {
-            return Err("package resolution exceeded 4096 choices".into());
-        }
         *budget -= 1;
         selected.insert(
             name,
@@ -193,7 +190,7 @@ fn choose<'a>(
         );
         match choose(roots, inputs, selected, budget) {
             Ok(()) => return Ok(()),
-            Err(e) if *budget == 0 => return Err(e),
+            Err(_) if *budget == 0 => return Err("package resolution reached 4096 choices".into()),
             Err(e) => {
                 failure.get_or_insert(e);
             }

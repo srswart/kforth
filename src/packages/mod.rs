@@ -124,6 +124,10 @@ fn read_source(root: &Path, relative: &str, limit: u64) -> io::Result<String> {
 }
 
 fn read(path: &Path, limit: u64) -> io::Result<String> {
+    read_bounded(path, limit, "package exceeds 64 KiB")
+}
+
+fn read_bounded(path: &Path, limit: u64, too_large: &'static str) -> io::Result<String> {
     let meta = fs::symlink_metadata(path)?;
     if !meta.is_file() {
         return Err(io::Error::other(
@@ -135,7 +139,7 @@ fn read(path: &Path, limit: u64) -> io::Result<String> {
         .take(limit + 1)
         .read_to_string(&mut text)?;
     if text.len() as u64 > limit {
-        return Err(io::Error::other("package exceeds 64 KiB"));
+        return Err(io::Error::other(too_large));
     }
     Ok(text)
 }

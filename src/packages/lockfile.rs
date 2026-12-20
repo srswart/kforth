@@ -1,5 +1,5 @@
 //! Canonical package lock. The file never supplies a filesystem path.
-use super::{Package, Resolution, read, resolution::select};
+use super::{Package, Resolution, read_bounded, resolution::select};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -114,7 +114,7 @@ pub fn lock<P: AsRef<Path>>(
             return Err(format!("{} already exists", path.display()));
         }
     } else {
-        let saved = read(path, MAX_LOCK).map_err(error)?;
+        let saved = read_bounded(path, MAX_LOCK, "lock exceeds 4 MiB").map_err(error)?;
         if !saved.starts_with(HEADER) {
             return Err(format!(
                 "{}: expected a format 1 kforth lock",
