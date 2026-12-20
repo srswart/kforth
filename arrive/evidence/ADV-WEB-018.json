@@ -1,0 +1,72 @@
+[
+  {
+    "file": "web/compiler.js",
+    "quote": "      const text = field.value.trim();",
+    "advance": "ADV-WEB-018",
+    "serves": {
+      "advance": "ADV-WEB-018",
+      "question": 2
+    },
+    "kind": "rejected",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I ruled out a number input because it silently lost a legal plus sign while retaining an exponent we want to reject. Reading only its numeric value would also lose the difference between 100 and 1e2.",
+    "evidence": "In Chromium 156 I assigned +3 and 1e2 to a temporary input of type number. Its value came back empty for +3 and as 1e2 for the second string. Separately Number converted an empty string to 0 and parseInt read 12x as 12."
+  },
+  {
+    "file": "web/style.css",
+    "quote": "  #arguments input { width: 120px; padding-inline: 5px; }",
+    "advance": "ADV-WEB-018",
+    "serves": {
+      "advance": "ADV-WEB-018",
+      "question": 2
+    },
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "measured",
+    "body": "The page had no horizontal overflow even when the first field hid digits. With an 88 px flex basis the minimum signed value overflowed the field by 25 px at a 320 px viewport and 5 px at 360 px.",
+    "evidence": "I measured scrollWidth minus clientWidth per input in offline Chromium 156 with the two signed limits in calculate. The final fields had zero overflow at 320, 360, 390, 475, 500, 751, 900 and 1280 CSS pixels."
+  },
+  {
+    "file": "tests/compiler_exports.py",
+    "quote": "            assert data == Path(wasm).read_bytes()",
+    "advance": "ADV-WEB-018",
+    "serves": {
+      "advance": "ADV-WEB-018",
+      "question": 4
+    },
+    "kind": "reason",
+    "topic": "change-safety",
+    "basis": "measured",
+    "body": "The stale download and the correct one would both have passed a file size assertion. Even inspecting the export names would have missed the edit. The only difference in these two builds was a single opcode at byte offset 85.",
+    "evidence": "I saved the Arithmetic example in offline Chromium before and after changing + square to - square. Each file contained 120 bytes. Comparing them showed 0x6a became 0x6b. Running the files with Node gave 49 and 1 for calculate(3, 4)."
+  },
+  {
+    "file": "tests/compiler_exports.py",
+    "quote": "    editor.fill((ROOT / \"examples/numbers.kf\").read_text())",
+    "advance": "ADV-WEB-018",
+    "serves": {
+      "advance": "ADV-WEB-018",
+      "question": 5
+    },
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "My first run after the library download timed out waiting for the next valid build. It had put the contents of numbers.kf into base.kf. The source locator stays the same even when its underlying file changes.",
+    "evidence": "I reproduced the timeout directly after the successful combined.wasm check. Starting with a single-file example before filling the editor let the same signed-pair calls pass."
+  },
+  {
+    "file": "web/compiler.js",
+    "quote": "      if (downloadURL === url) revokeDownload();",
+    "advance": "ADV-WEB-018",
+    "serves": {
+      "advance": "ADV-WEB-018",
+      "question": 6
+    },
+    "kind": "keep",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "A timer from the first click can close the second download’s URL. Immediate cleanup when replacing a URL did not prevent this because the old timer was still queued.",
+    "evidence": "I held both one-second callbacks in offline Chromium, clicked twice and released them in order. With an unconditional revokeDownload call the live URL counts were 1, 1, 0, 0 after the clicks and callbacks. With the identity check they were 1, 1, 1, 0."
+  }
+]
