@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [quality]
   work_products: [test_automation]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -35,7 +35,7 @@ A laptop or phone-sized viewport can finish the workflow with network access dis
 
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Extend `tests/browser.py` for static hosting and the single-file build from `web/build.py`. Include touch-sized controls, keyboard navigation and long diagnostics.
 - [ ] Record requests and artifacts. Exercise stale builds, worker interruption, independent download execution and recovery of a prior console definition.
 

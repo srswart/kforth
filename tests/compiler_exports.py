@@ -10,6 +10,21 @@ from playwright.sync_api import sync_playwright
 from hosts import ROOT, build_compiler, run
 
 
+def check_saved_call(browser, data, name, args, expected, text):
+    with browser.new_page(offline=True) as host:
+        # A separate browser context, no playground scripts, imports or shared memory.
+        actual = host.evaluate("""([data, name, args]) => {
+            const module = new WebAssembly.Module(new Uint8Array(data));
+            const e = new WebAssembly.Instance(module).exports;
+            const value = e[name](...args) ?? null;
+            const length = e.__kf_output_len?.() ?? 0;
+            const output = length ? new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(
+              new Uint8Array(e.memory.buffer, e.__kf_output_ptr(), length)) : "";
+            return [WebAssembly.Module.imports(module), value, output];
+        }""", [list(data), name, args])
+    assert actual == [[], expected, text], actual
+
+
 def check_compiler_exports(browser):
     page = browser.new_page(offline=True, has_touch=True, viewport={"width": 360, "height": 820})
     page.set_default_timeout(6000)
@@ -83,19 +98,7 @@ def check_compiler_exports(browser):
                 options.extend(["--lib", lib])
             wasm = run([cli, "build", path, "--target", "wasm-direct", *options], work, "CLI build").decode().strip()
             assert data == Path(wasm).read_bytes()
-        # A separate browser context, no playground scripts, imports or shared memory.
-        host = browser.new_page(offline=True)
-        actual = host.evaluate("""([data, name, args]) => {
-            const module = new WebAssembly.Module(new Uint8Array(data));
-            const e = new WebAssembly.Instance(module).exports;
-            const value = e[name](...args) ?? null;
-            const length = e.__kf_output_len?.() ?? 0;
-            const output = length ? new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(
-              new Uint8Array(e.memory.buffer, e.__kf_output_ptr(), length)) : "";
-            return [WebAssembly.Module.imports(module), value, output];
-        }""", [list(data), name, args])
-        host.close()
-        assert actual == [[], expected, text], actual
+        check_saved_call(browser, data, name, args, expected, text)
         return data
 
     page.fill("#command", "9")
