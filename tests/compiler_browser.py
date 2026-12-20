@@ -105,6 +105,11 @@ def check_compiler(browser):
         const long = rejected(a.compile(plain, chain), "link", "missing module");
         expect(long.truncated && long.location.source === 600 &&
                new TextEncoder().encode(long.message).length === 4096, "diagnostic limit");
+        // Each execute must dispatch over every quoted target of the same effect.
+        const names = Array.from({length: 280}, (_, i) => "h" + i);
+        const wide = names.map(n => ": " + n + " ( i32 -- i32 ) 1+ ;").join(" ") +
+            " export : call ( i32 -- i32 ) " + names.map(n => "' " + n + " execute ").join("") + ";";
+        rejected(a.compile(wide), "limit", "1 MiB");
         expect(instance(a.compile(plain.replace("42", "43"))).answer() === 43, "edit recovery");
         expect(JSON.stringify(a.inspect()) === JSON.stringify(before), "REPL mutated");
         expect(!a.submit("1 ;").error && a.submit("session-only pending").text === "[ 9, 7, 1 ]", "lost session");
