@@ -1,0 +1,72 @@
+[
+  {
+    "file": "src/backend/direct/channels.rs",
+    "quote": "        out.i32_const((self.pending - SLOT) as i32).call(self.copy);",
+    "advance": "ADV-BACKEND-015",
+    "serves": {
+      "advance": "ADV-BACKEND-015",
+      "question": 2
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I forced every promoted message to look like a plain value. Even the task subtraction and nested record tests passed. The forgotten worker ticket showed up on round eight, when seven leaked jobs and the next worker left no room for its send.",
+    "evidence": "In a disposable 240cbfe compiler I stored VALUE over the slot tag after copying. In Node, ordered gave −300 and parcels(1) gave 221714. The probe later saved in bdfa765 returned 16384 for queued(7) and trapped for queued(8).",
+    "topic": "resilience"
+  },
+  {
+    "file": "src/backend/direct/channels.rs",
+    "quote": "                if at == self.pending {",
+    "advance": "ADV-BACKEND-015",
+    "serves": {
+      "advance": "ADV-BACKEND-015",
+      "question": 3
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I cleared the pending tag as soon as I discarded the cancelled message. The join then succeeded, and the state change that was supposed to roll back became permanent. The ordinary blocked join still trapped, so that test missed the bug.",
+    "evidence": "In an isolated 240cbfe build I wrote EMPTY here. In Node good(7), cancelled(), current(), blocked(), current() gave 7, 0, 11, trap, 11. With the original emitter the same sequence gave 7, trap, 7, trap, 7.",
+    "topic": "data"
+  },
+  {
+    "file": "src/backend/direct/channels.rs",
+    "quote": "                if !matches!(value.ty, Type::Task(_)) {",
+    "advance": "ADV-BACKEND-015",
+    "serves": {
+      "advance": "ADV-BACKEND-015",
+      "question": 4
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I charged the bytes of a worker result again only when sending it through an existing pipe. Every initial worker message still fit the old boundary. Sending the same record behind an empty pair of strings raised each round trip to 96 KiB, making eleven trips fail.",
+    "evidence": "In a separate 240cbfe compiler I charged every Op::Send. Node still gave 16384 for workers(16). With the additional bdfa765 probe, queued(10) returned 16384 and queued(11) trapped. Normally 16 trips fit.",
+    "topic": "performance"
+  },
+  {
+    "file": "src/backend/direct/channels.rs",
+    "quote": "            strings.release(out, 0);",
+    "advance": "ADV-BACKEND-015",
+    "serves": {
+      "advance": "ADV-BACKEND-015",
+      "question": 5
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I left the channel recycling logic intact and omitted only string disposal. The two empty fields cost zero text bytes, so all the answers stayed right. After 4,000 cycles they occupied enough descriptors to require an extra page.",
+    "evidence": "In an isolated 240cbfe build I left the release helper empty. In Node the direct-channels.kf sequence ending with recycle(4000) returned 0 and reached two pages. The reference direct build stayed at one.",
+    "topic": "performance"
+  },
+  {
+    "file": "src/backend/direct/channels.rs",
+    "quote": "        out.i32_const(0).global_set(self.free);",
+    "advance": "ADV-BACKEND-015",
+    "serves": {
+      "advance": "ADV-BACKEND-015",
+      "question": 6
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I retained the channel free list across exports. The next call reused a block at an address that the freshly reset arena could hand to string data. The old pipe changed a string length without causing a memory trap.",
+    "evidence": "I removed the pool reset in a disposable 240cbfe compiler. In Node I ran ordered then sizes on one fresh direct instance of examples/tasks.kf. The answers were −300 and 2109952. Normally the second answer is 34.",
+    "topic": "data"
+  }
+]
