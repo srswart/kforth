@@ -1,0 +1,72 @@
+[
+  {
+    "file": "web/compiler.js",
+    "quote": "    const id = ++request;",
+    "advance": "ADV-WEB-016",
+    "serves": {
+      "advance": "ADV-WEB-016",
+      "question": 2
+    },
+    "kind": "keep",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "I tried letting two clicks on unchanged text share an ID. An interrupted retry on revision 2 correctly showed a failure until the first call returned and silently replaced it with a 45-byte success for the same revision.",
+    "evidence": "I used the offline engine with held delivery, compiled export : answer ( -- i32 ) 42 ; twice and rejected the second reply first. In a temporary copy with the increment removed the first success won. With a fresh ID the failure stayed visible."
+  },
+  {
+    "file": "web/compiler.js",
+    "quote": "    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));",
+    "advance": "ADV-WEB-016",
+    "serves": {
+      "advance": "ADV-WEB-016",
+      "question": 6
+    },
+    "kind": "tried",
+    "topic": "performance",
+    "basis": "observed",
+    "body": "One frame looked sufficient to show progress. On a small export an observer scheduled just after the click saw ready in all three callbacks. Nesting the second frame gave pending, ready, ready.",
+    "evidence": "I sampled the build panel in three successive animation frames in offline Chromium, with and without the inner requestAnimationFrame. This measured callback order, not time spent on screen."
+  },
+  {
+    "file": "web/editor.js",
+    "quote": "  return [file.name, text.replace(/\\r\\n?/g, \"\\n\")];",
+    "advance": "ADV-WEB-016",
+    "serves": {
+      "advance": "ADV-WEB-016",
+      "question": 3
+    },
+    "kind": "keep",
+    "topic": "data",
+    "basis": "observed",
+    "body": "With normalization removed, the compiler still printed the right line and column in the second copy.kf. The first selection in the library started one character late and included a trailing space. The carriage return had disappeared between checking and opening the attachment.",
+    "evidence": "The CRLF project in tests/compile_editor.py in offline Chromium. The modified adapter selected [40,47) instead of [39,46) while both replies showed 2:27."
+  },
+  {
+    "file": "web/editor.js",
+    "quote": "  source.setSelectionRange(offset(site.start), offset(site.end));",
+    "advance": "ADV-WEB-016",
+    "serves": {
+      "advance": "ADV-WEB-016",
+      "question": 3
+    },
+    "kind": "tried",
+    "topic": "data",
+    "basis": "observed",
+    "body": "Passing both byte offsets straight to the textarea selected “ssing ;” even with normalized line endings. The selected text still had seven characters, so a length check alone passed.",
+    "evidence": "With the emoji in the second copy.kf, a temporary raw-offset version selected [41,48). Decoding both prefixes selected [39,46) and the complete token missing."
+  },
+  {
+    "file": "web/editor.js",
+    "quote": "      if (selection === request) replace(root, projectFiles.slice(1));",
+    "advance": "ADV-WEB-016",
+    "serves": {
+      "advance": "ADV-WEB-016",
+      "question": 5
+    },
+    "kind": "keep",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "A delayed local open can lose work even when there is no compiler request in flight. I paused reading math.kf, typed a fresh definition, then released the read. Removing this check replaced the new word with square.",
+    "evidence": "I held File.prototype.arrayBuffer on the offline page until after an input event. The unguarded variant displayed math.kf. The guarded version kept main.kf and export : fresh ( -- i32 ) 42 ;."
+  }
+]
