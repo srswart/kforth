@@ -94,17 +94,23 @@ pub struct Project<'a> {
 impl Project<'_> {
     /// Convert a checked span in dependency order to a span in one original file.
     pub fn locate(&self, span: &Span) -> Site {
-        let (start, name) = self.source.part(span.start);
-        let file = if name.is_empty() {
-            0
-        } else {
-            self.modules.iter().position(|m| *m == name).unwrap() + 1
-        };
+        let (file, start) = self.file_start(span.start);
         Site::new(
             file,
             &self.source[start..],
             span.start - start..span.end - start,
         )
+    }
+
+    // The order in the linked text can differ from the attachment order.
+    fn file_start(&self, offset: usize) -> (usize, usize) {
+        let (start, name) = self.source.part(offset);
+        let file = if name.is_empty() {
+            0
+        } else {
+            self.modules.iter().position(|m| *m == name).unwrap() + 1
+        };
+        (file, start)
     }
 }
 
