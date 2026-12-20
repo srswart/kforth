@@ -35,6 +35,10 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         include_str!("../examples/modules.kf"),
         include_str!("fixtures/direct-link.kf"),
         include_str!("fixtures/direct-tokens.kf"),
+        include_str!("../examples/tasks.kf"),
+        include_str!("fixtures/task-failure.kf"),
+        include_str!("fixtures/direct-channels.kf"),
+        include_str!("fixtures/channel-work.kf"),
         include_str!("fixtures/direct-tasks.kf"),
         include_str!("fixtures/task-work.kf"),
         include_str!("../examples/format.kf"),
@@ -134,11 +138,6 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
             "execution token effects differ",
         ),
         (
-            "define: print-one ( i32 -- i32 ) param drop 1 channel close close ;
-             65 make print-one unused export : ok ( -- i32 ) 2 ;",
-            "unsupported",
-        ),
-        (
             ": square ( i32 -- i32 ) dup * ;
              export : bad ( -- i32 ) 2 ' square spawn dup join swap join + ;",
             "copy",
@@ -156,9 +155,20 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
              export : bad ( -- i32 ) \"hi\" string & swap ' echo spawn join nip & len nip ;",
             "borrowed String",
         ),
+        ("export : bad ( -- ) 1 channel dup ;", "copy"),
+        ("export : bad ( -- ) 1 channel 2 send drop ;", "drop"),
         (
-            include_str!("../examples/tasks.kf"),
-            "unsupported type Receiver",
+            r#"export : bad ( -- ) 1 channel "x" string send ;"#,
+            "expected i32",
+        ),
+        (
+            r#"export : bad ( -- ) "a" string & swap channel ;"#,
+            "borrowed",
+        ),
+        (
+            ": worker ( i32 -- i32 ) channel close recv swap close ;
+          export : bad ( -- i32 ) 1 ' worker spawn join ;",
+            "worker",
         ),
         ("export : raw ( -- ) 42 0 ! ;", "Cell"),
         ("export : leak ( -- Buffer ) 1 buffer ;", "export"),
@@ -172,19 +182,11 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         ),
         ("1048577 buffer: x export : bad ( -- ) ;", "buffer length"),
         (include_str!("fixtures/bad-join.kf"), "different live loans"),
-        (
-            "export : dead ( -- i32 ) 0 IF 1 channel close close 1 ELSE 42 THEN ;",
-            "unsupported",
-        ),
         (include_str!("fixtures/duplicate-owner.kf"), "owned String"),
         (r#"export : leak ( -- String ) "x" string ;"#, "export"),
         (
             include_str!("fixtures/bad-loop.kf"),
             "return stack height mismatch",
-        ),
-        (
-            ": private ( -- ) 1 channel close close ; export : ok ( -- i32 ) 2 ;",
-            "unsupported",
         ),
     ] {
         let result = run(source);
@@ -373,5 +375,28 @@ fn scoped_integer_workers_need_no_host_or_heap() {
             }
             _ => {}
         }
+    }
+}
+
+#[test]
+fn channels_are_linked_only_in_emitted_bodies() {
+    let uses_memory = |src| {
+        let module = kforth::check(src).unwrap();
+        let bytes = kforth::backend::emit_wasm(&module).unwrap();
+        Parser::new(0)
+            .parse_all(&bytes)
+            .any(|p| matches!(p.unwrap(), Payload::MemorySection(_)))
+    };
+    assert!(!uses_memory(
+        "define: pipe ( -- ) param channel close close ;
+        export : plain ( -- i32 ) 2 ;"
+    ));
+    for source in [
+        "define: print-one ( i32 -- i32 ) param drop 1 channel close close ;
+             65 make print-one unused export : ok ( -- i32 ) 2 ;",
+        "export : dead ( -- i32 ) 0 IF 1 channel close close 1 ELSE 42 THEN ;",
+        ": private ( -- ) 1 channel close close ; export : ok ( -- i32 ) 2 ;",
+    ] {
+        assert!(uses_memory(source));
     }
 }

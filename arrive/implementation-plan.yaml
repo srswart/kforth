@@ -794,7 +794,7 @@ passes:
             status: in_progress
             owner: 081-freecast
             dependencies: [ADV-BACKEND-014]
-            notes: "Run the complete `examples/tasks.kf` on both Wasm targets. Require `ordered() = -300` and `sizes() = 41` with the other two exports unchanged."
+            notes: "Run the complete `examples/tasks.kf` on both Wasm targets. Require `ordered() = -300` and `sizes() = 34` with the other two exports unchanged."
           - id: ADV-HOSTS-011
             advance_id: ADV-HOSTS-011
             title: "Verify direct Wasm against the portable language contract"

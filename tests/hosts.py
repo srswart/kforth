@@ -56,6 +56,8 @@ DIRECT = {"examples/math.kf", "examples/numbers.kf", "tests/fixtures/direct.kf",
           "examples/records.kf", "examples/generics.kf", "examples/library/combined.kf",
           "examples/library/difference.kf", "tests/fixtures/direct-records.kf",
           "tests/fixtures/direct-fields.kf",
+          "examples/tasks.kf", "tests/fixtures/task-failure.kf",
+          "tests/fixtures/direct-channels.kf", "tests/fixtures/channel-work.kf",
           "tests/fixtures/direct-tasks.kf", "tests/fixtures/task-work.kf",
           "examples/text.kf", "tests/fixtures/owned.kf", "tests/fixtures/borrowed.kf",
           "tests/fixtures/direct-strings.kf", "tests/fixtures/text-work.kf",
@@ -89,6 +91,11 @@ CASES = [
         ("private-depth", [8], 18), ("selected", [0], 11), ("selected", [1], 100),
         ("replies", [0], 3273), ("replies", [1], 7332), ("replies", [2], 3273),
         ("branch-job", [0], 44), ("branch-job", [1], 12),
+    ]),
+    ("tests/fixtures/direct-channels.kf", 221714, [
+        ("refill", [], 2), ("both", [], 37), ("delivered", [], 1), ("immediate", [], 9),
+        ("endpoints", [0], 12), ("endpoints", [1], 21), ("endpoints", [2], 12),
+        ("parcels", [0], 221714), ("parcels", [1], 221714), ("recycle", [50], 0),
     ]),
     ("examples/tasks.kf", 500, [
         ("total", [], 500), ("difference", [], -300), ("ordered", [], -300),
@@ -329,6 +336,11 @@ async def browser(path, calls, direct_source):
                                 throw Error("image arena grew after warmup");
                             size = exports.memory.buffer.byteLength;
                         }
+                    }
+                    if (directSource === "tests/fixtures/direct-channels.kf") {
+                        const size = exports.memory.buffer.byteLength;
+                        if (exports.recycle(4000) || exports.memory.buffer.byteLength !== size)
+                            throw Error("closed channels leaked slots or nested strings");
                     }
                     if (directSource === "tests/fixtures/direct-fields.kf") {
                         const size = exports.memory.buffer.byteLength;
@@ -583,6 +595,17 @@ def main():
             ]),
         ]
         failures = [
+            ("tests/fixtures/channel-work.kf", 1, [
+                ("good", [7], 7, "A"),
+                *[call for name in ("blocked", "cancelled", "empty", "drained", "gone", "abandoned")
+                  for call in [(name, [], "trap", ""), ("current", [], 7, ""), ("good", [7], 7, "A")]],
+                ("tickets", [1], "trap", ""), ("tickets", [0], 1, ""),
+                *[call for name, limit, result in [
+                    ("collected", 64, 0), ("sends", 64, 0), ("direct", 32, 16384),
+                    ("workers", 16, 16384), ("send-bytes", 31, 16384),
+                ] for call in [(name, [limit + 1], "trap", ""), (name, [limit], result, "")]],
+                ("good", [9], 9, "A"), ("current", [], 9, ""),
+            ]),
             ("tests/fixtures/task-work.kf", 0, [
                 ("risky", [0], "trap", ""), ("current", [], 3, ""),
                 ("live", [0], 0, ""), ("live", [1], "trap", ""), ("live", [0], 0, ""),

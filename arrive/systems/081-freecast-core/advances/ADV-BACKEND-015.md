@@ -49,7 +49,7 @@ A blocked send may spin indefinitely. Use a bounded host watchdog during verific
 
 ## Evidence
 
-- [ ] Run the complete `examples/tasks.kf` on both Wasm targets. Require `ordered() = -300` and `sizes() = 41` with the other two exports unchanged.
+- [ ] Run the complete `examples/tasks.kf` on both Wasm targets. Require `ordered() = -300` and `sizes() = 34` with the other two exports unchanged.
 - [ ] Join a blocked send before receiving, close a receiver with pending work and attempt an empty receive. Check the next call starts cleanly.
 - [ ] Record the failing case and passing rerun. Identify any separate preparatory refactor or explain why none was needed.
 
@@ -63,7 +63,7 @@ Planned. Implementation has not started.
 
 ## Check for Understanding
 
-1. Which two messages account for 41 in `sizes` and where is the pending handle kept?
+1. Which two messages account for 34 in `sizes` and where is the pending handle kept?
 2. Which transition in `tests/channels.rs` makes a waiting send joinable?
 3. Why does moving `join` before the first receive change a valid program into a deadlock?
 4. What must happen to a queued worker when the receiver closes before its result arrives?

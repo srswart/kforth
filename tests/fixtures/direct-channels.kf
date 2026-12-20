@@ -1,0 +1,28 @@
+export : refill ( -- i32 )
+    1 channel >r recv drop r> 2 send join close recv swap close ;
+export : both ( -- i32 )
+    3 channel 7 send >r recv swap recv swap close r> join close swap 10 * + ;
+export : delivered ( -- i32 )
+    1 channel 2 send >r recv swap close r> join close ;
+export : immediate ( -- i32 )
+    9 channel >r recv swap r> 5 send swap close join close ;
+export : endpoints ( i32 -- i32 )
+    >r 1 channel close 2 channel close
+    BEGIN r@ 0> WHILE swap r> 1- >r REPEAT r> drop
+    recv swap close swap recv swap close 10 * + ;
+
+record: Note ( body String ) ;
+record: Parcel ( n i32 note Note tail String ) ;
+: echo ( Parcel -- Parcel ) ;
+: digits ( Parcel -- i32 )
+    Parcel.* & len nip >r Note.body & len nip 10 * swap 100 * + r> + ;
+export : parcels ( i32 -- i32 )
+    >r 2 "é" string Note "!" string Parcel channel
+    7 "b" string Note "🙂" string Parcel
+    r> IF ' echo spawn send ELSE send THEN >r
+    recv digits swap r> join close recv digits swap close swap 1000 * + ;
+export : recycle ( i32 -- i32 )
+    BEGIN dup 0> WHILE
+        1 "" string Note "" string Parcel channel close close 1-
+    REPEAT ;
+: main ( -- i32 ) 1 parcels ;

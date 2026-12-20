@@ -1,0 +1,56 @@
+3 variable saved
+export : current ( -- i32 ) saved @ ;
+: mark ( i32 -- ) saved ! 65 emit ;
+export : good ( i32 -- i32 )
+    dup mark channel close recv swap close ;
+export : blocked ( -- i32 )
+    10 mark 1 channel 2 send join close close 0 ;
+export : cancelled ( -- i32 )
+    11 mark 1 channel 2 send swap close join close 0 ;
+export : drained ( -- i32 )
+    12 mark 1 channel close recv drop recv swap close ;
+export : empty ( -- i32 )
+    13 mark 1 channel >r recv drop recv swap close r> close ;
+export : gone ( -- i32 )
+    14 mark 1 channel swap close 2 send join close 0 ;
+: identity ( i32 -- i32 ) ;
+export : abandoned ( -- i32 )
+    15 mark 1 ' identity spawn channel 2 ' identity spawn send swap close join close 0 ;
+export : collected ( i32 -- i32 )
+    BEGIN dup 0> WHILE
+        7 ' identity spawn channel close close 1-
+    REPEAT ;
+export : sends ( i32 -- i32 )
+    BEGIN dup 0> WHILE
+        1 channel 2 send >r recv drop r> join close close 1-
+    REPEAT ;
+export : tickets ( i32 -- i32 )
+    >r 1 ' identity spawn 2 ' identity spawn 3 ' identity spawn
+    4 ' identity spawn 5 ' identity spawn 6 ' identity spawn
+    7 ' identity spawn channel
+    r> IF 8 ' identity spawn send ELSE 8 send THEN
+    >r recv drop r> join close recv drop close
+    join drop join drop join drop join drop join drop join ;
+
+: build ( i32 -- String )
+    >r "" string BEGIN r@ 0> WHILE
+        "0123456789abcdef0123456789abcdef" append r> 1- >r
+    REPEAT r> drop ;
+record: Note ( body String ) ;
+record: Mail ( tag String note Note ) ;
+: echo ( Mail -- Mail ) ;
+: mail-size ( Mail -- i32 ) Mail.note Note.body & len nip ;
+export : direct ( i32 -- i32 )
+    >r 512 build clone Note Mail
+    BEGIN r@ 0> WHILE channel close recv swap close r> 1- >r REPEAT
+    r> drop mail-size ;
+export : workers ( i32 -- i32 )
+    >r 512 build clone Note Mail
+    BEGIN r@ 0> WHILE ' echo spawn channel close recv swap close r> 1- >r REPEAT
+    r> drop mail-size ;
+export : send-bytes ( i32 -- i32 )
+    >r 512 build clone Note Mail channel
+    BEGIN r@ 0> WHILE
+        >r recv swap r> rot send join r> 1- >r
+    REPEAT r> drop close recv swap close mail-size ;
+: main ( -- i32 ) 0 tickets ;
