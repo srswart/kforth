@@ -368,6 +368,17 @@ Use [Lesson 85](phase-17.md#85--who-can-stop-a-loop) and the **Call** buttons.
 | R43 | `export : risky ( -- i32 ) 88 emit 7 3 / ;` prints X and returns 2. | `3 7 /` compiles and prints X but returns 0. |
 | W43 | `export : speak ( -- i32 ) 955 emit 128578 emit 0 ;` prints `λ🙂`, six UTF-8 bytes, and returns 0. | `export : speak ( -- ) 955 emit 128578 emit ;` prints the same six bytes and returns no value. |
 
+### Arguments and downloads
+
+Use [Lesson 86](phase-17.md#86--which-program-did-you-download). Check text including the space before each newline.
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T44 | `[ −17 5 ] → [ −2 −3 ] → [ 1 ]`. Reversed, `[ 5 −17 ] → [ 5 0 ] → [ 5 ]`. | Squaring either difference gives 484. |
+| D44 | Only `-2147483648` and `+2147483647` qualify. Require signed decimal syntax and range before dispatch. | `Number("")` gives 0, `Number("1e2")` gives 100 and `Number("0x20")` gives 32. `parseInt("12x", 10)` gives 12. |
+| R44 | `export : risky ( i32 -- i32 ) dup 0= IF drop 0 ELSE 88 emit 8 swap / THEN ;` | Zero returns 0 with no text. −2 returns −4 and prints X. Moving `88 emit` before the guard prints X even on zero. The original traps on zero and publishes neither channel. |
+| W44 | `export : diff ( i32 i32 -- i32 ) - dup . cr ;` | Expect 5 and `"5 \n"`, −5 and `"-5 \n"`, then 0 and `"0 \n"`. A leading `swap` still passes the equal-input probe. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

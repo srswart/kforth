@@ -181,3 +181,60 @@ Replace `7 0 /` with `7 3 /`. Integer division gives 2, and successful return pu
 </details>
 
 Run `python3 tests/compiler_workers.py` with the [browser dependencies](../development.md#test-all-three-hosts). The [test](../../tests/compiler_workers.py) also forces late results and disables worker creation. Try T43, D43, R43 and W43 in the [practice set](practice.jsonl) before reading the [answers](checks.md).
+
+## 86 · Which program did you download?
+
+Two downloads have the same filename and size. One computes `(a + b)²` and the other computes `(a − b)²`. Can one call tell them apart? Can that call also tell you whether the host reversed the arguments?
+
+### Follow the bytes
+
+1. Choose **Examples → Arithmetic → Compile**. Select `calculate ( i32 i32 -- i32 )`. Enter `3` and `4` from left to right and press **Call**. The program adds to get 7, then squares to get 49. Use **Download Wasm** and rename the file `math.wasm`.
+2. Change `+ square` to `- square`. The call and download controls disappear. Compile again, enter the same numbers and call. Now `[ 3 4 ]` becomes `[ −1 ]` and then `[ 1 ]`. Save this module as `edited.wasm`.
+3. In a terminal with Node, run both files from the download folder.
+
+```sh
+node -e 'const b = require("node:fs").readFileSync(process.argv[1]); console.log(new WebAssembly.Instance(new WebAssembly.Module(b)).exports.calculate(3, 4))' math.wasm
+node -e 'const b = require("node:fs").readFileSync(process.argv[1]); console.log(new WebAssembly.Instance(new WebAssembly.Module(b)).exports.calculate(3, 4))' edited.wasm
+```
+
+Expect 49 and 1. Both modules were 120 bytes in this build. Exactly one byte changed, from `0x6a` (i32.add) to `0x6b` (i32.sub). A byte comparison with a CLI build of each project checks the entire file. The two calls check one behavior.
+
+### Make argument order visible
+
+In familiar Forth you can put operands on the interactive stack and type a word. Here the compiler publishes a checked stack effect. The page builds one field per input and passes the numbers to a fresh Wasm instance. The REPL stack stays where it was. The rightmost field supplies the top item.
+
+Try this single definition in the editor or open [numbers.kf](../../examples/numbers.kf).
+
+```forth
+export : signed-pair ( i32 i32 -- i32 ) /mod - ;
+```
+
+| Fields in order | After `/mod` (remainder, quotient) | After `-` |
+| --- | --- | --- |
+| `-17`, `5` | `[ −2 −3 ]` | `[ 1 ]` |
+| `5`, `-17` | `[ 5 0 ]` | `[ 5 ]` |
+
+Integer division truncates toward zero. Reversing the inputs changes this answer. Addition would hide the mistake, and even subtraction followed by squaring loses the sign.
+
+### Exercise · Can you hear a return value?
+
+Compile **Examples → Console output**. Predict the exact text and the result of `report()`, then compare them with `gap(0)`. Would a caller that records only the printed text know whether the result was zero or void?
+
+<details>
+<summary>Check both channels</summary>
+
+`3 gap` prints A, three spaces, B and a newline. `0 gap` prints AB and a newline. In `7 dup . cr` the dot consumes one copy, printing a trailing space after the digit. The other copy survives as the return value. The 12 output bytes spell `"A   B\nAB\n7 \n"` and the integer result is 7. Calling `gap(0)` prints `"AB\n"` and returns void. A silent word can return 0. You need the result channel to tell.
+
+For an independent check, save the **Console output** build as `report.wasm`. Run this in Node alongside the file. Read memory after the call because Wasm can grow memory and invalidate an earlier view.
+
+```js
+const bytes = require("node:fs").readFileSync("report.wasm");
+const e = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+const value = e.report();
+const view = new Uint8Array(e.memory.buffer, e.__kf_output_ptr(), e.__kf_output_len());
+console.log(value, JSON.stringify(new TextDecoder("utf-8", {fatal: true, ignoreBOM: true}).decode(view)));
+```
+
+</details>
+
+Run `python3 tests/compiler_exports.py` with the [browser dependencies](../development.md#test-all-three-hosts). The [test](../../tests/compiler_exports.py) also changes a library while its editor is open and checks the resulting root module in an independent host. Try T44, D44, R44 and W44 in the [practice set](practice.jsonl) before opening the [answers](checks.md).

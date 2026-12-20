@@ -189,7 +189,7 @@ At the Wasm boundary, `prepare_compile` invalidates any previous reply even if t
 
 The [playground](../../web/compiler.js) uses `await engine.isolated.compile(source, libraries = [])`. It sends an encoded snapshot and the precompiled kforth engine module to a new Web Worker. The worker instantiates the engine and uses the same compiler adapter and reply format as `engine.compile`. The synchronous API remains available to existing clients. The page never retries a failed worker job synchronously.
 
-`await engine.isolated.invoke(program, name, args = [])` takes a successful compiler result and a public export with matching signed i32 inputs. It transfers a **copy** of the program bytes to another new worker. Each call starts with fresh globals and memory. Success returns `{value, output}`, where `value` is an integer or `null` for void. The worker reads at most 8,192 bytes of UTF-8 from the post-call memory buffer. A trap publishes neither text nor a return value. The playground currently offers call buttons for words without inputs.
+`await engine.isolated.invoke(program, name, args = [])` takes a successful compiler result and a public export with matching signed i32 inputs. It transfers a **copy** of the program bytes to another new worker. Each call starts with fresh globals and memory. Success returns `{value, output}`, where `value` is an integer or `null` for void. The worker reads at most 8,192 bytes of UTF-8 from the post-call memory buffer. A trap publishes neither text nor a return value.
 
 The [worker protocol](../../web/engine.js) allows one isolated job per connection, independent of the REPL's task scheduler. Starting another job supersedes the previous one. Each request carries an ID and a kind, `compile` or `invoke`. Success and failure replies carry the ID. The page ignores obsolete replies. The compiler transfer limits above apply. Input rejected before dispatch, invalid calls, worker failures and traps reject the promise. Located compiler diagnostics remain ordinary compile replies.
 
@@ -203,3 +203,11 @@ The page allows 10 seconds for compilation and 5 seconds for a call, including w
 | **Reset session** or the `reset` command | Discarded | Cleared by the session reset |
 
 A `pagehide` event also retires the project job and artifact. If browser policy blocks blob workers, compilation and compiled calls report an error. The interpreter's **Run** and console actions keep their existing behavior.
+
+### Arguments and downloads
+
+The [caller](../../web/compiler.js) offers a button per word for up to three exports if all take zero arguments. Otherwise the selector shows each public stack effect. Enter one argument per input, left to right, with the top of the stack last. **Call** or Enter in an input submits the form. After trimming outer whitespace, accept only an optional ASCII sign and one or more decimal digits in the range −2147483648 through 2147483647. Incomplete, fractional, exponential, hexadecimal and out-of-range fields fail before dispatch. The worker API checks the arity and numeric values independently.
+
+Changing the selection or an argument clears the previous result. A successful call displays the integer (including 0) or `void`. A separate **Output** area preserves nonempty text, including spaces and newlines. A trap shows only an error. A call never alters the saved module.
+
+**Download Wasm** uses the retained bytes of the latest successful build and the root filename with a `.wasm` extension. The file bar still saves the visible source. A new download replaces the temporary object URL. A timer revokes its own URL after one second. Editing the project, recompiling, resetting or leaving the page retires any remaining URL and the old controls. A previously saved file remains usable. See [Lesson 86](../learning/phase-17.md#86--which-program-did-you-download) for a minimal host.

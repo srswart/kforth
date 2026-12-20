@@ -236,6 +236,8 @@ The release engine grew from 779,371 to 1,379,670 bytes of uncompressed Wasm in 
 
 The playground now uses [cancellable workers](tech-direction/repl-contract.md#isolated-compilation-and-calls) for compilation and export calls. The REPL can continue while a worker runs. Each job has a parent timer and a disposable instance. A stopped call leaves the compiled bytes available for retry. A trap discards both the instance and its pending output. The interpreter and its existing task scheduler keep their separate state.
 
+The [export caller](tech-direction/repl-contract.md#arguments-and-downloads) uses the compiler’s public signatures to collect signed integers in stack order. It shows output and return values separately. **Download Wasm** saves the compiled project, including unsaved library edits from the successful build. A source change immediately retires both actions. [Lesson 86](learning/phase-17.md#86--which-program-did-you-download) runs those bytes in Node.
+
 ### Design tradeoffs
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.

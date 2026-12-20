@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [85 lessons and 172 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [86 lessons and 176 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -71,7 +71,9 @@ Choose **Examples → Arithmetic**. Press **Compile** or **Ctrl/⌘ + Shift + En
 
 Select a diagnostic to focus the offending text. **Loan** and **Expansion** show related locations. Edit attachments via **Libraries → Edit in editor**. Use **← Root** to return. Download each changed file before switching projects. [Lesson 84](learning/phase-17.md#84--which-edit-produced-this-module) walks through a repair and [Lesson 83](learning/phase-17.md) demonstrates the [compiler API](tech-direction/repl-contract.md#browser-compiler).
 
-For [Lesson 85](learning/phase-17.md#85--who-can-stop-a-loop), choose **Examples → Worker isolation**, then **Compile**. Press **Call spin** and use the console while the word loops. Press **Stop** to end just that call. **Call tick** should return 1 and print A, even after a timeout or trap. **Reset build** clears the compiled module and preserves the REPL. Each call starts a fresh instance. The current UI supports words without arguments.
+For [Lesson 85](learning/phase-17.md#85--who-can-stop-a-loop), choose **Examples → Worker isolation**, then **Compile**. Press **Call spin** and use the console while the word loops. Press **Stop** to end just that call. **Call tick** should return 1 and print A, even after a timeout or trap. **Reset build** clears the compiled module and preserves the REPL. Each call starts a fresh instance.
+
+For [Lesson 86](learning/phase-17.md#86--which-program-did-you-download), compile **Arithmetic**, select `calculate`, enter `3` and `4` in order and press **Call**. Expect 49. Use **Download Wasm** to save `main.wasm`. Switch to **Console output**, compile and call `report` to get three lines of text and a separate return value of 7. Edit any file to retire the compiled module. The file bar's download icon saves the visible source. Run `python3 tests/compiler_exports.py` to check argument handling and run the saved bytes in an independent host.
 
 The [worker protocol](tech-direction/repl-contract.md#isolated-compilation-and-calls) requires permission to start local blob workers. Build and call deadlines are 10 and 5 seconds respectively. Use `python3 tests/compiler_workers.py` to check cancellation, traps, stale replies, limits and worker startup failure. Run `python3 tests/compile_editor.py` to exercise the editor offline, including reverse delivery of two builds.
 

@@ -1,6 +1,6 @@
 # kforth roadmap
 
-**[Phase 17](#phase-17) is underway.** Three of five advances are complete. [Compile and call](development.md#try-the-browser-compiler) now run in cancellable workers. Typed argument controls and module downloads come next.
+**[Phase 17](#phase-17) is underway.** Four of five advances are complete. [Call typed exports and download Wasm](development.md#try-the-browser-compiler) from the playground. Next, verify the full workflow offline and on narrow screens.
 
 **[Phase 16](#phase-16) is complete.** Both Wasm routes pass the [portable host suite](evaluations/phase-16.md). The [matched comparison](evaluations/phase-16-performance.md) supports using direct emission for the [Phase 17 browser compiler](#phase-17). The CLI targets stay the same. Try [five experiments with the current CLI](learning/roadmap-16-20.md).
 
@@ -189,7 +189,7 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 1. [ADV-WEB-015](../arrive/systems/081-freecast-core/advances/ADV-WEB-015.md) · Compile an in-memory project inside browser Wasm **(complete)** · [Lesson 83](learning/phase-17.md)
 2. [ADV-WEB-016](../arrive/systems/081-freecast-core/advances/ADV-WEB-016.md) · Connect editor revisions to compile diagnostics **(complete)** · [Lesson 84](learning/phase-17.md#84--which-edit-produced-this-module)
 3. [ADV-WEB-017](../arrive/systems/081-freecast-core/advances/ADV-WEB-017.md) · Isolate compilation and exported calls in cancellable workers **(complete)** · [Lesson 85](learning/phase-17.md#85--who-can-stop-a-loop)
-4. [ADV-WEB-018](../arrive/systems/081-freecast-core/advances/ADV-WEB-018.md) · Run typed exports and download the current module
+4. [ADV-WEB-018](../arrive/systems/081-freecast-core/advances/ADV-WEB-018.md) · Run typed exports and download the current module **(complete)** · [Lesson 86](learning/phase-17.md#86--which-program-did-you-download)
 5. [ADV-HOSTS-013](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-013.md) · Exercise the browser compiler offline and on narrow screens
 
 ## Phase 18
