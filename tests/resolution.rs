@@ -218,3 +218,18 @@ fn try_an_older_consumer_when_the_newest_has_incompatible_dependencies() {
     repeated.push(p.0.join("base.kfp"));
     assert!(resolve(ROOTS, &repeated).unwrap_err().contains("duplicate"));
 }
+
+#[test]
+fn published_lock_is_reusable_and_binds_every_byte() {
+    let files = ["triple", "base", "double"].map(|name| format!("examples/library/{name}.kfp"));
+    let path = std::path::Path::new("examples/library/kforth.lock");
+    let snapshot = lock(path, Locked, ROOTS, &files).unwrap();
+    assert_eq!(snapshot.lock_text(), fs::read_to_string(path).unwrap());
+    assert_eq!(
+        snapshot
+            .lock_text()
+            .matches("  requires scale-base 1.0.0 Base\n")
+            .count(),
+        2
+    );
+}

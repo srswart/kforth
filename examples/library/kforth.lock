@@ -1,0 +1,11 @@
+kforth-lock 1 sha256
+root scale-double
+root scale-triple
+package scale-base 1.0.0 0ae31b0ba94757d4c33c96ab630f2877a7b56fdbf727c4f1e6979bdba1202c9a
+  public Base base.kf 53897511ee04b17a317e1a83a96f46ac718af33802c495f491346da53e53a65d
+package scale-double 1.0.0 9358a519df3eda17aacbe33de2daf27459ba9598455c9a87eb1b14add9ad6049
+  public Double double.kf 1ae0f54b18369ce35695d046d5d480ff2fb893bf640c5fd6e494291d40bd6980
+  requires scale-base 1.0.0 Base
+package scale-triple 1.0.0 1f3d42baab1665f0fd78ca2313e27cd1ac9da2950785aea90bde647c3b47411d
+  public Triple triple.kf 2f83cba99454123eda2578f120c63abf27b1cc79a079afbed8b7104b108892bc
+  requires scale-base 1.0.0 Base

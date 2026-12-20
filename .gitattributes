@@ -1,0 +1,4 @@
+# The example lock pins the exact source and manifest bytes across checkouts.
+examples/library/*.kf text eol=lf
+examples/library/*.kfp text eol=lf
+examples/library/kforth.lock text eol=lf
