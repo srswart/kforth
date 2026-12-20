@@ -13,7 +13,7 @@ advance:
   external_refs: []
   reviewability_score: 70
   risk_flags: [public_api, caching, concurrency]
-  evidence: [tidy:preparatory, tdd:red-green, tests:unit, tests:integration, docs:updated]
+  evidence: ["tidy:preparatory", "tdd:red-green", "tests:unit", "tests:integration", "docs:updated", "ci:passed"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
