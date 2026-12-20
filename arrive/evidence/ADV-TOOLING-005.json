@@ -1,0 +1,72 @@
+[
+  {
+    "file": "editors/tree-sitter-kforth/grammar.js",
+    "quote": "    word: _ => /[^\\s(\"\\\\][^\\s]*/,",
+    "advance": "ADV-TOOLING-005",
+    "serves": {
+      "advance": "ADV-TOOLING-005",
+      "question": 1
+    },
+    "kind": "tried",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I tried a negative lexical precedence for the catch-all word. It made an integer win even when the word matched more characters. The first symptom was an extra number before IF in the tree for dup 0= IF.",
+    "evidence": "Tree-sitter 0.25.10 with token(prec(-1, ...)) failed the punctuation corpus while the module corpus passed. Equal lexical precedence in b000636 kept 0= whole and still recognized -1."
+  },
+  {
+    "file": "editors/zed/extension.toml",
+    "quote": "repository = \"https://github.com/srswart/freecast.git\"",
+    "advance": "ADV-TOOLING-005",
+    "serves": {
+      "advance": "ADV-TOOLING-005",
+      "question": 2
+    },
+    "kind": "keep",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "I tried the same URL as the extension homepage. Reading HEAD prompted for a GitHub username here even while git fetch origin worked. Testing with the file URL of the local checkout had hidden the difference.",
+    "evidence": "With the Cloud HTTPS connection, git ls-remote on the URL without .git failed. The suffixed URL returned 84db3c3. Zed then fetched b000636 into its grammar directory and built the parser."
+  },
+  {
+    "file": "editors/zed/src/lib.rs",
+    "quote": "fn file_uri(root: &str, relative: &str) -> zed::Result<String> {",
+    "advance": "ADV-TOOLING-005",
+    "serves": {
+      "advance": "ADV-TOOLING-005",
+      "question": 3
+    },
+    "kind": "tried",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I replayed the Zed initialization from a folder called demo project and replaced %20 with a literal space only in the initialization message. The first error blamed Double, even though the request I was testing was a jump into Triple.",
+    "evidence": "With the original didOpen and definition messages for combined.kf at (6,16), the edited initialization gave missing module: root -> Double and a null definition. The captured initialization gave no errors and triple.kf at (3,8)."
+  },
+  {
+    "file": "src/tooling/dap/mod.rs",
+    "quote": "                self.next_stop_after = Some(Instant::now() + Duration::from_millis(25));",
+    "advance": "ADV-TOOLING-005",
+    "serves": {
+      "advance": "ADV-TOOLING-005",
+      "question": 5
+    },
+    "kind": "reason",
+    "topic": "observability",
+    "basis": "measured",
+    "body": "At 14a1cca the no-delay trace ended at the threads reply after a verified line 5 stop. Removing the duplicate continued event alone had not restored stackTrace. Delaying just the new stop by 25 ms in a test relay restored inspection. This was a working interval, not a measured lower bound.",
+    "evidence": "In Zed 1.33.0 on software Vulkan, the undelayed exchange stalled after 29 messages. With the interval the completed run took 67 messages. Repeated with the delay in the adapter and again with the native command connected directly."
+  },
+  {
+    "file": "src/tooling/dap/mod.rs",
+    "quote": "            if command == \"threads\" {",
+    "advance": "ADV-TOOLING-005",
+    "serves": {
+      "advance": "ADV-TOOLING-005",
+      "question": 6
+    },
+    "kind": "keep",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "I had two successful runs with identical final values and different last requests before disconnect. Looking only at the console missed a failure logged by Zed after exit code zero.",
+    "evidence": "Zed run one ended with disconnect at request 30. In the next, request 30 refreshed threads after terminated, and request 31 disconnected. The latter logged session ended in project/src/debugger/session.rs at line 1822 on the pre-fix build."
+  }
+]
