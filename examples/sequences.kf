@@ -1,0 +1,18 @@
+use: Sequences
+
+record: Label ( id i32 text String ) ;
+sequence: Labels Label ;
+
+export : last ( -- i32 )
+    2 Ints &mut 3 Ints.push &mut 7 Ints.push
+    &mut Ints.pop nip ;
+
+export : remaining ( -- i32 )
+    2 Ints &mut 3 Ints.push &mut 7 Ints.push
+    &mut Ints.pop drop & len nip ;
+
+export : label-size ( -- i32 )
+    1 Labels &mut 42 "é🙂" string Label Labels.push
+    &mut Labels.pop nip Label.text & len nip ;
+
+: main ( -- i32 ) last ;

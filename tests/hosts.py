@@ -85,6 +85,9 @@ CASES = [
         ("total", [], 500), ("difference", [], -300), ("ordered", [], -300),
         ("sizes", [], 34), ("total", [], 500),
     ]),
+    ("examples/sequences.kf", 7, [
+        ("last", [], 7), ("remaining", [], 1), ("label-size", [], 6),
+    ]),
     ("examples/ranges.kf", 2, [
         ("prefix-size", [0], 0), ("prefix-size", [2], 2), ("prefix-size", [3], 3),
         ("octet", [0], 195), ("octet", [1], 169), ("octet", [2], 33),
@@ -676,6 +679,15 @@ def portable_cases():
             ("excess", [], "trap"), ("blocked", [], "trap"), ("closed", [], "trap"),
             ("limit", [65], "trap"), ("limit", [64], 0),
             ("risky", [3], 4), ("current", [], 7),
+        ]),
+        ("tests/fixtures/sequence-work.kf", 42, [
+            ("digest", [], signed_crc(bytes.fromhex("c3 a9 f0 9f 99 82"))),
+            ("point", [0], 42), ("point", [-1], "trap"), ("point", [1], "trap"),
+            ("test-capacity", [2], 2), ("test-capacity", [0], "trap"),
+            ("test-capacity", [1025], "trap"), ("test-capacity", [-1], "trap"),
+            ("current", [], 2), ("twice", [], "trap"), ("test-capacity", [1], 1),
+            ("recycle", [4000], 0), ("work", [64], "trap"), ("work", [63], 0),
+            ("zero", [], 0), ("current", [], 1),
         ]),
         ("tests/fixtures/range-work.kf", 230, [
             ("digits", [], 0), ("copy", [1, 0, 2], 230), ("copy", [3, 3, 0], 230),
