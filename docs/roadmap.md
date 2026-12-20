@@ -2,7 +2,9 @@
 
 **[Phase 17](#phase-17) is complete.** Both playground builds passed the [offline compiler checks](evaluations/phase-17.md) on desktop and emulated touch viewports. [Try the compiler](development.md#try-the-browser-compiler) or work through [Lesson 87](learning/phase-17.md#87--can-a-working-download-be-wrong).
 
-**[Phase 18](#phase-18) is complete.** Try the [collection algorithms](tech-direction/standard-library.md#collection-algorithms) in the terminal or the offline playground. [Phase 19](#phase-19) starts with [ADV-PACKAGES-001](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-001.md) for package manifests and module ownership.
+**[Phase 18](#phase-18) is complete.** Try the [collection algorithms](tech-direction/standard-library.md#collection-algorithms) in the terminal or the offline playground.
+
+**[Phase 19](#phase-19) is in progress.** Inspect a [local source package](tech-direction/packages.md) and trace its imports in [Lesson 93](learning/phase-19.md). Next is [ADV-PACKAGES-002](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-002.md) for dependency selection and lock files.
 
 **[Phase 16](#phase-16) is complete.** Both Wasm routes pass the [portable host suite](evaluations/phase-16.md). The [matched comparison](evaluations/phase-16-performance.md) supports using direct emission for the [Phase 17 browser compiler](#phase-17). The CLI targets stay the same. Try [five experiments with the current CLI](learning/roadmap-16-20.md).
 
@@ -27,7 +29,7 @@
 | 16 | Full direct Wasm backend | Complete |
 | 17 | Interactive browser-based compiler | Complete |
 | 18 | Expanded standard library and data structures | Complete |
-| 19 | Package management and reusable libraries | Planned |
+| 19 | Package management and reusable libraries | In progress |
 | 20 | Language server, debugger and editor integration | Planned |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
@@ -208,7 +210,7 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 **Package management and reusable libraries.** Declare and resolve versioned kforth source packages. Lock repeatable builds, share a library between projects and reopen the same dependency set offline in the playground. [Learning exercise](learning/roadmap-16-20.md#packages).
 
-1. [ADV-PACKAGES-001](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-001.md) · Define source package manifests and module ownership
+1. [ADV-PACKAGES-001](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-001.md) · Define source package manifests and module ownership **(complete)** · [Lesson 93](learning/phase-19.md)
 2. [ADV-PACKAGES-002](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-002.md) · Resolve shared dependencies and lock exact sources
 3. [ADV-PACKAGES-003](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-003.md) · Bundle and verify portable offline dependencies
 4. [ADV-CORE-012](../arrive/systems/081-freecast-core/advances/ADV-CORE-012.md) · Integrate locked projects into the CLI and terminal

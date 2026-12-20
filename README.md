@@ -115,6 +115,16 @@ kforth build math.kf --target wasm
 kforth build math.kf --target wasi
 ```
 
+## Inspect a source package
+
+From a source checkout, inspect the three [library manifests](docs/tech-direction/packages.md) together.
+
+```sh
+cargo run --locked --example inspect_package -- examples/library/base.kfp examples/library/double.kfp examples/library/triple.kfp
+```
+
+Look for `scale-double 1.0.0` and `public Double from double.kf`. The package name identifies the dependency. In kforth, write `use: Double` and `4 Double::scale` to get 8. The inspector checks the files you supply. [Lesson 93](docs/learning/phase-19.md) shows how to run them with the existing `--lib` option.
+
 ## Try direct WebAssembly generation
 
 A Wasm backend turns checked kforth code into a `.wasm` file. The `wasm` route generates Rust and runs Cargo. The `wasm-direct` route writes the module inside kforth with no external compiler. Both can run locally in a browser or Node. Neither requires a cloud service.

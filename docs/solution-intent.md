@@ -254,6 +254,12 @@ Keep `space` and `spaces` in the default vocabulary. Distribute [optional module
 
 [Collection algorithms](tech-direction/standard-library.md#collection-algorithms) use the same defining words available to callers. The checker validates the quoted step once when the caller builds a traversal. At run time each visit receives a copied integer and the fold also supplies its accumulator. The sequence stays with the loop. For owned text, moving tokens through a second sequence lets the frequency table visit the earliest token first. This preserves insertion order at the cost of a second reservation.
 
+### Phase 19 · Local source packages
+
+A [manifest](tech-direction/packages.md) ties a versioned package to specific source files. A dependency names its provider and the public modules it needs. The loader checks these claims across a supplied set before opening source files. It checks each header and every direct import against the owning package while file names and declaration locations are available. Once the host flattens those files into strings, the compiler sees module names and word visibility alone.
+
+The parser takes text and has no filesystem dependencies. A separate local reader confines paths to a package directory. The inspector works with explicit inputs today. Selection, locking, bundling and host integration are [later advances](roadmap.md#phase-19).
+
 ### Design tradeoffs
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
