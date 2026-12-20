@@ -1239,17 +1239,9 @@ fn take_inputs(
             let Origin::Sequence(item) = word.origin else {
                 unreachable!()
             };
-            let seq = word.output.unwrap().ty.resource().unwrap();
-            let shared = Type::Shared(seq);
-            let exclusive = Type::Exclusive(seq);
-            let expected: &[Type] = match method {
-                SequenceOp::Push => &[exclusive, item],
-                SequenceOp::Pop => &[exclusive],
-                SequenceOp::At => &[shared, Type::I32],
-                SequenceOp::Capacity => &[shared],
-            };
+            let expected = method.inputs(word.output.unwrap().ty, item);
             let args = take(expected.len())?;
-            for (&v, &ty) in args.iter().zip(expected) {
+            for (&v, ty) in args.iter().zip(expected) {
                 require_type(v, ty, span)?;
             }
             return Ok(args);
@@ -2069,11 +2061,7 @@ impl<'a> Body<'a, '_> {
                 let Origin::Sequence(item) = self.earlier[constructor].origin else {
                     unreachable!()
                 };
-                match method {
-                    SequenceOp::Push => vec![],
-                    SequenceOp::Pop | SequenceOp::At => vec![fresh(item)],
-                    SequenceOp::Capacity => vec![fresh(Type::I32)],
-                }
+                method.output(item).into_iter().map(fresh).collect()
             }
             Op::Field { record, field } => {
                 let fields = &self.earlier[record].inputs;

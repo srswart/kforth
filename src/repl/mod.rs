@@ -42,11 +42,14 @@ pub struct WordInfo {
 
 impl WordInfo {
     fn effect(word: &checker::Word<'_>) -> String {
-        word.inputs
-            .iter()
-            .map(|v| v.ty.to_string())
+        Self::format_effect(word.inputs.iter().map(|v| v.ty), word.output.map(|v| v.ty))
+    }
+
+    fn format_effect(inputs: impl Iterator<Item = Type>, output: Option<Type>) -> String {
+        inputs
+            .map(|ty| ty.to_string())
             .chain(std::iter::once("--".into()))
-            .chain(word.output.map(|v| v.ty.to_string()))
+            .chain(output.map(|ty| ty.to_string()))
             .collect::<Vec<_>>()
             .join(" ")
     }
@@ -666,15 +669,15 @@ impl Session {
                 self.named_types
                     .push((word.path.to_ascii_lowercase(), word.output.unwrap().ty));
                 let seq = &word.path;
-                for (method, effect) in [
-                    ("push", format!("&mut {seq} {item} --")),
-                    ("pop", format!("&mut {seq} -- {item}")),
-                    ("capacity", format!("&{seq} -- i32")),
-                    ("at", format!("&{seq} i32 -- {item}")),
-                ] {
-                    if method == "at" && !item.is_copy() {
+                let owner = word.output.unwrap().ty;
+                for &(method, op) in checker::SequenceOp::methods() {
+                    if op.needs_copy() && !item.is_copy() {
                         continue;
                     }
+                    let effect = WordInfo::format_effect(
+                        op.inputs(owner, item).into_iter(),
+                        op.output(item),
+                    );
                     let name = format!("{seq}.{method}");
                     self.fields.push(WordInfo {
                         detail: format!("{name} ( {effect} )\n{definition}"),

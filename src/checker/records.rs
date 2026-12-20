@@ -38,6 +38,41 @@ pub(super) fn constructor<'a>(def: Definition<'a>, names: &super::Names) -> Word
     }
 }
 
+impl SequenceOp {
+    pub(crate) fn methods() -> &'static [(&'static str, Self)] {
+        &[
+            ("push", Self::Push),
+            ("pop", Self::Pop),
+            ("capacity", Self::Capacity),
+            ("at", Self::At),
+        ]
+    }
+
+    pub(crate) fn needs_copy(self) -> bool {
+        self == Self::At
+    }
+
+    pub(crate) fn inputs(self, owner: Type, item: Type) -> Vec<Type> {
+        let seq = owner.resource().unwrap();
+        let shared = Type::Shared(seq);
+        let exclusive = Type::Exclusive(seq);
+        match self {
+            Self::Push => vec![exclusive, item],
+            Self::Pop => vec![exclusive],
+            Self::At => vec![shared, Type::I32],
+            Self::Capacity => vec![shared],
+        }
+    }
+
+    pub(crate) fn output(self, item: Type) -> Option<Type> {
+        match self {
+            Self::Push => None,
+            Self::Pop | Self::At => Some(item),
+            Self::Capacity => Some(Type::I32),
+        }
+    }
+}
+
 pub(super) fn projection<'a>(
     name: &str,
     names: &super::Names,
@@ -55,24 +90,18 @@ pub(super) fn projection<'a>(
         ..
     }) = words.get(record)
     {
-        let method = match field.to_ascii_lowercase().as_str() {
-            "push" => SequenceOp::Push,
-            "pop" => SequenceOp::Pop,
-            "capacity" => SequenceOp::Capacity,
-            "at" if item.is_copy() => SequenceOp::At,
-            "at" => {
-                return Err(Diagnostic::new(
-                    span.clone(),
-                    "indexed reads require a copyable element, use pop to move it out",
-                ));
-            }
-            _ => {
-                return Err(Diagnostic::new(
-                    span.clone(),
-                    format!("unknown sequence operation {field}"),
-                ));
-            }
-        };
+        let &(_, method) = SequenceOp::methods()
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case(field))
+            .ok_or_else(|| {
+                Diagnostic::new(span.clone(), format!("unknown sequence operation {field}"))
+            })?;
+        if method.needs_copy() && !item.is_copy() {
+            return Err(Diagnostic::new(
+                span.clone(),
+                "indexed reads require a copyable element, use pop to move it out",
+            ));
+        }
         return Ok(Some(Op::Sequence {
             constructor: record,
             method,
