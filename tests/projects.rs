@@ -1,0 +1,250 @@
+use std::{
+    fs,
+    io::{BufRead, BufReader, Write},
+    path::PathBuf,
+    process::{Command, Output, Stdio},
+};
+
+struct Lab(PathBuf);
+
+impl Lab {
+    fn new(label: &str) -> Self {
+        let dir =
+            std::env::temp_dir().join(format!("kforth projects {} {label}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        for name in ["base", "double", "triple", "combined", "difference"] {
+            for ext in ["kf", "kfp"] {
+                let file = format!("{name}.{ext}");
+                let src = PathBuf::from("examples/library").join(&file);
+                if src.exists() {
+                    fs::copy(src, dir.join(file)).unwrap();
+                }
+            }
+        }
+        Self(dir)
+    }
+    fn cmd(&self, args: &[&str]) -> Command {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_kforth"));
+        cmd.current_dir(&self.0)
+            .env("PATH", "")
+            .env_remove("CARGO")
+            .args(args);
+        cmd
+    }
+    fn ok(&self, args: &[&str]) -> String {
+        let out = self.cmd(args).output().unwrap();
+        assert!(
+            out.status.success() && out.stderr.is_empty(),
+            "{args:?}: {out:?}"
+        );
+        String::from_utf8(out.stdout).unwrap()
+    }
+    fn fails(&self, args: &[&str], hint: &str) {
+        let out = self.cmd(args).output().unwrap();
+        assert!(
+            !out.status.success()
+                && out.stdout.is_empty()
+                && String::from_utf8_lossy(&out.stderr).contains(hint),
+            "{args:?}: {out:?}"
+        );
+    }
+    fn create(&self, dir: &str, caller: &str) {
+        self.ok(&["project", "init", dir, caller]);
+        self.ok(&["project", "add", dir, "../triple.kfp", "../double.kfp"]);
+        self.ok(&["project", "add", dir, "--dependency", "../base.kfp"]);
+        self.ok(&["project", "lock", dir]);
+    }
+    fn repl(&self, args: &[&str], input: &str) -> Output {
+        let mut child = self
+            .cmd(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(input.as_bytes())
+            .unwrap();
+        child.wait_with_output().unwrap()
+    }
+}
+impl Drop for Lab {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).unwrap();
+    }
+}
+
+#[test]
+fn explicit_projects_work_in_another_directory_without_ambient_discovery() {
+    let lab = Lab::new("selection");
+    lab.create("a project", "../combined.kf");
+    let expected = include_str!("../examples/library/kforth.lock");
+    assert_eq!(lab.ok(&["project", "inspect", "a project"]), expected);
+    assert!(
+        lab.ok(&["check", "--project", "a project"])
+            .contains("combined.kf")
+    );
+    lab.fails(&["check", "combined.kf"], "Double");
+    lab.ok(&[
+        "check",
+        "combined.kf",
+        "--lib",
+        "base.kf",
+        "--lib",
+        "double.kf",
+        "--lib",
+        "triple.kf",
+    ]);
+    for args in [
+        &["check", "--project", "absent", "--lib", "missing"][..],
+        &["build", "--project", "absent", "--stdlib", "numeric"],
+        &["repl", "--project", "absent", "--project", "a project"],
+        &["check", "--bundle", "x.kfb"],
+        &["check", "--project", "a project", "--lock", "other"],
+        &["check", "combined.kf", "--project", "a project"],
+    ] {
+        lab.fails(args, "Usage");
+    }
+    lab.fails(&["project", "lock", "a project"], "exists");
+    lab.fails(
+        &["project", "init", "a project", "../difference.kf"],
+        "exists",
+    );
+    assert_eq!(lab.ok(&["project", "inspect", "a project"]), expected);
+}
+
+#[test]
+fn only_the_consumer_that_updates_changes_its_selection() {
+    let lab = Lab::new("pins");
+    lab.create("a", "../combined.kf");
+    lab.create("b", "../difference.kf");
+    let old = lab.ok(&["project", "inspect", "b"]);
+    let new = lab.0.join("new");
+    fs::create_dir(&new).unwrap();
+    for f in ["double.kfp", "double.kf"] {
+        let s = fs::read_to_string(lab.0.join(f))
+            .unwrap()
+            .replace("version 1.0.0", "version 1.1.0")
+            .replace("2 Base::Factor", "5 Base::Factor");
+        fs::write(new.join(f), s).unwrap();
+    }
+    for dir in ["a", "b"] {
+        lab.ok(&["project", "add", dir, "../new/double.kfp"]);
+        assert_eq!(lab.ok(&["project", "inspect", dir]), old);
+    }
+    lab.ok(&["project", "update", "a"]);
+    assert!(
+        lab.ok(&["project", "inspect", "a"])
+            .contains("package scale-double 1.1.0 ")
+    );
+    assert_eq!(lab.ok(&["project", "inspect", "b"]), old);
+    for (dir, answer) in [("a", "[ 32 ]\n"), ("b", "[ 4 ]\n")] {
+        let out = lab.repl(&["repl", "--project", dir], "main\n");
+        assert_eq!(out.stdout, answer.as_bytes(), "{out:?}");
+    }
+}
+
+#[test]
+fn a_stale_lock_cannot_publish_an_old_artifact_or_replace_a_running_session() {
+    let lab = Lab::new("rollback");
+    lab.create("app", "../combined.kf");
+    let build = ["build", "--project", "app", "--target", "wasm-direct"];
+    let path = lab.ok(&build);
+    let old = fs::read(path.trim()).unwrap();
+    let lock = lab.0.join("app/kforth.lock");
+    let saved = fs::read(&lock).unwrap();
+    let mut child = lab
+        .cmd(&["repl", "--project", "app"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdout = BufReader::new(child.stdout.take().unwrap());
+    let mut stdin = child.stdin.take().unwrap();
+    writeln!(stdin, "7").unwrap();
+    let mut line = String::new();
+    stdout.read_line(&mut line).unwrap();
+    assert_eq!(line, "[ 7 ]\n");
+    fs::write(
+        lab.0.join("base.kf"),
+        include_str!("../examples/library/base.kf").replace("Factor.n *", "Factor.n +"),
+    )
+    .unwrap();
+    writeln!(stdin, ".reload\n.s\n4 combined").unwrap();
+    drop(stdin);
+    let lines = stdout.lines().collect::<Result<Vec<_>, _>>().unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("stale lock"),
+        "{out:?}"
+    );
+    assert_eq!(lines, ["[ 7 ]", "[ 7, 20 ]"]);
+    lab.fails(&build, "stale lock");
+    lab.fails(&["check", "--project", "app"], "stale lock");
+    lab.fails(&["project", "bundle", "app", "bad.kfb"], "stale lock");
+    assert!(!lab.0.join("bad.kfb").exists());
+    assert_eq!(fs::read(lock).unwrap(), saved);
+    assert_eq!(fs::read(path.trim()).unwrap(), old);
+}
+
+#[test]
+fn a_bundle_works_without_the_checkout_and_later_imports_obey_root_visibility() {
+    let lab = Lab::new("bundle");
+    lab.create("app", "../combined.kf");
+    let pack = ["project", "bundle", "app", "app.kfb"];
+    lab.ok(&pack);
+    lab.fails(&pack, "exists");
+    fs::remove_file(lab.0.join("base.kf")).unwrap();
+    let options = ["--bundle", "app.kfb", "--lock", "app/kforth.lock"];
+    for verb in ["check", "build"] {
+        let mut args = vec![verb];
+        args.extend(options);
+        if verb == "build" {
+            args.extend(["--target", "wasm-direct"]);
+        }
+        lab.ok(&args);
+    }
+    let out = lab.repl(
+        &["repl", "--bundle", "app.kfb", "--lock", "app/kforth.lock"],
+        ".s\n4 combined\nuse: bASE\nmodule: Sneak\n use: Base\n;module\n.s\n.reload\nmain\n",
+    );
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stderr)
+            .matches("direct")
+            .count(),
+        2,
+        "{out:?}"
+    );
+    assert_eq!(
+        out.stdout,
+        b"[ ]\n[ 20 ]\n[ 20 ]\nProject reloaded\n[ 20 ]\n"
+    );
+    lab.fails(
+        &["check", "--bundle", "app.kfb", "--lock", "app.kfb"],
+        "lock",
+    );
+}
+
+#[test]
+fn bad_edits_and_missing_inputs_do_not_create_or_rewrite_pins() {
+    let lab = Lab::new("edits");
+    lab.ok(&["project", "init", "app", "../combined.kf"]);
+    let path = lab.0.join("app/kforth.project");
+    let original = fs::read(&path).unwrap();
+    lab.fails(
+        &["project", "add", "app", "../double.kfp", "../missing.kfp"],
+        "missing.kfp",
+    );
+    assert_eq!(fs::read(&path).unwrap(), original);
+    lab.ok(&["project", "add", "app", "../double.kfp"]);
+    lab.fails(&["project", "lock", "app"], "scale-base");
+    lab.fails(&["check", "--project", "app"], "kforth.lock");
+    assert!(!lab.0.join("app/kforth.lock").exists());
+    fs::write(&path, "format 1\ncaller ../combined.kf\nunknown foo\n").unwrap();
+    lab.fails(&["project", "inspect", "app"], "kforth.project:3");
+}
