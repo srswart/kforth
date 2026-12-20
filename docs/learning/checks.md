@@ -401,6 +401,17 @@ Use [Lesson 88](phase-18.md), the [source](../../stdlib/numeric.kf) and the [exa
 | R46 | `use: Numeric export : clamp ( i32 i32 i32 -- i32 ) Numeric::clamp ;` | The short call resolves to the root word itself and recursion is rejected. Expect 5 and 10. A body of `>r max r> min` gives 0 and 10. |
 | W46 | `use: Numeric export : valid? ( i32 -- i32 ) 0 100 in-range? ;` | Expect 0, −1, −1, −1, 0. Inserting `rot` gives −1, −1, 0, 0, 0. Testing only 0 and 101 misses it. |
 
+### Text and byte ranges
+
+Use [Lesson 89](phase-18.md#89--when-is-one-byte-too-few) and the [range checks](../../tests/ranges.rs).
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T47 | `[ String("é!"), 3 ]` then `[ String("é!"), String("é") ]`. The failed line restored the count. | Without the second `drop` the checker finds an integer in the source position. |
+| D47 | `use: Bytes 2 buffer 2 buffer & >r r> drop 0 0 2 copy-range CopyResult.*` | The saved shared loan blocks moving the destination. Moving `drop` after the call is too late. |
+| R47 | `use: Text export : sizes ( i32 -- i32 ) >r "é!" string r> prefix PrefixResult.* & len nip swap & len nip 10 * + ;` | Expect 30, a trap, 32 and 33. Selecting just the part and repeating its length gives 0, a trap, 22 and 33. |
+| W47 | `use: Bytes export : transfer ( i32 i32 i32 -- i32 ) >r >r >r 3 buffer &mut 0 1 b! &mut 1 2 b! &mut 2 3 b! 3 buffer &mut 1 7 b! r> r> r> copy-range CopyResult.destination & 1 b@ nip ;` | Expect 1, 3, 7 and a trap. Swapping the offsets before restoring the count gives 3, 1, 7 and a trap. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

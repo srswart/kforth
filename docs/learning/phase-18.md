@@ -61,3 +61,59 @@ In the terminal enter `clear` followed by `-2 valid? 0 valid? 50 valid? 100 vali
 For independent evidence run `cargo test --locked --test libraries numeric_`. The tests compare both words with Rust across 225 triples and check that a caller's 99 survives. Try the [browser and CLI example](../../examples/clamp.kf) with [the same library](../tech-direction/standard-library.md).
 
 </details>
+
+## 89 · When is one byte too few?
+
+Start `kforth repl --stdlib text --stdlib bytes`. In the offline playground choose **Examples → Text and bytes**, press **Run** and enter `clear` in the console. Enter these lines one at a time. Predict the stack after the failed line before asking for `.s`.
+
+```forth
+use: Text use: Bytes
+"é!" string & len
+drop 1 prefix
+.s
+drop 2 prefix PrefixResult.*
+```
+
+<details>
+<summary>Trace the failure and the retry</summary>
+
+The UTF-8 bytes of `"é!"` are `C3 A9 21` in hexadecimal. A one-byte prefix ends between `C3` and `A9`. A two-byte prefix contains `é`. Three bytes include the exclamation mark.
+
+| Step | Stack, top at right |
+| --- | --- |
+| `"é!" string & len` | `String("é!") 3` |
+| `drop 1` in the next submission | `String("é!") 1` |
+| `prefix` fails, then `.s` | `String("é!") 3` |
+| `drop 2 prefix` | One `PrefixResult` holding two owners |
+| `PrefixResult.*` | `String("é!") String("é")` |
+
+The failed submission undoes its `drop` too. Omitting that word on the retry leaves 3 where `prefix` expects the string. Inside [Text](../../stdlib/text.kf), `>r & r>` saves the count, borrows the owner and retrieves the count. `utf8-prefix` ends that loan and copies the requested bytes. The record moves the original and the new owner together. Try `&mut "?" push` to edit just the copy.
+
+The checker can prove which owner is borrowed. An offset from a caller can vary at runtime. Rust checks the requested slice. Direct Wasm first checks the length and then looks for a continuation byte at an interior cut. Valid UTF-8 can still split a displayed character such as a letter followed by a combining accent.
+
+</details>
+
+### Exercise
+
+A traditional Forth `MOVE` works with addresses. Here [Bytes](../../stdlib/bytes.kf) takes two distinct buffer owners, two offsets and a count. Enter the following lines. Predict which byte ends up at destination index zero, then change the count from 2 to 3. How can you recover both owners?
+
+```forth
+clear
+3 buffer &mut 0 195 b! &mut 1 169 b! &mut 2 33 b!
+2 buffer &mut 0 7 b!
+1 0 2 copy-range CopyResult.*
+& 0 b@
+```
+
+<details>
+<summary>Check the bytes and recover both buffers</summary>
+
+The source contains `[195, 169, 33]`. The destination starts at `[7, 0]`. The source offset is 1, the destination offset is 0 and the count is 2. Both ranges end exactly at their lengths. The answer is 169, even though a text prefix cannot end between the first two bytes. The last line leaves both owners and 169.
+
+To test failure, repeat from `clear` and enter `1 0 3 copy-range CopyResult.*` on the fourth line. Both original buffers are still on the stack. `& 0 b@` now returns 7. Enter `drop 1 0 2 copy-range CopyResult.*` to retry. `& 1 b@` returns 33. Enter `drop swap & 0 b@` to verify the source still begins with 195.
+
+The checker refuses a copy if a conflicting loan is still live, even on the return stack. At runtime both offsets and counts must fit before a write. Selecting `CopyResult.destination` discards the source. Unpacking with `CopyResult.*` keeps both.
+
+Run `cargo test --locked --test ranges` for the boundary and budget tests. In the playground, **Compile** the [example](../../examples/ranges.kf) and call `prefix-size(1)`, `prefix-size(2)` and `octet(1)`. Expect a failed call, 2 and 169. See [the range contract](../tech-direction/storage.md#checked-ranges) for work limits.
+
+</details>
