@@ -24,6 +24,8 @@ def notices():
         # The published wasm-tools crates omit the workspace license file.
         if package["name"] in {"wasm-encoder", "wasmparser"}:
             license_file = ROOT / "dist/wasm-tools.LICENSE-MIT"
+        elif package["name"] == "generic-array":
+            license_file = folder / "LICENSE"
         elif not license_file.exists():
             license_file = folder / "LICENSES/MIT.txt"
         yield f'{package["name"]} {package["version"]}\n{license_file.read_text(encoding="utf-8")}'

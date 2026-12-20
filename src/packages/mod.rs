@@ -1,6 +1,10 @@
 //! Explicitly supplied local source packages.
+mod lockfile;
 mod manifest;
+mod resolution;
+pub use lockfile::{LockMode, lock};
 pub use manifest::{Manifest, Module, Requirement, parse};
+pub use resolution::{Resolution, resolve};
 
 use crate::{Diagnostic, Span, libraries::module_key, syntax};
 use std::{
@@ -13,6 +17,8 @@ use std::{
 #[derive(Debug)]
 pub struct Package {
     pub manifest: Manifest,
+    /// Exact bytes read before parsing, retained for lock and bundle verification.
+    pub manifest_text: String,
     /// Source text in manifest declaration order.
     pub sources: Vec<String>,
 }
@@ -41,6 +47,7 @@ impl<'a> Input<'a> {
         let sources = self.sources()?;
         Ok(Package {
             manifest: self.manifest,
+            manifest_text: self.text,
             sources,
         })
     }
@@ -133,10 +140,10 @@ fn read(path: &Path, limit: u64) -> io::Result<String> {
     Ok(text)
 }
 
-fn ownership(inputs: &[Input<'_>]) -> Result<(), String> {
+fn ownership<'a>(inputs: impl Iterator<Item = &'a Input<'a>> + Clone) -> Result<(), String> {
     let mut versions = HashMap::new();
     let mut owners = HashMap::new();
-    for input in inputs {
+    for input in inputs.clone() {
         let manifest = &input.manifest;
         if versions
             .insert(manifest.name.as_str(), manifest.version.as_str())
@@ -161,7 +168,7 @@ fn ownership(inputs: &[Input<'_>]) -> Result<(), String> {
             let Some(&version) = versions.get(dep.name.as_str()) else {
                 return Err(input.error(&dep.name_span, "missing dependency package"));
             };
-            if version != dep.version {
+            if !dep.accepts(version) {
                 return Err(input.error(
                     &dep.version_span,
                     format!("requires version {}, supplied {version}", dep.version),
@@ -188,6 +195,6 @@ pub fn load<P: AsRef<Path>>(paths: &[P]) -> Result<Vec<Package>, String> {
         .iter()
         .map(|path| Input::open(path.as_ref()))
         .collect::<Result<Vec<_>, _>>()?;
-    ownership(&inputs)?;
+    ownership(inputs.iter())?;
     inputs.into_iter().map(Input::into_package).collect()
 }

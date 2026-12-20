@@ -50,15 +50,33 @@ fn package_name(name: &str) -> bool {
         })
 }
 
-fn version(value: &str) -> bool {
+pub(super) fn version(value: &str) -> Option<[u32; 3]> {
     let mut parts = value.split('.');
-    (0..3).all(|_| {
-        parts.next().is_some_and(|p| {
-            (p == "0" || !p.starts_with('0'))
-                && p.bytes().all(|c| c.is_ascii_digit())
-                && p.parse::<u32>().is_ok()
-        })
-    }) && parts.next().is_none()
+    let mut result = [0; 3];
+    for n in &mut result {
+        let p = parts.next()?;
+        if (p != "0" && p.starts_with('0')) || !p.bytes().all(|c| c.is_ascii_digit()) {
+            return None;
+        }
+        *n = p.parse().ok()?;
+    }
+    parts.next().is_none().then_some(result)
+}
+
+impl Requirement {
+    pub(super) fn accepts(&self, release: &str) -> bool {
+        let Some(floor) = self.version.strip_prefix('^') else {
+            return self.version == release;
+        };
+        let min = version(floor).unwrap();
+        let actual = version(release).unwrap();
+        let fixed = match min {
+            [0, 0, _] => 3,
+            [0, _, _] => 2,
+            _ => 1,
+        };
+        actual >= min && actual[..fixed] == min[..fixed]
+    }
 }
 
 fn source_path(path: &str) -> bool {
@@ -115,7 +133,7 @@ pub fn parse(text: &str) -> Result<Manifest, Diagnostic> {
                     "package" if !package_name(value) => {
                         return Err(error(value, "invalid package name"));
                     }
-                    "version" if !version(value) => {
+                    "version" if version(value).is_none() => {
                         return Err(error(value, "expected version major.minor.patch"));
                     }
                     _ => {}
@@ -141,8 +159,8 @@ pub fn parse(text: &str) -> Result<Manifest, Diagnostic> {
                 if !package_name(name) || !packages.insert(name) {
                     return Err(error(name, "invalid or duplicate dependency package"));
                 }
-                if !version(v) {
-                    return Err(error(v, "expected dependency version major.minor.patch"));
+                if version(v.strip_prefix('^').unwrap_or(v)).is_none() {
+                    return Err(error(v, "expected version X.Y.Z or ^X.Y.Z"));
                 }
                 for module in imports {
                     claim(module)?;

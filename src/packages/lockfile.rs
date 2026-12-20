@@ -1,0 +1,154 @@
+//! Canonical package lock. The file never supplies a filesystem path.
+use super::{Package, Resolution, read, resolution::select};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt::Write as _,
+    fs::{self, OpenOptions},
+    io::{self, Write},
+    path::Path,
+    sync::atomic::{AtomicUsize, Ordering},
+};
+
+const HEADER: &str = "kforth-lock 1 sha256\n";
+const MAX_LOCK: u64 = 4 * 1024 * 1024;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LockMode {
+    /// Resolve once. Refuse to overwrite any existing file.
+    Create,
+    /// Verify the exact recorded versions and bytes, with no writes.
+    Locked,
+    /// Explicitly recompute and replace an existing kforth lock.
+    Update,
+}
+
+pub(super) fn render(roots: &BTreeSet<&str>, packages: &[Package]) -> Result<String, String> {
+    let mut out = HEADER.to_string();
+    for name in roots {
+        writeln!(out, "root {name}").unwrap();
+    }
+    let versions: BTreeMap<_, _> = packages
+        .iter()
+        .map(|p| (&p.manifest.name, &p.manifest.version))
+        .collect();
+    for package in packages {
+        let m = &package.manifest;
+        writeln!(
+            out,
+            "package {} {} {:x}",
+            m.name,
+            m.version,
+            Sha256::digest(&package.manifest_text)
+        )
+        .unwrap();
+        for (module, text) in m.modules.iter().zip(&package.sources) {
+            let access = if module.public { "public" } else { "private" };
+            writeln!(
+                out,
+                "  {access} {} {} {:x}",
+                module.name,
+                module.path,
+                Sha256::digest(text)
+            )
+            .unwrap();
+        }
+        for dep in &m.requires {
+            write!(out, "  requires {} {}", dep.name, versions[&dep.name]).unwrap();
+            for module in &dep.modules {
+                write!(out, " {}", module.value).unwrap();
+            }
+            out.push('\n');
+        }
+        if out.len() as u64 > MAX_LOCK {
+            return Err("lock exceeds 4 MiB".into());
+        }
+    }
+    Ok(out)
+}
+
+// Only the pins guide selection. Comparing the complete regenerated lock
+// also checks the roots, every source line, edges, hashes and canonical order.
+fn verify<P: AsRef<Path>>(saved: &str, roots: &[&str], paths: &[P]) -> Result<Resolution, String> {
+    let mut pins = BTreeMap::new();
+    for line in saved.lines().filter(|l| l.starts_with("package ")) {
+        let mut fields = line.split(' ').skip(1);
+        let (Some(name), Some(v)) = (fields.next(), fields.next()) else {
+            return Err("invalid package pin".into());
+        };
+        if pins.len() >= 128 || pins.insert(name, v).is_some() {
+            return Err("too many or duplicate package pins".into());
+        }
+    }
+    let resolution = select(roots, paths, Some(&pins))?;
+    if saved != resolution.lock_text() {
+        let mut current = "roots";
+        let mut old = saved.split_inclusive('\n');
+        for line in resolution.lock_text().split_inclusive('\n') {
+            if let Some(rest) = line.strip_prefix("package ") {
+                current = rest.split(' ').next().unwrap();
+            }
+            if old.next() != Some(line) {
+                return Err(format!(
+                    "stale lock for {current}: expected {}",
+                    line.trim()
+                ));
+            }
+        }
+        return Err("unexpected trailing lock data".into());
+    }
+    Ok(resolution)
+}
+
+/// Create, verify or explicitly update a lock from an explicit local catalog.
+/// The returned snapshot is the same one used to compute the lock.
+pub fn lock<P: AsRef<Path>>(
+    path: &Path,
+    mode: LockMode,
+    roots: &[&str],
+    paths: &[P],
+) -> Result<Resolution, String> {
+    let error = |e: io::Error| format!("{}: {e}", path.display());
+    if mode == LockMode::Create {
+        if path.try_exists().map_err(error)? {
+            return Err(format!("{} already exists", path.display()));
+        }
+    } else {
+        let saved = read(path, MAX_LOCK).map_err(error)?;
+        if !saved.starts_with(HEADER) {
+            return Err(format!(
+                "{}: expected a format 1 kforth lock",
+                path.display()
+            ));
+        }
+        if mode == LockMode::Locked {
+            return verify(&saved, roots, paths)
+                .map_err(|e| format!("{}: locked check failed: {e}", path.display()));
+        }
+    }
+    let resolution = select(roots, paths, None)?;
+    publish(path, mode, resolution.lock_text()).map_err(error)?;
+    Ok(resolution)
+}
+
+fn publish(path: &Path, mode: LockMode, text: &str) -> io::Result<()> {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let id = NEXT.fetch_add(1, Ordering::Relaxed);
+    let tmp = path.with_file_name(format!(".kforth-{}-{id}.tmp", std::process::id()));
+    let mut file = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+    let result = (|| {
+        file.write_all(text.as_bytes())?;
+        file.sync_all()?;
+        drop(file);
+        if mode == LockMode::Create {
+            // Publish without clobbering a concurrent creator.
+            fs::hard_link(&tmp, path)
+        } else {
+            fs::rename(&tmp, path)
+        }
+    })();
+    if mode == LockMode::Create || result.is_err() {
+        let _ = fs::remove_file(tmp);
+    }
+    result
+}

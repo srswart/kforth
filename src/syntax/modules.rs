@@ -90,6 +90,15 @@ impl Namespaces {
         );
     }
 
+    /// Imported module labels in the caller, including its inline modules.
+    pub(crate) fn imports_after(&self, offset: usize) -> impl Iterator<Item = (Span, &str)> {
+        self.modules
+            .values()
+            .flat_map(|scope| &scope.imports)
+            .filter(move |(end, _)| *end > offset)
+            .map(|(end, name)| (end - name.len()..*end, name.as_str()))
+    }
+
     pub(crate) fn has_root(&self, name: &str) -> bool {
         self.symbols.contains_key(name)
     }
