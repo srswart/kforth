@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -33,9 +33,11 @@ Provide common text and byte operations with explicit units, loan duration and o
 
 A caller can inspect UTF-8 byte counts and copy a bounded range without accidentally splitting a character or losing the source.
 
+Proposed effects use byte counts. `Text::prefix ( String i32 -- String String )` keeps the original and copies a valid prefix. `Bytes::copy-range ( Buffer Buffer i32 i32 i32 -- Buffer Buffer )` takes source, destination, their respective offsets and count. Both ranges must fit before writing. At length, only a zero count fits. Failures discard the attempt. A nonempty transfer pays for the bytes copied and any first write to shared snapshot storage.
+
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Specify proposed text-prefix and buffer-range effects, empty ranges and failure behavior. Separate byte offsets from Unicode boundaries and document allocations.
 - [ ] Implement shared algorithms in kforth. Add only the checked primitives required for byte access and text construction, with equivalent interpreter and compiler paths.
 

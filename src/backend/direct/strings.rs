@@ -69,7 +69,7 @@ impl<'a> Strings<'a> {
         let charge = declare(types, funcs, 1, false);
         code.function(&super::byte_charge(remaining));
         let reserve = store.reserve(types, funcs, code);
-        let extend = declare(types, funcs, 2, true);
+        let extend = declare(types, funcs, 3, true);
         code.function(&extend_string(free, charge, reserve, store.copy));
         Self {
             literals,
@@ -97,7 +97,10 @@ impl<'a> Strings<'a> {
         } else {
             out.i32_const(0);
         }
-        out.local_get(source).call(self.extend);
+        out.local_get(source)
+            .local_get(source)
+            .i32_load(mem(0))
+            .call(self.extend);
     }
 
     // Recycle even zero-byte owners, which cost no work. Their first field
@@ -108,18 +111,19 @@ impl<'a> Strings<'a> {
     }
 }
 
-// (owner or zero, source) -> owner. The source is immutable literal data
-// except for clone, which always takes a fresh destination.
+// (owner or zero, source, byte count) -> owner. Copying from an owned
+// source always takes a fresh destination.
 fn extend_string(free: u32, charge: u32, reserve: u32, copy: u32) -> Function {
     const OWNER: u32 = 0;
     const SOURCE: u32 = 1;
-    const OLD: u32 = 2;
-    const LEN: u32 = 3;
-    const CAP: u32 = 4;
-    const PTR: u32 = 5;
+    const COUNT: u32 = 2;
+    const OLD: u32 = 3;
+    const LEN: u32 = 4;
+    const CAP: u32 = 5;
+    const PTR: u32 = 6;
     let mut f = Function::new([(4, ValType::I32)]);
     let out = &mut f.instructions();
-    out.local_get(SOURCE).i32_load(mem(0)).call(charge);
+    out.local_get(COUNT).call(charge);
     out.local_get(OWNER).i32_eqz().if_(BlockType::Empty);
     out.global_get(free).if_(BlockType::Empty);
     out.global_get(free)
@@ -136,10 +140,7 @@ fn extend_string(free: u32, charge: u32, reserve: u32, copy: u32) -> Function {
     // Geometric growth keeps repeated short pushes linear. Both lengths
     // together fit the text budget, so doubling an insufficient capacity fits.
     out.local_get(OWNER).i32_load(mem(0)).local_tee(OLD);
-    out.local_get(SOURCE)
-        .i32_load(mem(0))
-        .i32_add()
-        .local_tee(LEN);
+    out.local_get(COUNT).i32_add().local_tee(LEN);
     out.local_get(OWNER)
         .i32_load(mem(8))
         .local_tee(CAP)
@@ -165,7 +166,7 @@ fn extend_string(free: u32, charge: u32, reserve: u32, copy: u32) -> Function {
         .local_get(OLD)
         .i32_add();
     out.local_get(SOURCE).i32_load(mem(4));
-    out.local_get(SOURCE).i32_load(mem(0)).call(copy);
+    out.local_get(COUNT).call(copy);
     out.local_get(OWNER).local_get(LEN).i32_store(mem(0));
     out.local_get(OWNER).end();
     f

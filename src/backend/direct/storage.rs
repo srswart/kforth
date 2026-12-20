@@ -250,19 +250,23 @@ impl<'a> Storage<'a> {
         bounds(out, 0, 1);
         out.local_get(2).i32_const(255).i32_gt_u();
         trap_if(out);
-        out.local_get(0)
+        self.detach(out, 0);
+        out.local_get(0).i32_load(mem(4)).local_get(1).i32_add();
+        out.local_get(2).i32_store8(mem(0)).end();
+        f
+    }
+
+    fn detach(&self, out: &mut InstructionSink<'_>, handle: u32) {
+        out.local_get(handle)
             .i32_load(mem(4))
             .i32_const(self.arena)
             .i32_lt_u();
         out.if_(BlockType::Empty);
-        out.local_get(0);
-        out.local_get(0).i32_load(mem(0));
-        out.local_get(0).i32_load(mem(4)).call(self.allocate);
+        out.local_get(handle);
+        out.local_get(handle).i32_load(mem(0));
+        out.local_get(handle).i32_load(mem(4)).call(self.allocate);
         out.i32_load(mem(4)).i32_store(mem(4));
         out.end();
-        out.local_get(0).i32_load(mem(4)).local_get(1).i32_add();
-        out.local_get(2).i32_store8(mem(0)).end();
-        f
     }
 
     // Repack live owners into the inactive bank. Neither moves nor replacement

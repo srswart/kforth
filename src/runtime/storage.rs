@@ -109,11 +109,15 @@ impl Store {
     ) -> Result<(), &'static str> {
         let index = buffer.index(index)?;
         let value = u8::try_from(byte).map_err(|_| "byte value must be in 0..255")?;
+        self.writable(buffer)?[index] = value;
+        Ok(())
+    }
+
+    fn writable<'a>(&mut self, buffer: &'a mut Buffer) -> Result<&'a mut [u8], &'static str> {
         if Rc::strong_count(&buffer.0) > 1 {
             self.charge(buffer.0.len())?;
         }
-        Rc::make_mut(&mut buffer.0)[index] = value;
-        Ok(())
+        Ok(Rc::make_mut(&mut buffer.0).as_mut_slice())
     }
 }
 
