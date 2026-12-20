@@ -9,6 +9,7 @@ use std::{ffi::OsString, fs, path::Path};
 const HELP: &str = "Usage:
   kforth --version
   kforth lsp [--stdio]
+  kforth dap [--stdio]
   kforth repl [--lib module.kf | --stdlib NAME]...
   kforth check <file.kf> [--lib module.kf | --stdlib NAME]...
   kforth build <file.kf> [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
@@ -52,6 +53,10 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
         return Err(HELP.into());
     };
     let verb = command.to_str().ok_or(HELP)?;
+    #[cfg(not(target_arch = "wasm32"))]
+    if verb == "dap" && (args.is_empty() || matches!(args, [flag] if flag == "--stdio")) {
+        return kforth::tooling::dap::run().map_err(|e| e.to_string());
+    }
     #[cfg(not(target_arch = "wasm32"))]
     if verb == "lsp" && (args.is_empty() || matches!(args, [flag] if flag == "--stdio")) {
         return kforth::tooling::lsp::run().map_err(|e| e.to_string());

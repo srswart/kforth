@@ -1,5 +1,7 @@
 //! In-memory compiler services for editors. Hosts supply file identities and text.
 #[cfg(not(target_arch = "wasm32"))]
+pub mod dap;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod lsp;
 mod navigation;
 #[cfg(not(target_arch = "wasm32"))]
