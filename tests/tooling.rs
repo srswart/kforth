@@ -165,12 +165,25 @@ fn locked_callers_retain_visibility_and_pinned_file_identity() {
     assert_eq!(token(hidden, &error.primary), "Base");
     ws.close(ROOT);
     let base = "scale-base/base.kf";
-    let changed = format!("{}\n", ws.snapshot().text(base).unwrap());
-    ws.edit(base, 1, &changed);
-    let checked = ws.accept(ws.snapshot().check()).unwrap();
-    let error = &checked.diagnostics[0];
-    assert_eq!(error.primary.file, base);
-    assert!(error.message.contains("locked"));
+    let saved = ws.snapshot();
+    let text = saved.text(base).unwrap();
+    for (version, edit, changed) in [
+        (1, text.replace('*', "+"), "+"),
+        (2, text.replace('B', "🦀"), "🦀"),
+        (3, text.replace('\n', "\r\n"), "\r\n"),
+        (4, text.trim_end().to_owned(), ""),
+    ] {
+        ws.edit(base, version, &edit);
+        let checked = ws.accept(ws.snapshot().check()).unwrap();
+        let error = &checked.diagnostics[0];
+        assert_eq!(error.primary.file, base);
+        assert!(error.message.contains("locked"));
+        assert_eq!(error.primary.version, Some(version));
+        assert_eq!(token(&edit, &error.primary), changed);
+        if changed.is_empty() {
+            assert_eq!(error.primary.span.start, edit.len());
+        }
+    }
     ws.close(base);
     assert!(
         ws.accept(ws.snapshot().check())
@@ -247,4 +260,21 @@ fn registering_a_locked_root_is_atomic_when_two_files_get_the_same_identity() {
     );
     assert_eq!(ws.snapshot().text(LIB), None);
     assert!(ws.accept(before).unwrap().diagnostics[0].borrow.is_some());
+}
+
+#[test]
+fn diagnostics_use_the_chosen_position_units() {
+    for (encoding, column) in [
+        (Encoding::Utf8, 18),
+        (Encoding::Utf16, 16),
+        (Encoding::Utf32, 15),
+    ] {
+        let mut ws = Workspace::new(encoding);
+        ws.set_root(ROOT, &[]);
+        ws.edit(ROOT, 1, &LOAN.replace('é', "🦀"));
+        let checked = ws.accept(ws.snapshot().check()).unwrap();
+        let site = checked.diagnostics[0].borrow.as_ref().unwrap();
+        assert_eq!(site.range.start, pos(1, column));
+        assert_eq!(site.span, 36..37);
+    }
 }
