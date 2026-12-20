@@ -258,7 +258,9 @@ Keep `space` and `spaces` in the default vocabulary. Distribute [optional module
 
 A [manifest](tech-direction/packages.md) ties a versioned package to specific source files. A dependency names its provider and the public modules it needs. The loader checks these claims across a supplied set before opening source files. It checks each header and every direct import against the owning package while file names and declaration locations are available. Once the host flattens those files into strings, the compiler sees module names and word visibility alone.
 
-The parser takes text and has no filesystem dependencies. A separate local reader confines paths to a package directory. The inspector works with explicit inputs today. Selection, locking, bundling and host integration are [later advances](roadmap.md#phase-19).
+The parser takes text and has no filesystem dependencies. A separate local reader confines paths to a package directory. The inspector checks a supplied set. The [resolver](tech-direction/packages.md#dependency-resolution-and-locking) selects one compatible version per reachable package. Its lock records logical names, versions, edges, paths within each package and SHA-256 digests. A locked check admits only pinned versions. The host can assemble callers from the same verified bytes without reopening files.
+
+The caller may import public modules of its direct roots. A shared dependency can supply code to both roots without exposing its modules to the caller. The existing library assembler orders those modules. Bundles and CLI and browser integration are [later advances](roadmap.md#phase-19).
 
 ### Design tradeoffs
 

@@ -125,6 +125,16 @@ cargo run --locked --example inspect_package -- examples/library/base.kfp exampl
 
 Look for `scale-double 1.0.0` and `public Double from double.kf`. The package name identifies the dependency. In kforth, write `use: Double` and `4 Double::scale` to get 8. The inspector checks the files you supply. [Lesson 93](docs/learning/phase-19.md) shows how to run them with the existing `--lib` option.
 
+### Verify a package lock
+
+From a checkout, check the [example lock](examples/library/kforth.lock) against the local manifests and sources.
+
+```sh
+cargo run --locked --example lock_packages -- locked examples/library/kforth.lock scale-double,scale-triple examples/library/base.kfp examples/library/double.kfp examples/library/triple.kfp
+```
+
+Expect one `package scale-base` and two `requires scale-base` lines. Both consumers use the same version. [Lesson 94](docs/learning/phase-19.md#94--can-the-right-answer-hide-a-stale-lock) shows how to detect a source edit even when the answer stays 20. These package commands are Rust examples. The installed compiler continues to take `--lib` files.
+
 ## Try direct WebAssembly generation
 
 A Wasm backend turns checked kforth code into a `.wasm` file. The `wasm` route generates Rust and runs Cargo. The `wasm-direct` route writes the module inside kforth with no external compiler. Both can run locally in a browser or Node. Neither requires a cloud service.

@@ -29,7 +29,7 @@ A `.kfp` file is UTF-8 data. Use one declaration per line, in any order, with wh
 | `language 0.12` | Required once. Match this compiler's major and minor numbers. Compiler patch releases share this language version. |
 | `public MODULE PATH` | At least one. Other packages can request this module. Its source still controls which words are `pub`. |
 | `private MODULE PATH` | Optional, repeatable. Only files in this package may import this module. |
-| `requires NAME X.Y.Z MODULE ...` | One line per direct dependency. Give its exact version and one or more distinct public modules. A package cannot require itself. |
+| `requires NAME REQUIREMENT MODULE ...` | One line per direct dependency. Give an [exact or caret requirement](#dependency-resolution-and-locking) and one or more distinct public modules. A package cannot require itself. |
 
 A module name follows the same rules as `module:` and `use:`, including the 24-byte limit and reserved control words. Compare module names ignoring ASCII case. The local and requested names in one manifest must be distinct. Across the supplied set, each name has a single owner, including private names, because all files eventually enter the same dictionary. Any number of packages may request the same public module from its owner.
 
@@ -42,7 +42,48 @@ The local reader accepts regular files, rejects linked manifests and symbolic li
 ## What the inspector checks
 
 1. [`packages::parse`](../../src/packages/manifest.rs) reads a manifest string and returns a `Manifest` or a `Diagnostic` with a byte span. It does no I/O.
-2. [`packages::load`](../../src/packages/mod.rs) reads the listed manifests. It checks unique package and module owners, exact versions and public dependencies before reading the listed sources. It uses the [library scanner](../../src/syntax/modules.rs) to check headers and imports. Results follow the input order. `sources[i]` corresponds to `manifest.modules[i]`.
+2. [`packages::load`](../../src/packages/mod.rs) reads the listed manifests. It checks unique package and module owners, version requirements and public dependencies before reading the listed sources. It uses the [library scanner](../../src/syntax/modules.rs) to check headers and imports. Results follow the input order. `sources[i]` corresponds to `manifest.modules[i]`.
 3. The host can pass the resulting texts to [`libraries::assemble`](../../src/libraries.rs) for import ordering and cycle checks, then `kforth::check` for types, word visibility and ownership. The inspector stops at step 2. Raw `--lib` input bypasses manifests. A successful explicit build cannot establish which package authorized an import.
 
-Omit `base.kfp` to see a located missing dependency at `double.kfp:6:10` when Double comes first. No package is fetched. [Lesson 93](../learning/phase-19.md) runs both consumers. [ADV-PACKAGES-002](../../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-002.md) will address version selection, graph checks and locking.
+Omit `base.kfp` to see a located missing dependency at `double.kfp:6:10` when Double comes first. No package is fetched. [Lesson 93](../learning/phase-19.md) runs both consumers.
+
+## Dependency resolution and locking
+
+Run the [lock example](../../examples/lock_packages.rs) from a checkout. Cargo's `--locked` protects the Rust dependency list. The argument after the `--` separator selects the operation on a kforth lock. Supply a comma-separated list of direct package names, then all local candidate manifests.
+
+```sh
+cargo run --locked --example lock_packages -- locked examples/library/kforth.lock scale-double,scale-triple examples/library/base.kfp examples/library/double.kfp examples/library/triple.kfp
+```
+
+### Selection
+
+[`packages::resolve`](../../src/packages/resolution.rs) computes an in-memory snapshot. Requests name a package, a version requirement and the public modules the requester needs. Releases always use three unsigned components. Compare components as numbers, so 1.10.0 is newer than 1.2.0.
+
+| Requirement | Eligible versions |
+| --- | --- |
+| `1.2.3` | Only 1.2.3 |
+| `^1.2.3` | At least 1.2.3 with major 1 |
+| `^0.2.3` | At least 0.2.3 with major 0 and minor 2 |
+| `^0.0.3` | Only 0.0.3 |
+
+1. Parse up to 128 supplied manifests and require 1–128 direct root names. Duplicate root names collapse. Reject duplicate package/version pairs even when they contain identical text. All supplied manifests must parse. Only selected source files are opened.
+2. Choose roots first, then unresolved dependencies. Break ties by ascending package name. For each name try versions from highest to lowest, subject to all current demands. Each package gets one version. Recompute demands when a choice changes. If a later constraint, package cycle or module ownership conflict blocks a branch, retry earlier choices. Stop at the first complete solution or after 4,096 choices. A version conflict reports the requesting paths and requirements.
+3. Read and validate the selected files and check their module import order. Source errors stop the operation. They never trigger a silent fallback to an older release. Assemble the caller from the captured text via `Resolution::assemble`, then run the normal kforth checker. This keeps word body checking separate from locking.
+
+Each package file can import its local modules and the modules listed on its own dependency lines. A caller, including its inline modules, can import public modules of direct roots. With Double and Triple as roots, both can import Base. The caller needs to list scale-base as a third root to import it directly. This changes the lock even when the versions stay the same.
+
+### Lock format and operations
+
+The [example lock](../../examples/library/kforth.lock) is UTF-8 with LF endings, one final newline and a `kforth-lock 1 sha256` header. Sorted `root` lines record direct visibility. Each `package NAME VERSION DIGEST` starts a section, sorted by name. The digest covers the exact manifest bytes. A `public` or `private` line holds the module, package-relative path and source digest. A `requires` line records the target, selected version and requested modules. Module lines and dependency lines each follow declaration order. A package name and version identify its manifest independently of its local filename or checkout directory. There are no timestamps or absolute paths.
+
+The [lock API](../../src/packages/lockfile.rs) and example use these modes.
+
+| Operation | Effect |
+| --- | --- |
+| `create` | Resolve, validate, then publish a new file. Fail if it already exists. |
+| `locked` | Require an existing lock. Restrict the catalog to the exact pins, reconstruct the closure and compare every byte of the lock. A missing version, changed input or extra line fails without a write. |
+| `update` | Require an existing format 1 lock. Resolve afresh and explicitly accept the selected contents, including changes at unchanged versions. Review the resulting diff. |
+
+The lock is limited to 4 MiB. Writes use a new temporary file in the same directory, sync the contents, then publish by hard link for creation or rename for replacement. The filesystem must support the chosen operation. A failed write leaves the previous lock in place. Coordinate simultaneous updates externally. The lock detects changes relative to a trusted copy, so review changes to the lock itself in version control.
+
+See [Lesson 94](../learning/phase-19.md#94--can-the-right-answer-hide-a-stale-lock) and the [resolution tests](../../tests/resolution.rs). No registry or automatic discovery is involved.
