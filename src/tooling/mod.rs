@@ -6,7 +6,7 @@ pub use navigation::{Completion, Hover};
 mod position;
 pub use position::{Encoding, Position};
 
-use crate::{Span, libraries, packages, syntax};
+use crate::{Span, checker::navigation::Index, libraries, packages, syntax};
 use std::{
     collections::{BTreeMap, BTreeSet},
     ops::Range,
@@ -77,7 +77,7 @@ fn first_change(text: &str, pinned: &str) -> Span {
 #[derive(Default)]
 struct Analysis {
     error: Option<Diagnostic>,
-    index: Option<crate::checker::navigation::Index>,
+    index: Option<Index>,
     layout: Vec<(usize, usize)>,
 }
 
@@ -99,6 +99,40 @@ struct Root {
 }
 
 impl Root {
+    // Recover declarations only. Keep the real diagnostic and never lower synthetic text.
+    fn recover_index(&self, source: &str, start: usize, error: &Span) -> Option<Index> {
+        let mut text;
+        let partial = error.start < source.len();
+        if partial {
+            let token = &source[error.clone()];
+            let module = token
+                .strip_suffix("::")
+                .or_else(|| token.strip_suffix(':'))?;
+            if !syntax::valid_module_name(module) {
+                return None;
+            }
+            // A dangling qualifier is not a word yet. Preserve every later byte offset.
+            text = source.to_owned();
+            text.replace_range(error.clone(), &" ".repeat(token.len()));
+        } else {
+            text = format!("{source} ;");
+        }
+        let input = match syntax::parse_input(&text, false) {
+            Ok(input) => input,
+            Err(e) if partial && e.span.start == text.len() => {
+                text.push_str(" ;");
+                syntax::parse_input(&text, false).ok()?
+            }
+            Err(_) => return None,
+        };
+        packages::check_imports(&self.hidden, &input.names, start).ok()?;
+        let mut index = Index::declared(&input).ok()?;
+        if partial {
+            index.incomplete(error.clone());
+        }
+        Some(index)
+    }
+
     fn file<'a>(&'a self, caller: &'a str, index: usize) -> &'a str {
         if index == 0 {
             caller
@@ -330,21 +364,14 @@ impl Snapshot {
         let mut index = None;
         let result = syntax::parse_input(source, false).and_then(|input| {
             packages::check_imports(&root.hidden, &input.names, start)?;
-            let symbols = index.insert(crate::checker::navigation::Index::declared(&input)?);
+            let symbols = index.insert(Index::declared(&input)?);
             let module = crate::checker::lower(input)?;
             symbols.checked(&module);
             Ok(())
         });
         let error = result.err().map(|e| {
-            // A missing final semicolon can leave a usable declaration scope.
-            // Never replace the real error or typecheck synthetic text.
-            if index.is_none() && e.span.start == source.len() {
-                let recovered = format!("{} ;", &source[..]);
-                if let Ok(input) = syntax::parse_input(&recovered, false)
-                    && packages::check_imports(&root.hidden, &input.names, start).is_ok()
-                {
-                    index = crate::checker::navigation::Index::declared(&input).ok();
-                }
+            if index.is_none() {
+                index = root.recover_index(source, start, &e.span);
             }
             let site = |span: Span| locate(project.locate(&span));
             Diagnostic {

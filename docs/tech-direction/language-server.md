@@ -61,7 +61,7 @@ The result identifies `file:///double.kf`, line 3, characters `[8, 13)`. Change 
 
 Lookup observes the imports and earlier definitions at the use site. In the example, a bare `scale` is ambiguous, both qualified names are available and neither private `factor` is offered. Completion filters names by scope and prefix. The checker still verifies the stack after the edit. Attached sources and closed dependency targets use the identities supplied at initialization.
 
-If checking a body fails, a hover can fall back to the declaration, marked `declared`. For a missing final `;` the server can retry parsing for declarations while preserving the original diagnostic. An unusable dictionary or an unresolved name has no jump target. A bad position, a closed document or a buffer awaiting a full replacement yields `-32602` for navigation. Requests can be cancelled or superseded just like pull diagnostics.
+If checking a body fails, a hover can fall back to the declaration, marked `declared`. For a missing final `;` or an unfinished qualifier such as `Double:` or `Double::`, the server can retry parsing for declarations while preserving the original diagnostic. The qualifier can receive a completion even before the first letter of the word. An unusable dictionary or an unresolved name has no jump target. A bad position, a closed document or a buffer awaiting a full replacement yields `-32602` for navigation. Requests can be cancelled or superseded just like pull diagnostics.
 
 ## Reporting and cancellation
 

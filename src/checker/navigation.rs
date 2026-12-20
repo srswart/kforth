@@ -203,6 +203,18 @@ impl Index {
         Ok(result.filter(|s| s.available <= span.start))
     }
 
+    /// Offer an edit for an incomplete qualifier without inventing a binding.
+    pub fn incomplete(&mut self, span: Span) {
+        self.sites.insert(
+            span.start,
+            Site {
+                span,
+                key: Err(String::new()),
+                concrete: None,
+            },
+        );
+    }
+
     fn reference(&mut self, name: &str, span: &Span) {
         let key = match self.lookup(name, span) {
             Ok(Some(symbol)) => Ok(symbol.path.to_ascii_lowercase()),
