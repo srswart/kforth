@@ -83,9 +83,14 @@ pub(crate) struct Index {
 }
 
 impl Index {
-    pub fn declared(input: &Input<'_>) -> Self {
-        let mut index = Self {
+    pub fn declared(input: &Input<'_>) -> Result<Self, crate::Diagnostic> {
+        let mut names = super::Names {
             scopes: input.names.clone(),
+            ..Default::default()
+        };
+        super::index_definitions(&input.definitions, &super::STANDARD.words, &mut names)?;
+        let mut index = Self {
+            scopes: names.scopes,
             symbols: BTreeMap::new(),
             sites: BTreeMap::new(),
         };
@@ -172,7 +177,7 @@ impl Index {
             index.body(&def.body);
             index.symbols.insert(key, symbol);
         }
-        index
+        Ok(index)
     }
 
     fn symbol(&self, key: &str) -> Option<&Symbol> {
@@ -237,7 +242,15 @@ impl Index {
     pub fn checked(&mut self, module: &CheckedModule<'_>) {
         for word in module.words() {
             // A generated copy reuses the recipe's spans, except for substituted arguments.
-            if matches!(word.origin, Origin::Generated { .. }) {
+            if let Origin::Generated {
+                definition,
+                invocation,
+                ..
+            } = &word.origin
+            {
+                if let Some(symbol) = self.symbols.get_mut(&word.path.to_ascii_lowercase()) {
+                    symbol.origins = vec![invocation.clone(), definition.clone()];
+                }
                 continue;
             }
             for inst in &word.instructions {
@@ -271,7 +284,13 @@ impl Index {
                 {
                     continue;
                 }
-                site.concrete = Some(checked_effect(&inst.inputs, &inst.outputs));
+                // The IR records a return-stack read as a dependency. Only
+                // values consumed on the data stack belong left of "--".
+                let inputs = match inst.op {
+                    Op::PeekReturn | Op::FromReturn => &[][..],
+                    _ => inst.inputs.as_slice(),
+                };
+                site.concrete = Some(checked_effect(inputs, &inst.outputs));
             }
         }
     }
@@ -326,7 +345,7 @@ impl Index {
             }
         };
         for s in CORE.values().chain(self.symbols.values()) {
-            if s.available > at {
+            if s.available > at || s.kind == "template" {
                 continue;
             }
             offer(&s.path, s);

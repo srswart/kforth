@@ -124,6 +124,9 @@ impl Documents {
         if method == "textDocument/diagnostic" {
             return Some(Query::Diagnostic);
         }
+        if self.waiting.contains_key(uri) {
+            return None;
+        }
         let at = position(&params["position"])?;
         self.workspace
             .0

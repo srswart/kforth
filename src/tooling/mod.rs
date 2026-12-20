@@ -330,7 +330,7 @@ impl Snapshot {
         let mut index = None;
         let result = syntax::parse_input(source, false).and_then(|input| {
             packages::check_imports(&root.hidden, &input.names, start)?;
-            let symbols = index.insert(crate::checker::navigation::Index::declared(&input));
+            let symbols = index.insert(crate::checker::navigation::Index::declared(&input)?);
             let module = crate::checker::lower(input)?;
             symbols.checked(&module);
             Ok(())
@@ -343,7 +343,7 @@ impl Snapshot {
                 if let Ok(input) = syntax::parse_input(&recovered, false)
                     && packages::check_imports(&root.hidden, &input.names, start).is_ok()
                 {
-                    index = Some(crate::checker::navigation::Index::declared(&input));
+                    index = crate::checker::navigation::Index::declared(&input).ok();
                 }
             }
             let site = |span: Span| locate(project.locate(&span));

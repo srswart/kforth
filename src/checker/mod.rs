@@ -796,7 +796,7 @@ pub(crate) const BUILTINS: &[Builtin] = &[
     (
         "len",
         "&String -- i32 | &Buffer -- i32 | &Sequence -- i32 | &Map -- i32",
-        "Read the byte length and end this borrow.",
+        "Count bytes in text or buffers, or entries in collections, and end this borrow.",
         Op::Len,
     ),
 ];
@@ -1007,19 +1007,19 @@ fn lower_with<'a>(
     Ok(CheckedModule { words, user_count })
 }
 
-fn check_definitions<'a>(
-    definitions: Vec<Definition<'a>>,
-    mut words: Vec<Word<'a>>,
-    captures: &mut Captures,
-    expansion: &mut dictionary::Budget<'a>,
+// The editor may still have declarations when checking a body fails.
+// Validate the dictionary before trusting any of those names.
+fn index_definitions(
+    definitions: &[Definition<'_>],
+    words: &[Word<'_>],
     names: &mut Names,
-) -> Result<Vec<Word<'a>>, Diagnostic> {
+) -> Result<usize, Diagnostic> {
     // Index names up front to distinguish unknown words from forbidden forward calls.
     for (id, word) in words.iter().enumerate() {
         names.ids.insert(word.name.to_ascii_lowercase(), id);
     }
     let mut index = words.len();
-    for def in &definitions {
+    for def in definitions {
         let name = def.name.value.to_ascii_lowercase();
         if builtin(&name).is_some()
             || matches!(
@@ -1071,7 +1071,7 @@ fn check_definitions<'a>(
             Some((names.scopes.path(&d.name).to_ascii_lowercase(), member))
         })
         .collect();
-    for def in &definitions {
+    for def in definitions {
         if let Some((prefix, _)) = names.scopes.path(&def.name).split_once('.')
             && let Some(kind) = constructors.get(&prefix.to_ascii_lowercase())
         {
@@ -1081,6 +1081,17 @@ fn check_definitions<'a>(
             ));
         }
     }
+    Ok(index)
+}
+
+fn check_definitions<'a>(
+    definitions: Vec<Definition<'a>>,
+    mut words: Vec<Word<'a>>,
+    captures: &mut Captures,
+    expansion: &mut dictionary::Budget<'a>,
+    names: &mut Names,
+) -> Result<Vec<Word<'a>>, Diagnostic> {
+    let index = index_definitions(&definitions, &words, names)?;
     words.reserve(definitions.len());
     expansion.base = index;
     let mut cells = 0;

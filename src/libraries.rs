@@ -104,10 +104,16 @@ impl Project<'_> {
 
     /// Combined byte starts paired with original file indices, in link order.
     pub(crate) fn layout(&self) -> Vec<(usize, usize)> {
+        let ids: BTreeMap<_, _> = self
+            .modules
+            .iter()
+            .enumerate()
+            .map(|(i, &name)| (name, i + 1))
+            .collect();
         self.source
             .parts
             .iter()
-            .map(|&(start, _)| (start, self.file_start(start).0))
+            .map(|&(start, name)| (start, if name.is_empty() { 0 } else { ids[name] }))
             .collect()
     }
 
