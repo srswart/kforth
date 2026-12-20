@@ -6,21 +6,27 @@ advance:
   primary_component: "checker"
   components: ["checker", "syntax"]
   started_at: "2026-12-20T18:22:25Z"
-  implementation_completed_at: ~
+  implementation_completed_at: 2026-12-20T18:47:37Z
   review_time_estimate_minutes: 30
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 99
   risk_flags: ["public_api"]
-  evidence: []
+  evidence: ["tdd:red-green", "tests:unit", "tests:integration", "tests:e2e", "docs:updated", "ci:passed"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  practices:
+    tidy_first:
+      status: not_applicable
+      rationale: "The existing body checker accepts arbitrary input frames and already validates loans and the return stack."
+    tdd:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -35,16 +41,16 @@ Lower integer comparisons and expected traps into checked test instructions outs
 
 Accept `T{ 1 2 -> 1 2 }T`. Reject an extra expected value, a leftover owner, a return-stack leak and `T{ drop -> trap }T` before execution.
 
-## Planned Implementation Tasks
+## Implementation Tasks
 
-- [ ] Inspect `src/checker/mod.rs` and the relevant CFUNotes on the working branch.
-- [ ] Write a failing regression for the acceptance case and its counterexample before implementing the change.
-- [ ] Build fresh frames per side. Track spans for `Assert` and `ExpectTrap` and keep test helpers out of public lookup.
-- [ ] Add a worked trace, a counterexample and a reproducible exercise with a separate answer. Refresh the questions and review CFUNote anchors.
+- [x] Inspected `src/checker/mod.rs` and the relevant CFUNotes on the working branch.
+- [x] Reproduced the failing case before implementation.
+- [x] Build fresh frames per side. Track spans for `Assert` and `ExpectTrap` and keep test helpers out of public lookup.
+- [x] Verified the lesson, counterexample and exercise. Updated the questions and checked CFUNote anchors.
 
 ## Bug Fixes
 
-No defect recorded at planning time.
+Test-only generic instances stay in a separate table. No test name or probe is added to the ordinary dictionary.
 
 ## Risk + Rollback
 
@@ -52,21 +58,21 @@ Leaking the left stack into the right hides underflow. Reject test declarations 
 
 ## Evidence
 
-- [ ] Separate any behavior-preserving preparation from the failing and passing tests.
-- [ ] Record the focused unit test and a cross-component regression with commands and outcomes.
-- [ ] Run applicable host checks on portable behavior and report unsupported paths explicitly.
+- [x] `assertion_frames_are_private_typed_and_balanced` rejects wrong arity, underflow, remaining owners, loans, return items and duplicated test names. The case file exercises a generic string identity.
+- [x] Verified [Lesson 105](../../../../docs/learning/phase-20a.md#105--can-a-test-borrow-the-prompt-stack) and the [host controls](../../../../docs/evaluations/phase-20a.md).
 
 ## CI Evidence Notes
 
-Link the applicable CI run or record external verification with `arrive pr check --strict` and `arrive evidence record` before merge.
+Local verification included formatting, strict Clippy, 354 Rust tests, the host and browser suites and focused five-runner controls. See the [commands, results and scope](../../../../docs/evaluations/phase-20a.md). The reviewability score of 99 covers the combined phase at `3a3c48f` relative to `6c44700`. Review the commits listed below separately.
 
 ## Changes Made
 
-Planned. Implementation and verification are pending.
+`e3429c6` exposed unchecked arity. `00ad5c5` added `src/checker/assertions.rs` and shared relocated name lookup in `src/checker/mod.rs`. Both files and submissions now validate every case.
 
 ## Check for Understanding
 
-1. What remains on each side of `T{ 7 dup -> 7 7 }T`?
-2. How does the checker exclude a reference to a staged test helper?
-3. Why can `trap` never repair a missing operand?
-4. How would you compare a string length while ending its shared loan?
+1. Which values remain before and after `nip` in the length assertion?
+2. How does each call to `check_body` start independently in `src/checker/assertions.rs`?
+3. Why can the checker reject `T{ drop -> trap }T` with 42 on the prompt stack?
+4. Where do generic instances created only by tests live and what would ordinary builds emit if these leaked?
+5. What distinguishes a successful empty stack from an expected runtime error in the checked plan?

@@ -1,7 +1,7 @@
 [
   {
     "file": "arrive/systems/081-freecast-core/advances/ADV-SYNTAX-008.md",
-    "quote": "- [ ] Parse delimiters only at assertion depth. Require a diagnostic at each old definition of `T{`, `->`, `}T` or `trap` in mixed case. Cover quoted arrows, comments and the existing rejection of `test:` in `src/syntax/tests.rs`.",
+    "quote": "- [x] Parse delimiters only at assertion depth. Require a diagnostic at each old definition of `T{`, `->`, `}T` or `trap` in mixed case. Cover quoted arrows, comments and the existing rejection of `test:` in `src/syntax/tests.rs`.",
     "kind": "reason",
     "basis": "observed",
     "topic": "change-safety",

@@ -1,6 +1,6 @@
 # kforth roadmap
 
-**Next is [Phase 20A](#phase-20a).** Start with [ADV-SYNTAX-008](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-008.md). The [design review](tech-direction/specifications-and-synthesis.md) maps five proposed stages to 20A–20E ahead of [Phase 21](#phase-21). Try the [five experiments](learning/roadmap-20a-20e.md) with the current compiler.
+**[Phase 20A](#phase-20a) is complete.** Run [15 assertions](../examples/assertions.kf) on [five runners](development.md#run-kforth-tests) or try [Lessons 104–110](learning/phase-20a.md). [Phase 20B](#phase-20b) remains planned. See the [evidence review](tech-direction/specifications-and-synthesis.md#evidence-review-before-implementation) for later decisions.
 
 **[Phase 17](#phase-17) is complete.** Both playground builds passed the [offline compiler checks](evaluations/phase-17.md) on desktop and emulated touch viewports. [Try the compiler](development.md#try-the-browser-compiler) or work through [Lesson 87](learning/phase-17.md#87--can-a-working-download-be-wrong).
 
@@ -35,7 +35,7 @@
 | 18 | Expanded standard library and data structures | Complete |
 | 19 | Package management and reusable libraries | Complete |
 | 20 | Language server, debugger and editor integration | Complete |
-| [20A](#phase-20a) | Named tests and isolated assertions | Planned |
+| [20A](#phase-20a) | Named tests and isolated assertions | Complete |
 | [20B](#phase-20b) | Contracts, invariants and reproducible laws | Planned |
 | [20C](#phase-20c) | Goal words and offline synthesis | Planned |
 | [20D](#phase-20d) | Model proposals and independent evaluation | Planned |
@@ -239,15 +239,15 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 ## Phase 20A
 
-**Named tests and isolated assertions.** Start with a test file that needs no model or goal. Compare integer stacks and traps under five runners and verify that even passing assertions leave the session intact. [Experiment A](learning/roadmap-20a-20e.md#experiment-a).
+**Named tests and isolated assertions.** The [sample suite](../examples/assertions.kf) passes on all five runner choices. Even passing assertions leave the session intact. [Conformance report](evaluations/phase-20a.md).
 
-1. [ADV-SYNTAX-008](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-008.md) · Parse named tests and balanced assertions
-2. [ADV-CHECKER-017](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-017.md) · Check assertion stacks in independent frames
-3. [ADV-RUNTIME-010](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-010.md) · Run assertions without committing state
-4. [ADV-BACKEND-016](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-016.md) · Emit isolated test entry points through Rust
-5. [ADV-BACKEND-017](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-017.md) · Emit direct Wasm assertion probes
-6. [ADV-CORE-013](../arrive/systems/081-freecast-core/advances/ADV-CORE-013.md) · Run one test file on five targets
-7. [ADV-HOSTS-014](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-014.md) · Verify assertion failures and recovery across hosts
+1. [ADV-SYNTAX-008](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-008.md) · Parse named tests and balanced assertions · Complete · [Lesson 104](learning/phase-20a.md#104--which-arrow-divides-the-assertion)
+2. [ADV-CHECKER-017](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-017.md) · Check assertion stacks in independent frames · Complete · [Lesson 105](learning/phase-20a.md#105--can-a-test-borrow-the-prompt-stack)
+3. [ADV-RUNTIME-010](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-010.md) · Run assertions without committing state · Complete · [Lesson 106](learning/phase-20a.md#106--should-a-passing-write-survive)
+4. [ADV-BACKEND-016](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-016.md) · Emit isolated test entry points through Rust · Complete · [Lesson 107](learning/phase-20a.md#107--can-execution-continue-after-a-trap)
+5. [ADV-BACKEND-017](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-017.md) · Emit direct Wasm assertion probes · Complete · [Lesson 108](learning/phase-20a.md#108--can-a-single-result-hide-a-swap)
+6. [ADV-CORE-013](../arrive/systems/081-freecast-core/advances/ADV-CORE-013.md) · Run one test file on five targets · Complete · [Lesson 109](learning/phase-20a.md#109--which-command-actually-tests-the-answer)
+7. [ADV-HOSTS-014](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-014.md) · Verify assertion failures and recovery across hosts · Complete · [Lesson 110](learning/phase-20a.md#110--can-five-runners-all-be-wrong)
 
 ## Phase 20B
 
