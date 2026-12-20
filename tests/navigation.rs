@@ -249,3 +249,35 @@ fn member_completion_replaces_the_full_token_across_position_encodings() {
         assert_eq!(s.definitions(ROOT, p)[0].range.start, pos(0, 10));
     }
 }
+
+#[test]
+fn colon_triggers_complete_before_a_member_exists_without_rebinding_the_prefix() {
+    for (prefix, tail) in [
+        ("Double:", ""),
+        ("Double::", ""),
+        ("Double::", " ;\n: later ( -- ) ;"),
+    ] {
+        let text = format!("use: Double\n: x ( i32 -- i32 ) {prefix}{tail}");
+        let ws = project(&text);
+        let view = ws.snapshot();
+        let token = at(&text, prefix);
+        let end = pos(token.line, token.character + prefix.len());
+        let items = view.completions(ROOT, end);
+        assert_eq!(items.len(), 1, "{text}");
+        assert_eq!(items[0].label, "Double::scale");
+        assert_eq!(items[0].replace, token..end);
+        assert!(view.hover(ROOT, token).is_none());
+        assert!(view.definitions(ROOT, token).is_empty());
+        let report = ws.accept(view.check()).unwrap();
+        assert_eq!(&text[report.diagnostics[0].primary.span.clone()], prefix);
+        if !tail.is_empty() {
+            assert_eq!(
+                view.definitions(ROOT, at(&text, "later"))[0].range.start,
+                pos(2, 2)
+            );
+        }
+    }
+    let inactive = ": x ( i32 -- i32 ) Double::";
+    let p = pos(0, inactive.len());
+    assert!(labels(&project(inactive).snapshot(), p).is_empty());
+}
