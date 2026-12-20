@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-20T15:03:49Z'
+  updated_at: '2026-12-20T15:19:12Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -934,7 +934,7 @@ passes:
           - id: ADV-WEB-019
             advance_id: ADV-WEB-019
             title: "Reopen locked libraries in the offline playground"
-            status: in_progress
+            status: done
             owner: 081-freecast
             dependencies: [ADV-CORE-012]
             notes: "Verify `combined(4) = 20` and `difference(4) = 4` in the browser REPL and downloaded modules. Check the returned bundles against the CLI lock offline."
