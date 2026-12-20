@@ -119,11 +119,11 @@ def check_compile_order(browser):
     html = (ROOT / "target/kforth.html").read_text()
     start = "engine = await connect(controls.available);"
     page.set_content(html.replace(start, start + """
-        const direct = engine.compile;
+        const direct = engine.isolated.compile;
         window.held = [];
         window.current = () => compiler.current?.exports[0].name ?? null;
-        engine.compile = (...args) => {
-          const result = direct(...args);
+        engine.isolated.compile = async (...args) => {
+          const result = await direct(...args);
           return new Promise((resolve, reject) => held.push({finish: () => resolve(result), reject}));
         };
     """))
