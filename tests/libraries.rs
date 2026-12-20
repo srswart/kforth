@@ -91,3 +91,42 @@ fn module_headers_respect_string_literals_comments_and_resource_limits() {
     );
     assert_eq!(s.submit("text & len nip").unwrap(), "[ 20, 20 ]");
 }
+
+#[test]
+fn project_sites_keep_the_original_attachment_index_and_file_offsets() {
+    use kforth::libraries::assemble_project;
+    let bad = "module: Base\n: broken ( -- ) \"🙂\" drop missing ;\n;module";
+    let project = assemble_project(COMBINED, &[TRIPLE, DOUBLE, bad]).unwrap();
+    assert_eq!(project.modules, ["Triple", "Double", "Base"]);
+    let error = check(&project.source).unwrap_err();
+    let site = project.locate(&error.span);
+    assert_eq!((site.file, site.line, site.column), (3, 2, 26));
+    assert_eq!(&bad[site.span], "missing");
+
+    let root = "use: Absent";
+    let project = assemble_project(root, &[BASE]).unwrap();
+    let error = check(&project.source).unwrap_err();
+    let site = project.locate(&error.span);
+    assert_eq!((site.file, site.line, site.column), (0, 1, 6));
+    assert_eq!(&root[site.span], "Absent");
+}
+
+#[test]
+fn project_graph_errors_point_to_the_offending_header_token() {
+    use kforth::libraries::assemble_project;
+    for (files, id, token) in [
+        (vec![TRIPLE, DOUBLE], 2, "Base"),
+        (vec![BASE, "module: base ;module"], 2, "base"),
+        (
+            vec!["module: A use: B ;module", "module: B use: A ;module"],
+            2,
+            "A",
+        ),
+        (vec!["broken"], 1, "broken"),
+    ] {
+        let error = assemble_project("", &files).unwrap_err();
+        assert_eq!(error.site.file, id);
+        assert_eq!(&files[id - 1][error.site.span], token);
+        assert_eq!(assemble("", &files).unwrap_err(), error.message);
+    }
+}
