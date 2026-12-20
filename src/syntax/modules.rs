@@ -227,9 +227,14 @@ impl Namespaces {
     }
 }
 
+pub(crate) struct LibraryHeader<'a> {
+    pub name: Spanned<&'a str>,
+    pub imports: Vec<Spanned<&'a str>>,
+}
+
 /// Scan a supplied file with the language lexer. Only the header is needed
 /// for dependency ordering. Type and body checks follow on the ordered input.
-pub(crate) fn library_header(source: &str) -> Result<(&str, Vec<&str>), Diagnostic> {
+pub(crate) fn library_header(source: &str) -> Result<LibraryHeader<'_>, Diagnostic> {
     let mut parser = Parser { source, offset: 0 };
     let open = parser.next()?;
     if !open.value.eq_ignore_ascii_case("module:") {
@@ -259,7 +264,10 @@ pub(crate) fn library_header(source: &str) -> Result<(&str, Vec<&str>), Diagnost
                         "supply exactly one module per library file",
                     ));
                 }
-                return Ok((module.value, imports));
+                return Ok(LibraryHeader {
+                    name: module,
+                    imports,
+                });
             }
             "use:" => {
                 if !header {
@@ -270,7 +278,7 @@ pub(crate) fn library_header(source: &str) -> Result<(&str, Vec<&str>), Diagnost
                 }
                 let target = parser.name()?;
                 label(&target)?;
-                imports.push(target.value);
+                imports.push(target);
             }
             _ => header = false,
         }

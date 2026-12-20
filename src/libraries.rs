@@ -1,5 +1,8 @@
 //! Resolve an explicit set of source files without filesystem or network access.
-use crate::{Diagnostic, syntax};
+use crate::{
+    Diagnostic,
+    syntax::{self, Spanned},
+};
 use std::{
     borrow::Cow,
     collections::{BTreeMap, HashSet},
@@ -21,11 +24,15 @@ impl Deref for Source<'_> {
 }
 
 impl Source<'_> {
+    fn part(&self, offset: usize) -> (usize, &str) {
+        let i = self.parts.partition_point(|(start, _)| *start <= offset);
+        self.parts[i - 1]
+    }
+
     /// Retain the original line and column even for a note in another module.
     pub fn render(&self, error: Diagnostic, root: &str) -> String {
         error.render_at(self, |offset| {
-            let i = self.parts.partition_point(|(start, _)| *start <= offset);
-            let (start, name) = self.parts[i - 1];
+            let (start, name) = self.part(offset);
             let (line, col) = crate::coordinates(&self[start..], offset - start);
             let file = if name.is_empty() { root } else { name };
             format!("{file}:{line}:{col}")
@@ -36,7 +43,7 @@ impl Source<'_> {
 struct Module<'a> {
     name: &'a str,
     source: &'a str,
-    imports: Vec<&'a str>,
+    imports: Vec<Spanned<&'a str>>,
 }
 
 /// Check every supplied library, including unused ones. Sorting roots by
@@ -45,12 +52,13 @@ struct Module<'a> {
 pub fn assemble<'a>(root: &'a str, libraries: &[&'a str]) -> Result<Source<'a>, String> {
     let mut modules = BTreeMap::new();
     for (i, &source) in libraries.iter().enumerate() {
-        let (name, imports) = syntax::library_header(source)
+        let header = syntax::library_header(source)
             .map_err(|e| e.render(&format!("library {}", i + 1), source))?;
+        let name = header.name.value;
         let module = Module {
             name,
             source,
-            imports,
+            imports: header.imports,
         };
         if let Some(previous) = modules.insert(name.to_ascii_lowercase(), module) {
             return Err(format!("duplicate module: {} and {name}", previous.name));
@@ -68,7 +76,8 @@ pub fn assemble<'a>(root: &'a str, libraries: &[&'a str]) -> Result<Source<'a>, 
         let mut stack = vec![(m, 0)];
         visiting.insert(m.name);
         while let Some(&(current, next)) = stack.last() {
-            if let Some(&name) = current.imports.get(next) {
+            if let Some(import) = current.imports.get(next) {
+                let name = import.value;
                 stack.last_mut().unwrap().1 += 1;
                 let path = |end: &str| {
                     stack
