@@ -1,5 +1,5 @@
 //! Per-instance transactions. See docs/tech-direction/storage.md for the layout.
-use super::{Op, Word, bindings, channels, declare, global, records::Records, strings};
+use super::{Op, Word, bindings, channels, declare, global, records::Records, sequences, strings};
 use crate::backend::{dependencies::Dependencies, storage_declarations, uses_buffers};
 use crate::runtime::{
     output::OUTPUT_LIMIT,
@@ -46,6 +46,7 @@ fn grow(out: &mut InstructionSink<'_>, cursor: u32, pages: u32) {
 pub(super) struct Storage<'a> {
     pub channels: Option<channels::Pool>,
     pub bindings: bindings::Helpers,
+    pub sequences: Option<sequences::Pool>,
     pub strings: Option<strings::Strings<'a>>,
     cells: i32, // bytes before the first buffer slot
     table: i32, // total bytes in one metadata table
@@ -87,6 +88,7 @@ impl<'a> Storage<'a> {
         let width = channels::width(words, records);
         if literals.is_none()
             && table == 0
+            && !super::super::uses_sequences(words)
             && !uses_buffers(words)
             && deps.operations.is_empty()
             && width.is_none()
@@ -121,6 +123,7 @@ impl<'a> Storage<'a> {
         let mut store = Self {
             channels: None,
             bindings: bindings::Helpers::default(),
+            sequences: None,
             strings: None,
             cells: cells as i32,
             table: table as i32,
@@ -138,6 +141,11 @@ impl<'a> Storage<'a> {
         code.function(&store.allocator());
         code.function(&store.writer());
         code.function(&store.committer(first as i32, second as i32));
+        if super::super::uses_sequences(words) {
+            store.sequences = Some(sequences::Pool::build(
+                words, records, &mut store, types, funcs, code, globals,
+            ));
+        }
         store.strings = literals
             .map(|pool| strings::Strings::build(pool, &mut store, types, funcs, code, globals));
         store.bindings = bindings::Helpers::build(&deps, &mut store, types, funcs, code, globals)?;
@@ -155,6 +163,9 @@ impl<'a> Storage<'a> {
         self.bindings.start(out);
         if let Some(channels) = &self.channels {
             channels.start(out);
+        }
+        if let Some(sequences) = &self.sequences {
+            sequences.start(out);
         }
         if let Some(strings) = &self.strings {
             strings.start(out);
@@ -362,7 +373,7 @@ impl<'a> Storage<'a> {
             Op::BufferCell(i) => {
                 out.i32_const(TABLE + self.cells + i as i32 * SLOT);
             }
-            Op::Fetch | Op::BufferLen | Op::Len => {
+            Op::Fetch | Op::BufferLen | Op::SequenceLen | Op::Len => {
                 out.local_get(arg(0)).i32_load(mem(0));
             }
             Op::Store | Op::PutBuffer => {

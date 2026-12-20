@@ -25,6 +25,7 @@ pub(super) fn literals<'a>(
     for word in words.iter().filter(|w| w.emitted()) {
         used |= word.inputs.iter().any(|v| v.ty == Type::String);
         for inst in &word.instructions {
+            used |= inst.outputs.iter().any(|v| v.ty == Type::String);
             let Op::Text(text) = inst.op else { continue };
             if literals.contains_key(text) {
                 continue;

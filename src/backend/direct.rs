@@ -3,6 +3,7 @@ mod bindings;
 mod channels;
 mod output;
 mod records;
+mod sequences;
 mod storage;
 mod strings;
 mod tasks;
@@ -97,11 +98,21 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
                     | Type::Receiver(_)
                     | Type::Sending(_)
                     | Type::Image
+                    | Type::Sequence(_)
                     | Type::Record(_)
                     | Type::Shared(
-                        Resource::Buffer | Resource::String | Resource::Image | Resource::Record(_)
+                        Resource::Buffer
+                            | Resource::String
+                            | Resource::Image
+                            | Resource::Record(_)
+                            | Resource::Sequence(_)
                     )
-                    | Type::Exclusive(Resource::Buffer | Resource::String | Resource::Image)
+                    | Type::Exclusive(
+                        Resource::Buffer
+                            | Resource::String
+                            | Resource::Image
+                            | Resource::Sequence(_)
+                    )
             )
         }) {
             return Err(error(&format!("type {}", value.ty)));
@@ -111,7 +122,8 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
             public.push((callee.function, word));
         }
         let frame = records.frame(word, &mut globals, scratch);
-        let locals = frame.end - word.inputs.len() as u32;
+        let has_sequences = store.as_ref().is_some_and(|s| s.sequences.is_some());
+        let locals = frame.end - word.inputs.len() as u32 + u32::from(has_sequences);
         let mut body = Function::new([(locals, ValType::I32)]);
         lower(
             word,
@@ -262,6 +274,13 @@ fn lower(
     if word.needs_depth && param != base {
         out.local_get(param).local_set(base);
     }
+    // Reserve a temporary after the optional hidden depth parameter.
+    let temp = base + u32::from(word.needs_depth);
+    let sequences = || {
+        store
+            .and_then(|s| s.sequences.as_ref())
+            .expect("checked sequence")
+    };
     frame.receive(out, &word.inputs);
     let strings = || {
         store
@@ -278,11 +297,23 @@ fn lower(
         let release = |out: &mut InstructionSink<'_>, i: usize| {
             if inst.inputs[i].ty == Type::String {
                 strings().release(out, arg(i));
+            } else if let Type::Sequence(ty) = inst.inputs[i].ty {
+                sequences().release(
+                    out,
+                    arg(i),
+                    ty,
+                    store.and_then(|s| s.strings.as_ref()),
+                    temp,
+                );
             } else if matches!(inst.inputs[i].ty, Type::Record(_)) {
                 frame.visit_strings(inst.inputs[i], |local| strings().release(out, local));
             }
         };
         match inst.op {
+            Op::NewSequence | Op::Sequence { .. } => {
+                sequences().lower(out, inst, frame, temp);
+                continue;
+            }
             Op::Pack => {
                 frame.pack(out, &inst.inputs, inst.outputs[0]);
                 continue;
