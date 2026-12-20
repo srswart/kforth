@@ -598,3 +598,23 @@ fn bundled_definitions_use_their_own_diagnostics() {
         "{err}"
     );
 }
+
+#[test]
+fn assertion_frames_are_private_typed_and_balanced() {
+    let ok = check(": square ( i32 -- i32 ) dup * ; test: pair T{ 7 square 2 -> 49 2 }T T{ 1 0 / -> trap }T ;").unwrap();
+    assert_eq!(ok.words().len(),1);
+    for (s,why) in [
+        ("1 -> 1 2","arity"),
+        ("1 -> 1 +","underflow"),
+        ("drop -> trap","underflow"),
+        ("1 >r ->","return stack"),
+        ("\"hi\" string -> 0","i32"),
+        ("-> \"s\"","i32"),
+        ("\"s\" string & -> trap","borrow"),
+        ("pair ->","unknown"),
+    ] {
+        let msg=check(&format!("test: pair T{{ {s} }}T ;")).unwrap_err().message;
+        assert!(msg.contains(why),"{s}: {msg}");
+    }
+    assert!(check("test: same T{ -> }T ; test: SAME T{ -> }T ;").is_err());
+}
