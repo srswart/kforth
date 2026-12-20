@@ -1,6 +1,6 @@
 # kforth roadmap
 
-**[Phase 16](#phase-16) is underway.** Direct Wasm now supports all seven reviewed checksum and image bindings. Next up is [scoped tasks with a bounded scheduler](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-014.md). Work through [Phase 15](#phase-15) is complete. Try [five experiments with the current CLI](learning/roadmap-16-20.md) to see what each phase builds on.
+**[Phase 16](#phase-16) is underway.** Both Wasm compilers pass the [portable host tests](evaluations/phase-16.md). Next up is [measuring both routes and deciding the default](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-012.md). Work through [Phase 15](#phase-15) is complete. Try [five experiments with the current CLI](learning/roadmap-16-20.md) to see what each phase builds on.
 
 | Phase | Objective | Status |
 | --- | --- | --- |
@@ -165,7 +165,7 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 ## Phase 16
 
-**Full direct Wasm backend.** Extend the direct compiler to the portable programs accepted by the Rust-backed browser target. Ten of twelve advances are complete. [Lessons 71–80](learning/phase-16.md) trace branches, loops, stack depth, token dispatch, output, storage, strings, records, bindings, tasks and channels. The full target requires agreement on results, output, state and traps. Keep the Rust backend as the default and reference while measuring the larger programs. This scope excludes native executables, WASI entry points and interactive-only UI words. [Learning exercise](learning/roadmap-16-20.md#direct-wasm).
+**Full direct Wasm backend.** Extend the direct compiler to the portable programs accepted by the Rust-backed browser target. Eleven of twelve advances are complete. [Lessons 71–81](learning/phase-16.md) trace branches, loops, stack depth, token dispatch, output, storage, strings, records, bindings, tasks, channels and comparison tests. The full target requires agreement on results, output, state and traps. Keep the Rust backend as the default and reference while measuring the larger programs. This scope excludes native executables, WASI entry points and interactive-only UI words. [Learning exercise](learning/roadmap-16-20.md#direct-wasm).
 
 1. [ADV-BACKEND-007](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-007.md) · Lower checked conditionals to direct Wasm **(complete)**
 2. [ADV-BACKEND-008](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-008.md) · Preserve both stacks across loops and nested calls **(complete)**
@@ -177,7 +177,7 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 8. [ADV-BINDINGS-004](../arrive/systems/081-freecast-core/advances/ADV-BINDINGS-004.md) · Supply portable implementations of reviewed crate bindings **(complete)**
 9. [ADV-BACKEND-014](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-014.md) · Execute scoped tasks with a bounded Wasm scheduler **(complete)**
 10. [ADV-BACKEND-015](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-015.md) · Transfer owned messages across bounded Wasm channels **(complete)**
-11. [ADV-HOSTS-011](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-011.md) · Verify direct Wasm against the portable language contract
+11. [ADV-HOSTS-011](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-011.md) · Verify direct Wasm against the portable language contract **(complete)**
 12. [ADV-HOSTS-012](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-012.md) · Measure the full backend and document the target decision
 
 ## Phase 17

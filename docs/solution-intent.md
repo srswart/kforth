@@ -216,6 +216,8 @@ The ninth advance runs [scoped tasks](tech-direction/safe-concurrency.md#direct-
 
 The tenth advance gives each [direct Wasm channel](tech-direction/safe-concurrency.md#direct-wasm-channels) a single queue slot. A waiting send owns its message separately until the receiver takes the first one. [Lesson 80](learning/phase-16.md#80--when-can-a-send-finish) traces message order and shows why closing a receiver can have two different outcomes.
 
+The eleventh advance checks [59 portable programs on both Wasm targets](evaluations/phase-16.md). The tests distinguish wrong answers, traps, stale output and skipped programs. They record nine expected differences caused by the direct work limits. [Lesson 81](learning/phase-16.md#81--can-two-compilers-agree-and-still-be-wrong) shows why matching results alone can hide a storage mistake.
+
 | Phase | How to tell when it works |
 | --- | --- |
 | [16 · Direct Wasm](roadmap.md#phase-16) | Both routes pass the portable browser tests, including failures and recovery. Publish updated cost measurements. |

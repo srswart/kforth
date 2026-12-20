@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [80 lessons and 152 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [81 lessons and 156 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -314,7 +314,9 @@ python3 tests/hosts.py
 python3 tests/browser.py
 ```
 
-Set `CHROMIUM` or `WASMTIME` to an executable path to use an existing installation. The [suite](../tests/hosts.py) builds fresh artifacts in a temporary directory for math, owned strings, text, borrowing, images, stack operations and the timer. Failure cases cover image bounds, zero divisors and invalid shift counts. It checks exact native and WASI output and calls each fixture's exports in a fresh browser page. Browser imports, missing runners, timeouts, failed builds, unexpected traps and incorrect answers fail the run. Host prerequisites are separate from the ordinary Rust tests.
+Set `CHROMIUM` or `WASMTIME` to choose an executable. The [host suite](../tests/hosts.py) builds the locked release CLI, checks native and WASI commands, and runs every portable browser program on both `wasm` and `wasm-direct`. Direct builds run without Cargo. Both routes must match the specified results, output bytes, traps and state transitions. See the [coverage report and work limits](evaluations/phase-16.md).
+
+When adding a fixture under `examples` or `tests/fixtures`, supply expected calls for every export in `portable_cases()` or `CASES`. Register library dependencies, interactive files and rejection diagnostics in the [inventory](../tests/inventory.json). Run `cargo test --locked --lib portable_vocabulary` to check the vocabulary and [Lesson 81](learning/phase-16.md#81--can-two-compilers-agree-and-still-be-wrong) to explore a misleading result.
 
 The [interactive suite](../tests/browser.py) builds the actual site, opens a temporary loopback server, compares both REPLs with the compiled examples, and exercises the standalone document offline. It logs median edit times and Wasm memory capacity for the [image trial](tech-direction/image-resources.md#local-trial-results).
 

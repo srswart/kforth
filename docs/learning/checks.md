@@ -313,6 +313,17 @@ Try [lesson 80](phase-16.md#80--when-can-a-send-finish) before these checks. Use
 | R38 | `export : pair ( -- i32 ) 5 channel 8 send >r recv swap r> join close recv swap close - ;` | The answer is −3. An extra `swap` before subtraction gives 3. The original checks but traps at the early join. |
 | W38 | `export : lengths ( -- i32 ) "é" string channel "🙂" string send >r recv & len nip swap r> join close recv & len nip swap close swap 10 * + ;` | Two bytes followed by four give 24. Reversing the strings gives 42. Counting Unicode scalar values would give 11 in either case. |
 
+## Phase 16 · Testing two compilers
+
+Try [lesson 81](phase-16.md#81--can-two-compilers-agree-and-still-be-wrong) first. Take an output snapshot before each call to `current`. Start each exercise in a fresh instance.
+
+| ID | Answer or example solution | Probes and controls |
+| --- | --- | --- |
+| T39 | 4 and `[65]`, trap and `[]`, 2 and `[65]`. Both pointer and length must be zero after the trap. | Returning the previous nonzero pointer with length zero would look empty to a decoder. |
+| D39 | Use `export : current ( -- i32 ) saved @ ;`. The first saves 2, 2, 4. The second saves 4, 4, 2. | Results and output match T39 for both. A fresh instance gives 5 throughout. |
+| R39 | `export : attempt ( i32 -- i32 ) dup saved ! 65 emit 8 swap / ;` | With `swap` expect T39 and cells 2, 2, 4. Without it all three results are zero, every call emits 65 and the cells are 2, 0, 4. |
+| W39 | `5 variable saved export : store-ratio ( i32 -- i32 ) dup saved ! 65 emit 12 swap / ; export : current ( -- i32 ) saved @ ;` | Results and bytes match T39. Cells are 3, 3, 6. Replacing the first body with `65 emit 12 swap / dup saved !` gives the same results and bytes but cells 4, 4, 2. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

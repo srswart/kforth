@@ -815,3 +815,69 @@ The [work fixture](../../tests/fixtures/channel-work.kf) stages an A and a cell 
 </details>
 
 Try T38, D38, R38 and W38 in the [practice set](practice.jsonl) before opening the [answers](checks.md#phase-16--channels).
+
+## 81 · Can two compilers agree and still be wrong?
+
+Predict the return value, printed byte and saved number after each call to `attempt` with 2, 0 and 4. The same instance handles all three calls.
+
+```forth
+5 variable saved
+export : attempt ( i32 -- i32 )
+    dup saved ! 65 emit 8 swap / ;
+export : current ( -- i32 ) saved @ ;
+: main ( -- i32 ) 2 attempt ;
+```
+
+The checker knows that `!` receives an integer and its cell and that `/` consumes two integers. Both operands have the same type. A reversed division can still pass checking. The checker also cannot infer whether you meant to save the argument or the quotient.
+
+### Run the experiment
+
+Save the program as `lesson.kf`. From the repository root with Node and kforth installed, run the following in a POSIX shell.
+
+```sh
+for target in wasm wasm-direct
+do
+  module=$(kforth build lesson.kf --target "$target") || exit 1
+  node - "$module" "$target" <<'JS'
+const bytes = require("node:fs").readFileSync(process.argv[2])
+const mod = new WebAssembly.Module(bytes)
+const fresh = () => new WebAssembly.Instance(mod).exports
+const e = fresh()
+for (const n of [2, 0, 4]) {
+  let answer
+  try { answer = e.attempt(n) }
+  catch (err) {
+    if (!(err instanceof WebAssembly.RuntimeError)) throw err
+    answer = "trap"
+  }
+  const ptr = e.__kf_output_ptr(), len = e.__kf_output_len()
+  const output = [...new Uint8Array(e.memory.buffer, ptr, len)]
+  if (len === 0 && ptr !== 0) throw Error("stale output pointer")
+  console.log(process.argv[3], n, answer, output, e.current(), fresh().current())
+}
+JS
+done
+```
+
+Now replace the body of `attempt` with `65 emit 8 swap / dup saved !`. Which column reveals the change? Try reading `current()` before taking the output snapshot too.
+
+<details>
+<summary>Worked trace and answer</summary>
+
+For input 2, `dup` leaves `[ 2, 2 ]`. The store consumes one copy and the location. After `65 emit` the pending output contains A and the stack still holds 2. The final three words turn `[ 2 ]` into `[ 2, 8 ]`, `[ 8, 2 ]` and `[ 4 ]`.
+
+| Argument | Return | Output bytes | Saved argument | Saved by changed body | New instance |
+| ---: | ---: | --- | ---: | ---: | ---: |
+| 2 | 4 | `[65]` | 2 | 4 | 5 |
+| 0 | trap | `[]` | 2 | 4 | 5 |
+| 4 | 2 | `[65]` | 4 | 2 | 5 |
+
+On zero, the first program attempts to save zero and emit A before dividing. kforth commits both changes only when the export succeeds. The failure leaves the previous cell intact and publishes no output. This rollback is a kforth guarantee. A Wasm trap alone does not undo memory writes.
+
+Both compilers also agree on the changed program. The result and output columns are identical across programs. Only a separate expectation for the saved cell exposes the mistake. Calling `current()` starts another export and clears the previous output. Read and copy the bytes first.
+
+</details>
+
+Compare the [small output fixture](../../tests/fixtures/output-trap.kf) with the [state checks after a blocked send](../../tests/fixtures/channel-work.kf). The [coverage report](../evaluations/phase-16.md) shows what the host suite checks independently and where work limits differ.
+
+Try T39, D39, R39 and W39 in the [practice set](practice.jsonl) before opening the [answer key](checks.md#phase-16--testing-two-compilers).
