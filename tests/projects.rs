@@ -141,6 +141,16 @@ fn only_the_consumer_that_updates_changes_its_selection() {
             .contains("package scale-double 1.1.0 ")
     );
     assert_eq!(lab.ok(&["project", "inspect", "b"]), old);
+    // A third consumer reuses the caller itself with the old selection.
+    lab.create("c", "../combined.kf");
+    let build = |dir: &str| lab.ok(&["build", "--project", dir, "--target", "wasm-direct"]);
+    let old_path = build("c");
+    let new_path = build("a");
+    assert_ne!(old_path, new_path);
+    assert_ne!(
+        fs::read(old_path.trim()).unwrap(),
+        fs::read(new_path.trim()).unwrap()
+    );
     for (dir, answer) in [("a", "[ 32 ]\n"), ("b", "[ 4 ]\n")] {
         let out = lab.repl(&["repl", "--project", dir], "main\n");
         assert_eq!(out.stdout, answer.as_bytes(), "{out:?}");
@@ -200,6 +210,17 @@ fn a_bundle_works_without_the_checkout_and_later_imports_obey_root_visibility() 
     lab.fails(&pack, "exists");
     fs::remove_file(lab.0.join("base.kf")).unwrap();
     let options = ["--bundle", "app.kfb", "--lock", "app/kforth.lock"];
+    assert_eq!(
+        lab.ok(&[
+            "project",
+            "inspect",
+            "--bundle",
+            "app.kfb",
+            "--lock",
+            "app/kforth.lock"
+        ]),
+        include_str!("../examples/library/kforth.lock")
+    );
     for verb in ["check", "build"] {
         let mut args = vec![verb];
         args.extend(options);
@@ -247,4 +268,22 @@ fn bad_edits_and_missing_inputs_do_not_create_or_rewrite_pins() {
     assert!(!lab.0.join("app/kforth.lock").exists());
     fs::write(&path, "format 1\ncaller ../combined.kf\nunknown foo\n").unwrap();
     lab.fails(&["project", "inspect", "app"], "kforth.project:3");
+}
+
+#[test]
+fn project_startup_never_executes_caller_code() {
+    let lab = Lab::new("entry");
+    lab.create("app", "../combined.kf");
+    let file = lab.0.join("combined.kf");
+    let args = ["repl", "--project", "app"];
+    fs::write(&file, ": main ( -- i32 ) 1 0 / ;").unwrap();
+    let out = lab.repl(&args, ".s\n9\nmain\n.s\n");
+    assert!(out.status.success());
+    assert_eq!(out.stdout, b"[ ]\n[ 9 ]\n[ 9 ]\n");
+    assert!(String::from_utf8_lossy(&out.stderr).contains("division by zero"));
+    fs::write(&file, ": main ( -- i32 ) 1 ;\n7").unwrap();
+    lab.fails(&args, "expected");
+    fs::write(&file, "use: Base\n: main ( -- i32 ) 1 ;").unwrap();
+    lab.fails(&args, "direct");
+    lab.fails(&["check", "--project", "app"], "direct");
 }

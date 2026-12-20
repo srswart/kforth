@@ -493,8 +493,9 @@ def build_env(host, work):
 def check_host(compiler, host, work, source, answer, calls, *, caller=None, project=None):
     if host in BROWSERS:
         work = Path(tempfile.mkdtemp(dir=work))
-    inputs = ["--project", project] if project else [caller or ROOT / source, *library_args(source)]
-    raw = run([compiler, "build", *inputs, "--target", host], work, "build",
+    inputs = ["--project", project] if project else [caller or ROOT / source]
+    extras = [] if project else library_args(source)
+    raw = run([compiler, "build", *inputs, "--target", host, *extras], work, "build",
               timeout=120, env=build_env(host, work))
     path = Path(raw.decode().rstrip("\r\n"))
     if not path.is_file() or not path.resolve().is_relative_to(work / "target" / "kforth"):
