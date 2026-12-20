@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 from controls import check_controls, check_graphics, check_pending_click
 from task_browser import check_workers
-from hosts import ASCII, CASES, build_compiler, library_args, library_files, run
+from hosts import ASCII, CASES, INVENTORY, build_compiler, library_args, library_files, run
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -227,7 +227,34 @@ def check_parity(page):
         assert "exclusive borrow" in result.stderr and result.stdout.endswith("[ 891568578 ]\n"), result
         print("PASS terminal checksum conflict and recovery")
 
-        for name in ["bad-worker", "bad-generic", "bad-record", "bad-splice", "bad-crc", "bad-stage", "bad-token", "bad-buffer", "bad-cell", "bad-library", "bad-loop", "bad-join", "loan-error", "image-loan-error", "stack-loan-error", "number-type", "duplicate-owner", "underflow", "syntax-error"]:
+        source = (ROOT / "tests/fixtures/output-trap.kf").read_text()
+        inputs = ["2 fail", "0 fail", "4 fail"]
+        terminal = subprocess.run([compiler, "repl"], cwd=work, check=True, capture_output=True,
+                                  input=(source + "".join(f"{expr}\n.s\n" for expr in inputs)).encode(),
+                                  timeout=10)
+        assert terminal.stdout == b"ok\nok\nA[ 4 ]\n[ 4 ]\nA[ 4, 2 ]\n", terminal
+        assert terminal.stderr == b"division by zero\n", terminal
+        replies = page.evaluate("""async ([source, inputs]) => {
+            const engine = await (await import("./engine.js")).connect();
+            engine.submit(source);
+            return inputs.map(expr => {
+                const r = engine.submit(expr);
+                return [r.output, r.text, r.stack.map(v => v.value)];
+            });
+        }""", [source, inputs])
+        assert replies == [["A", "[ 4 ]", ["4"]], ["", "division by zero", ["4"]],
+                           ["A", "[ 4, 2 ]", ["4", "2"]]], replies
+        print("PASS terminal and browser output, rollback and retry")
+
+        ui = page.evaluate("""async source => {
+            const {connect} = await import("./engine.js");
+            const bare = await connect(), enabled = await connect(() => [true, true, true]);
+            return [bare.run(source).text, enabled.run(source).text];
+        }""", (ROOT / INVENTORY["interactive"]).read_text())
+        assert ui == ["button unavailable in this host", "[ 42 ]"], ui
+        print("PASS compiled UI exclusion runs in the interactive browser")
+
+        for name, reason in INVENTORY["rejected"].items():
             path = ROOT / "tests" / "fixtures" / f"{name}.kf"
             error = subprocess.run([compiler, "check", path], cwd=work, text=True,
                                    capture_output=True, timeout=10)
@@ -235,7 +262,12 @@ def check_parity(page):
             source = path.read_text(encoding="utf-8")
             terminal = subprocess.run([compiler, "repl"], input=source, cwd=work, text=True,
                                       capture_output=True, check=True, timeout=10)
-            assert terminal.stderr == error.stderr.replace(str(path), "input")
+            assert error.stderr.startswith(f"{path}:{reason}"), error
+            diagnostic = error.stderr.replace(str(path), "input")
+            if name == "bad-private":
+                # The terminal has already committed Box and use: as separate submissions.
+                diagnostic = diagnostic.replace("input:5:21:", "input:1:21:")
+            assert terminal.stderr == diagnostic, (name, terminal, diagnostic)
             reply = page.evaluate("""async source => {
                 const engine = await (await import("./engine.js")).connect();
                 engine.submit("42");

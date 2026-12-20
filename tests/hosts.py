@@ -24,46 +24,30 @@ CRC_CALLS = [("ascii", [], ASCII), ("empty", [], signed_crc(b"")),
              ("accent", [], signed_crc(bytes.fromhex("c3 a9"))),
              ("reuse", [], len(b"123456789"))]
 
-# Each case gives a source, command result and browser calls with independent answers.
+INVENTORY = json.loads((ROOT / "tests/inventory.json").read_text(encoding="utf-8"))
+BROWSERS = ("wasm", "wasm-direct")
+
+
 def library_files(source):
-    if source == "tests/fixtures/direct-fields.kf":
-        return [ROOT / "tests/fixtures/direct-types.kf"]
-    if source == "examples/position.kf":
-        return [ROOT / "examples/grid.kf"]
-    if Path(source).parent != Path("examples/library"):
-        return []
-    return [ROOT / "examples/library" / f"{name}.kf" for name in ["triple", "double", "base"]]
+    return [ROOT / name for name in INVENTORY["libraries"].get(str(source), [])]
 
 
 def library_args(source):
     return [arg for path in library_files(source) for arg in ("--lib", path)]
 
 
-DIRECT = {"examples/math.kf", "examples/numbers.kf", "tests/fixtures/direct.kf",
-          "examples/guard.kf", "tests/fixtures/direct-branches.kf", "tests/fixtures/branch-trap.kf",
-          "examples/loops.kf", "tests/fixtures/direct-loops.kf", "tests/fixtures/direct-depth.kf",
-          "examples/dispatch.kf", "examples/metaprogramming.kf", "examples/modules.kf",
-          "examples/position.kf", "tests/fixtures/direct-link.kf", "tests/fixtures/direct-tokens.kf",
-          "tests/fixtures/generated.kf", "tests/fixtures/staged.kf", "tests/fixtures/computed.kf",
-          "tests/fixtures/affine.kf", "tests/fixtures/quotation.kf", "tests/fixtures/recipe.kf",
-          "examples/format.kf", "tests/fixtures/output.kf", "tests/fixtures/output-trap.kf",
-          "examples/storage.kf", "tests/fixtures/cells.kf", "tests/fixtures/buffer.kf",
-          "tests/fixtures/tokens.kf", "tests/fixtures/retained.kf",
-          "tests/fixtures/direct-storage.kf", "tests/fixtures/storage-work.kf",
-          CHECKSUM, "examples/image.kf", "examples/stack.kf", "tests/fixtures/branch.kf",
-          "tests/fixtures/loops.kf", "tests/fixtures/image-bounds.kf",
-          "tests/fixtures/direct-bindings.kf", "tests/fixtures/binding-work.kf",
-          "examples/records.kf", "examples/generics.kf", "examples/library/combined.kf",
-          "examples/library/difference.kf", "tests/fixtures/direct-records.kf",
-          "tests/fixtures/direct-fields.kf",
-          "examples/tasks.kf", "tests/fixtures/task-failure.kf",
-          "tests/fixtures/direct-channels.kf", "tests/fixtures/channel-work.kf",
-          "tests/fixtures/direct-tasks.kf", "tests/fixtures/task-work.kf",
-          "examples/text.kf", "tests/fixtures/owned.kf", "tests/fixtures/borrowed.kf",
-          "tests/fixtures/direct-strings.kf", "tests/fixtures/text-work.kf",
-          "tests/fixtures/invalid-shift.kf", "tests/fixtures/divide-zero.kf"}
-
+# Each case gives a source, command result and browser calls with independent answers.
 CASES = [
+    ("tests/fixtures/vocabulary.kf", 25000, [
+        ("plus-pair", [2147483647], -2147483647), ("minus-pair", [-2147483648], 2147483646),
+        ("scaled", [50000, 50000, 100000], 25000), ("scaled", [-5, 3, 2], -7),
+        ("same", [4, 4], -1), ("same", [4, 3], 0),
+        ("different", [4, 4], 0), ("different", [4, 3], -1),
+        ("set", [0], 0), ("set", [-2], -1), ("above", [0, -1], -1), ("above", [0, 0], 0),
+        ("at-most", [2, 2], -1), ("at-most", [3, 2], 0),
+        ("at-least", [2, 2], -1), ("at-least", [2, 3], 0),
+        ("nonnegative", [0], -1), ("nonnegative", [-1], 0), ("flags", [], -2),
+    ]),
     ("tests/fixtures/direct-branches.kf", 4, [
         ("nested", [-1, 2], 7), ("nested", [0, -1], 8), ("nested", [1, 0], 9),
         ("transfer", [3, 7, 0], 4), ("transfer", [3, 7, 1], -4),
@@ -229,9 +213,9 @@ CASES = [
 ]
 
 
-def run(args, cwd, stage, timeout=30):
+def run(args, cwd, stage, timeout=30, env=None):
     try:
-        result = subprocess.run(args, cwd=cwd, capture_output=True, timeout=timeout)
+        result = subprocess.run(args, cwd=cwd, capture_output=True, timeout=timeout, env=env)
     except (OSError, subprocess.TimeoutExpired) as error:
         raise RuntimeError(f"{stage}: {error}") from error
     if result.returncode:
@@ -244,7 +228,7 @@ def run(args, cwd, stage, timeout=30):
 
 def build_compiler():
     messages = run(
-        ["cargo", "build", "--locked", "--message-format=json-render-diagnostics"],
+        ["cargo", "build", "--release", "--locked", "--message-format=json-render-diagnostics"],
         ROOT, "compiler build", timeout=180,
     )
     for line in messages.splitlines():
@@ -293,24 +277,36 @@ async def browser(path, calls, direct_source):
         try:
             print("Chromium", chromium.version)
             page = await chromium.new_page()
-            result = await page.evaluate(
+            controls = await page.evaluate(
                 """async ([bytes, calls, directSource]) => {
                     const module = await WebAssembly.compile(new Uint8Array(bytes));
                     if (WebAssembly.Module.imports(module).length)
                         throw new Error("unexpected browser imports");
-                    const {exports} = await WebAssembly.instantiate(module, {});
+                    const fresh = async () => (await WebAssembly.instantiate(module, {})).exports;
+                    const exports = await fresh();
                     const withOutput = calls[0].length === 4;
-                    if (("__kf_output_ptr" in exports) !== withOutput ||
-                        ("__kf_output_len" in exports) !== withOutput)
-                        throw Error("wrong output interface");
+                    const expected = new Set(calls.map(c => c[0]));
+                    if (withOutput) {
+                        expected.add("__kf_output_ptr");
+                        expected.add("__kf_output_len");
+                    }
+                    for (const {name, kind} of WebAssembly.Module.exports(module)) {
+                        if (kind === "memory" && name === "memory") continue;
+                        if (kind !== "function" || !expected.delete(name))
+                            throw Error("unexpected or untested export " + name);
+                    }
+                    if (expected.size) throw Error("missing exports " + [...expected]);
+                    if (withOutput && (exports.__kf_output_ptr.length || exports.__kf_output_len.length))
+                        throw Error("output getters must take no arguments");
                     function read(e) {
                         const length = e.__kf_output_len(), ptr = e.__kf_output_ptr();
-                        if (length < 0 || length > 8192 || (length ? ptr <= 0 : ptr !== 0))
+                        if (length === 0 && ptr !== 0) throw Error("stale output pointer");
+                        if (length < 0 || length > 8192 || (length && ptr <= 0))
                             throw Error("invalid output range");
                         const view = new Uint8Array(e.memory.buffer, ptr, length);
                         return new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(view);
                     }
-                    const other = (withOutput || exports.observe || exports.checksum) && (await WebAssembly.instantiate(module, {})).exports;
+                    const other = await fresh();
                     if (withOutput && (read(exports) || read(other))) throw Error("initial text");
                     if (directSource === "examples/image.kf") {
                         // White-box check of the scratch frame. Red alone cannot expose lost alpha.
@@ -387,43 +383,120 @@ async def browser(path, calls, direct_source):
                         if (exports.memory.buffer.byteLength !== afterWarmup)
                             throw Error("linear memory grew on repeated bounds failures");
                     }
-                    return calls.map(([name, args, expectTrap], index) => {
+                    function compare(exports, call, index, fault) {
+                        const [name, args, answer, output] = call;
                         if (exports[name].length !== args.length)
-                            throw Error("wrong export arity for " + name);
+                            throw Error("wrong export arity");
+                        const previous = withOutput && exports.__kf_output_ptr();
                         let value;
-                        try { value = exports[name](...args); }
+                        try { value = exports[name](...args) ?? null; }
                         catch (e) {
-                            if (!expectTrap || !(e instanceof WebAssembly.RuntimeError)) throw e;
+                            if (!(e instanceof WebAssembly.RuntimeError)) throw e;
                             value = "trap";
                         }
+                        if (fault === "result") value ^= 1;
+                        if (value !== answer) throw Error("result expected " + answer + ", got " + value);
                         if (exports.observe && other.observe() !== 300) throw Error("shared storage");
                         if (exports.checksum && exports.first && (other.first() || other.last()))
                             throw Error("shared checksum bytes");
-                        if (!withOutput) return value;
-                        const text = read(exports);
+                        if (!withOutput) return;
+                        const text = read(fault === "getter" ?
+                            {...exports, __kf_output_ptr: () => previous} : exports);
+                        if (text !== output) {
+                            const encoder = new TextEncoder();
+                            const a = encoder.encode(output), b = encoder.encode(text);
+                            let n = 0;
+                            while (n < a.length && a[n] === b[n]) n++;
+                            throw Error("output byte " + n + " expected " + a[n] + ", got " + b[n]);
+                        }
                         if (!index) exports.memory.grow(1);
                         if (read(other) || read(exports) !== text) throw Error("output lifetime");
-                        return [value ?? null, text];
-                    });
+                    }
+                    const caught = [];
+                    if (directSource === "tests/fixtures/output-trap.kf") {
+                        for (const [fault, i, message] of [
+                            ["result", 0, "result expected 4, got 5"],
+                            ["getter", 1, "stale output pointer"],
+                        ]) {
+                            const trial = await fresh();
+                            if (i) compare(trial, calls[0], 0);
+                            try { compare(trial, calls[i], i, fault); }
+                            catch (e) {
+                                if (e.message !== message) throw e;
+                                caught.push(message);
+                                continue;
+                            }
+                            throw Error("missed control " + fault);
+                        }
+                    }
+                    // Keep layout probes and deliberate faults out of both clean traces.
+                    for (let pass = 1; pass <= 2; pass++) {
+                        const instance = await fresh();
+                        if (withOutput && read(instance)) throw Error("initial text");
+                        for (const [i, call] of calls.entries()) {
+                            try { compare(instance, call, i); }
+                            catch (e) {
+                                const [name, args] = call;
+                                throw Error("instance " + pass + " call " + (i+1) + " " +
+                                            name + "(" + args + "): " + e.message);
+                            }
+                        }
+                    }
+                    return caught;
                 }""",
-                [list(path.read_bytes()), [[name, args, value == "trap", *output] for name, args, value, *output in calls], direct_source],
+                [list(path.read_bytes()), calls, direct_source],
             )
-            expected = [[v, *out] if out else v for _, _, v, *out in calls]
-            if result != expected:
-                raise RuntimeError(f"wrong answer: expected {expected}, got {result}")
-            if len(calls[0]) == 4:
-                return f"{len(calls)} result and text pairs, no imports"
-            return f"exports = {result}, no imports"
+            for message in controls:
+                print(f"PASS comparison control caught {message}")
+            return f"{len(calls)} calls on each of two instances, no imports"
         finally:
             await chromium.close()
 
 
+def build_env(host, work):
+    if host == "wasm-direct":
+        # No Cargo override, binary search path, cached crates or Rust toolchain.
+        return {"PATH": "", "CARGO_NET_OFFLINE": "true", "CARGO_HOME": str(work / "empty")}
+    return None
+
+
 def check_host(compiler, host, work, source, answer, calls):
-    raw = run([compiler, "build", ROOT / source, "--target", host, *library_args(source)], work, "build", timeout=120)
+    if host in BROWSERS:
+        work = Path(tempfile.mkdtemp(dir=work))
+    raw = run([compiler, "build", ROOT / source, "--target", host, *library_args(source)], work, "build", timeout=120,
+              env=build_env(host, work))
     path = Path(raw.decode().rstrip("\r\n"))
     if not path.is_file() or not path.resolve().is_relative_to(work / "target" / "kforth"):
         raise RuntimeError(f"build: unexpected artifact path {path}")
-    if source == "tests/fixtures/binding-work.kf" and host in ("wasm", "wasm-direct"):
+    if host not in BROWSERS:
+        return command(path, host, work, answer)
+    parts = path.resolve().relative_to(work / "target" / "kforth").parts
+    expected = ("program.wasm",) if host == "wasm-direct" else (
+        "target", "wasm32-unknown-unknown", "release", "program.wasm")
+    if parts[1:] != (host, *expected) or not path.read_bytes().startswith(b"\0asm"):
+        raise RuntimeError(f"wrong {host} artifact {path}")
+    if host == "wasm-direct" and any(work.rglob("Cargo.toml")):
+        raise RuntimeError("direct build created a Cargo package")
+    calls = browser_calls(source, host, calls)
+    try:
+        direct_source = str(source) if host == "wasm-direct" else None
+        return asyncio.run(asyncio.wait_for(browser(path, calls, direct_source), timeout=45))
+    except Exception as error:
+        raise RuntimeError(f"browser: {error!r}") from error
+
+
+def browser_calls(source, host, calls):
+    # The REPL stack list omits void exports and deliberate traps.
+    if source == "tests/fixtures/direct-depth.kf":
+        calls = calls + [("forward", [], None)]
+    if source == "tests/fixtures/direct.kf":
+        calls = calls + [("quotient", [7, 0], "trap"), ("right", [-1, 32], "trap")]
+    if source == "tests/fixtures/buffer.kf":
+        calls = calls + [(fn, [n], "trap") for fn, n in [
+            ("at", -1), ("at", 4), ("write", -1), ("write", 256),
+            ("count", -1), ("count", 1048577), ("count", 2147483647),
+        ]] + [("at", [2], 0)]
+    if source == "tests/fixtures/binding-work.kf":
         direct = host == "wasm-direct"
         calls = list(calls)
         for name, limit, result, over in [
@@ -435,7 +508,7 @@ def check_host(compiler, host, work, source, answer, calls):
                 ("current", [], limit if direct else limit+1, ""),
                 ("read-pixel", [0, 0], 0, "A"),
             ]
-    if source == "tests/fixtures/text-work.kf" and host in ("wasm", "wasm-direct"):
+    if source == "tests/fixtures/text-work.kf":
         # Ordinary Rust exports have no text meter. Direct uses the interpreter's 4 MiB.
         direct = host == "wasm-direct"
         calls = calls + [
@@ -444,16 +517,8 @@ def check_host(compiler, host, work, source, answer, calls):
             ("copy-size", [43691], "trap" if direct else 1398112, ""),
             ("grow", [1], 32, "A"), ("current", [], 1, ""),
         ]
-    if host not in ("wasm", "wasm-direct"):
-        return command(path, host, work, answer)
-    try:
-        direct_source = str(source) if host == "wasm-direct" else None
-        return asyncio.run(asyncio.wait_for(browser(path, calls, direct_source), timeout=45))
-    except RuntimeError:
-        raise
-    except Exception as error:
-        stage = "trap" if "RuntimeError:" in str(error) else "browser startup or instantiation"
-        raise RuntimeError(f"{stage}: {error!r}") from error
+    # Even a single-call example must survive a second invocation on the same instance.
+    return calls * 2 if len(calls) == 1 else calls
 
 
 def check_checksum(compiler, work):
@@ -623,12 +688,98 @@ def portable_cases():
     return [*output, *CASES, *failures]
 
 
+def require_exact(label, expected, actual):
+    if expected != actual:
+        raise RuntimeError(f"{label}: missing {sorted(expected - actual)}, extra {sorted(actual - expected)}")
+
+
+def compare_plans(cases):
+    # Only the ordinary (non-task) binding and text meters differ between targets.
+    limits = {
+        "tests/fixtures/binding-work.kf": {"filters", "copies", "reads", "current"},
+        "tests/fixtures/text-work.kf": {"grow", "copy-size", "current"},
+    }
+    calls = exceptions = 0
+    for source, _, base in cases:
+        rust, direct = (browser_calls(source, host, base) for host in BROWSERS)
+        if len(rust) != len(direct):
+            raise RuntimeError(f"{source}: different browser trace lengths")
+        for i, (left, right) in enumerate(zip(rust, direct), 1):
+            calls += 1
+            if left == right:
+                continue
+            if left[:2] != right[:2] or left[0] not in limits.get(source, ()):
+                raise RuntimeError(f"{source} call {i}: incompatible expectations {left} vs {right}")
+            print(f"LIMIT {source} call {i}: wasm {left} vs wasm-direct {right}")
+            exceptions += 1
+    print(f"Browser traces: {calls} calls, {calls - exceptions} shared answers, {exceptions} limit checks")
+
+
+def inventory(cases):
+    roots = {source for source, _, _ in cases}
+    if len(roots) != len(cases) or not all(calls for _, _, calls in cases):
+        raise RuntimeError("duplicate or empty portable case")
+    rejected = {f"tests/fixtures/{name}.kf": reason for name, reason in INVENTORY["rejected"].items()}
+    ui = INVENTORY["interactive"]
+    graphs = INVENTORY["libraries"]
+    libraries = {path for paths in graphs.values() for path in paths}
+    classified = [*roots, *rejected, *libraries, *INVENTORY["sessions"], ui]
+    if len(set(classified)) != len(classified) or not graphs.keys() <= roots:
+        raise RuntimeError("overlapping fixture roles or unused library graph")
+    files = {p.relative_to(ROOT).as_posix() for d in ("examples", "tests/fixtures")
+             for p in (ROOT / d).rglob("*.kf")}
+    require_exact("fixture inventory", files, set(classified))
+    expected = {(source, host) for source in roots | rejected.keys() | {ui} for host in ("wasm", "wasm-direct")}
+    return rejected, expected
+
+
+def check_rejections(compiler, work, rejected, completed):
+    ui = INVENTORY["interactive"]
+    for source in [*rejected, ui]:
+        path = ROOT / source
+        check = subprocess.run([compiler, "check", path], cwd=work, capture_output=True, timeout=10)
+        if source == ui:
+            if check.returncode or check.stderr:
+                raise RuntimeError(f"{source} must pass checking: {check}")
+        elif check.returncode != 1 or check.stdout or not check.stderr.startswith(
+                f"{path}:{rejected[source]}".encode()):
+            raise RuntimeError(f"wrong checker rejection for {source}: {check}")
+        for host in BROWSERS:
+            dest = Path(tempfile.mkdtemp(dir=work))
+            result = subprocess.run([compiler, "build", path, "--target", host], cwd=dest,
+                                    env=build_env(host, dest), capture_output=True, timeout=15)
+            reason = check.stderr
+            if source == ui:
+                message = ("UI words require an interactive browser session" if host == "wasm"
+                           else "wasm-direct: unsupported type Label in `tick`")
+                reason = f"{path}: {message}\n".encode()
+            if (result.returncode != 1 or result.stdout or result.stderr != reason
+                    or (dest / "target").exists()):
+                raise RuntimeError(f"{host} {source}: wrong rejection or artifact: {result}")
+            completed.add((source, host))
+            print(f"PASS {host} {source}: {'UI exclusion' if source == ui else 'source rejection'}")
+
+
 def main():
     print(run(["rustc", "-Vv"], ROOT, "startup").decode().strip())
     compiler = build_compiler()
+    cases = portable_cases()
+    rejected, expected = inventory(cases)
+    compare_plans(cases)
+    omitted = ("tests/fixtures/output-trap.kf", "wasm-direct")
+    try:
+        require_exact("browser runs", expected, expected - {omitted})
+    except RuntimeError as error:
+        if str(error) != f"browser runs: missing {[omitted]}, extra []":
+            raise
+        print(f"PASS omission control caught {error}")
+    else:
+        raise RuntimeError("missed omission control")
+    completed = set()
     failed = False
     with tempfile.TemporaryDirectory(prefix="kforth-hosts-") as tmp:
         work = Path(tmp).resolve()
+        check_rejections(compiler, work, rejected, completed)
         check_checksum(compiler, work)
         check_task_order(compiler, work)
         source = (ROOT / "examples/dispatch.kf").read_text()
@@ -651,25 +802,18 @@ def main():
                 result = check_host(compiler, host, work, probe, reason, [])
                 print(f"PASS {host} {case}: {result}")
         print("Native uses up to two threads by default. Compiled Wasm and WASI run cooperatively.")
-        for source, answer, calls in portable_cases():
-            # CASES is also the successful stack oracle for both REPLs.
-            if source == "tests/fixtures/direct.kf":
-                calls = calls + [("quotient", [7, 0], "trap"), ("right", [-1, 32], "trap")]
-            if source == "tests/fixtures/buffer.kf":
-                calls = calls + [(fn, [n], "trap") for fn, n in [
-                    ("at", -1), ("at", 4), ("write", -1), ("write", 256),
-                    ("count", -1), ("count", 1048577), ("count", 2147483647),
-                ]] + [("at", [2], 0)]
-            hosts = ["native", "wasm", "wasi"]
-            if source in DIRECT:
-                hosts.append("wasm-direct")
-            for host in hosts:
+        for source, answer, calls in cases:
+            for host in ("native", "wasi", *BROWSERS):
                 try:
                     result = check_host(compiler, host, work, source, answer, calls)
+                    if host in BROWSERS:
+                        completed.add((source, host))
                     print(f"PASS {host} {source}: {result}")
                 except RuntimeError as error:
                     failed = True
                     print(f"FAIL {host} {source}: {error}", file=sys.stderr)
+    require_exact("browser runs", expected, completed)
+    print(f"PASS {len(completed)} browser runs for {len(cases)} programs, {len(rejected)} rejections and one UI exclusion")
     return int(failed)
 
 
