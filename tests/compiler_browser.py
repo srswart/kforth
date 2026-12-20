@@ -17,7 +17,9 @@ def check_compiler(browser):
     url = re.search(r'import \{connect\} from "([^"]+)"', html)[1]
     page = browser.new_page(offline=True)
     requests = []
-    page.on("request", lambda req: requests.append(req.url[:80]))
+    workers = set()
+    page.on("request", lambda req: requests.append(req.url))
+    page.on("worker", lambda worker: workers.add(worker.url))
     cli = build_compiler()
     cases = {}
     with tempfile.TemporaryDirectory() as work:
@@ -120,7 +122,9 @@ def check_compiler(browser):
         expect(instance(a.compile(cases["examples/math.kf"][0])).calculate(3,4) === 49, "host mutation leaked");
     }""", [url, cases, fixtures])
     page.close()
-    assert not requests, requests
+    # Chromium reports loading an in-memory worker script as a request.
+    assert len(workers) == len(cases) and all(url.startswith("blob:") for url in workers)
+    assert set(requests) <= workers, [url[:80] for url in requests if url not in workers]
     print(f"PASS offline compiler, {len(cases)} CLI byte matches on both worker and synchronous paths, signatures, diagnostics and REPL isolation")
 
 
