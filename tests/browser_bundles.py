@@ -31,6 +31,9 @@ def check_bundles(browser):
             cli("project", "add", name, "--dependency", "../checkout/base.kfp")
             assert cli("project", "lock", name) == lock.read_bytes()
             cli("project", "bundle", name, name + ".kfb")
+        # A valid CLI bundle can exceed the smaller combined editor limit.
+        (source / "combined.kf").write_bytes((source / "combined.kf").read_bytes().ljust(65536))
+        cli("project", "bundle", "combined", "large.kfb")
         shutil.rmtree(source)
         for width, name, answer in [(1280, "combined", 20), (320, "difference", 4)]:
             archive = lab / (name + ".kfb")
@@ -128,5 +131,32 @@ def check_bundles(browser):
                 press("#libraries")
                 returned.write_bytes(download("#save-bundle"))
                 assert cli("repl", *opts, stdin=b"main\n") == f"[ {answer * 5 // 4} ]\n".encode()
+                upload(lab / "large.kfb")
+                page.wait_for_function("document.querySelector('#bundle-error').textContent.includes('64 KiB')")
+                assert download("#save-bundle") == returned.read_bytes()
+
+                # Hold an older, valid choice until another project is installed.
+                page.evaluate("""() => {
+                    const read = File.prototype.arrayBuffer;
+                    File.prototype.arrayBuffer = function() {
+                        if (!this.name.endsWith(".kfb")) return read.call(this);
+                        return new Promise(resolve => {
+                            window.finishRead = async () => {
+                                resolve(await read.call(this));
+                                await new Promise(done => setTimeout(done, 0));
+                            };
+                        });
+                    };
+                }""")
+                upload(archive)
+                page.wait_for_function("typeof finishRead === 'function'")
+                other = "difference" if name == "combined" else "combined"
+                press(f'[data-bundle="{other}.kfb"]')
+                page.evaluate("async () => { await finishRead(); }")
+                assert download("#save-bundle") == (lab / f"{other}.kfb").read_bytes()
+                press("#close-libs")
+                assert enter(".s") == f"[ {answer}, 8 ]"
+                press("#run")
+                assert page.locator("#stack .value").all_inner_texts() == [str(24 - answer)]
                 assert not requests, requests
                 print(f"PASS offline {width}px {name}(4) = {answer}, CLI round trip, saved token and edits")
