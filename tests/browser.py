@@ -12,6 +12,7 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 from compiler_browser import check_compiler
+from compile_editor import check_compile_editor, check_compile_order
 from controls import check_controls, check_graphics, check_pending_click
 from task_browser import check_workers
 from hosts import ASCII, CASES, INVENTORY, build_compiler, library_args, library_files, run
@@ -984,6 +985,8 @@ def main():
             }""")
             assert imports == [], imports
             check_compiler(browser)
+            check_compile_order(browser)
+            check_compile_editor(page)
             check_controls(browser)
             check_pending_click(browser)
             check_graphics(browser)
@@ -1023,6 +1026,7 @@ def main():
             page.set_default_timeout(5000)
             page.set_content(standalone)
             page.wait_for_selector('#status[data-state="ready"]')
+            check_compile_editor(page, touch=True)
             check_libraries(page, touch=True)
             check_generics(page, touch=True)
             check_metaprogramming(page, touch=True)

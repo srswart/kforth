@@ -1,0 +1,154 @@
+"""Compile unsaved projects from the playground without running the REPL."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def check_compile_editor(page, touch=False):
+    def press(selector):
+        button = page.locator(selector)
+        button.tap() if touch else button.click()
+
+    def select(name):
+        press("#examples")
+        press(f'#choices button:text-is("{name}")')
+
+    def state(expected):
+        page.wait_for_selector(f'#build[data-state="{expected}"]')
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        return page.locator("#build").inner_text()
+
+    def selected():
+        return editor.evaluate("e => document.activeElement === e && e.value.slice(e.selectionStart, e.selectionEnd)")
+
+    page.wait_for_selector('#status[data-state="ready"]')
+    assert page.locator("#compile").count() == 1, "missing Compile action"
+    editor = page.locator("#source")
+    press("#reset")
+    page.locator("#command").fill("9")
+    press("#prompt button")
+    select("Modules and libraries")
+    root = editor.input_value().replace("4 combined", "5 combined")
+    editor.fill(root)
+    press("#compile")
+    ready = state("ready")
+    assert "combined" in ready and "bytes" in ready and "Revision" in ready
+    press("#libraries")
+    page.locator("#library-list summary").first.click()
+    press("#library-list .edit-library >> nth=0")
+    assert "module: Base" in editor.input_value() and state("ready") == ready
+    base = editor.input_value()
+    loan = (ROOT / "tests/fixtures/loan-error.kf").read_text()
+    editor.fill(base.replace("module: Base\n", "module: Base\n" + loan))
+    assert "bytes" not in state("changed")
+    editor.press("Control+Shift+Enter")
+    message = state("error")
+    assert "borrowed" in message and "base.kf:5:5" in message and "base.kf:3:16" in message
+    press("#back-root")
+    assert editor.input_value() == root
+    press("#build [data-site=location]")
+    assert selected() == "drop"
+    page.locator("#build [data-site=borrow]").press("Enter")
+    assert selected() == "&"
+    editor.fill(base)
+    press("#compile")
+    assert "combined" in state("ready") and state("ready") != ready
+    assert page.locator("#stack .value").all_inner_texts() == ["9"]
+    press("#run")
+    assert page.locator("#stack .value").all_inner_texts() == ["25"]
+    press("#libraries")
+    press("#clear-libs")
+    press("#close-libs")
+    assert editor.input_value() == root and "bytes" not in state("changed")
+    press("#compile")
+    assert "combined.kf:1:6" in state("error")
+    press("#build [data-site=location]")
+    assert selected() == "Double"
+    select("Arithmetic")
+    editor.fill('\n' * 35 + 'export : f ( -- ) "🙂" drop ' + ' ' * 100 + 'missing ;')
+    press("#compile")
+    assert "main.kf:36:128" in state("error")
+    press("#build [data-site=location]")
+    assert selected() == "missing" and editor.evaluate("e => e.scrollTop > 0 && e.scrollLeft > 0")
+    editor.fill((ROOT / "tests/fixtures/bad-stage.kf").read_text())
+    press("#compile")
+    assert "division by zero" in state("error")
+    press("#build [data-site=expansion]")
+    assert selected() == "broken"
+    editor.fill(": main ( -- i32 ) 42 ;")
+    press("#compile")
+    assert "exported word" in state("error") and not page.locator("#build button").count()
+    press("#reset")
+    select("Getting started")
+    print("PASS unsaved project, navigable root, loan and expansion, recovery", "touch" if touch else "desktop")
+
+
+def check_compile_order(browser):
+    page = browser.new_page(offline=True)
+    page.set_default_timeout(5000)
+    # Delay delivery only. Both requests still compile real Wasm in the shipped engine.
+    html = (ROOT / "target/kforth.html").read_text()
+    start = "engine = await connect(controls.available);"
+    page.set_content(html.replace(start, start + """
+        const direct = engine.compile;
+        window.held = [];
+        window.current = () => compiler.current?.exports[0].name ?? null;
+        engine.compile = (...args) => {
+          const result = direct(...args);
+          return new Promise((resolve, reject) => held.push({finish: () => resolve(result), reject}));
+        };
+    """))
+    page.wait_for_selector('#status[data-state="ready"]')
+
+    def build(source, count=1):
+        if source is not None:
+            page.locator("#source").fill(source)
+        page.locator("#compile").click()
+        page.wait_for_function("n => held.length === n", arg=count)
+        assert page.locator("#build").get_attribute("data-state") == "pending"
+        assert page.evaluate("current()") is None
+
+    good = "export : first ( -- i32 ) 1 ;"
+    build(good)
+    build(good.replace("first", "second"), 2)
+    page.evaluate("held.pop().finish()")
+    assert page.evaluate("current()") == "second"
+    page.evaluate("held.pop().finish()")
+    assert page.evaluate("current()") == "second"
+    build(None)
+    build(None, 2)
+    page.evaluate("held.pop().reject(Error('interrupted'))")
+    page.evaluate("held.pop().finish()")
+    assert "interrupted" in page.locator("#build").inner_text() and page.evaluate("current()") is None
+    for selector in ("#reset", "#choices button:text-is('Arithmetic')", "#source"):
+        build(good)
+        if selector == "#source":
+            page.locator(selector).fill("changed")
+        else:
+            if selector.startswith("#choices"):
+                page.locator("#examples").click()
+            page.locator(selector).click()
+        page.evaluate("held.pop().finish()")
+        assert page.evaluate("current()") is None
+        assert page.locator("#build").get_attribute("data-state") not in ("pending", "ready")
+    page.close()
+    print("PASS reverse delivery, repeated builds, late success after reset, replacement and edit")
+
+
+if __name__ == "__main__":
+    subprocess.run([sys.executable, "web/build.py"], cwd=ROOT, check=True)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+        for width in (1280, 360):
+            page = browser.new_page(offline=True, has_touch=width == 360, viewport={"width": width, "height": 800})
+            page.set_default_timeout(5000)
+            page.set_content((ROOT / "target/kforth.html").read_text())
+            check_compile_editor(page, width == 360)
+            page.close()
+        check_compile_order(browser)
+        browser.close()
