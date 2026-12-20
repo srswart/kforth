@@ -231,6 +231,10 @@ function highlight() {
   cursor();
 }
 
+async function readFile(file) {
+  return new TextDecoder("utf-8", {fatal: true}).decode(await file.arrayBuffer());
+}
+
 function load(text, file) {
   filename.textContent = file;
   source.value = text;
@@ -290,7 +294,7 @@ export function setupEditor(run, onError) {
     upload.value = "";
     try {
       if (file.size > 65536) throw new Error("Choose a .kf file up to 64 KiB.");
-      load(new TextDecoder("utf-8", {fatal: true}).decode(await file.arrayBuffer()), file.name);
+      load(await readFile(file), file.name);
     } catch (error) { onError(error.message); }
   };
   document.querySelector("#save").onclick = () => download(filename.textContent, source.value);
@@ -308,8 +312,12 @@ function download(name, text) {
 let libraries = [];
 let selection = 0;
 
-export function librarySources() {
-  return libraries.map(([, text]) => text);
+export function project() {
+  return {
+    name: filename.textContent,
+    root: source.value,
+    libraries: libraries.map(([, text]) => text),
+  };
 }
 
 function setLibraries(files) {
@@ -351,8 +359,7 @@ function setupLibraries() {
       if (files.reduce((sum, file) => sum + file.size + 1, 0) > 65536) {
         throw new Error("Choose at most 64 KiB of library source.");
       }
-      const loaded = await Promise.all(files.map(async file =>
-        [file.name, new TextDecoder("utf-8", {fatal: true}).decode(await file.arrayBuffer())]));
+      const loaded = await Promise.all(files.map(async file => [file.name, await readFile(file)]));
       if (selection === request) setLibraries(loaded);
     } catch (error) {
       if (selection === request) document.querySelector("#library-error").textContent = error.message;

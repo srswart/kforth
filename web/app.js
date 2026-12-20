@@ -1,5 +1,5 @@
 import "./icons.js";
-import {setupEditor, setBuiltins, librarySources} from "./editor.js";
+import {setupEditor, setBuiltins, project} from "./editor.js";
 import {setupImages} from "./images.js";
 import {setupControls} from "./controls.js";
 import {connect} from "./engine.js";
@@ -162,8 +162,9 @@ async function submit(text) {
 
 async function run() {
   if (!engine || waiting) return;
-  print("Run " + $("#filename").textContent, "sent");
-  let reply = engine.play($("#source").value, librarySources());
+  const {name, root, libraries} = project();
+  print("Run " + name, "sent");
+  let reply = engine.play(root, libraries);
   if (reply instanceof Promise) {
     busy(true);
     reply = await reply;

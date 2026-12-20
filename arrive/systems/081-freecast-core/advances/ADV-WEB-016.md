@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -35,7 +35,7 @@ A separate Compile action reports progress, exact root or library locations and 
 
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Exercise unsaved edits in `web/editor.js`, including an emoji before an error and a related loan location in another line.
 - [ ] Assign one revision to root and attachments in `web/app.js`. Link errors to their source and invalidate the previous result on edit, reset or project change.
 
