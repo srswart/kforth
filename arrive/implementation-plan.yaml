@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-20T15:34:53Z'
+  updated_at: '2026-12-20T15:57:38Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -956,7 +956,7 @@ passes:
           - id: ADV-TOOLING-002
             advance_id: ADV-TOOLING-002
             title: "Publish live compiler diagnostics over the Language Server Protocol"
-            status: planned
+            status: in_progress
             owner: 081-freecast
             dependencies: [ADV-TOOLING-001]
             notes: "Replay a recorded session that opens a bad loan, follows its related location, fixes the source and receives an empty diagnostic set for the new revision."

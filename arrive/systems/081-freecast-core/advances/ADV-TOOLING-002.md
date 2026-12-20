@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -33,9 +33,11 @@ Make kforth checking available to editors through a local standard input and out
 
 Opening or changing a file publishes versioned diagnostics and related locations. Fixing it clears them without running the program.
 
+Run `kforth lsp` as a local subprocess. Compare a discarded result with an accepted empty report, and compare the UTF-8 frame length with a UTF-16 edit coordinate. Replay the session against the installed command without a compiler or editor plugin.
+
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Implement initialization, capability negotiation, open/change/close, cancellation and shutdown under `src/tooling/`. Reserve stdout for framed protocol messages.
 - [ ] Translate workspace results into Language Server Protocol diagnostics. Test full and supported incremental changes, dependency edits, malformed requests and shutdown.
 
