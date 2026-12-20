@@ -25,7 +25,12 @@ export async function connect(available = () => []) {
   }
 
   function compile(source, libraries = []) {
-    const input = encoder.encode(JSON.stringify([source, libraries]));
+    return compileProject(wasm, encoder.encode(JSON.stringify([source, libraries])));
+  }
+
+  // Self-contained so the same ABI can run in a separate realm.
+  function compileProject(wasm, input) {
+    const decoder = new TextDecoder("utf-8", { fatal: true });
     const ptr = wasm.prepare_compile(input.length);
     if (ptr) new Uint8Array(wasm.memory.buffer, ptr, input.length).set(input);
     const out = wasm.compile_project();

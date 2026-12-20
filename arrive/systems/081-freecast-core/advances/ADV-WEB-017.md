@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -35,7 +35,7 @@ The page stays responsive during a build or invocation. Stop, timeout and reset 
 
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Design a worker protocol with request identities, byte limits, cancellation and a parent watchdog. Test a valid nonterminating loop independently of the REPL budget.
 - [ ] Compile and instantiate away from the UI thread. Give each run a fresh instance and copy results only after success. Terminate unresponsive workers and release stale buffers.
 
