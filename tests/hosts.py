@@ -175,6 +175,7 @@ CASES = [
         ("restart", [], 10), ("current", [], 10), ("fixed", [], 7), ("add-bonus", [], 17),
     ]),
     ("examples/math.kf", 49, [("square", [12], 144), ("calculate", [3, 4], 49)]),
+    ("examples/zed/loan.kf", 9, [("loan", [], 9)]),
     ("tests/fixtures/owned.kf", 7, [("ownership", [], 7)]),
     ("examples/image.kf", 178, [("image_probe", [], 178)]),
     ("examples/stack.kf", 13726, [
