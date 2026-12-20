@@ -1,0 +1,22 @@
+use: Text
+use: Bytes
+3 buffer: saved
+
+export : digits ( -- i32 )
+    saved take-buffer & 0 b@ 100 * swap & 1 b@ 10 * swap & 2 b@ swap saved ! + + ;
+
+: update ( i32 i32 i32 -- )
+    >r >r >r 3 buffer &mut 0 1 b! &mut 1 2 b! &mut 2 3 b!
+    saved take-buffer r> r> r> copy-range CopyResult.destination saved ! ;
+export : copy ( i32 i32 i32 -- i32 ) update digits ;
+export : rollback ( i32 -- i32 )
+    0 0 3 update >r "é!" string r> prefix PrefixResult.* 2drop digits ;
+
+\ A byte too much must fail before committing the destination.
+export : work ( i32 -- i32 )
+    >r 1048576 buffer clone 0 0 1048576 copy-range CopyResult.* 2drop
+    1048576 buffer drop r> buffer drop digits ;
+
+: first ( i32 -- String ) >r "🙂!" string r> prefix PrefixResult.part ;
+export : task ( i32 -- i32 ) ' first spawn join & len nip ;
+: main ( -- i32 ) 1 0 2 copy ;

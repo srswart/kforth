@@ -85,6 +85,10 @@ CASES = [
         ("total", [], 500), ("difference", [], -300), ("ordered", [], -300),
         ("sizes", [], 34), ("total", [], 500),
     ]),
+    ("examples/ranges.kf", 2, [
+        ("prefix-size", [0], 0), ("prefix-size", [2], 2), ("prefix-size", [3], 3),
+        ("octet", [0], 195), ("octet", [1], 169), ("octet", [2], 33),
+    ]),
     ("examples/clamp.kf", 10, [
         ("clamp", [-2, 0, 10], 0), ("clamp", [0, 0, 10], 0), ("clamp", [5, 0, 10], 5),
         ("clamp", [10, 0, 10], 10), ("clamp", [11, 0, 10], 10), ("clamp", [5, 10, 0], 5),
@@ -498,6 +502,9 @@ def browser_calls(source, host, calls):
         calls = calls + [("forward", [], None)]
     if source == "tests/fixtures/direct.kf":
         calls = calls + [("quotient", [7, 0], "trap"), ("right", [-1, 32], "trap")]
+    if source == "examples/ranges.kf":
+        calls = calls + [("prefix-size", [n], "trap") for n in [-1, 1, 4, 2147483647]]
+        calls += [("octet", [3], "trap"), ("prefix-size", [2], 2)]
     if source == "tests/fixtures/buffer.kf":
         calls = calls + [(fn, [n], "trap") for fn, n in [
             ("at", -1), ("at", 4), ("write", -1), ("write", 256),
@@ -669,6 +676,17 @@ def portable_cases():
             ("excess", [], "trap"), ("blocked", [], "trap"), ("closed", [], "trap"),
             ("limit", [65], "trap"), ("limit", [64], 0),
             ("risky", [3], 4), ("current", [], 7),
+        ]),
+        ("tests/fixtures/range-work.kf", 230, [
+            ("digits", [], 0), ("copy", [1, 0, 2], 230), ("copy", [3, 3, 0], 230),
+            ("copy", [1, 0, 3], "trap"), ("digits", [], 230),
+            ("copy", [0, 1, 3], "trap"), ("digits", [], 230),
+            ("copy", [0, 0, -1], "trap"), ("copy", [4, 0, 0], "trap"),
+            ("copy", [-1, 0, 1], "trap"), ("copy", [0, 2147483647, 2], "trap"),
+            ("rollback", [1], "trap"), ("digits", [], 230),
+            ("work", [1], "trap"), ("work", [0], 230),
+            ("task", [3], "trap"), ("task", [4], 4),
+            ("rollback", [2], 123), ("copy", [0, 1, 2], 112),
         ]),
         ("tests/fixtures/direct-storage.kf", 77, [
             ("alias", [1], -2), ("alias", [0], 10), ("value", [], -190),

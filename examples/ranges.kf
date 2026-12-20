@@ -1,0 +1,13 @@
+use: Text
+use: Bytes
+
+\ Text must end on a UTF-8 boundary.
+export : prefix-size ( i32 -- i32 )
+    >r "é!" string r> prefix PrefixResult.part & len nip ;
+
+\ The same bytes in a buffer may be copied one at a time.
+export : octet ( i32 -- i32 )
+    >r 3 buffer &mut 0 195 b! &mut 1 169 b! &mut 2 33 b!
+    r> 1 slice CopyResult.destination & 0 b@ nip ;
+
+: main ( -- i32 ) 2 prefix-size ;

@@ -63,6 +63,9 @@ class Installer(unittest.TestCase):
         self.assertEqual(self.run_tool(self.exe, "-V"), version)
         self.assertTrue(self.run_tool(self.exe, "repl", "--stdlib", "numeric",
                                       stdin="use: Numeric\n11 0 10 clamp\n").endswith("[ 10 ]"))
+        self.assertTrue(self.run_tool(self.exe, "repl", "--stdlib", "text", "--stdlib", "bytes",
+                                      stdin='use: Text use: Bytes\n"abc" string 2 prefix PrefixResult.part & len nip '
+                                            '1 buffer 1 0 slice CopyResult.* 2drop\n').endswith("[ 2 ]"))
         (self.work / "double.kf").write_text("export : twice ( i32 -- i32 ) 2 * ;\n")
         wasm = self.run_tool(self.exe, "build", "double.kf", "--target", "wasm-direct")
         self.assertTrue(Path(wasm).read_bytes().startswith(b"\x00asm"))
