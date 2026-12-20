@@ -68,11 +68,20 @@ pub(super) fn select<P: AsRef<Path>>(
     if roots.is_empty() || paths.len() > 128 || roots.len() > 128 {
         return Err("supply at least one root and at most 128 roots and manifests".into());
     }
-    let roots: BTreeSet<_> = roots.iter().copied().collect();
-    let mut inputs = paths
+    let inputs = paths
         .iter()
         .map(|p| Input::open(p.as_ref()))
         .collect::<Result<Vec<_>, _>>()?;
+    select_inputs(roots, inputs, pins, Input::into_package)
+}
+
+pub(super) fn select_inputs<'a>(
+    roots: &[&str],
+    mut inputs: Vec<Input<'a>>,
+    pins: Option<&BTreeMap<&str, &str>>,
+    mut load: impl FnMut(Input<'a>) -> Result<Package, String>,
+) -> Result<Resolution, String> {
+    let roots: BTreeSet<_> = roots.iter().copied().collect();
     inputs.sort_by_cached_key(|input| {
         let m = &input.manifest;
         (m.name.clone(), Reverse(version(&m.version).unwrap()))
@@ -104,7 +113,7 @@ pub(super) fn select<P: AsRef<Path>>(
         .into_iter()
         .enumerate()
         .filter(|(i, _)| indices.contains(i))
-        .map(|(_, input)| input.into_package())
+        .map(|(_, input)| load(input))
         .collect::<Result<Vec<_>, _>>()?;
     // Also check intra-package import cycles before committing a lock.
     assemble(&packages, "")?;

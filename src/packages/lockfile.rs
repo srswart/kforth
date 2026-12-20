@@ -10,8 +10,8 @@ use std::{
     sync::atomic::{AtomicUsize, Ordering},
 };
 
-const HEADER: &str = "kforth-lock 1 sha256\n";
-const MAX_LOCK: u64 = 4 * 1024 * 1024;
+pub(super) const HEADER: &str = "kforth-lock 1 sha256\n";
+pub(super) const MAX_LOCK: u64 = 4 * 1024 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LockMode {
@@ -70,6 +70,12 @@ pub(super) fn render(roots: &BTreeSet<&str>, packages: &[Package]) -> Result<Str
 // Only the pins guide selection. Comparing the complete regenerated lock
 // also checks the roots, every source line, edges, hashes and canonical order.
 fn verify<P: AsRef<Path>>(saved: &str, roots: &[&str], paths: &[P]) -> Result<Resolution, String> {
+    let pins = pins(saved)?;
+    let resolution = select(roots, paths, Some(&pins))?;
+    verify_resolution(saved, resolution)
+}
+
+pub(super) fn pins(saved: &str) -> Result<BTreeMap<&str, &str>, String> {
     let mut pins = BTreeMap::new();
     for line in saved.lines().filter(|l| l.starts_with("package ")) {
         let mut fields = line.split(' ').skip(1);
@@ -80,7 +86,10 @@ fn verify<P: AsRef<Path>>(saved: &str, roots: &[&str], paths: &[P]) -> Result<Re
             return Err("too many or duplicate package pins".into());
         }
     }
-    let resolution = select(roots, paths, Some(&pins))?;
+    Ok(pins)
+}
+
+pub(super) fn verify_resolution(saved: &str, resolution: Resolution) -> Result<Resolution, String> {
     if saved != resolution.lock_text() {
         let mut current = "roots";
         let mut old = saved.split_inclusive('\n');

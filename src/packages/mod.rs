@@ -35,6 +35,10 @@ struct Input<'a> {
 impl<'a> Input<'a> {
     fn open(path: &'a Path) -> Result<Self, String> {
         let text = read(path, LIMIT).map_err(|e| format!("{}:1:1: {e}", path.display()))?;
+        Self::from_text(path, text)
+    }
+
+    fn from_text(path: &'a Path, text: String) -> Result<Self, String> {
         let manifest = parse(&text).map_err(|e| e.render(&path.to_string_lossy(), &text))?;
         Ok(Self {
             path,
@@ -44,11 +48,13 @@ impl<'a> Input<'a> {
     }
 
     fn into_package(self) -> Result<Package, String> {
-        let sources = self.sources()?;
-        Ok(Package {
-            manifest: self.manifest,
-            manifest_text: self.text,
-            sources,
+        let absolute = self
+            .path
+            .canonicalize()
+            .map_err(|e| format!("{}: {e}", self.path.display()))?;
+        let dir = absolute.parent().unwrap();
+        self.load_with(dir, |module, limit| {
+            read_source(dir, &module.path, limit).map_err(|e| e.to_string())
         })
     }
 
@@ -56,12 +62,11 @@ impl<'a> Input<'a> {
         Diagnostic::new(span.clone(), message).render(&self.path.to_string_lossy(), &self.text)
     }
 
-    fn sources(&self) -> Result<Vec<String>, String> {
-        let absolute = self
-            .path
-            .canonicalize()
-            .map_err(|e| format!("{}: {e}", self.path.display()))?;
-        let dir = absolute.parent().unwrap();
+    fn load_with(
+        self,
+        dir: &Path,
+        mut read: impl FnMut(&Module, u64) -> Result<String, String>,
+    ) -> Result<Package, String> {
         let mut allowed = HashSet::new();
         for module in &self.manifest.modules {
             allowed.insert(module_key(&module.name));
@@ -73,8 +78,7 @@ impl<'a> Input<'a> {
         let mut sources = Vec::new();
         for module in &self.manifest.modules {
             let path = dir.join(&module.path);
-            let source = read_source(dir, &module.path, remaining)
-                .map_err(|e| self.error(&module.path_span, e.to_string()))?;
+            let source = read(module, remaining).map_err(|e| self.error(&module.path_span, e))?;
             remaining -= source.len() as u64;
             let header = syntax::library_header(&source)
                 .map_err(|e| e.render(&path.to_string_lossy(), &source))?;
@@ -100,7 +104,11 @@ impl<'a> Input<'a> {
             }
             sources.push(source);
         }
-        Ok(sources)
+        Ok(Package {
+            manifest: self.manifest,
+            manifest_text: self.text,
+            sources,
+        })
     }
 }
 
