@@ -445,6 +445,19 @@ Use [Lesson 92](phase-18.md#92--what-can-the-callback-see), the [algorithm tests
 | R50 | `use: Sequences [ { swap 10 * + } ] make fold-ints combine export : pair-code ( i32 i32 -- i32 ) int-pair 0 combine ;` | Expect 37, 73 and 44. The original also consumes two integers and returns one, but multiplies each digit by ten and gives 100, 100 and 80. |
 | W50 | `use: Maps export : hits ( i32 -- i32 ) >r 2 IntMap "café" string tally "茶" string tally r> IF "café" string tally THEN & "café" string IntMap.get nip ;` | Expect 1, 2 and 2. Tallying `茶` in the branch gives 1 on all three calls. |
 
+## Phase 19 · Packages
+
+### Source packages
+
+Use [Lesson 93](phase-19.md), the [library fixtures](../../examples/library) and [package tests](../../tests/packages.rs).
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T51 | `[ 99, 20 ]` | The two qualified calls give 8 and 12. Unqualified `scale` is ambiguous and the whole line fails. |
+| D51 | `requires scale-base 1.0.0 Base` | The inspector rejects `Factor` at 6:27. It is a record inside Base. With explicit files the REPL gives 8 independently of the manifest. |
+| R51 | `public Double double.kf` | The requested `base` matches `Base` under ASCII case folding. Both `./double.kf` and `src/../double.kf` fail path validation. |
+| W51 | `use: Double use: Triple export : spread ( i32 -- i32 ) dup Triple::scale swap Double::scale - ;` | Expect −3, 0 and 7. Swapping the qualified calls gives 3, 0 and −7. Zero alone accepts both. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.
