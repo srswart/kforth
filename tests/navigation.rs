@@ -205,3 +205,47 @@ fn a_rejected_dictionary_cannot_redirect_an_existing_call() {
     assert!(view.hover(ROOT, p).is_none());
     assert!(labels(&view, p).is_empty());
 }
+
+#[test]
+fn a_shared_source_cannot_choose_between_two_backing_files_by_iteration_order() {
+    let mut ws = Workspace::new(Encoding::Utf8);
+    let middle = "module: Middle use: Base pub : read ( -- i32 ) value ; ;module";
+    ws.set_disk("middle", middle);
+    for (root, base) in [("left", "base1"), ("right", "base2")] {
+        ws.set_disk(base, "module: Base pub : value ( -- i32 ) 42 ; ;module");
+        ws.set_disk(root, "use: Middle : main ( -- i32 ) read ;");
+        ws.set_root(root, &["middle", base]);
+    }
+    let p = at(middle, "value");
+    let both = ws.snapshot();
+    assert!(ws.accept(both.check()).unwrap().diagnostics.is_empty());
+    assert!(both.definitions("middle", p).is_empty());
+    ws.remove_root("left");
+    assert_eq!(ws.snapshot().definitions("middle", p)[0].file, "base2");
+}
+
+#[test]
+fn member_completion_replaces_the_full_token_across_position_encodings() {
+    let text = "sequence: Ints i32 ;\r\n: demo ( -- Ints ) \"🦀\" drop 1 Ints &mut 4 Ints.push ;";
+    let offset = text.find("Ints.push").unwrap();
+    for encoding in [Encoding::Utf8, Encoding::Utf16, Encoding::Utf32] {
+        let mut ws = Workspace::new(encoding);
+        ws.set_disk(ROOT, text);
+        ws.set_root(ROOT, &[]);
+        let s = ws.snapshot();
+        let p = encoding.position(text, offset + "Ints.pu".len()).unwrap();
+        let choices = s.completions(ROOT, p);
+        assert_eq!(choices.len(), 1);
+        assert_eq!(choices[0].label, "Ints.push");
+        assert_eq!(
+            choices[0].replace,
+            encoding.position(text, offset).unwrap()..encoding.position(text, offset + 9).unwrap()
+        );
+        let hover = s.hover(ROOT, p).unwrap().description;
+        assert!(
+            hover.contains("&mut Ints i32 --") && hover.contains("exclusive borrow"),
+            "{hover}"
+        );
+        assert_eq!(s.definitions(ROOT, p)[0].range.start, pos(0, 10));
+    }
+}
