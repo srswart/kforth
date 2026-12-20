@@ -42,7 +42,7 @@ impl Input<'_> {
             allowed.insert(module_key(&module.name));
         }
         for dep in &self.manifest.requires {
-            allowed.extend(dep.modules.iter().map(|m| module_key(m)));
+            allowed.extend(dep.modules.iter().map(|m| module_key(&m.value)));
         }
         let mut remaining = LIMIT;
         let mut sources = Vec::new();
@@ -127,9 +127,10 @@ fn ownership(inputs: &[Input<'_>]) -> Result<(), String> {
             return Err(input.error(&manifest.name_span, "duplicate package"));
         }
         for module in &manifest.modules {
-            if let Some((previous, _)) =
-                owners.insert(module_key(&module.name), (&manifest.name, module.public))
-            {
+            if let Some((previous, _)) = owners.insert(
+                module_key(&module.name),
+                (manifest.name.as_str(), module.public),
+            ) {
                 return Err(input.error(
                     &module.name_span,
                     format!("duplicate module owned by {previous} and {}", manifest.name),
@@ -140,18 +141,19 @@ fn ownership(inputs: &[Input<'_>]) -> Result<(), String> {
     for input in inputs {
         for dep in &input.manifest.requires {
             let Some(&version) = versions.get(dep.name.as_str()) else {
-                return Err(input.error(&dep.span, "missing dependency package"));
+                return Err(input.error(&dep.name_span, "missing dependency package"));
             };
             if version != dep.version {
                 return Err(input.error(
-                    &dep.span,
+                    &dep.version_span,
                     format!("requires version {}, supplied {version}", dep.version),
                 ));
             }
-            for name in &dep.modules {
-                if owners.get(&module_key(name)) != Some(&(&dep.name, true)) {
+            for module in &dep.modules {
+                let name = &module.value;
+                if owners.get(&module_key(name)).copied() != Some((dep.name.as_str(), true)) {
                     return Err(input.error(
-                        &dep.span,
+                        &module.span,
                         format!("{name} is not a public module of {}", dep.name),
                     ));
                 }

@@ -1,5 +1,9 @@
 //! Format 1 is data. Only the module names use kforth's token rules.
-use crate::{Diagnostic, Span, libraries::module_key, syntax};
+use crate::{
+    Diagnostic, Span,
+    libraries::module_key,
+    syntax::{self, Spanned},
+};
 use std::collections::{HashMap, HashSet};
 
 const LANGUAGE: &str = concat!(
@@ -31,8 +35,9 @@ pub struct Module {
 pub struct Requirement {
     pub name: String,
     pub version: String,
-    pub modules: Vec<String>,
-    pub(super) span: Span,
+    pub modules: Vec<Spanned<String>>,
+    pub(super) name_span: Span,
+    pub(super) version_span: Span,
 }
 
 fn package_name(name: &str) -> bool {
@@ -145,8 +150,15 @@ pub fn parse(text: &str) -> Result<Manifest, Diagnostic> {
                 requires.push(Requirement {
                     name: name.into(),
                     version: v.into(),
-                    modules: imports.iter().map(|s| (*s).to_owned()).collect(),
-                    span: span(name),
+                    modules: imports
+                        .iter()
+                        .map(|&s| Spanned {
+                            value: s.to_owned(),
+                            span: span(s),
+                        })
+                        .collect(),
+                    name_span: span(name),
+                    version_span: span(v),
                 });
             }
             _ => return Err(error(words[0], "unknown or malformed manifest declaration")),
@@ -160,7 +172,7 @@ pub fn parse(text: &str) -> Result<Manifest, Diagnostic> {
     let name = fields["package"];
     if let Some(dep) = requires.iter().find(|dep| dep.name == name) {
         return Err(Diagnostic::new(
-            dep.span.clone(),
+            dep.name_span.clone(),
             "a package cannot require itself",
         ));
     }

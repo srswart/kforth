@@ -20,7 +20,7 @@ fn published_names_are_independent_of_package_names_and_match_explicit_files() {
     assert!(double.modules[0].public);
     assert_eq!(double.modules[0].name, "Double");
     assert_eq!(double.requires[0].name, "scale-base");
-    assert_eq!(double.requires[0].modules, ["Base"]);
+    assert_eq!(double.requires[0].modules[0].value, "Base");
     let libs: Vec<_> = packages
         .iter()
         .flat_map(|p| p.sources.iter().map(String::as_str))
