@@ -4,7 +4,7 @@ advance:
   title: "Step through checked words and inspect both stacks"
   system: "081-freecast-core"
   primary_component: "runtime"
-  components: ["runtime", "tooling", "checker", "repl"]
+  components: ["runtime", "tooling", "checker", "repl", "core"]
   started_at: "2026-12-19T13:11:00Z"
   implementation_completed_at: ~
   review_time_estimate_minutes: 0
@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -33,9 +33,11 @@ Expose a bounded, read-only view of interpreter execution at source-level stops.
 
 Pause before a word, step into or over a call and inspect frames, data, return values, owners, loans and tentative storage without moving a value.
 
+Trace `9 4 >r 2 + r> *`. Predict whether scanning all occupied slots can reconstruct the stack after `>r` and `+`. Compare stopping on a call, entering its body and aborting a write inside it.
+
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Trace `src/runtime/mod.rs` and the checker's slot assignments. Preserve source stops for shuffles that emit no runtime operation, and map generated code to its origin.
 - [ ] Implement pause, resume, step out and abort with bounded snapshots. Keep the same instruction budgets, rollback and final results as ordinary interpretation.
 
