@@ -591,6 +591,8 @@ def main():
                 ("steps", [10000], "trap", ""), ("steps", [9999], 0, ""),
                 ("text-work", [2047], "trap", ""), ("text-work", [2046], 2048, ""),
                 ("transfers", [17], "trap", ""), ("transfers", [16], 16384, ""),
+                ("result-bytes", [16], "trap", ""), ("result-bytes", [15], 2, ""),
+                ("input-bytes", [16], "trap", ""), ("input-bytes", [15], 2, ""),
                 ("risky", [4], 3, "A"), ("risky", [0], "trap", ""),
                 ("current", [], 4, ""), ("risky", [3], 4, "A"), ("current", [], 3, ""),
             ]),

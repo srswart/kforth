@@ -31,4 +31,10 @@ export : transfers ( i32 -- i32 )
     >r 512 build clone Note Mail
     BEGIN r@ 0> WHILE ' echo spawn join r> 1- >r REPEAT
     r> drop Mail.note Note.body & len nip ;
+: produce ( i32 -- String ) drop "é" string ;
+: measure ( String -- i32 ) & len nip ;
+export : result-bytes ( i32 -- i32 )
+    transfers ' produce spawn join measure ;
+export : input-bytes ( i32 -- i32 )
+    transfers drop "é" string ' measure spawn join ;
 : main ( -- i32 ) 0 live ;
