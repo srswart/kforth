@@ -1,0 +1,72 @@
+[
+  {
+    "file": "tests/lsp.rs",
+    "quote": "        \"expected a word definition\"",
+    "advance": "ADV-TOOLING-002",
+    "serves": {
+      "advance": "ADV-TOOLING-002",
+      "question": 1
+    },
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "observed",
+    "body": "I initially used deletion of the whole document to test that a full change cleared the loan. That did remove the loan error, but the test for zero diagnostics failed. A check that just searched for the old error message would have passed.",
+    "evidence": "I saved the exact empty input and ran kforth check on it. The CLI also reported an error at 1:1. Replacing the buffer with a single valid definition then produced the empty list."
+  },
+  {
+    "file": "tests/lsp.rs",
+    "quote": "    let mut expected = vec![FILE, second, LIB];",
+    "advance": "ADV-TOOLING-002",
+    "serves": {
+      "advance": "ADV-TOOLING-002",
+      "question": 2
+    },
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "observed",
+    "body": "I waited for the first caller to report its failure before looking at the edited library. The first message was a successful check for lib.kf, so my client failed before reaching either broken call.",
+    "evidence": "On the first subprocess run the received URI was file:///lib.kf when the assertion expected file:///loan.kf. Matching all three by URI and version let the same edit reach the two token checks."
+  },
+  {
+    "file": "examples/lsp.py",
+    "quote": "    header = f\"Content-Length: {len(body)}\\r\\n\\r\\n\".encode(\"ascii\")",
+    "advance": "ADV-TOOLING-002",
+    "serves": {
+      "advance": "ADV-TOOLING-002",
+      "question": 3
+    },
+    "kind": "keep",
+    "topic": "data",
+    "basis": "measured",
+    "body": "Python’s default ASCII escaping concealed a framing mistake even with an emoji in the source. The escaped body used 232 characters and 232 bytes. Sending the same message with a literal emoji exposed the difference.",
+    "evidence": "For the recorded open I counted 221 scalars and 224 bytes. Advertising 221 produced a parse error and lost the following initialize frame. Both correct encodings still put the loan at UTF-16 character 16."
+  },
+  {
+    "file": "src/tooling/lsp/documents.rs",
+    "quote": "            pull || caps[\"textDocument\"][\"publishDiagnostics\"][\"relatedInformation\"] == true;",
+    "advance": "ADV-TOOLING-002",
+    "serves": {
+      "advance": "ADV-TOOLING-002",
+      "question": 4
+    },
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "I tried looking up the same capability name under both diagnostic methods. A synthetic client supplied the invented pull flag, so the test gave me unwarranted confidence. Trying the standard pull capabilities still produced the division error but silently lost the link to answer.",
+    "evidence": "In 012c6ed the separate-file pull test found null where it expected the generated name at characters 18..24. With the publish-only flag confined to push mode it returned the location again."
+  },
+  {
+    "file": "src/tooling/lsp/mod.rs",
+    "quote": "        if self.running.take().unwrap().load(Ordering::Relaxed) {",
+    "advance": "ADV-TOOLING-002",
+    "serves": {
+      "advance": "ADV-TOOLING-002",
+      "question": 5
+    },
+    "kind": "keep",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "I tried relying on the workspace revision guard alone after the worker returned. All six pipe tests passed in that build. A finished job cancelled before delivery could still supply the result for a new reader of the exact same revision.",
+    "evidence": "In a scratch copy I replaced this guard with self.running.take(). Holding request 8’s completed check until request 9 arrived produced two messages instead of just the cancellation. Six of the seven protocol unit tests still passed."
+  }
+]
