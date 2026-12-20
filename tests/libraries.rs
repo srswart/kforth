@@ -95,8 +95,8 @@ fn module_headers_respect_string_literals_comments_and_resource_limits() {
 #[test]
 fn project_sites_keep_the_original_attachment_index_and_file_offsets() {
     use kforth::libraries::assemble_project;
-    let bad = "module: Base\n: broken ( -- ) \"🙂\" drop missing ;\n;module";
-    let project = assemble_project(COMBINED, &[TRIPLE, DOUBLE, bad]).unwrap();
+    let bad = BASE.replacen('\n', "\n: broken ( -- ) \"🙂\" drop missing ;\n", 1);
+    let project = assemble_project(COMBINED, &[TRIPLE, DOUBLE, &bad]).unwrap();
     assert_eq!(project.modules, ["Triple", "Double", "Base"]);
     let error = check(&project.source).unwrap_err();
     let site = project.locate(&error.span);

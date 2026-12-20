@@ -83,7 +83,7 @@ def check_compiler(browser):
         expect(missing.location.source === 0 && missing.location.column === 6, "root location");
         const edge = rejected(a.compile(root, libs.slice(0,2)), "link", "Base");
         expect(edge.location.source === 2 && edge.location.line === 2, "dependency location");
-        const bad = rejected(a.compile(root, [libs[0], libs[1], "module: Base\\n" + loan + ";module"]),
+        const bad = rejected(a.compile(root, [libs[0], libs[1], libs[2].replace("module: Base\\n", "module: Base\\n" + loan)]),
                              "check", "borrowed");
         expect(bad.location.source === 3 && bad.location.line === 5 && bad.location.column === 5 &&
                bad.borrow.source === 3 && bad.borrow.line === 3 && bad.borrow.column === 16,
