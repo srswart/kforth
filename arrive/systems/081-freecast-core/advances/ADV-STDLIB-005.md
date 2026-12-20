@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -33,9 +33,11 @@ Demonstrate composition of standard words with user-defined code and teach the c
 
 A learner can reduce a sequence and build a frequency table in ordinary kforth, then reuse both examples in the playground.
 
+Proposed `Sequences::each-int` and `Sequences::fold-ints` accept checked quotation slots. The first returns the input owner. The second returns the accumulator. Compose `sum` from the fold. Use `reverse-strings` and `Maps::tally` to count owned tokens in first-seen order.
+
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Add documented traversal and reduction words with checked callback effects. Provide a numeric sum and a word-frequency program under `examples/` with explicit imports.
 - [ ] Exercise both programs through the terminal, browser REPL, native, WASI and both browser Wasm compilers. Add lessons and versioned practice cases with independent answers.
 
