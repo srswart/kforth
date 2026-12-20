@@ -295,3 +295,25 @@ fn valid_sized_caller_and_canonical_lengths_are_required_on_both_paths() {
         assert!(bundle::import(bad.as_bytes(), LOCK).is_err());
     }
 }
+
+#[test]
+fn format_one_fixes_entry_order_and_detects_a_bit_flip_at_every_offset() {
+    let mut expected = String::from("kforth-bundle 1\n");
+    expected += &file("kforth.lock", LOCK);
+    expected += &file("main.kf", COMBINED);
+    for name in ["base", "double", "triple"] {
+        let manifest = fs::read_to_string(format!("examples/library/{name}.kfp")).unwrap();
+        expected += &file(&format!("manifests/scale-{name}.kfp"), &manifest);
+    }
+    for name in ["base", "double", "triple"] {
+        let source = fs::read_to_string(format!("examples/library/{name}.kf")).unwrap();
+        expected += &file(&format!("sources/scale-{name}/{name}.kf"), &source);
+    }
+    assert_eq!(encoded(), expected);
+    let mut bytes = expected.into_bytes();
+    for i in 0..bytes.len() {
+        bytes[i] ^= 1;
+        assert!(bundle::import(&bytes, LOCK).is_err(), "accepted offset {i}");
+        bytes[i] ^= 1;
+    }
+}
