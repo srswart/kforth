@@ -1,7 +1,7 @@
 [
   {
     "file": "arrive/systems/081-freecast-core/advances/ADV-WEB-015.md",
-    "quote": "- [ ] Accept a browser file with exports and no `main`. Reject a missing import, a bad loan and a file without exports. Preserve a live REPL stack and never return cached bytes with an error.",
+    "quote": "- [x] Accept a browser file with exports and no `main`. Reject a missing import, a bad loan and a file without exports. Preserve a live REPL stack and never return cached bytes with an error.",
     "advance": "ADV-WEB-015",
     "serves": {
       "advance": "ADV-WEB-015",
@@ -11,5 +11,61 @@
     "basis": "observed",
     "body": "I removed main from the math example to separate the browser entry rules from command-line execution. Checking still succeeded and both browser targets returned 49. A native build rejected that same source. Using a native build to preflight editor input would therefore lose valid browser programs.",
     "evidence": "At abd8e14 the first five lines of examples/math.kf alone passed check. I invoked calculate(3,4) on the wasm and wasm-direct artifacts in Node. Building for native required a private main."
+  },
+  {
+    "file": "web/engine.js",
+    "quote": "      result.bytes = new Uint8Array(wasm.memory.buffer, start, size).slice();",
+    "advance": "ADV-WEB-015",
+    "serves": {
+      "advance": "ADV-WEB-015",
+      "question": 2
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "A REPL image upload alone invalidated my saved program without a second compile. In a temporary engine with the final copy omitted, a 1024 by 1024 RGBA upload changed the length of the math artifact from 120 to zero.",
+    "evidence": "Node 24.22.3 using the offline engine from 9adb8ea. I compiled examples/math.kf and called pushImage with 4,194,304 zero bytes. With the copy, the same upload left all 120 bytes and a fresh instance returned 49.",
+    "topic": "data"
+  },
+  {
+    "file": "tests/libraries.rs",
+    "quote": "    let bad = BASE.replacen('\\n', \"\\n: broken ( -- ) \\\"🙂\\\" drop missing ;\\n\", 1);",
+    "advance": "ADV-WEB-015",
+    "serves": {
+      "advance": "ADV-WEB-015",
+      "question": 4
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "My first fixture replaced the whole Base body. The first failure moved to Double at line 3 column 17, which initially looked like an attachment numbering error. Removing Factor had broken a type used in another signature before the checker reached the intended bad word.",
+    "evidence": "Running project_sites_keep_the_original_attachment_index_and_file_offsets with the 2e2c81a fixture and the new resolver gave (2, 3, 17) instead of (3, 2, 26). Keeping the original declarations isolated the word error.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "tests/compiler_browser.py",
+    "quote": "        const chain = Array.from({length: 600}, (_, i) => \"module: L\" + i + \" use: L\" + (i+1) + \" ;module\");",
+    "advance": "ADV-WEB-015",
+    "serves": {
+      "advance": "ADV-WEB-015",
+      "question": 5
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I first tried to overflow the diagnostic with 3,000 copies of ñ as a single unknown word. Its location spanned 6,000 bytes, but the message was just “expected a word or literal”. A long ASCII module name also stopped at name validation. A path of short valid names reached the message limit.",
+    "evidence": "The Chromium probe on 9adb8ea returned start 18, end 6018 and truncated false. A separate use: probe with 5,000 letters hit the label rule. The missing edge at the end of the chain gave a 4,096-byte message.",
+    "topic": "observability"
+  },
+  {
+    "file": "src/web/compiler.rs",
+    "quote": "const MAX_ARTIFACT: usize = 1 << 20;",
+    "advance": "ADV-WEB-015",
+    "serves": {
+      "advance": "ADV-WEB-015",
+      "question": 6
+    },
+    "kind": "reason",
+    "basis": "observed",
+    "body": "A source limit alone gave little protection against a large reply. My 8,210-byte project produced 662,557 bytes of Wasm. Adding 80 targets and calls made the source 11,570 bytes and the module 1,330,877 bytes. Every execute considered the whole matching set.",
+    "evidence": "I saved the wide source from tests/compiler_browser.py with 200 and 280 targets, then measured both files produced by the release CLI with --target wasm-direct. Only the smaller result passed the browser publication limit.",
+    "topic": "performance"
   }
 ]
