@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -33,9 +33,11 @@ Let learners create, inspect, update and use a local project with one dependency
 
 The same manifest supplies libraries to check, build and the terminal REPL. Existing single-file and explicit-library commands remain usable.
 
+The proposed commands are `project init DIR CALLER`, `project add DIR [--dependency] MANIFEST...`, `project lock DIR`, `project update DIR`, `project inspect DIR` and `project bundle DIR OUT`. Select `--project DIR` or `--bundle FILE --lock LOCK` for check, build or repl. Read the existing lock for every consumer. A project REPL starts with the caller's definitions and an empty stack. Test the tempting shortcut of attaching all locked files directly and then importing Base from a later prompt.
+
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Specify proposed project selection, add, lock, inspect and bundle workflows. Define precedence or reject ambiguous combinations with `--lib`. Update the installer and help as needed.
 - [ ] Route project sources through the same `src/driver` and session assembly paths. Demonstrate updating a dependency in one consumer while the other remains pinned.
 
