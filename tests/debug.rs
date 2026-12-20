@@ -201,3 +201,170 @@ fn a_running_client_can_request_a_pause_at_a_join_without_consuming_the_job() {
     );
     assert_eq!(client.0, ["7", "join"]);
 }
+
+#[test]
+fn branch_merges_and_parallel_loop_moves_preserve_both_orders() {
+    for (flag, n) in [(1, "5"), (0, "7")] {
+        let input = format!("42 {flag} IF 5 >r ELSE 7 >r THEN depth r> +");
+        let (result, stops) = trace(&mut Session::default(), &input);
+        let at = stops
+            .iter()
+            .find(|s| s.active().at.token == "depth")
+            .unwrap()
+            .active();
+        assert_eq!(values(&at.data), ["42"]);
+        assert_eq!(values(&at.returns), [n]);
+        assert_eq!(result, Session::default().submit(&input).unwrap());
+    }
+    let input = "10 20 3 >r BEGIN swap r> 1- dup >r 0= UNTIL r> drop";
+    let (result, stops) = trace(&mut Session::default(), input);
+    assert_eq!(result, "[ 20, 10 ]");
+    let pairs: Vec<_> = stops
+        .iter()
+        .map(Snapshot::active)
+        .filter(|f| f.at.token == "swap")
+        .map(|f| (values(&f.data), values(&f.returns)))
+        .collect();
+    assert_eq!(
+        pairs,
+        [
+            (vec!["10", "20"], vec!["3"]),
+            (vec!["20", "10"], vec!["2"]),
+            (vec!["10", "20"], vec!["1"])
+        ]
+    );
+    assert_eq!(
+        stops
+            .iter()
+            .filter(|s| s.active().at.token == "UNTIL")
+            .count(),
+        3
+    );
+}
+
+#[test]
+fn source_stops_match_normal_runs_for_composite_values_and_compiler_words() {
+    for source in [
+        include_str!("../examples/guard.kf"),
+        include_str!("../examples/generics.kf"),
+        include_str!("../examples/loops.kf"),
+        include_str!("../examples/storage.kf"),
+        include_str!("../examples/metaprogramming.kf"),
+        include_str!("fixtures/recipe.kf"),
+        include_str!("../examples/tasks.kf"),
+    ] {
+        let mut expected = Session::default();
+        let expected_result = expected.run(source).unwrap();
+        let mut actual = Session::default();
+        let mut inlined = 0;
+        let actual_result = actual
+            .debug_run(source, &mut |s: &Snapshot| {
+                let f = s.active();
+                if f.at.file == File::Input {
+                    assert_eq!(&source[f.at.span.clone()], f.at.token);
+                }
+                if f.at.token == "finish!" {
+                    inlined += 1;
+                }
+                Action::Into
+            })
+            .unwrap();
+        if source.contains("finish!") {
+            assert_eq!(inlined, 1);
+        }
+        assert_eq!(actual_result, expected_result);
+        assert_eq!(actual.take_output(), expected.take_output());
+        assert_eq!(actual.storage(), expected.storage());
+    }
+}
+
+#[test]
+fn snapshots_bound_stack_windows_storage_and_utf8_previews() {
+    let declarations: String = (0..40).map(|i| format!("{i} variable n{i} ")).collect();
+    let values: String = (0..40).map(|i| format!("{i} ")).collect();
+    let text = "🦀".repeat(2000);
+    let input = format!("{declarations}{values}\"{text}\" string & len nip");
+    let (_, stops) = trace(&mut Session::default(), &input);
+    let stop = stops.iter().find(|s| s.active().at.token == "len").unwrap();
+    let data = &stop.active().data;
+    assert_eq!(data.total, 42);
+    assert_eq!(data.items.len(), kforth::debug::WINDOW);
+    assert_eq!(data.items[0].display, "10");
+    assert!(data.items[30].display.contains('…'));
+    assert!(data.items[30].display.len() < 400);
+    assert_eq!(stop.storage_total, 40);
+    assert_eq!(stop.storage.len(), kforth::debug::WINDOW);
+    assert_eq!(stop.storage[31].value, Some(31));
+}
+
+#[test]
+fn inspecting_a_vacant_buffer_then_trapping_does_not_commit_a_write() {
+    let mut s = Session::default();
+    s.submit("2 buffer: bytes-x 88").unwrap();
+    let before = s.storage();
+    let mut vacant = false;
+    let mut written = false;
+    let code = "bytes-x take-buffer &mut 0 42 b! bytes-x ! 65 emit 1 0 /";
+    let msg = s
+        .debug(code, &mut |stop: &Snapshot| {
+            let entry = &stop.storage[0];
+            vacant |= entry.length.is_none();
+            written |= entry.preview == [42, 0];
+            Action::Into
+        })
+        .unwrap_err();
+    assert!(vacant && written && msg.contains("division by zero"));
+    assert_eq!(s.storage(), before);
+    assert_eq!(s.take_output(), "");
+    assert_eq!(s.submit(".s").unwrap(), "[ 88 ]");
+    assert!(
+        s.debug_run(include_str!("../examples/guard.kf"), &mut |_: &Snapshot| {
+            Action::Abort
+        })
+        .is_err()
+    );
+    assert_eq!(s.storage(), before);
+    assert_eq!(s.submit(".s").unwrap(), "[ 88 ]");
+}
+
+#[test]
+fn a_host_checking_another_session_cannot_reset_the_running_budget() {
+    let mut ticks = vec![];
+    let mut s = Session::default();
+    let result = s
+        .debug("4 5 +", &mut |stop: &Snapshot| {
+            ticks.push(stop.remaining);
+            Session::default().submit("6 7 * 1+").unwrap();
+            Action::Into
+        })
+        .unwrap();
+    assert_eq!(ticks, [100000, 99999, 99998]);
+    assert_eq!(result, "[ 9 ]");
+}
+
+#[test]
+fn retained_templates_standard_words_and_returns_have_distinct_source_sites() {
+    let mut session = Session::default();
+    let dictionary = "define: adder ( i32 -- i32 ) param + ;";
+    session.submit(dictionary).unwrap();
+    let input = "2 make adder add-two 5 add-two 2 spaces";
+    let (result, stops) = trace(&mut session, input);
+    assert_eq!(result, "[ 7 ]");
+    let frames: Vec<_> = stops
+        .iter()
+        .map(Snapshot::active)
+        .filter(|f| f.word == "add-two")
+        .collect();
+    assert_eq!(frames[0].at.file, File::Input);
+    assert_eq!(frames[1].at.file, File::Dictionary);
+    assert_eq!(&dictionary[frames[1].at.span.clone()], "+");
+    let origin = frames[0].generated.as_ref().unwrap();
+    assert_eq!(origin.definition.file, File::Dictionary);
+    assert_eq!(origin.invocation.file, File::Input);
+    assert!(
+        stops
+            .iter()
+            .any(|s| s.active().word == "space" && s.active().at.file == File::Standard)
+    );
+    assert_eq!(session.take_output(), "  ");
+}
