@@ -737,7 +737,9 @@ impl Session {
             if !checked.instructions.is_empty() {
                 return Err("submit test declarations separately from prompt expressions".into());
             }
-            let report = checked.module.test_snapshot(&self.storage, &self.view)?;
+            let report = checked
+                .module
+                .test_snapshot(prefix, &self.storage, &self.view)?;
             let summary = report.summary();
             if report.failures.is_empty() {
                 return Ok(summary);

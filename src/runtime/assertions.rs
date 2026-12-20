@@ -37,6 +37,14 @@ impl CheckedModule<'_> {
     /// runner, malformed response or timeout aborts the run outside the oracle.
     pub fn compare_tests(
         &self,
+        observe: impl FnMut(usize) -> Result<Observation, String>,
+    ) -> Result<TestReport, String> {
+        self.compare_since(0, observe)
+    }
+
+    fn compare_since(
+        &self,
+        prefix: usize,
         mut observe: impl FnMut(usize) -> Result<Observation, String>,
     ) -> Result<TestReport, String> {
         use Observation::*;
@@ -44,7 +52,7 @@ impl CheckedModule<'_> {
             passed: 0,
             failures: vec![],
         };
-        for case in self.cases() {
+        for case in self.cases().iter().filter(|c| c.span.start >= prefix) {
             let mismatch = match case.assertion {
                 Assertion::Assert { actual, expected } => {
                     let got = observe(actual)?;
@@ -52,7 +60,7 @@ impl CheckedModule<'_> {
                         Trap(reason) => Some(format!(
                             "expected expression trapped ({reason}), actual {got}"
                         )),
-                        Stack(want) if matches!(&got,Stack(v) if *v == want) => None,
+                        Stack(want) if matches!(&got, Stack(v) if *v == want) => None,
                         Stack(want) => Some(format!("expected {want:?}, actual {got}")),
                     }
                 }
@@ -74,12 +82,17 @@ impl CheckedModule<'_> {
     }
 
     pub fn run_tests(&self) -> Result<TestReport, String> {
-        self.test_snapshot(&Store::default(), &View::default())
+        self.test_snapshot(0, &Store::default(), &View::default())
     }
 
-    pub(crate) fn test_snapshot(&self, storage: &Store, view: &View) -> Result<TestReport, String> {
+    pub(crate) fn test_snapshot(
+        &self,
+        prefix: usize,
+        storage: &Store,
+        view: &View,
+    ) -> Result<TestReport, String> {
         let words = self.test_words();
-        self.compare_tests(|id| {
+        self.compare_since(prefix, |id| {
             let probe = &self.suite.probes[id];
             let run = || {
                 execute_frame(
