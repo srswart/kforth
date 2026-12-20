@@ -175,6 +175,26 @@ def check_compile_editor(page, touch=False):
     select("Getting started")
     print("PASS UTF-8 cut, recovery and raw byte copy", "touch" if touch else "desktop")
 
+    press("#libraries")
+    assert page.locator("#add-sequences").count(), "missing Sequences module"
+    press("#add-sequences")
+    assert page.is_disabled("#add-sequences")
+    assert page.locator("#library-list pre").text_content() == (ROOT / "stdlib/sequences.kf").read_text()
+    press("#close-libs")
+    editor.fill("use: Sequences 3 7 int-pair &mut Ints.pop swap & len nip")
+    press("#run")
+    assert page.locator("#stack .value").all_text_contents() == ["7", "1"]
+    select("Typed sequences")
+    assert editor.input_value() == (ROOT / "examples/sequence-demo.kf").read_text()
+    press("#compile")
+    state("ready")
+    for name, n in [("last", 7), ("remaining", 1), ("label-size", 6)]:
+        press(f"#build [data-export={name}]")
+        assert f"{name} returned {n}" in state("called")
+    press("#reset")
+    select("Getting started")
+    print("PASS sequence attachment, pop, length and nested string", "touch" if touch else "desktop")
+
 
 def check_compile_order(browser):
     page = browser.new_page(offline=True)
