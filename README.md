@@ -83,6 +83,20 @@ use: Maps
 
 The terminal prints `[ 7, -1 ]`. Updating A kept its place. B is present even though its value is zero. Choose **Examples → Ordered maps** in the playground to compile [the demo](examples/map-demo.kf). The kit includes `map-demo.kf` and `maps.kf`. See the [map word effects](docs/tech-direction/standard-library.md#ordered-maps).
 
+### Sum numbers and count words
+
+Start `kforth repl --stdlib sequences --stdlib maps` and enter these lines.
+
+```forth
+use: Sequences
+use: Maps
+3 7 int-pair sum
+2 IntMap "café" string tally "茶" string tally "café" string tally
+& "café" string IntMap.get nip
+```
+
+The final stack is `[ 10, 2 ]`. In the playground choose **Examples → Sequence sum** for a [custom fold](examples/sequence-sum.kf) or **Examples → Word frequency** for a [table of counts](examples/word-frequency.kf). Both examples come with the binary kit. [Lesson 92](docs/learning/phase-18.md#92--what-can-the-callback-see) shows how to supply your own checked step.
+
 ## Use a file
 
 In the binary kit, try `kforth check math.kf`. In a source checkout use `kforth check examples/math.kf`. Replace `math.kf` with the path to your own program as needed.

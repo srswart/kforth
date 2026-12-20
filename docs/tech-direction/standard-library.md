@@ -141,6 +141,63 @@ Read `key-at` in ascending index order to visit entries in insertion order. Repl
 
 Compile [the example](../../examples/map-demo.kf) using `kforth build examples/map-demo.kf --stdlib maps --target wasm-direct` or **Examples → Ordered maps**. **Run** gives 7. **Compile** opens an export selector. Expect `score` and `first-score` to give 7, `count` to give 2, `has-zero` to give −1 and `missing` to give 0. See [storage costs](storage.md#ordered-map-storage) and [Lesson 91](../learning/phase-18.md#91--is-zero-a-missing-key).
 
+## Collection algorithms
+
+Start `kforth repl --stdlib sequences --stdlib maps`. These are ordinary definitions in [Sequences](../../stdlib/sequences.kf) and [Maps](../../stdlib/maps.kf).
+
+```forth
+use: Sequences
+use: Maps
+[ { . } ] make each-int show
+[ { swap 10 * + } ] make fold-ints encode
+3 7 int-pair show 1 encode
+.s
+```
+
+`show` prints `3 7` and returns the same owner. `encode` consumes it and leaves 137. Each `make` creates a word with a checked body. The quotation is supplied once at definition time.
+
+| Word or template | Effect of a call | Work and ownership |
+| --- | --- | --- |
+| `each-int` | `( Ints -- Ints )` | Visit from index zero. The callback takes one copied `i32` and leaves nothing. |
+| `fold-ints` | `( Ints i32 -- i32 )` | Start with the given seed. Each step takes the accumulator below the next integer and returns one `i32`. Drop the sequence at the end. An empty input returns the seed. |
+| `sum` | `( Ints -- i32 )` | Fold with wrapping addition from zero. |
+| `reverse-strings` | `( Strings -- Strings )` | Reserve space for the live length. Pop each owner into the new sequence, reversing order without copying the string contents. |
+| `tally` | `( IntMap String -- IntMap )` | Consume a token. Insert 1 or increment the stored count with wrapping `1+`. Updating a key preserves its position, even at capacity. |
+
+The [quotation checker](../../src/checker/quotation.rs) starts with only the declared inputs and an empty return stack. A typed token such as `' step` inside the quotation supplies the signature for `execute`. The loan used by `Ints.at` ends before the callback runs. A callback can print or change a cell, but cannot take the loop's owner or index. The [failure fixture](../../tests/fixtures/algorithm-work.kf) tests recovery when a later iteration divides by zero.
+
+### Try both examples
+
+From a checkout, build either program with the following commands. For the kit, omit `examples/`. Select `native`, `wasi` or `wasm` in place of `wasm-direct` to change targets.
+
+```sh
+kforth build examples/sequence-sum.kf --stdlib sequences --target wasm-direct
+kforth build examples/word-frequency.kf --stdlib sequences --stdlib maps --target wasm-direct
+```
+
+| Playground example | Run or `main` | Compile and call |
+| --- | ---: | --- |
+| [Sequence sum](../../examples/sequence-sum.kf) | 8 | `total` → 8, `empty` → 0, `order` → 368 |
+| [Word frequency](../../examples/word-frequency.kf) | 2 | `coffee` → 2, `tea` → 1, `first-count` → 2 |
+
+`frequencies` in the example takes a sequence of **already separated tokens**. It compares exact UTF-8 bytes. It reverses the sequence before popping so that the first occurrence of each token determines the key order. `tally` saves the key for `put` and makes a query copy for `has?`, plus one for `get` on a hit. No step clones the whole collection.
+
+### How much work fits?
+
+For `n` integers, each traversal spends `n` [sequence units](storage.md#bounded-sequences) on indexed reads, plus any work in the callback. Reversal spends `1 + 3n` on reservation, pops and pushes. The [map search](storage.md#ordered-map-storage) is linear per query, so building a table can take quadratic work.
+
+Consider `n` distinct tokens of 1–64 bytes each. Build the input with capacity `n`, call `frequencies` and read `len` in one submission. Each new key passes over `i` previous entries twice, once for membership and once for insertion. Each comparison costs two units.
+
+| Operation | Sequence units |
+| --- | ---: |
+| Reserve and fill input | `1 + 2n` |
+| Reverse, then pop into the counting loop | `1 + 4n` |
+| Reserve the map and write entries | `1 + 4n` |
+| Search before each insertion | `4 × (0 + … + n−1)` |
+| Total | `2n² + 8n + 3` |
+
+The [boundary test](../../tests/algorithms.rs) spends 65,517 units at 179 tokens. At 180 it needs 66,243, beyond the 65,536-unit limit. Repeating one short key 1,024 times fits because each search visits at most one entry. Longer queries, prebuilt inputs and extra lookups change the calculation. Text and execution limits apply independently. See [Lesson 92](../learning/phase-18.md#92--what-can-the-callback-see).
+
 ## Name inventory
 
 Before adding a public word, check `words` in a fresh terminal, [the checker](../../src/checker/mod.rs) and [bindings](../../src/bindings/mod.rs). The following 90 builtins and seven binding names are reserved in this revision. `invert` also selects integer bit inversion for an i32.

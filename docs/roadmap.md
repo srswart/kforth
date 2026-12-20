@@ -2,7 +2,7 @@
 
 **[Phase 17](#phase-17) is complete.** Both playground builds passed the [offline compiler checks](evaluations/phase-17.md) on desktop and emulated touch viewports. [Try the compiler](development.md#try-the-browser-compiler) or work through [Lesson 87](learning/phase-17.md#87--can-a-working-download-be-wrong).
 
-**[Phase 18](#phase-18) is in progress.** [Numeric, Text, Bytes, Sequences and Maps](tech-direction/standard-library.md) are available in the CLI, REPL and offline playground. Next is [ADV-STDLIB-005](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-005.md) for collection algorithms and cross-host examples.
+**[Phase 18](#phase-18) is complete.** Try the [collection algorithms](tech-direction/standard-library.md#collection-algorithms) in the terminal or the offline playground. [Phase 19](#phase-19) starts with [ADV-PACKAGES-001](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-001.md) for package manifests and module ownership.
 
 **[Phase 16](#phase-16) is complete.** Both Wasm routes pass the [portable host suite](evaluations/phase-16.md). The [matched comparison](evaluations/phase-16-performance.md) supports using direct emission for the [Phase 17 browser compiler](#phase-17). The CLI targets stay the same. Try [five experiments with the current CLI](learning/roadmap-16-20.md).
 
@@ -26,7 +26,7 @@
 | 15 | Performance and direct Wasm generation experiments | Complete |
 | 16 | Full direct Wasm backend | Complete |
 | 17 | Interactive browser-based compiler | Complete |
-| 18 | Expanded standard library and data structures | In progress |
+| 18 | Expanded standard library and data structures | Complete |
 | 19 | Package management and reusable libraries | Planned |
 | 20 | Language server, debugger and editor integration | Planned |
 
@@ -202,7 +202,7 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 2. [ADV-STDLIB-002](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-002.md) · Add UTF-8 text and checked byte-buffer helpers **(complete)** · [Lesson 89](learning/phase-18.md#89--when-is-one-byte-too-few)
 3. [ADV-STDLIB-003](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-003.md) · Introduce bounded typed sequences with move semantics **(complete)** · [Lesson 90](learning/phase-18.md#90--who-owns-the-last-label)
 4. [ADV-STDLIB-004](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-004.md) · Provide deterministic string-keyed maps **(complete)** · [Lesson 91](learning/phase-18.md#91--is-zero-a-missing-key)
-5. [ADV-STDLIB-005](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-005.md) · Publish collection algorithms and cross-host examples
+5. [ADV-STDLIB-005](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-005.md) · Publish collection algorithms and cross-host examples **(complete)** · [Lesson 92](learning/phase-18.md#92--what-can-the-callback-see)
 
 ## Phase 19
 

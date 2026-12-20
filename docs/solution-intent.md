@@ -252,6 +252,8 @@ Keep `space` and `spaces` in the default vocabulary. Distribute [optional module
 
 [Ordered maps](tech-direction/standard-library.md#ordered-maps) reuse bounded sequences of private key and value pairs. Linear search gives the interpreter, Rust and direct Wasm one predictable order and a measurable worst case. Membership is explicit so a table can store zero. A shared loan can copy a key or a copyable value. An exclusive loan can move a value out, including a record that owns strings.
 
+[Collection algorithms](tech-direction/standard-library.md#collection-algorithms) use the same defining words available to callers. The checker validates the quoted step once when the caller builds a traversal. At run time each visit receives a copied integer and the fold also supplies its accumulator. The sequence stays with the loop. For owned text, moving tokens through a second sequence lets the frequency table visit the earliest token first. This preserves insertion order at the cost of a second reservation.
+
 ### Design tradeoffs
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
