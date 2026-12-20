@@ -272,3 +272,62 @@ For the write, enter `into`, `over`, then press Enter three times. At the second
 The [rollback test](../../tests/debug.rs) starts with an existing cell and the stack `[77]`. After abort the committed cell is still 3 and 77 is still on the stack. This is a useful distinction when testing a debugger. Seeing a tentative value tells us where execution paused. Reading the session afterwards tells us whether it committed.
 
 </details>
+
+## 102 · Why did this reference expire?
+
+You pause at `dup`, ask for the data stack and see 0. You continue and stop at the very same `dup`. What should the old request return this time?
+
+Predict the three arguments and the values each call leaves behind. Here is the executable part of [guard.kf](../../examples/guard.kf).
+
+```forth
+export : share ( i32 -- i32 )
+    dup 0= IF
+        drop 0
+    ELSE
+        100 swap /
+    THEN ;
+
+: main ( -- i32 )
+    0 share 4 share + -5 share + ;
+```
+
+Try a small [Python debugger client](../../examples/dap.py) from a checkout. It starts `kforth dap` locally and puts a breakpoint on line 3. It also asks for a breakpoint on line 1, a comment in the original file.
+
+```sh
+cargo build --locked
+python3 -B examples/dap.py target/debug/kforth
+```
+
+<details><summary>Trace the calls before opening the debugger</summary>
+
+Each stop is **before** `dup`. The caller has already handed over the divisor. The stack shown for `main` contains only the values that stayed behind.
+
+| Visit | In main | In share | Returned |
+| --- | --- | --- | --- |
+| 1 | `[]` | `[0]` | 0 |
+| 2 | `[0]` | `[4]` | 25 |
+| 3 | `[25]` | `[-5]` | −20 |
+
+The first call takes the zero branch. Stepping out returns to `main` with 0 before the next literal, 4. The first `+` combines 0 and 25. The last combines 25 and −20 to give 5. Both return stacks remain empty. A caller frame and a value saved by `>r` have different jobs.
+
+</details>
+
+<details><summary>Follow one request from the editor to the interpreter</summary>
+
+The checker can identify an instruction at `dup` and prove both arms return an integer. It cannot tell the editor which invocation a person will pause in. A breakpoint describes a place in the loaded source. A stop describes one visit to that place.
+
+The [adapter](../../src/tooling/dap/mod.rs) sends a `stopped` event. The client asks for `stackTrace`, chooses the top frame, asks for `scopes`, then uses the data stack’s `variablesReference` with `variables`. A client can keep the displayed text for comparison. On resume the [reference](../../src/tooling/dap/inspect.rs) expires. A fresh request using it must fail. Ask for new frames and scopes to read 4.
+
+Try deleting `stepOut` and its matching reads in a copy of the example. The second stop now lands directly on `dup`. Even with the same line, frame depth and stack shape, the earlier reference still expires. Reusing a frame number alone can quietly substitute 4 for the first observation of 0.
+
+</details>
+
+<details><summary>Try to fool the debugger with a one-character edit</summary>
+
+In a temporary copy change `4 share` to `5 share` before launch. The calls now return 0, 20 and −20, for a total of 0. If you make that edit **while paused**, continuing fails. The file still has the same length and line breaks. The [source map](../../src/tooling/dap/source.rs) compares the saved bytes of the caller and all attachments to the launch revision. Start a new session to run the edit.
+
+A stop can show an uncommitted write. In `65 emit 100 0 /` the letter A is pending when division fails. Only the error is published. Examining a stack in a paused kforth run never executes a new Forth word in that run.
+
+</details>
+
+Run `cargo test --locked --test dap` to exercise real pipes and cancellation. Try T60, D60, R60 and W60 in the [practice file](practice.jsonl) before reading the [answers](checks.md#source-breakpoints). See the [protocol guide](../tech-direction/debug-adapter.md) for the message order.

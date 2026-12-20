@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [101 lessons and 236 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [102 lessons and 240 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -188,6 +188,8 @@ Run the binary at the path printed by `build`. Set `KFORTH_WORKERS` when running
 ## Try the interpreter debugger
 
 [Lesson 101](learning/phase-20.md#101--where-did-the-4-go) uses `cargo run --locked --example debug` to show both stacks. Try `cargo run --locked --example debug -- --step --file examples/guard.kf` for interactive controls. Run `cargo test --locked --test debug` to compare stepping with normal execution. Repeat with `KFORTH_WORKERS=0` and `KFORTH_WORKERS=2` to exercise inline and threaded tasks. The [contract](tech-direction/repl-contract.md#interpreter-debugging) describes the Rust interface and its limits.
+
+[Lesson 102](learning/phase-20.md#102--why-did-this-reference-expire) uses `python3 -B examples/dap.py target/debug/kforth` after `cargo build --locked`. Run `cargo test --locked --test dap` to exercise breakpoints, stepping, source changes and cancellation on real pipes. See the [debug adapter](tech-direction/debug-adapter.md) and [Zed tasks](tech-direction/zed.md).
 
 [Lesson 98](learning/phase-20.md) follows an unsaved edit through the [workspace](tech-direction/prototype-contract.md#editor-workspace-revisions). Run `cargo run --locked --example workspace` and `cargo test --locked --test tooling`. The workspace API is available in Rust.
 

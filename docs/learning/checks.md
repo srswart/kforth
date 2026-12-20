@@ -546,6 +546,15 @@ Use the [debug example](../../examples/debug.rs) as in [Lesson 101](phase-20.md#
 | R59 | `drop` destroys the owner while the borrow from `&` is live. Use `: size-of ( String -- i32 ) & len nip ;`. Before `len` the data stack holds the owner and its shared loan. Before `nip` it holds the owner and 5. Both return stacks are empty. | The checker rejects the original before execution. The repaired word returns 5 for café and 4 for 🦀. Inspect the slot of the owner and the target of the loan. |
 | W59 | `: add-twice ( i32 i32 -- i32 ) >r r@ + r> + ;`. Before the second addition the stacks are `[13, 4]` and `[]`. The result is 17. | `-2 3 add-twice` returns 4. Inserting `swap` before `>r` instead doubles the first argument, giving 22 and −1 on these two probes. |
 
+### Source breakpoints
+
+| ID | Worked answer | Evidence and counterexample |
+| --- | --- | --- |
+| T60 | The pairs (main, share) are (`[]`, `[0]`), (`[0]`, `[4]`), (`[25]`, `[-5]`). The answer is 5. | Replacing 4 with 5 makes the second argument 5 and the last caller prefix `[20]`. The answer becomes 0. Listing `[0, 4]` for the second caller counts the same argument twice. |
+| D60 | The adapter reused a reference across visits. Reject the old handle. Repeat `stackTrace` → `scopes` → `variables` from the new stop. | With no intervening step, the first and second stops have the same location and depth. A handle based on depth alone returned 4 through the old reference. A stop-specific handle failed as expected. |
+| R60 | Division by zero discards the pending A. Use `: safe ( i32 -- i32 ) dup 0= IF drop 0 ELSE 100 swap / THEN ;`. | `65 emit 0 safe` publishes A then 0. Test 4 and −5 for 25 and −20. The original fails at column 15 before any stdout event. Returning zero unconditionally fails both nonzero probes. |
+| W60 | Write `: raise-scale ( i32 i32 -- i32 ) >r 2 +` then `r> * ;` on the next line. Before `r>` the data and return stacks are `[11]` and `[4]`, then `[0]` and `[3]` on the other run. Results are 44 and 0. | Insert `swap` before `>r`. This still passes checking but shows `[6]` and `[9]` on the first run. Results become 54 and −10. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

@@ -270,6 +270,8 @@ The [workspace](tech-direction/prototype-contract.md#editor-workspace-revisions)
 
 The [interpreter debugger](tech-direction/repl-contract.md#interpreter-debugging) pauses a single checked run. A client can inspect the values, loans and tentative writes that led to a stop without copying the program’s owners. Stepping and uninterrupted execution use the same instruction budget and publish results at the same commit point. [Lesson 101](learning/phase-20.md#101--where-did-the-4-go) demonstrates the host interface from a terminal.
 
+The [debug adapter](tech-direction/debug-adapter.md) launches a fresh interpreter over standard streams. The editor chooses the files and decides when to run. A source breakpoint belongs to the loaded text. A frame or variable reference belongs to one stop. [Lesson 102](learning/phase-20.md#102--why-did-this-reference-expire) shows why continuing across a call invalidates the latter even when the file stays unchanged.
+
 ### Design tradeoffs
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.
