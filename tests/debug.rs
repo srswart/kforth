@@ -368,3 +368,39 @@ fn retained_templates_standard_words_and_returns_have_distinct_source_sites() {
     );
     assert_eq!(session.take_output(), "  ");
 }
+
+#[test]
+fn worker_charges_can_exhaust_the_shared_budget_before_the_parent_counter() {
+    let input =
+        ": square ( i32 -- i32 ) dup * ; 4 ' square spawn join 20000 BEGIN dup 0> WHILE 1- REPEAT";
+    let mut count = 0;
+    let mut last = None;
+    let err = Session::default()
+        .debug(input, &mut |stop: &Snapshot| {
+            count += 1;
+            last = Some(stop.remaining);
+            Action::Into
+        })
+        .unwrap_err();
+    assert_eq!(err, Session::default().submit(input).unwrap_err());
+    assert_eq!(last, Some(1));
+    assert_eq!(count, 99_998);
+}
+
+#[test]
+fn keeping_detached_snapshots_does_not_charge_copy_on_write() {
+    let input = format!(
+        "\"{}\" string 90 >r BEGIN &mut \"!\" push r> 1- dup >r 0= UNTIL r> drop & len nip",
+        "x".repeat(49152)
+    );
+    let (result, stops) = trace(&mut Session::default(), &input);
+    assert_eq!(result, Session::default().submit(&input).unwrap());
+    assert_eq!(result, "[ 49242 ]");
+    assert_eq!(
+        stops
+            .iter()
+            .filter(|s| s.active().at.token == "push")
+            .count(),
+        90
+    );
+}
