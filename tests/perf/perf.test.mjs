@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { estimates, hash } from './protocol.mjs';
+import { estimates, hash, validateRun } from './protocol.mjs';
 import { checkBatch, checkExports, programs, table } from './workloads.mjs';
 import { compare, inputs, verify } from './measure.mjs';
 
@@ -55,4 +55,23 @@ test('sum clocks within a sample before summarizing the paired runs', () => {
     assert.equal(compare(totals, totals).median, 12);
     assert.notEqual(compare(totals, totals).median, 5 + 2 + 1 + 1);
     assert.equal(results[0].warmResult, 12);
+});
+
+test('published pairs match the frozen inputs, order, module hashes and call counts', () => {
+    const run = JSON.parse(readFileSync('docs/evaluations/phase-16-comparison.json'));
+    validateRun(run);
+    for (const mutate of [
+        r => r.samples.pop(),
+        r => r.samples[0].builds.reverse(),
+        r => r.samples[1].round = 0,
+        r => r.samples[1].builds[0].sha256 = '0'.repeat(64),
+        r => r.samples[2].builds[1].verified--,
+        r => r.samples[2].builds[1].batch = 0,
+        r => r.preflight.output.inputs = r.preflight.cells.inputs,
+        r => r.preflight.buffer.wasm.constantRejected = false,
+    ]) {
+        const copy = structuredClone(run);
+        mutate(copy);
+        assert.throws(() => validateRun(copy), assert.AssertionError);
+    }
 });
