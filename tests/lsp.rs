@@ -341,3 +341,79 @@ fn invalid_framing_and_early_exit_terminate_without_stdout() {
         assert!(out.stdout.is_empty());
     }
 }
+
+impl Client {
+    fn query(&mut self, method: &str, line: u32, character: u32) -> Value {
+        self.send(
+            json!({"jsonrpc":"2.0","id":"inspect","method":format!("textDocument/{method}"),
+            "params":{"textDocument":{"uri":FILE},"position":{"line":line,"character":character}}}),
+        );
+        let response = self.receive();
+        assert_eq!(response["id"], "inspect");
+        assert!(response.get("error").is_none(), "{response}");
+        response["result"].clone()
+    }
+}
+
+#[test]
+fn navigate_both_imports_then_complete_an_incomplete_qualified_call() {
+    let mut c = Client::new();
+    let d = "file:///double.kf";
+    let t = "file:///triple.kf";
+    let b = "file:///base.kf";
+    let options = json!({"libraries":{(FILE):[t,b,d]},"sources":{
+        (d):include_str!("../examples/library/double.kf"),(t):include_str!("../examples/library/triple.kf"),
+        (b):include_str!("../examples/library/base.kf")}});
+    let caps = c.init(json!({}), options);
+    assert_eq!(caps["hoverProvider"], true);
+    assert_eq!(caps["definitionProvider"], true);
+    assert!(caps["completionProvider"].is_object());
+    c.open(FILE, include_str!("../examples/library/combined.kf"));
+    assert!(c.diagnostics(FILE, 1).is_empty());
+    for (line, uri, path) in [(5, d, "Double::scale"), (6, t, "Triple::scale")] {
+        let result = c.query("definition", line, 15);
+        assert_eq!(result, json!({"uri":uri,"range":range(3,8,13)}));
+        let hover = c.query("hover", line, 15);
+        let detail = hover["contents"]["value"].as_str().unwrap();
+        assert!(detail.contains(path) && detail.contains("i32 -- i32"));
+    }
+    c.change(
+        FILE,
+        2,
+        json!([{"text":"use: Double\r\n: app ( -- ) \"🦀\" drop Double::sc"}]),
+    );
+    assert_eq!(c.diagnostics(FILE, 2).len(), 1);
+    let items = c.query("completion", 1, 33);
+    assert_eq!(items.as_array().unwrap().len(), 1);
+    assert_eq!(items[0]["label"], "Double::scale");
+    assert_eq!(
+        items[0]["textEdit"],
+        json!({"range":range(1,23,33),"newText":"Double::scale"})
+    );
+    assert!(c.query("definition", 1, 25).is_null());
+    c.shutdown();
+}
+
+#[test]
+fn navigation_works_in_pull_mode_and_can_return_two_sites() {
+    let mut c = Client::new();
+    c.init(json!({}), json!({"pullDiagnostics":true}));
+    c.open(FILE, include_str!("fixtures/generated.kf"));
+    let targets = c.query("definition", 4, 32);
+    assert_eq!(targets[0]["range"], range(1, 13, 20));
+    assert_eq!(targets[1]["range"], range(0, 8, 13));
+    c.change(
+        FILE,
+        2,
+        json!([{"text":": size ( String -- i32 ) & len nip ;"}]),
+    );
+    let hover = c.query("hover", 0, 28);
+    assert!(
+        hover["contents"]["value"]
+            .as_str()
+            .unwrap()
+            .contains("&String -- i32")
+    );
+    assert!(c.query("definition", 0, 28).is_null());
+    c.shutdown();
+}

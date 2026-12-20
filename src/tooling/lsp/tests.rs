@@ -131,3 +131,19 @@ fn closing_an_unsaved_document_releases_its_identity_but_keeps_pending_snapshots
     assert!(before.snapshot.text(FILE).is_some());
     assert!(!s.docs.unwrap().workspace.0.documents.contains_key(FILE));
 }
+
+#[test]
+fn cancellation_of_hover_does_not_cancel_the_pending_diagnostic_push() {
+    let mut s = open(false);
+    let job = s.start().unwrap();
+    s.request(
+        json!(11),
+        "textDocument/hover",
+        &json!({"textDocument":{"uri":FILE},"position":{"line":3,"character":4}}),
+    );
+    s.notify("$/cancelRequest", &json!({"id":11}));
+    s.complete(job.execute());
+    assert_eq!(s.out[0]["error"]["code"], -32800);
+    assert_eq!(s.out[1]["method"], "textDocument/publishDiagnostics");
+    assert_eq!(s.out[1]["params"]["version"], 1);
+}
