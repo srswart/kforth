@@ -682,7 +682,7 @@ def portable_cases():
         ]),
         ("tests/fixtures/sequence-work.kf", 42, [
             ("digest", [], signed_crc(bytes.fromhex("c3 a9 f0 9f 99 82"))),
-            ("point", [0], 42), ("point", [-1], "trap"), ("point", [1], "trap"),
+            ("point-at", [0], 42), ("point-at", [-1], "trap"), ("point-at", [1], "trap"),
             ("test-capacity", [2], 2), ("test-capacity", [0], "trap"),
             ("test-capacity", [1025], "trap"), ("test-capacity", [-1], "trap"),
             ("current", [], 2), ("twice", [], "trap"), ("test-capacity", [1], 1),
