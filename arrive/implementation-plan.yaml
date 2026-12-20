@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-20T13:02:40Z'
+  updated_at: '2026-12-20T13:12:37Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -906,7 +906,7 @@ passes:
           - id: ADV-PACKAGES-001
             advance_id: ADV-PACKAGES-001
             title: "Define source package manifests and module ownership"
-            status: in_progress
+            status: done
             owner: 081-freecast
             dependencies: [ADV-STDLIB-005]
             notes: "Load a valid local library and report its version, declared sources and public names. Confirm the same module calls work with explicit `--lib` files."
