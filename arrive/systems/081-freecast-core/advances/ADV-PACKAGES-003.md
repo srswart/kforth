@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -33,9 +33,11 @@ Transport a locked project and its source closure between hosts without running 
 
 A learner can move a project to a clean machine, verify its contents and see a useful error when a source is missing or changed.
 
+Proposed format 1 carries a caller, the canonical lock, and the exact manifests and files of the selected packages. Import into a fresh snapshot and verify the supplied lock before making the project available.
+
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Specify deterministic entry order, encoding, size limits and the trust boundary of the supplied lock. Reuse the resolver to enumerate the precise source closure.
 - [ ] Implement bounded export and import in memory. Verify against the expected lock before activation and reject duplicate, absolute, escaping or linked entries.
 
