@@ -564,6 +564,17 @@ Use the [debug example](../../examples/debug.rs) as in [Lesson 101](phase-20.md#
 | R61 | `4 >r "café" string & len nip r> +` leaves 9. `len` consumes the loan before `nip` discards its owner. | The original destroys a borrowed string. `len drop` discards the byte count, so `+` encounters a String. |
 | W61 | Write `: sized ( String i32 -- i32 ) >r &` then `len nip r> + ;`. Before `len` the owner and reference are on the data stack and −2 is on the return stack. | Café, crab and empty text give 3, 2 and −2. Replacing `+` with `-` passes checking but gives 7, 6 and 2. |
 
+## Phase 20A · Assertions
+
+Use the [test exercises](phase-20a.md) for the implementation trace.
+
+| ID | Worked answer | Evidence and counterexample |
+| --- | --- | --- |
+| T62 | The prompt starts with `[ 42 ]`. Both sides produce 9. The report is `1 passed, 0 failed`. The final read gives `[ 42, 8 ]`. | Writing through to the expected side would make it compute 10. Replace `n @ 1+` with `n @` to observe the original 8. |
+| D62 | Division consumes two operands. The missing dividend causes underflow. | `T{ 1 0 / -> trap }T` passes. `T{ 1 1 / -> trap }T` fails with actual `[1]`. |
+| R62 | `test: size T{ "hé" string & len nip -> 3 }T ;` | `len` consumes the loan but leaves its owner. `nip` drops that owner. With 2 as the expectation, the three UTF-8 bytes produce a mismatch. |
+| W62 | `test: pair T{ 5 9 swap -> 9 5 }T T{ 1 0 / -> trap }T ;` | Expecting `5 9` has the same sum and reverses the two slots. One case fails and the trap case still passes. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

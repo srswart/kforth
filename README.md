@@ -103,6 +103,17 @@ use: Maps
 
 The final stack is `[ 10, 2 ]`. In the playground choose **Examples → Sequence sum** for a [custom fold](examples/sequence-sum.kf) or **Examples → Word frequency** for a [table of counts](examples/word-frequency.kf). Both examples come with the binary kit. [Lesson 92](docs/learning/phase-18.md#92--what-can-the-callback-see) shows how to supply your own checked step.
 
+## Test a word
+
+Run `kforth test examples/assertions.kf` from a source checkout. Expect `15 passed, 0 failed`. You can also enter a declaration directly into the terminal or browser console.
+
+```forth
+: square ( i32 -- i32 ) dup * ;
+test: squares T{ 7 square -> 49 }T T{ 1 0 / -> trap }T ;
+```
+
+Each side starts with empty stacks. Tests discard changes to the running session. See the [five runners](docs/development.md#run-kforth-tests) and [Lessons 104–110](docs/learning/phase-20a.md).
+
 ## Use a file
 
 In the binary kit, try `kforth check math.kf`. In a source checkout use `kforth check examples/math.kf`. Replace `math.kf` with the path to your own program as needed.

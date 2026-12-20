@@ -1,8 +1,8 @@
 # Can a checked word still be wrong?
 
-Five experiments before [Phases 20A–20E](../roadmap.md#phase-20a). Use the current compiler at `884d013`. Start a fresh `kforth repl` or `cargo run --locked --offline --quiet -- repl` for each block. Enter one line at a time. The top of the stack is on the right.
+Five experiments before [Phases 20A–20E](../roadmap.md#phase-20a). These exercises were first verified at `884d013`. Start a fresh `kforth repl` or `cargo run --locked --offline --quiet -- repl` for each block. Enter one line at a time. The top of the stack is on the right.
 
-The examples run today. The [new specification syntax and solve commands](../tech-direction/specifications-and-synthesis.md) are still proposed. Predict each stack before reading the [worked answers](roadmap-20a-20e-answers.md).
+The examples run today. Phase 20A now supports [test declarations](phase-20a.md). The remaining [specification and solve features](../tech-direction/specifications-and-synthesis.md) are proposed. Predict each stack before reading the [worked answers](roadmap-20a-20e-answers.md).
 
 ## Experiment A
 

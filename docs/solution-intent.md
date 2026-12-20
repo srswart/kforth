@@ -274,7 +274,11 @@ The [debug adapter](tech-direction/debug-adapter.md) launches a fresh interprete
 
 [Zed](tech-direction/zed.md) is the first editor client. Its Wasm extension connects the worktree to the installed language server and launches the checked debugger on request. Tree-sitter supplies token boundaries and coloring. The existing checker decides whether an edit respects ownership. [Lesson 103](learning/phase-20.md#103--why-did-the-debugger-stay-on-line-5) follows a loan across both protocols.
 
-### Phases 20A–20E · Proposed specifications and synthesis
+### Phase 20A · Test declarations
+
+The checker produces a private plan of integer comparisons and expected runtime traps. The [interpreter](../src/runtime/assertions.rs) and [compiled runners](../src/driver/test.rs) share the comparison logic. A test file can omit `main` and exports. The [conformance report](evaluations/phase-20a.md) includes deliberately wrong answers and repeat runs after editing the same file.
+
+### Phases 20B–20E · Proposed specifications and synthesis
 
 The [design review](tech-direction/specifications-and-synthesis.md) adds independently useful tests, private contract checks and reproducible laws before any proposal mechanism. A goal supplies one word’s specification. The checker still decides what the body may do. The new [synth component](../arrive/systems/081-freecast-core/components/synth.yaml) proposes and verifies candidates. Ordinary commands revalidate locked bodies offline, without invoking a proposer. Keep filesystem and model access outside the parser and checker.
 

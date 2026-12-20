@@ -4,6 +4,14 @@ The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs b
 
 The [numbers example](../../examples/numbers.kf) shows how division and flags work together. The [stack example](../../examples/stack.kf) demonstrates the Phase 6A vocabulary. The [image contract](image-resources.md) adds the image example, six image words and their release notes. The [REPL contract](repl-contract.md) describes interactive expressions.
 
+## Test declarations
+
+A named `test:` block contains one or more `T{ actual -> expected }T` assertions and ends in `;`. Names identify private tests and are unique ignoring ASCII case within each module. The case-insensitive spellings `T{`, `}T`, `->` and `trap` are now reserved. Rename any old definitions with those names. Quoted text and comments retain their usual meaning.
+
+Each expression starts with empty data and return stacks. Finish with the same number of integers on each side, including zero. End every loan, restore saved values and consume all owners. Compare from the bottom of the stack to the top. A single `trap` in place of the expectation requires a runtime failure on the left, including exhaustion of the guest instruction budget. It cannot hide a checking error. A trap while computing an ordinary expectation always fails.
+
+`kforth check` validates test declarations. `kforth build` leaves them and test-only helpers out of the result. `kforth test` runs them and discards changes after each side. See the [example suite](../../examples/assertions.kf), [command guide](../development.md#run-kforth-tests) and [prompt rules](repl-contract.md#testing-a-session).
+
 ## First milestone · math.kf
 
 ```forth

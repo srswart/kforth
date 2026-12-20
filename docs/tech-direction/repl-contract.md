@@ -4,6 +4,12 @@
 
 The compiler and interpreter share the parser, type checker, borrow checker and checked instructions. Each interactive session owns a stack, named storage, a dictionary and any unfinished definition or parenthesized comment. The browser hosts the interpreter as a WebAssembly module. It never needs Cargo or a compilation service at evaluation time.
 
+## Testing a session
+
+Submit `test: pair T{ 1 2 swap -> 2 1 }T ;` in the terminal or browser console. Incomplete assertions request another line. A standalone suite runs immediately against snapshots of the current session with an empty stack on each side. No test writes, output, UI changes or temporary definitions are published. A plain prompt expression belongs in a separate submission.
+
+Loading editor source checks its tests. The next console suite runs only its own assertions. A failed assertion includes its span and both outcomes. The previous prompt stack remains available. See [Lessons 104–106](../learning/phase-20a.md).
+
 ## What a submission can do
 
 A submission contains zero or more typed definitions or declarations followed by an optional expression. Definitions can call earlier words. A name can be defined once per namespace in a session. The expression starts with the current stack and may leave any number of values. A definition still has its own declared inputs and at most one output. A plain expression is specific to interactive mode.

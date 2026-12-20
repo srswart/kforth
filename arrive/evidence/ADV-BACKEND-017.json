@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/backend/direct.rs",
+    "quote": "        let get = declare(&mut types, &mut funcs, 0, true);",
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "advance": "ADV-BACKEND-017",
+    "body": "I first exported the result globals directly. The module failed validation before a runner could see even an integer, so the failure could not be classified as the guest trap in the last assertion.",
+    "evidence": "The first run of direct_test_exports_include_ordered_result_slots_only_in_harnesses with ExportKind::Global failed with mutable global support is not enabled at offset 0xb5. The same fixture passed with getter functions and the existing MVP validator.",
+    "serves": {
+      "advance": "ADV-BACKEND-017",
+      "question": 3
+    }
+  }
+]

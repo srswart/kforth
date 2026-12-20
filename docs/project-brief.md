@@ -106,9 +106,9 @@ The [direct Wasm experiment](evaluations/phase-15.md) compiled two small integer
 
 ## Before Phase 21
 
-[Phases 16–20](roadmap.md#phase-16) added direct Wasm coverage, the browser compiler, collections, locked packages and editor integration in Zed. The [next five stages](roadmap.md#phase-20a) ask whether a programmer can describe a word precisely enough to test a hand-written implementation and reject a plausible wrong answer from a search.
+[Phases 16–20](roadmap.md#phase-16) added direct Wasm coverage, the browser compiler, collections, locked packages and editor integration in Zed. The [five stages before model training](roadmap.md#phase-20a) ask whether a programmer can describe a word precisely enough to test a hand-written implementation and reject a plausible wrong answer from a search.
 
-Ship tests, contracts and reproducible laws as independent tools. Then try bounded offline synthesis and measure how often an accepted body fails an independent human oracle. Make host delivery conditional on that result. [Five experiments](learning/roadmap-20a-20e.md) illustrate the risks with today’s compiler. Keep Phase 21 for small language model training and further evaluation.
+[Phase 20A](evaluations/phase-20a.md) adds executable examples and expected traps. Contracts and reproducible laws remain independent next steps. Then try bounded offline synthesis and measure how often an accepted body fails an independent human oracle. Make host delivery conditional on that result. [Five experiments](learning/roadmap-20a-20e.md) illustrate the risks with today’s compiler. Keep Phase 21 for small language model training and further evaluation.
 
 ## Where to start
 

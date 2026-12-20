@@ -11,7 +11,7 @@
   },
   {
     "file": "src/backend/direct.rs",
-    "quote": "    for (index, word) in module.compiled_words().iter().enumerate() {",
+    "quote": "    for (index, word) in words.iter().enumerate() {",
     "advance": "ADV-BACKEND-005",
     "serves": {"advance":"ADV-BACKEND-005","question":3},
     "kind": "rejected",

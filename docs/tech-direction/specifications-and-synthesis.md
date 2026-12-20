@@ -1,8 +1,8 @@
 # Tests, invariants and word synthesis
 
-**Proposed for Phases 20A–20E.** A programmer should be able to test an ordinary word, add a contract and search for counterexamples without ever generating code. A goal adds one question. Can a bounded search find a body that passes those same checks?
+**Phase 20A implemented. Phases 20B–20E proposed.** See the [test verification report](../evaluations/phase-20a.md). A programmer should be able to test an ordinary word, add a contract and search for counterexamples without ever generating code. A goal adds one question. Can a bounded search find a body that passes those same checks?
 
-This review translates Shawn Swart’s *kforth design: tests, invariants and AI word synthesis* (20 December 2026) to the tree at `884d013`. The commands and grammar below are proposals. For running code see the [five experiments](../learning/roadmap-20a-20e.md). [Roadmap and advances](../roadmap.md#phase-20a) · [Evaluation protocol](synthesis-evaluation.md) · [Current language](prototype-contract.md)
+This review translates Shawn Swart’s *kforth design: tests, invariants and AI word synthesis* (20 December 2026) to the tree at `884d013`. Only the test syntax and runners in 20A are available. For running code see the [five experiments](../learning/roadmap-20a-20e.md). [Roadmap and advances](../roadmap.md#phase-20a) · [Evaluation protocol](synthesis-evaluation.md) · [Current language](prototype-contract.md)
 
 | Design phase | Scheduled phase | Observable exit |
 | --- | --- | --- |
@@ -44,11 +44,11 @@ test: squares
     T{ "hé" string & len nip -> 3 }T ;
 ```
 
-A named `test:` has effect `( -- )`. Its assertions are private to the runner. Parse balanced delimiters with spans. Prompt input may continue, file EOF must diagnose. Check both expressions from empty data and return stacks. Require equal arity, only `i32` results and no outstanding loans or return items. A lone `trap` on the right has no result shape. The left must still type-check and finish ownership checks. Lower to checked `Assert` or `ExpectTrap`. Compare bottom to top and report name, file, span, expected and actual values or failure class.
+A named `test:` has effect `( -- )`. Its assertions are private to the runner. Parse balanced delimiters with spans. Prompt input may continue, file EOF must diagnose. Check both expressions from empty data and return stacks. Require equal arity, only `i32` results and no outstanding loans or return items. A lone `trap` on the right has no result shape. The left must still type-check and finish ownership checks. The checker lowers each assertion to `Assert` or `ExpectTrap` in a separate test plan. Compare bottom to top and report name, file, span, expected and actual values or failure class.
 
 Start each side at the same baseline and discard both outcomes after observation, including successful writes, output and tentative UI changes. Join or cancel scoped work before restoring state. A failure evaluating the expected expression is a test error. An expected runtime trap may include explicit budget exhaustion in standalone tests. A parser error, checker rejection, failed harness launch or external timeout never satisfies `trap`. In synthesis, budget exhaustion always rejects and contract failure can never count as a successful trap.
 
-| Proposed command | Execution path |
+| Command | Execution path |
 | --- | --- |
 | `kforth test file.kf` | Interpreter |
 | `kforth test file.kf --target native` | Rust executable |
@@ -56,7 +56,7 @@ Start each side at the same baseline and discard both outcomes after observation
 | `kforth test file.kf --target wasm` | Rust-generated module |
 | `kforth test file.kf --target wasm-direct` | Direct module |
 
-Compiled harnesses expose test-only entry points and isolate potentially fatal traps in a fresh process or instance per case as needed. Bound runs and preserve both stacks in failure reports. Missing tools fail explicitly. Normal builds omit test exports, laws and unused helpers. These five runner choices differ from the project's five user surfaces. Also check terminal and browser sessions for continuation, cancellation and rollback.
+Compiled harnesses run each side in a fresh process. The native and WASI binaries take a probe number. Node instantiates each Wasm module and calls its private test harness exports. Bound runs and preserve both stacks in failure reports. Missing tools fail explicitly. Normal builds omit test exports, laws and unused helpers. These five runner choices differ from the project's five user surfaces. Also check terminal and browser sessions for continuation, cancellation and rollback.
 
 ## 20B · Contracts and laws
 

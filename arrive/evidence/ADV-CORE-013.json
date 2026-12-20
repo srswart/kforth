@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/driver/test.rs",
+    "quote": "        let (_lock, artifact) = build::harness(key, module, &target)?;",
+    "kind": "keep",
+    "topic": "resilience",
+    "basis": "observed",
+    "advance": "ADV-CORE-013",
+    "body": "I held the first Node invocation at startup, edited the file and launched a second direct test at the same path. The second process stayed blocked until the original suite finished reading both sides. Releasing the build guard on return from harness would let the other writer change the bytes between observations.",
+    "evidence": "At 6593a39 I used a local Node wrapper with a barrier. The first file had 8 -> 8, the edit had 11 -> 12. After 350 ms the second command was still waiting. On release I saw one pass followed by expected [12], actual [11].",
+    "serves": {
+      "advance": "ADV-CORE-013",
+      "question": 4
+    }
+  }
+]

@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [103 lessons and 244 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [110 lessons and 248 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -161,6 +161,22 @@ Run `check` directly to verify source without invoking Cargo or rustc.
 The [math example](../examples/math.kf) declares `square`, `calculate` and `main` in dependency order. The checker verifies the number and types of values each word consumes and returns. You can check a library without defining `main`.
 
 The Rust API `kforth::check(source)` returns a checked module or a diagnostic with a byte span and an optional `borrow_span`. The CLI displays one-based line and character positions. Use `kforth::syntax::parse(source)` to inspect syntax alone.
+
+## Run kforth tests
+
+In a checkout use `cargo run --locked -- test examples/assertions.kf` or install the current command. The interpreter is the default and requires no external runner. The same file works without a `main` or any exported words.
+
+```sh
+kforth test examples/assertions.kf
+kforth test examples/assertions.kf --target native
+kforth test examples/assertions.kf --target wasi
+kforth test examples/assertions.kf --target wasm
+kforth test examples/assertions.kf --target wasm-direct
+```
+
+Expect `15 passed, 0 failed` on each path. Native, WASI and `wasm` use Cargo with frozen dependencies. Install the corresponding Rust targets for WASI and Wasm. Put `wasmtime` on PATH for WASI, and `node` for both Wasm routes. Direct Wasm needs no Cargo. A compiled run needs a writable working directory. Its private harness runs each side in a fresh process with a 10-second execution timeout. Only a guest runtime failure can match `trap`. Missing tools, build failures and timeouts fail the command.
+
+File tests accept the same `--lib` and `--stdlib` inputs as `check`. Project and bundle selection also work with `test`. Failed cases print locations, expected and actual outcomes and the suite totals on standard error. Missing tests and failed runs exit unsuccessfully. Use `check` to check the source without executing assertions. See the [language rules](tech-direction/prototype-contract.md#test-declarations) and [verification report](evaluations/phase-20a.md).
 
 ## Try tasks and channels
 
