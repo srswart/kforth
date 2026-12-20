@@ -242,3 +242,81 @@ fn shared_dependency_changes_refresh_callers_and_close_restores_the_backing_copy
     }
     c.shutdown();
 }
+
+#[test]
+fn protocol_errors_do_not_desynchronize_the_next_request() {
+    let mut c = Client::new();
+    c.frame("{");
+    assert_eq!(c.receive()["error"]["code"], -32700);
+    c.frame(r#"{"jsonrpc":"2.0","id":4,"method":42}"#);
+    assert_eq!(c.receive()["error"]["code"], -32600);
+    c.send(json!({"jsonrpc":"2.0","id":7,"method":"shutdown"}));
+    assert_eq!(c.receive()["error"]["code"], -32002);
+    c.send(json!({"jsonrpc":"2.0","id":8,"method":"initialize","params":{"capabilities":[]}}));
+    assert_eq!(c.receive()["error"]["code"], -32602);
+    let caps = c.init(json!({}), json!({"fullSync":true}));
+    assert_eq!(caps["positionEncoding"], "utf-16");
+    assert_eq!(caps["textDocumentSync"]["change"], 1);
+    c.notify("unknown", json!({}));
+    c.notify("$/cancelRequest", json!({"id":42}));
+    c.send(json!({"jsonrpc":"2.0","id":"🦀","method":"nonexistent"}));
+    let err = c.receive();
+    assert_eq!(err["id"], "🦀");
+    assert_eq!(err["error"]["code"], -32601);
+    c.send(json!({"jsonrpc":"2.0","id":10,"method":"shutdown"}));
+    assert_eq!(c.receive()["result"], Value::Null);
+    c.send(json!({"jsonrpc":"2.0","id":11,"method":"shutdown"}));
+    assert_eq!(c.receive()["error"]["code"], -32600);
+    c.notify("exit", json!({}));
+    c.finish();
+}
+
+#[test]
+fn pull_mode_reports_an_expansion_site_in_a_different_file() {
+    let mut c = Client::new();
+    let caps = c.init(
+        json!({"textDocument":{"diagnostic":{"relatedInformation":true}}}),
+        json!({"pullDiagnostics":true,"libraries":{(FILE):[LIB]}}),
+    );
+    assert_eq!(caps["diagnosticProvider"]["interFileDependencies"], true);
+    c.open(LIB, "module: Math pub : boom ( -- i32 ) 1 0 / ; ;module");
+    c.open(FILE, "use: Math\n[ boom ] constant answer");
+    c.send(json!({"jsonrpc":"2.0","id":0,"method":"textDocument/diagnostic","params":{"textDocument":{"uri":LIB}}}));
+    let reply = c.receive();
+    assert_eq!(reply["id"], 0);
+    assert_eq!(reply["result"]["kind"], "full");
+    let d = &reply["result"]["items"][0];
+    assert!(d["message"].as_str().unwrap().contains("division by zero"));
+    assert_eq!(
+        d["relatedInformation"][0]["location"],
+        json!({"uri":FILE,"range":range(1,18,24)})
+    );
+    c.shutdown();
+}
+
+#[test]
+fn invalid_framing_and_early_exit_terminate_without_stdout() {
+    for raw in [
+        "Content-Length: 700000000\r\n\r\n",
+        "Content-Length: 10\r\nContent-Length: 10\r\n\r\n1234567890",
+        "Content-Length: 100\r\n\r\n{}",
+        "Content-Length: 33\r\n\r\n{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}",
+    ] {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_kforth"))
+            .args(["lsp", "--stdio"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(raw.as_bytes())
+            .unwrap();
+        let out = child.wait_with_output().unwrap();
+        assert!(!out.status.success(), "{raw}");
+        assert!(out.stdout.is_empty());
+    }
+}
