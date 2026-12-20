@@ -855,7 +855,7 @@ def main():
         check_checksum(compiler, work)
         check_task_order(compiler, work)
         # Also exercise the non-main exports on command-only hosts.
-        for source, entry, expected in [
+        for source, entry, expected_value in [
             ("examples/sequence-sum.kf", "empty", 0),
             ("examples/sequence-sum.kf", "order", 368),
             ("examples/word-frequency.kf", "tea", 1),
@@ -866,7 +866,7 @@ def main():
             probe = work / "entry.kf"
             probe.write_text(body + f": main ( -- i32 ) {entry} ;\n", encoding="utf-8")
             for host in ("native", "wasi"):
-                result = check_host(compiler, host, work, source, expected, [], caller=probe)
+                result = check_host(compiler, host, work, source, expected_value, [], caller=probe)
                 print(f"PASS {host} {source} {entry}: {result}")
         source = (ROOT / "examples/dispatch.kf").read_text()
         alternate = work / "zero.kf"
