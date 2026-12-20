@@ -16,6 +16,32 @@ pub(super) enum Backend {
     DirectWasm,
 }
 
+impl Backend {
+    pub(super) fn name(&self) -> &'static str {
+        match self {
+            Self::Rust(t) => t.name(),
+            Self::DirectWasm => "wasm-direct",
+        }
+    }
+}
+
+/// The outer lock protects the selected artifact through the last probe.
+pub(super) fn harness(
+    input: &Path,
+    module: &CheckedModule<'_>,
+    backend: &Backend,
+) -> Result<(fs::File, PathBuf), String> {
+    let parent = output_dir(input, &format!("test-{}", backend.name()))?;
+    let lock = lock_output(&parent).map_err(|e| e.to_string())?;
+    let dir = parent.join("harness");
+    let file = match backend {
+        Backend::Rust(t) => build(&dir, &kforth::backend::emit_tests(module, *t)?, *t)?,
+        Backend::DirectWasm => write_module(&dir, &kforth::backend::emit_wasm_tests(module)?)
+            .map_err(|e| e.to_string())?,
+    };
+    Ok((lock, file))
+}
+
 pub(super) fn run(
     input: &Path,
     module: &CheckedModule<'_>,

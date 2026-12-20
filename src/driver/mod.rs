@@ -1,6 +1,7 @@
 mod build;
 mod project;
 mod terminal;
+mod test;
 
 use build::Backend;
 use kforth::{backend::Target, libraries, repl::Session};
@@ -11,6 +12,7 @@ const HELP: &str = "Usage:
   kforth lsp [--stdio]
   kforth dap [--stdio]
   kforth repl [--lib module.kf | --stdlib NAME]...
+  kforth test <file.kf> [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
   kforth check <file.kf> [--lib module.kf | --stdlib NAME]...
   kforth build <file.kf> [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
   kforth project init DIR CALLER
@@ -18,14 +20,15 @@ const HELP: &str = "Usage:
   kforth project lock|update|inspect DIR
   kforth project bundle DIR NEW.kfb
   kforth project inspect --bundle FILE.kfb --lock TRUSTED
-  kforth check|build|repl --project DIR
-  kforth check|build|repl --bundle FILE.kfb --lock TRUSTED
+  kforth check|build|test|repl --project DIR
+  kforth check|build|test|repl --bundle FILE.kfb --lock TRUSTED
 
 Caller and manifest paths are relative to DIR. Use --dependency for indirect packages.
 Project reads require a matching kforth.lock. Only lock and update write pins.
-Use --target after the project selection for build. Do not mix with --lib or --stdlib.
+Use --target after the project selection for build or test. Do not mix with --lib or --stdlib.
 Project terminals load definitions. Enter main to run or .reload to reopen the project.
 
+Tests default to the interpreter. Compiled tests use Node for Wasm and Wasmtime for WASI.
 Print the resulting path on success. Native, wasm and wasi build through Cargo.
 Experimental wasm-direct builds integer programs with branches, loops, modules,
 generated words, typed tokens, UTF-8 output, cells, buffers, strings, records and\nconcrete generic words without Cargo. It supports crc32, image words and\nscoped tasks with capacity-one channels.
@@ -64,7 +67,7 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
     if verb == "project" {
         return project::manage(args);
     }
-    if !matches!(verb, "check" | "build" | "repl") {
+    if !matches!(verb, "check" | "build" | "test" | "repl") {
         return Err(HELP.into());
     }
     let (selection, file, options) = if let Some((selected, rest)) = project::Selection::parse(args)
@@ -91,7 +94,9 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
             {
                 libraries.push((flag, name));
             }
-            [flag, t] if verb == "build" && flag == "--target" && target.is_none() => {
+            [flag, t]
+                if matches!(verb, "build" | "test") && flag == "--target" && target.is_none() =>
+            {
                 target = Some(match t.to_str() {
                     Some("native") => Backend::Rust(Target::Native),
                     Some("wasm") => Backend::Rust(Target::Wasm),
@@ -99,7 +104,7 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
                     Some("wasi") => Backend::Rust(Target::Wasi),
                     _ => {
                         return Err(format!(
-                            "Invalid build target: {}\n{HELP}",
+                            "Invalid {verb} target: {}\n{HELP}",
                             t.to_string_lossy()
                         ));
                     }
@@ -145,6 +150,9 @@ fn finish(
 ) -> Result<(), String> {
     let module =
         kforth::check(source).map_err(|e| source.render(e, &path.display().to_string()))?;
+    if verb == "test" {
+        return test::run(&module, source, path, build_key, target);
+    }
     if verb == "check" {
         let count = module.words().len();
         let noun = if count == 1 { "word" } else { "words" };

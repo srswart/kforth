@@ -1,0 +1,21 @@
+// One process per probe. Only execution of the checked direct body can satisfy
+// an expected trap. Loading, decoding and reading results are host operations.
+const [file, id, width, route] = process.argv.slice(1);
+const bytes = require("node:fs").readFileSync(file);
+const { exports: guest } = new WebAssembly.Instance(new WebAssembly.Module(bytes));
+const invoke = guest[`__kf_test_${id}`];
+const direct = route === "wasm-direct";
+let trap;
+try {
+    if (invoke() === 1) trap = "checked Rust error";
+} catch (error) {
+    if (!direct || !(error instanceof WebAssembly.RuntimeError)) throw error;
+    trap = error.message;
+}
+if (trap) {
+    console.log("trap " + trap);
+} else {
+    const values = Array.from({length: Number(width)}, (_, i) =>
+        direct ? guest[`__kf_slot_${i}`]() : guest.__kf_slot(i));
+    console.log(JSON.stringify(values));
+}

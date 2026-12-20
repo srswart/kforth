@@ -255,21 +255,27 @@ fn numeric_is_an_explicit_bundled_module() {
 
 #[test]
 fn test_command_checks_without_cargo_and_never_confuses_missing_tools_with_traps() {
-    let dir=std::env::temp_dir().join(format!("kforth test cli {}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("kforth test cli {}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file=dir.join("suite.kf");
-    let path=file.to_str().unwrap();
-    std::fs::write(&file,"test: pair T{ 1 0 / -> trap }T T{ 1 2 -> 1 2 }T ;").unwrap();
-    let pass=run(&["test",path]);
-    assert!(pass.status.success(),"{pass:?}");
-    assert_eq!(pass.stdout,b"2 passed, 0 failed\n");
-    fails(&["test",path,"--target","other"],"Invalid test target");
-    fails(&["test",path,"--target","wasm-direct"],"could not start node");
-    fails(&["test",path,"--target","native"],"could not start Cargo");
-    fails(&["test",MATH],"no tests found");
-    std::fs::write(&file,"test: pair\n  T{ 1 2 -> 2 1 }T T{ 7 -> 7 }T ;").unwrap();
-    fails(&["test",path],"suite.kf:2:3:");
-    fails(&["test",path],"expected [2, 1], actual [1, 2]");
-    fails(&["test",path],"1 passed, 1 failed");
+    let file = dir.join("suite.kf");
+    let path = file.to_str().unwrap();
+    std::fs::write(&file, "test: pair T{ 1 0 / -> trap }T T{ 1 2 -> 1 2 }T ;").unwrap();
+    let pass = run(&["test", path]);
+    assert!(pass.status.success(), "{pass:?}");
+    assert_eq!(pass.stdout, b"2 passed, 0 failed\n");
+    fails(&["test", path, "--target", "other"], "Invalid test target");
+    fails(
+        &["test", path, "--target", "wasm-direct"],
+        "could not start node",
+    );
+    fails(
+        &["test", path, "--target", "native"],
+        "could not start Cargo",
+    );
+    fails(&["test", MATH], "no tests found");
+    std::fs::write(&file, "test: pair\n  T{ 1 2 -> 2 1 }T T{ 7 -> 7 }T ;").unwrap();
+    fails(&["test", path], "suite.kf:2:3:");
+    fails(&["test", path], "expected [2, 1], actual [1, 2]");
+    fails(&["test", path], "1 passed, 1 failed");
     std::fs::remove_dir_all(dir).unwrap();
 }
