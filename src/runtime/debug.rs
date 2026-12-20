@@ -4,7 +4,7 @@ mod view;
 pub use view::*;
 
 use super::{Frame as Slots, Instruction, Machine, Op, Slot, Value, Word, tasks};
-use crate::{Span, checker::Origin, repl::storage_entries};
+use crate::{Span, checker::Origin, repl::storage_entries, syntax::Declaration};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -68,6 +68,8 @@ pub(crate) struct Trace<'a> {
     prefix: usize,
     implicit_main: bool,
     stop_depth: Option<usize>,
+    declarations: Vec<(String, Declaration)>,
+    storage_total: usize,
     current: Layout,
     callers: Vec<(Layout, Frame)>,
 }
@@ -79,8 +81,21 @@ impl<'a> Trace<'a> {
         prefix: usize,
         implicit_main: bool,
         stack: &[Value],
+        words: &[Word<'_>],
     ) -> Self {
+        // Cache the display window once. Cell contents still come from the
+        // current candidate store at each pause.
+        let entries = words
+            .iter()
+            .filter_map(|w| Some((w.path.as_str(), w.declaration?)));
+        let storage_total = entries.clone().count();
+        let declarations = entries
+            .take(WINDOW)
+            .map(|(name, kind)| (view::preview(name), kind))
+            .collect();
         Self {
+            declarations,
+            storage_total,
             client,
             source,
             prefix,
@@ -154,21 +169,15 @@ impl<'a> Trace<'a> {
             .map(|(_, frame)| frame.clone())
             .collect();
         frames.push(self.frame(machine.words, slots, at, self.current.data.len()));
-        let declarations = machine
-            .words
+        let entries = self
+            .declarations
             .iter()
-            .filter_map(|w| Some((w.path.as_str(), w.declaration?)));
-        let storage_total = declarations.clone().count();
-        let storage = storage_entries(machine.storage, declarations.take(WINDOW))
-            .map(|mut entry| {
-                entry.name = view::preview(&entry.name);
-                entry
-            })
-            .collect();
+            .map(|(name, kind)| (name.as_str(), *kind));
+        let storage = storage_entries(machine.storage, entries).collect();
         Snapshot {
             frames,
             storage,
-            storage_total,
+            storage_total: self.storage_total,
             output: machine.output.pending().into(),
             remaining,
         }

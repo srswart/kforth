@@ -735,7 +735,14 @@ impl Session {
         let mut storage = self.storage.clone();
         let mut view = self.view.clone();
         let trace = client.as_mut().map(|debugger| {
-            crate::debug::Trace::new(&mut **debugger, &source, prefix, implicit_main, &self.stack)
+            crate::debug::Trace::new(
+                &mut **debugger,
+                &source,
+                prefix,
+                implicit_main,
+                &self.stack,
+                checked.module.words(),
+            )
         });
         let (stack, output) =
             runtime::evaluate(&checked, &self.stack, &mut storage, &mut view, trace)?;
