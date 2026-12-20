@@ -1,0 +1,72 @@
+[
+  {
+    "file": "tests/browser_bundles.py",
+    "quote": "                    page.wait_for_function(\"s => document.querySelector('#bundle-error').textContent.includes(s)\", arg=message)",
+    "advance": "ADV-WEB-019",
+    "serves": {
+      "advance": "ADV-WEB-019",
+      "question": 2
+    },
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "observed",
+    "body": "I first waited for the missing filename anywhere on the page. The valid, previous project already displayed it. That let the check finish before the failed upload had even reported an error.",
+    "evidence": "In the first offline run, waiting for base.kf to be visible succeeded but reading the error region immediately afterwards failed. Waiting inside the alert itself passed on desktop and touch."
+  },
+  {
+    "file": "web/editor.js",
+    "quote": "  document.querySelector(\"#save\").onclick = () => download(...projectFiles[active]);",
+    "advance": "ADV-WEB-019",
+    "serves": {
+      "advance": "ADV-WEB-019",
+      "question": 3
+    },
+    "kind": "tried",
+    "topic": "data",
+    "basis": "measured",
+    "body": "I tried downloading the visible textarea contents. The full bundle round trip was byte-identical even while this single-file download was silently changing the same dependency.",
+    "evidence": "In Chromium I opened a newly locked CRLF version of Base. The file had 112 bytes. Without typing anything, the textarea and the first download had 107. Saving the retained source produced the original 112 bytes."
+  },
+  {
+    "file": "web/editor.js",
+    "quote": "  document.querySelector(\"#libraries\").onclick = () => {",
+    "advance": "ADV-WEB-019",
+    "serves": {
+      "advance": "ADV-WEB-019",
+      "question": 4
+    },
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "I first retired pending file reads on the dialog close event. That event could arrive after the next root selection and cancel a newer read. Every locked-project test still passed, but the ordinary two-caller workflow stalled.",
+    "evidence": "In the full suite the existing library test closed the dialog and picked difference.kf. It timed out waiting for the new filename. With the counter advanced on opening the dialog, I repeated the original sequence three times each on desktop and touch."
+  },
+  {
+    "file": "web/engine.js",
+    "quote": "      if (save) return new Uint8Array(wasm.memory.buffer, result.ptr, result.size).slice();",
+    "advance": "ADV-WEB-019",
+    "serves": {
+      "advance": "ADV-WEB-019",
+      "question": 5
+    },
+    "kind": "keep",
+    "topic": "data",
+    "basis": "measured",
+    "body": "I tried removing the result copy. A single console submission detached the exported bytes even though no second bundle had been saved. A caller that keeps the view until later can lose the entire download.",
+    "evidence": "In the offline page I encoded Combined, submitted 12345 and inspected the retained result. The scratch variant without slice went from 2,291 bytes to zero. The shipped variant retained all 2,291 bytes and the same header."
+  },
+  {
+    "file": "tests/browser_bundles.py",
+    "quote": "                        File.prototype.arrayBuffer = read;",
+    "advance": "ADV-WEB-019",
+    "serves": {
+      "advance": "ADV-WEB-019",
+      "question": 6
+    },
+    "kind": "tried",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "I let the artificial delay apply to every bundle in the same tab. Releasing the first read made the race test pass but left the following Windows upload waiting for a release that would never arrive.",
+    "evidence": "The expanded browser test timed out waiting for the Windows file picker to clear. Limiting the interception to the first bundle let the following upload and both byte comparisons complete."
+  }
+]
