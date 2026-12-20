@@ -49,6 +49,23 @@ impl Document {
     }
 }
 
+// The overlay can be invalid kforth. Select the first changed character
+// before parsing, keeping both bytes of a CRLF in the same selection.
+fn first_change(text: &str, pinned: &str) -> Span {
+    let mut expected = pinned.chars();
+    for (start, c) in text.char_indices() {
+        if expected.next() != Some(c) {
+            let end = start + c.len_utf8();
+            return match c {
+                '\r' if text[end..].starts_with('\n') => start..end + 1,
+                '\n' if text[..start].ends_with('\r') => start - 1..end,
+                _ => start..end,
+            };
+        }
+    }
+    text.len()..text.len()
+}
+
 #[derive(Clone, Default)]
 struct Root {
     // Each attachment has a host identity and, for locked projects, exact pinned text.
@@ -245,9 +262,11 @@ impl Snapshot {
             let Some(text) = self.text(id) else {
                 return Some(missing(id));
             };
-            if pin.as_deref().is_some_and(|expected| expected != text) {
+            if let Some(expected) = pin.as_deref()
+                && expected != text
+            {
                 return Some(error(
-                    self.location(id, 0..0),
+                    self.location(id, first_change(text, expected)),
                     "source differs from locked library".into(),
                 ));
             }
@@ -286,6 +305,13 @@ impl Snapshot {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pin_differences_respect_character_and_crlf_boundaries() {
+        assert_eq!(first_change("é", "ê"), 0..2);
+        assert_eq!(first_change("a\r\n", "a\rb"), 1..3);
+        assert_eq!(first_change("a\r\n", "a\n"), 1..3);
+    }
 
     #[test]
     fn dependent_checks_match_fresh_results_and_other_checks_remain_shared() {
