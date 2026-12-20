@@ -1,5 +1,6 @@
 {
   "libraries": {
+    "examples/map-demo.kf": ["stdlib/maps.kf"],
     "examples/sequence-demo.kf": ["stdlib/sequences.kf"],
     "examples/ranges.kf": ["stdlib/text.kf", "stdlib/bytes.kf"],
     "tests/fixtures/range-work.kf": ["stdlib/bytes.kf", "stdlib/text.kf"],

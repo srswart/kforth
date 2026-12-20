@@ -1,0 +1,14 @@
+use: Maps
+
+: scores ( -- IntMap )
+    2 IntMap &mut "A" string 3 IntMap.put
+    &mut "B" string 0 IntMap.put
+    &mut "A" string 7 IntMap.put ;
+
+export : score ( -- i32 ) scores & "A" string IntMap.get nip ;
+export : count ( -- i32 ) scores & len nip ;
+export : has-zero ( -- i32 ) scores & "B" string IntMap.has? nip ;
+export : missing ( -- i32 ) scores & "C" string IntMap.has? nip ;
+export : first-score ( -- i32 ) scores & 0 IntMap.key-at >r & r> IntMap.get nip ;
+
+: main ( -- i32 ) score ;

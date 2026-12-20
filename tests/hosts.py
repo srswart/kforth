@@ -85,6 +85,10 @@ CASES = [
         ("total", [], 500), ("difference", [], -300), ("ordered", [], -300),
         ("sizes", [], 34), ("total", [], 500),
     ]),
+    ("examples/map-demo.kf", 7, [
+        ("score", [], 7), ("count", [], 2), ("first-score", [], 7),
+        ("has-zero", [], -1), ("missing", [], 0),
+    ]),
     ("examples/sequence-demo.kf", 7, [
         ("last", [], 7), ("remaining", [], 1), ("label-size", [], 6),
     ]),
@@ -679,6 +683,16 @@ def portable_cases():
             ("excess", [], "trap"), ("blocked", [], "trap"), ("closed", [], "trap"),
             ("limit", [65], "trap"), ("limit", [64], 0),
             ("risky", [3], 4), ("current", [], 7),
+        ]),
+        ("tests/fixtures/map-work.kf", 42, [
+            ("key", [0], signed_crc("é".encode())), ("key", [1], signed_crc("e\u0301".encode())),
+            ("key", [2], 0), ("key", [-1], "trap"), ("key", [3], "trap"),
+            ("order", [], 5), ("unicode", [], 75), ("empty-key", [], 2),
+            ("absent", [], "trap"), ("gone", [], "trap"), ("point", [], 42),
+            ("capacity", [1], 1), ("capacity", [0], "trap"), ("capacity", [-1], "trap"),
+            ("capacity", [1025], "trap"), ("current", [], 1), ("rescued", [], 24),
+            ("shifted", [], signed_crc(b"next")), ("recycle", [2000], 0),
+            ("scans", [2978], 0), ("scans", [2979], "trap"), ("rescued", [], 24),
         ]),
         ("tests/fixtures/sequence-work.kf", 42, [
             ("digest", [], signed_crc(bytes.fromhex("c3 a9 f0 9f 99 82"))),

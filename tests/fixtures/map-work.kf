@@ -1,0 +1,48 @@
+map: Counts i32 ;
+record: Pair ( x i32 y i32 ) ;
+map: Points Pair ;
+record: Twin ( left String right String ) ;
+record: Label ( id i32 names Twin ) ;
+map: Labels Label ;
+0 variable saved
+
+: values ( -- Counts )
+    3 Counts &mut "é" string 0 Counts.put &mut "é" string 5 Counts.put
+    &mut "" string 2 Counts.put &mut "é" string 7 Counts.put ;
+export : key ( i32 -- i32 ) >r values & r> Counts.key-at nip & crc32 nip ;
+export : order ( -- i32 )
+    values &mut "é" string Counts.remove drop &mut "é" string 9 Counts.put
+    & 0 Counts.key-at >r & r> Counts.get nip ;
+export : unicode ( -- i32 )
+    values & "é" string Counts.get swap & "é" string Counts.get nip swap 10 * + ;
+export : empty-key ( -- i32 ) values & "" string Counts.get nip ;
+export : absent ( -- i32 ) values & "x" string Counts.get nip ;
+export : gone ( -- i32 ) values &mut "x" string Counts.remove nip ;
+export : capacity ( i32 -- i32 )
+    dup saved ! Counts &mut "k" string 1 Counts.put & Counts.capacity nip ;
+export : current ( -- i32 ) saved @ ;
+export : point ( -- i32 )
+    1 Points &mut "p" string 4 2 Pair Points.put
+    & "p" string Points.get nip Pair.* swap 10 * + ;
+
+: labels-in ( -- Labels )
+    2 Labels &mut "a" string 0 "old" string "x" string Twin Label Labels.put
+    &mut "b" string 1 "next" string "y" string Twin Label Labels.put
+    &mut "a" string 2 "é" string "🙂" string Twin Label Labels.put ;
+export : rescued ( -- i32 )
+    labels-in &mut "a" string Labels.remove nip Label.names Twin.*
+    "new" string drop "other" string drop
+    & len nip swap & len nip 10 * + ;
+export : shifted ( -- i32 )
+    labels-in &mut "a" string Labels.remove drop &mut "b" string Labels.remove
+    nip Label.names Twin.left & crc32 nip ;
+export : recycle ( i32 -- i32 )
+    begin dup 0> while labels-in drop 1- repeat ;
+
+\ Each iteration costs 17 for the reservation, 2 for put and 3 for the 65-byte probe.
+export : scans ( i32 -- i32 )
+    begin dup 0> while 8 Counts &mut "x" string 0 Counts.put
+        & "01234567890123456789012345678901234567890123456789012345678901234" string Counts.has?
+        2drop 1- repeat ;
+
+: main ( -- i32 ) point ;
