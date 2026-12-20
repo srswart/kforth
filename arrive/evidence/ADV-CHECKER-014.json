@@ -15,7 +15,7 @@
   },
   {
     "file": "src/repl/mod.rs",
-    "quote": "    records: Vec<syntax::RecordType>,",
+    "quote": "    named_types: Vec<(String, Type)>,",
     "advance": "ADV-CHECKER-014",
     "serves": {
       "advance": "ADV-CHECKER-014",

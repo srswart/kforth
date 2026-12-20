@@ -237,21 +237,18 @@ pub(crate) struct Input<'a> {
 }
 
 pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, Diagnostic> {
-    parse_with_records(source, interactive, &[], &Namespaces::default())
+    parse_with_types(source, interactive, &[], &Namespaces::default())
 }
 
-pub(crate) fn parse_with_records<'a>(
+pub(crate) fn parse_with_types<'a>(
     source: &'a str,
     interactive: bool,
-    prior: &[RecordType],
+    prior: &[(String, Type)],
     names: &Namespaces,
 ) -> Result<Input<'a>, Diagnostic> {
     let mut records = Records {
         names: names.resume(),
-        types: prior
-            .iter()
-            .map(|&r| (r.name().to_ascii_lowercase(), r))
-            .collect(),
+        types: prior.iter().cloned().collect(),
     };
     let mut end = 0;
     let mut parser = Parser { source, offset: 0 };
@@ -867,7 +864,7 @@ impl<'a> Spanned<&'a str> {
             "image" => Type::Image,
             "buffer" => Type::Buffer,
             name => match records.types.get(&records.names.key(name, &self.span)?) {
-                Some(r) => Type::Record(*r),
+                Some(ty) => *ty,
                 _ => {
                     return Err(Diagnostic::new(
                         self.span,

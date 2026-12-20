@@ -5,7 +5,7 @@ use crate::Diagnostic;
 use std::collections::{HashMap, HashSet};
 
 pub(super) struct Records {
-    pub types: HashMap<String, RecordType>,
+    pub types: HashMap<String, Type>,
     pub names: super::Namespaces,
 }
 
@@ -46,7 +46,7 @@ pub(super) fn label(word: &Spanned<&str>) -> Result<(), Diagnostic> {
 }
 
 impl<'a> Parser<'a> {
-    pub(super) fn record(&mut self, records: &mut Records) -> Result<Definition<'a>, Diagnostic> {
+    fn type_name(&mut self, records: &Records) -> Result<(Spanned<&'a str>, String), Diagnostic> {
         let name = self.name()?;
         label(&name)?;
         let key = name.value.to_ascii_lowercase();
@@ -59,6 +59,11 @@ impl<'a> Parser<'a> {
                 "duplicate or reserved record type",
             ));
         }
+        Ok((name, path))
+    }
+
+    pub(super) fn record(&mut self, records: &mut Records) -> Result<Definition<'a>, Diagnostic> {
+        let (name, path) = self.type_name(records)?;
         self.next_token(false)?.expect("(")?;
         let mut fields = Vec::new();
         let mut inputs = Vec::new();
@@ -106,7 +111,9 @@ impl<'a> Parser<'a> {
         let stop = self.next()?;
         let end = stop.span.clone();
         stop.expect(";")?;
-        records.types.insert(path.to_ascii_lowercase(), record);
+        records
+            .types
+            .insert(path.to_ascii_lowercase(), Type::Record(record));
         let output = Some(Spanned {
             value: Type::Record(record),
             span: name.span.clone(),

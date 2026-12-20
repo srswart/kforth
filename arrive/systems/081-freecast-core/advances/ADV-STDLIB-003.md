@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -33,9 +33,11 @@ Define an owned collection with a single checked element type and explicit capac
 
 Store integers or owned records, inspect length through a loan and remove a value by moving it out exactly once.
 
+Proposed `sequence: Labels Label ;` introduces a nominal type and constructor taking a capacity. `Labels.push` and `Labels.pop` consume exclusive loans. `len` and `Labels.capacity` consume shared loans. `Labels.at` reads a copyable item through a shared loan. The sequence owns each inserted value until removal or disposal.
+
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Define proposed construction, insertion, access and removal effects. Fit removal to the current one-result convention using a checked record or a temporary exclusive loan.
 - [ ] Represent element identity, nested ownership and cleanup in the checker, interpreter and both emitters. Specify behavior for cloning, transfer and retained-state budgets.
 

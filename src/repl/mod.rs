@@ -18,7 +18,7 @@ const HELP: &str = "Enter expressions or define a word with : square ( i32 -- i3
 pub struct Session {
     definitions: String,
     words: Vec<WordInfo>,
-    records: Vec<syntax::RecordType>,
+    named_types: Vec<(String, Type)>,
     scopes: syntax::Namespaces,
     fields: Vec<WordInfo>,
     stack: Vec<Value>,
@@ -476,7 +476,7 @@ impl Session {
             return Err("input exceeds 64 KiB".into());
         }
         input.push_str(line);
-        match syntax::parse_with_records(&input, true, &self.records, &self.scopes) {
+        match syntax::parse_with_types(&input, true, &self.named_types, &self.scopes) {
             Err(e) if e.span.start == input.len() && input.len() < MAX_INPUT => {
                 input.push('\n');
                 self.pending = input;
@@ -493,7 +493,7 @@ impl Session {
         if input.len() > MAX_INPUT {
             return Err("input exceeds 64 KiB".into());
         }
-        let parsed = syntax::parse_with_records(input, true, &self.records, &self.scopes)
+        let parsed = syntax::parse_with_types(input, true, &self.named_types, &self.scopes)
             .map_err(|e| e.render("input", input))?;
         self.dispatch(input, parsed)
     }
@@ -642,10 +642,8 @@ impl Session {
             let definition = source[start..stop].trim();
             let info = WordInfo::definition(word, definition, &source);
             if let checker::Origin::Record(names) = &word.origin {
-                let Type::Record(ty) = word.output.unwrap().ty else {
-                    unreachable!()
-                };
-                self.records.push(ty);
+                self.named_types
+                    .push((word.path.to_ascii_lowercase(), word.output.unwrap().ty));
                 for (field, output) in names
                     .iter()
                     .copied()
