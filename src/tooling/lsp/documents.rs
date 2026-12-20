@@ -1,5 +1,5 @@
 //! An editor owns the open buffers. Source URIs are opaque identities, never paths to open.
-use super::super::{Diagnostic, Encoding, Location, Position, Workspace};
+use super::super::{Diagnostic, Encoding, Location, Position, Snapshot, Workspace};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -90,6 +90,9 @@ impl Documents {
         }
         let mut offered = json!({
             "positionEncoding":name,
+            "hoverProvider":true,
+            "definitionProvider":true,
+            "completionProvider":{"triggerCharacters":[":","."]},
             "textDocumentSync":{"openClose":true, "change":if full {1} else {2}}
         });
         if pull {
@@ -114,6 +117,24 @@ impl Documents {
 
     pub fn version(&self, uri: &str) -> Option<i32> {
         self.workspace.0.documents.get(uri)?.version()
+    }
+
+    pub fn query(&self, method: &str, uri: &str, params: &Value) -> Option<Query> {
+        self.version(uri)?;
+        if method == "textDocument/diagnostic" {
+            return Some(Query::Diagnostic);
+        }
+        let at = position(&params["position"])?;
+        self.workspace
+            .0
+            .encoding
+            .offset(self.workspace.snapshot().text(uri)?, at)?;
+        match method {
+            "textDocument/hover" => Some(Query::Hover(at)),
+            "textDocument/definition" => Some(Query::Definition(at)),
+            "textDocument/completion" => Some(Query::Completion(at)),
+            _ => None,
+        }
     }
 
     pub fn update(&mut self, method: &str, params: &Value) -> Option<Update> {
@@ -258,4 +279,34 @@ impl Documents {
 fn range(start: &Position, end: &Position) -> Value {
     let pos = |p: &Position| json!({"line":p.line,"character":p.character});
     json!({"start":pos(start),"end":pos(end)})
+}
+
+pub(super) enum Query {
+    Diagnostic,
+    Hover(Position),
+    Definition(Position),
+    Completion(Position),
+}
+
+impl Query {
+    pub fn reply(self, snapshot: &Snapshot, uri: &str, items: &[Value]) -> Value {
+        match self {
+            Self::Diagnostic => json!({"kind":"full","items":items}),
+            Self::Hover(at) => snapshot.hover(uri, at).map_or(Value::Null, |hover| {
+                let span = hover.location.range;
+                json!({"contents":{"kind":"plaintext","value":hover.description},
+                    "range":range(&span.start, &span.end)})
+            }),
+            Self::Definition(at) => {
+                let mut sites: Vec<_> = snapshot.definitions(uri, at).into_iter()
+                    .map(|loc| json!({"uri":loc.file, "range":range(&loc.range.start, &loc.range.end)}))
+                    .collect();
+                if sites.len() <= 1 { sites.pop().unwrap_or(Value::Null) } else { Value::Array(sites) }
+            }
+            Self::Completion(at) => Value::Array(snapshot.completions(uri, at).into_iter()
+                .map(|item| json!({"kind":3,"label":item.label,"detail":item.detail,
+                    "textEdit":{"range":range(&item.replace.start, &item.replace.end),"newText":item.label}}))
+                .collect()),
+        }
+    }
 }

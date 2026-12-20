@@ -3,7 +3,7 @@ mod documents;
 mod wire;
 
 use super::{Report, Snapshot};
-use documents::{Documents, Update};
+use documents::{Documents, Query, Update};
 use serde_json::{Value, json};
 use std::{
     io,
@@ -103,7 +103,7 @@ struct Server {
     docs: Option<Documents>,
     running: Option<Arc<AtomicBool>>,
     dirty: bool,
-    requests: Vec<(Value, String)>,
+    requests: Vec<(Value, String, Query)>,
     out: Vec<Value>,
 }
 
@@ -165,18 +165,27 @@ impl Server {
                 self.result(id, Value::Null);
             }
             (Phase::Starting, _) => self.error(id, -32002, "Waiting for initialized"),
-            (_, "textDocument/diagnostic") if self.docs.as_ref().unwrap().pull => {
+            (_, "textDocument/diagnostic") if !self.docs.as_ref().unwrap().pull => {
+                self.error(id, -32601, "Method not found")
+            }
+            (
+                _,
+                "textDocument/diagnostic"
+                | "textDocument/hover"
+                | "textDocument/definition"
+                | "textDocument/completion",
+            ) => {
                 let docs = self.docs.as_ref().unwrap();
                 if let Some(uri) = params["textDocument"]["uri"].as_str()
-                    && docs.version(uri).is_some()
-                    && !self.requests.iter().any(|(key, _)| *key == id)
+                    && let Some(query) = docs.query(method, uri, params)
+                    && !self.requests.iter().any(|(key, ..)| *key == id)
                 {
-                    self.requests.push((id, uri.to_owned()));
+                    self.requests.push((id, uri.to_owned(), query));
                 } else {
                     self.error(
                         id,
                         -32602,
-                        "Expected an open document and a unique request ID",
+                        "Expected an open document, valid parameters and a unique request ID",
                     );
                 }
             }
@@ -186,10 +195,15 @@ impl Server {
 
     fn notify(&mut self, method: &str, params: &Value) {
         if method == "$/cancelRequest" {
-            if let Some(index) = self.requests.iter().position(|(id, _)| *id == params["id"]) {
-                let (id, _) = self.requests.remove(index);
+            if let Some(index) = self
+                .requests
+                .iter()
+                .position(|(id, ..)| *id == params["id"])
+            {
+                let (id, ..) = self.requests.remove(index);
                 self.error(id, -32800, "Request cancelled");
-                if self.requests.is_empty() {
+                // A push also belongs to the edit that started it.
+                if self.requests.is_empty() && self.docs.as_ref().unwrap().pull {
                     self.stop_worker();
                 }
             }
@@ -221,7 +235,7 @@ impl Server {
     fn invalidate(&mut self, code: i32, message: &str) {
         self.stop_worker();
         self.dirty = false;
-        for (id, _) in self.requests.drain(..) {
+        for (id, ..) in self.requests.drain(..) {
             self.out.push(failure(id, code, message));
         }
     }
@@ -251,13 +265,14 @@ impl Server {
             return;
         };
         let groups = docs.collect(current.diagnostics);
-        if docs.pull {
-            for (id, uri) in self.requests.drain(..) {
-                let items = groups.get(&uri).map(Vec::as_slice).unwrap_or_default();
-                self.out
-                    .push(json!({"jsonrpc":"2.0","id":id,"result":{"kind":"full","items":items}}));
-            }
-        } else {
+        let snapshot = docs.workspace.snapshot();
+        for (id, uri, query) in self.requests.drain(..) {
+            let items = groups.get(&uri).map(Vec::as_slice).unwrap_or_default();
+            let result = query.reply(&snapshot, &uri, items);
+            self.out
+                .push(json!({"jsonrpc":"2.0","id":id,"result":result}));
+        }
+        if !docs.pull {
             for (uri, items) in groups {
                 docs.publish(&uri, docs.version(&uri).unwrap(), items, &mut self.out);
             }
