@@ -7,6 +7,7 @@ pub mod libraries;
 pub mod packages;
 pub mod repl;
 pub mod syntax;
+pub mod tooling;
 
 /// Byte offsets in the original UTF-8 source, with an exclusive end.
 pub type Span = std::ops::Range<usize>;
