@@ -120,7 +120,13 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         source.push_str(include_str!("../runtime/channel.rs"));
         source.push_str("}\n");
     }
-    let managed = concurrent || !cells.is_empty() || !lengths.is_empty() || uses_buffers(words);
+    // A bad boundary must unwind owned strings before the export traps.
+    let prefixes = words
+        .iter()
+        .filter(|w| w.emitted())
+        .any(|w| w.instructions.iter().any(|i| i.op == Op::Utf8Prefix));
+    let managed =
+        concurrent || !cells.is_empty() || !lengths.is_empty() || uses_buffers(words) || prefixes;
     if managed {
         source.push_str(include_str!("../runtime/storage.rs"));
         writeln!(
@@ -588,6 +594,7 @@ fn emit_word(
             Op::Buffer => format!("state.allocate(v{})?", args[0].id),
             Op::BufferLen => format!("v{}.len()", args[0].id),
             Op::ReadByte => format!("v{}.read(v{})?", args[0].id, args[1].id),
+            Op::CopyBytes => format!("state.copy_range({})?", arguments(args, None)),
             Op::WriteByte => format!(
                 "state.write(v{}, v{}, v{})?",
                 args[0].id, args[1].id, args[2].id
@@ -607,6 +614,17 @@ fn emit_word(
             Op::Borrow => format!("&v{}", args[0].id),
             Op::BorrowMut => format!("&mut v{}", args[0].id),
             Op::Push => format!("v{}.push_str(v{})", args[0].id, args[1].id),
+            Op::Utf8Prefix => {
+                let charge = if concurrent {
+                    "tasks::text(part.len())?;"
+                } else {
+                    ""
+                };
+                format!(
+                    "{{ let part = v{}.get(..v{} as usize).ok_or(\"invalid UTF-8 prefix length\")?; {charge} part.to_owned() }}",
+                    args[0].id, args[1].id
+                )
+            }
             Op::Len if managed => format!(
                 "i32::try_from(v{}.len()).map_err(|_| \"string length exceeds i32\")?",
                 args[0].id

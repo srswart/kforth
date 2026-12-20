@@ -306,6 +306,7 @@ fn lower(
                     .clone_image(out, arg(0));
             }
             Op::Text(text) => strings().literal(out, text),
+            Op::Utf8Prefix => strings().prefix(out, arg(0), arg(1)),
             Op::MakeString => strings().extend(out, None, arg(0)),
             Op::Clone if inst.inputs[0].ty == Type::String => strings().extend(out, None, arg(0)),
             Op::Append | Op::Push => {

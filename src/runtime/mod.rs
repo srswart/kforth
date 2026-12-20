@@ -518,6 +518,21 @@ impl Machine<'_, '_, '_> {
                         Int(b.read(get(1).integer())?)
                     }
                 }
+                Op::CopyBytes => {
+                    let (Reference(source), Reference(dest)) = (get(0), get(1)) else {
+                        unreachable!()
+                    };
+                    let (from, to, count) = (get(2).integer(), get(3).integer(), get(4).integer());
+                    let owners = [*source, *dest];
+                    let [Some(Buffer(source)), Some(Buffer(dest))] = slots
+                        .get_disjoint_mut(owners)
+                        .expect("distinct checked loans")
+                    else {
+                        unreachable!()
+                    };
+                    self.storage.copy_range(source, dest, from, to, count)?;
+                    continue;
+                }
                 Op::WriteByte => {
                     let Reference(owner) = *get(0) else {
                         unreachable!()
@@ -542,14 +557,22 @@ impl Machine<'_, '_, '_> {
                     _ => unreachable!(),
                 },
                 Op::Borrow | Op::BorrowMut => Reference(id(0)),
-                Op::Len => {
+                Op::Len | Op::Utf8Prefix => {
                     let Reference(owner) = get(0) else {
                         unreachable!()
                     };
                     let Owned(s) = slots[*owner].as_ref().unwrap() else {
                         unreachable!()
                     };
-                    Int(i32::try_from(s.len()).map_err(|_| "string length exceeds i32")?)
+                    if inst.op == Op::Len {
+                        Int(i32::try_from(s.len()).map_err(|_| "string length exceeds i32")?)
+                    } else {
+                        let part = s
+                            .get(..get(1).integer() as usize)
+                            .ok_or("invalid UTF-8 prefix length")?;
+                        self.charge(part.len())?;
+                        Owned(Rc::new(part.to_owned()))
+                    }
                 }
                 Op::Push | Op::Append => {
                     let owner = match get(0) {

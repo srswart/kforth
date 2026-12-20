@@ -78,6 +78,7 @@ pub(super) fn validate_targets(
                 | Op::Borrow
                 | Op::BorrowMut
                 | Op::Push
+                | Op::Utf8Prefix
                 | Op::Len
                 | Op::Dup
                 | Op::Swap

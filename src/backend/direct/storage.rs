@@ -389,6 +389,26 @@ impl<'a> Storage<'a> {
                     .i32_add()
                     .i32_load8_u(mem(0));
             }
+            Op::CopyBytes => {
+                let (src, dst, from, to, count) = (arg(0), arg(1), arg(2), arg(3), arg(4));
+                range(out, src, from, count);
+                range(out, dst, to, count);
+                out.local_get(count).if_(BlockType::Empty);
+                out.local_get(count).global_get(self.remaining).i32_gt_u();
+                trap_if(out);
+                out.global_get(self.remaining)
+                    .local_get(count)
+                    .i32_sub()
+                    .global_set(self.remaining);
+                self.detach(out, dst);
+                out.local_get(dst).i32_load(mem(4)).local_get(to).i32_add();
+                out.local_get(src)
+                    .i32_load(mem(4))
+                    .local_get(from)
+                    .i32_add();
+                out.local_get(count).call(self.copy);
+                out.end();
+            }
             Op::WriteByte => {
                 out.local_get(arg(0))
                     .local_get(arg(1))
@@ -399,6 +419,23 @@ impl<'a> Storage<'a> {
         }
         Ok(())
     }
+}
+
+// Compare with the remaining length only after validating the offset.
+// Unsigned comparisons also reject negative i32 arguments.
+fn range(out: &mut InstructionSink<'_>, handle: u32, offset: u32, count: u32) {
+    out.local_get(offset)
+        .local_get(handle)
+        .i32_load(mem(0))
+        .i32_gt_u();
+    trap_if(out);
+    out.local_get(count)
+        .local_get(handle)
+        .i32_load(mem(0))
+        .local_get(offset)
+        .i32_sub()
+        .i32_gt_u();
+    trap_if(out);
 }
 
 fn bounds(out: &mut InstructionSink<'_>, handle: u32, index: u32) {

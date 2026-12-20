@@ -20,7 +20,7 @@ fn prefixes_are_independent_owners_at_every_utf8_boundary() {
             if let Some(part) = text.get(..end as usize) {
                 assert_eq!(
                     s.submit(&command).unwrap(),
-                    format!(r#"[ 99, String("{text}"), String("{part}") ]"#)
+                    format!("[ 99, String({text:?}), String({part:?}) ]")
                 );
                 s.submit("&mut \"?\" push drop").unwrap();
             } else {

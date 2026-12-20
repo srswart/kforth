@@ -1,0 +1,7 @@
+module: Text
+    pub record: PrefixResult ( source String part String ) ;
+
+    \ Count UTF-8 bytes from the start. Keep both independent owners.
+    pub : prefix ( String i32 -- PrefixResult )
+        >r & r> utf8-prefix PrefixResult ;
+;module

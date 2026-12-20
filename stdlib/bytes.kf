@@ -1,0 +1,13 @@
+module: Bytes
+    pub record: CopyResult ( source Buffer destination Buffer ) ;
+
+    \ source destination from to count -- pair of owners
+    pub : copy-range ( Buffer Buffer i32 i32 i32 -- CopyResult )
+        >r >r >r
+        swap & rot &mut rot swap    \ source destination &source &mut-destination
+        r> r> r> bcopy CopyResult ;
+
+    \ source from count -- source and a new buffer of exactly count bytes
+    pub : slice ( Buffer i32 i32 -- CopyResult )
+        dup buffer -rot 0 swap copy-range ;
+;module

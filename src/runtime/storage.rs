@@ -34,6 +34,13 @@ impl Buffer {
         Ok(index as usize)
     }
 
+    fn range(&self, start: i32, count: i32) -> Result<std::ops::Range<usize>, &'static str> {
+        if !(0..=self.len()).contains(&start) || !(0..=self.len() - start).contains(&count) {
+            return Err("buffer range out of bounds");
+        }
+        Ok(start as usize..(start + count) as usize)
+    }
+
     pub fn read(&self, index: i32) -> Result<i32, &'static str> {
         Ok(i32::from(self.0[self.index(index)?]))
     }
@@ -99,6 +106,23 @@ impl Store {
     pub fn copy_buffer(&mut self, buffer: &Buffer) -> Result<Buffer, &'static str> {
         self.charge(buffer.0.len())?;
         Ok(Buffer(Rc::new(buffer.0.as_ref().clone())))
+    }
+
+    pub fn copy_range(
+        &mut self,
+        source: &Buffer,
+        destination: &mut Buffer,
+        from: i32,
+        to: i32,
+        count: i32,
+    ) -> Result<(), &'static str> {
+        let input = source.range(from, count)?;
+        let output = destination.range(to, count)?;
+        if !input.is_empty() {
+            self.charge(input.len())?;
+            self.writable(destination)?[output].copy_from_slice(&source.0[input]);
+        }
+        Ok(())
     }
 
     pub fn write(

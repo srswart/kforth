@@ -88,9 +88,14 @@ impl Loans {
             | Op::ReadByte
             | Op::WriteByte
             | Op::BufferLen
+            | Op::Utf8Prefix
             | Op::Len
             | Op::Push
             | Op::Drop => self.release(args[0].id),
+            Op::CopyBytes => {
+                self.release(args[0].id);
+                self.release(args[1].id);
+            }
             Op::Binding(_) => {
                 for arg in args {
                     self.release(arg.id);

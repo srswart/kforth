@@ -1,6 +1,6 @@
 //! String owners and their temporary loans share a stable descriptor. Only
 //! the payload moves on growth. No String survives the enclosing export.
-use super::storage::{Storage, mem};
+use super::storage::{Storage, mem, trap_if};
 use super::{Op, Type, Word, declare, global};
 use crate::runtime::TEXT_WORK_LIMIT;
 use std::collections::BTreeMap;
@@ -100,6 +100,36 @@ impl<'a> Strings<'a> {
         out.local_get(source)
             .local_get(source)
             .i32_load(mem(0))
+            .call(self.extend);
+    }
+
+    pub fn prefix(&self, out: &mut InstructionSink<'_>, source: u32, count: u32) {
+        // Owned text is valid UTF-8. An interior cut is legal exactly when
+        // the next byte is not a continuation byte (10xxxxxx).
+        out.local_get(count)
+            .local_get(source)
+            .i32_load(mem(0))
+            .i32_gt_u();
+        trap_if(out);
+        out.local_get(count)
+            .local_get(source)
+            .i32_load(mem(0))
+            .i32_lt_u();
+        out.if_(BlockType::Empty);
+        out.local_get(source)
+            .i32_load(mem(4))
+            .local_get(count)
+            .i32_add()
+            .i32_load8_u(mem(0))
+            .i32_const(0xc0)
+            .i32_and()
+            .i32_const(0x80)
+            .i32_eq();
+        trap_if(out);
+        out.end();
+        out.i32_const(0)
+            .local_get(source)
+            .local_get(count)
             .call(self.extend);
     }
 

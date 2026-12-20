@@ -136,6 +136,8 @@ pub enum Op<'a> {
     BufferLen,
     ReadByte,
     WriteByte,
+    CopyBytes,
+    Utf8Prefix,
     Store,
     Parameter(usize),
     Splice(usize),
@@ -435,6 +437,12 @@ pub(crate) const BUILTINS: &[Builtin] = &[
         "&mut Buffer i32 i32 --",
         "Write a byte at index, then end the loan.",
         Op::WriteByte,
+    ),
+    (
+        "bcopy",
+        "&Buffer &mut Buffer i32 i32 i32 --",
+        "Copy count bytes from source offset to destination offset. End both loans.",
+        Op::CopyBytes,
     ),
     (
         "@",
@@ -758,6 +766,12 @@ pub(crate) const BUILTINS: &[Builtin] = &[
         "&mut String str --",
         "Append text through an exclusive borrow.",
         Op::Push,
+    ),
+    (
+        "utf8-prefix",
+        "&String i32 -- String",
+        "Copy the first n bytes at a UTF-8 boundary and end the loan.",
+        Op::Utf8Prefix,
     ),
     (
         "len",
@@ -1192,6 +1206,14 @@ fn take_inputs(
         Op::Buffer => &[Type::I32],
         Op::BufferLen => &[Type::Shared(Resource::Buffer)],
         Op::ReadByte => &[Type::Shared(Resource::Buffer), Type::I32],
+        Op::CopyBytes => &[
+            Type::Shared(Resource::Buffer),
+            Type::Exclusive(Resource::Buffer),
+            Type::I32,
+            Type::I32,
+            Type::I32,
+        ],
+        Op::Utf8Prefix => &[Type::Shared(Resource::String), Type::I32],
         Op::WriteByte => &[Type::Exclusive(Resource::Buffer), Type::I32, Type::I32],
         Op::Store => &[Type::I32, Type::Cell],
         Op::Integer(_) | Op::Parameter(_) | Op::Text(_) | Op::Depth | Op::Cr => {
@@ -2002,7 +2024,7 @@ impl<'a> Body<'a, '_> {
             Op::Ui(_) => vec![],
             Op::Binding(binding) => binding.output.map(&mut fresh).into_iter().collect(),
             Op::Text(_) => vec![fresh(Type::Str)],
-            Op::MakeString | Op::Append => vec![fresh(Type::String)],
+            Op::MakeString | Op::Append | Op::Utf8Prefix => vec![fresh(Type::String)],
             Op::Dup | Op::Clone => vec![args[0], fresh(args[0].ty)],
             Op::ToReturn => {
                 if saved.len() == 1024 {
@@ -2024,7 +2046,7 @@ impl<'a> Body<'a, '_> {
             ],
             Op::Cell(_) | Op::BufferCell(_) => unreachable!("generated cell declaration"),
             Op::Buffer | Op::TakeBuffer => vec![fresh(Type::Buffer)],
-            Op::WriteByte => vec![],
+            Op::WriteByte | Op::CopyBytes => vec![],
             Op::BufferLen | Op::ReadByte | Op::Fetch | Op::Len => vec![fresh(Type::I32)],
             Op::Store | Op::PutBuffer => vec![],
             Op::Drop | Op::Push | Op::Cr | Op::Emit | Op::Print => vec![],

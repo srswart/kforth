@@ -92,6 +92,8 @@ fn portable_vocabulary() {
         Op::Buffer,
         Op::BufferLen,
         Op::ReadByte,
+        Op::CopyBytes,
+        Op::Utf8Prefix,
         Op::WriteByte,
         Op::Store,
         Op::Parameter(_),
