@@ -1,0 +1,72 @@
+[
+  {
+    "file": "stdlib/sequences.kf",
+    "quote": "            splice step",
+    "advance": "ADV-STDLIB-005",
+    "serves": {
+      "advance": "ADV-STDLIB-005",
+      "question": 1
+    },
+    "kind": "keep",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I tried swapping the two integers immediately before this splice in a separate copy of Sequences. That change compiled and passed both sum calls. The order probe can distinguish this particular mistake from walking the sequence backwards.",
+    "evidence": "I loaded the edited module with --lib and ran total empty order from sequence-sum.kf. The stack changed from [8, 0, 368] to [8, 0, 80]."
+  },
+  {
+    "file": "tests/algorithms.rs",
+    "quote": "    let missing = s.run_with_libraries(source, &[maps()]).unwrap_err();",
+    "advance": "ADV-STDLIB-005",
+    "serves": {
+      "advance": "ADV-STDLIB-005",
+      "question": 3
+    },
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "I first tried to detect a missing Sequences import by calling assemble with just Maps. Assembly succeeded. The missing dependency was in the root program, so the test had to go through the check of that program.",
+    "evidence": "The first run of cargo test --test algorithms failed at assert!(assemble(source, &[maps()]).is_err()). Passing the same caller and module list to run_with_libraries reported a missing module."
+  },
+  {
+    "file": "examples/word-frequency.kf",
+    "quote": "    3 Strings &mut \"café\" string Strings.push",
+    "advance": "ADV-STDLIB-005",
+    "serves": {
+      "advance": "ADV-STDLIB-005",
+      "question": 4
+    },
+    "kind": "keep",
+    "topic": "observability",
+    "basis": "observed",
+    "body": "Keep the repeated tokens together in this example. I tried separating them and even the first-key probe then missed a backwards traversal.",
+    "evidence": "In a scratch caller I removed reverse-strings. For café, 茶, café both versions gave [2, 1, 2] for coffee tea first-count. With the adjacent pair only the altered version gave [2, 1, 1]."
+  },
+  {
+    "file": "stdlib/maps.kf",
+    "quote": "            r> clone >r swap & rot IntMap.get 1+",
+    "advance": "ADV-STDLIB-005",
+    "serves": {
+      "advance": "ADV-STDLIB-005",
+      "question": 5
+    },
+    "kind": "rejected",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I tried taking the previous count out with an exclusive remove and reinserting the incremented value. All three Word frequency exports still passed. A repeat after a different key exposed the change to key order.",
+    "evidence": "In a separate Maps module I replaced swap & rot IntMap.get with swap &mut rot IntMap.remove. After tallying a, b, a into two slots, reading key zero gave b. The shared read kept a first."
+  },
+  {
+    "file": "tests/algorithms.rs",
+    "quote": "    let distinct = |n| {",
+    "advance": "ADV-STDLIB-005",
+    "serves": {
+      "advance": "ADV-STDLIB-005",
+      "question": 6
+    },
+    "kind": "reason",
+    "topic": "performance",
+    "basis": "measured",
+    "body": "I measured how much the choice of token width matters here. Padding decimal keys with a shared zero prefix to one byte past the first search cost boundary made even 147 entries too expensive.",
+    "evidence": "In one REPL submission per case I filled a fresh Strings sequence, then ran frequencies & len nip. Width 64 succeeded at 147 and 179. Width 65 succeeded at 146 and reported sequence work exceeded at 147."
+  }
+]
