@@ -24,6 +24,7 @@
           <button id="examples" aria-expanded="false" aria-controls="choices">Examples<i data-icon="down"></i></button>
           <div id="choices" hidden></div>
         </div>
+        <button id="compile" class="outline" disabled aria-controls="build" aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter" title="Compile project to Wasm (Ctrl or ⌘ + Shift + Enter)"><i data-icon="cube"></i>Compile</button>
         <button id="run" disabled title="Run editor in a fresh session (Ctrl or ⌘ + Enter)"><i data-icon="play"></i>Run<kbd>Ctrl ↵</kbd></button>
       </div>
       <div class="code">
@@ -31,7 +32,9 @@
         <div id="numbers" aria-hidden="true"></div>
         <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="kforth editor" wrap="off"></textarea>
       </div>
+      <div id="build" role="status" aria-atomic="true" hidden></div>
       <div class="filebar">
+        <button id="back-root" hidden title="Return to the root file">← Root</button>
         <i data-icon="file"></i><span id="filename">main.kf</span>
         <button class="icon" id="open" aria-label="Open local file" title="Open local .kf file"><i data-icon="folder"></i></button>
         <input type="file" accept=".kf,text/plain" hidden id="upload">
@@ -121,6 +124,9 @@
       <p>Enter <code>3 4 +</code> to leave 7 on the stack. Define <code>: square ( i32 -- i32 ) dup * ;</code> and enter <code>square</code> to get 49. A definition can span lines. Use ↑ and ↓ to recall commands.</p>
       <h3>Run a program</h3>
       <p><b>Run</b> or <kbd>Ctrl / ⌘ + Enter</kbd> checks the editor and starts a fresh session on success. A definitions-only program runs <code>main</code> when present. Use the console to continue from the result. Errors leave the last working stack and dictionary intact.</p>
+      <h3>Compile a project</h3>
+      <p>Try <b>Examples → Arithmetic</b>, then <b>Compile</b> or <kbd>Ctrl / ⌘ + Shift + Enter</kbd>. This checks the current files and builds Wasm without running the program or changing your console. The project needs an exported word. The starter includes interactive expressions meant for <b>Run</b>.</p>
+      <p>Follow a diagnostic to select the affected text. <b>Libraries → Edit in editor</b> opens an attachment. Use <b>← Root</b> to return. Both actions keep unsaved edits. Compile again after a change. The download icon saves the visible source file.</p>
       <h3>Connect a button</h3>
       <p>Run <b>Examples → Click counter</b>. Each press sends 1 to a checked word. Read the result in the label and the count cell. The button keeps working after <code>clear</code>. Reset removes the handler.</p>
       <p>Run <b>Moving marker</b> and tap the grid. The label shows the cell number, starting at zero. Try column 3, row 7 for 171. Choose <b>Next cell</b> to advance one step. The grid and label update together after the handler finishes.</p>
@@ -179,7 +185,7 @@
       <button id="close-libs">Done</button>
     </form>
     <article>
-      <p>Choose one .kf file per module. Run checks the editor and all attached files together, up to 64 KiB. Files stay on this device.</p>
+      <p>Choose one .kf file per module. Run and Compile use the root and all attachments, up to 64 KiB. Download edits before replacing files.</p>
       <div id="library-list"></div>
       <p id="library-error" role="alert"></p>
       <button id="choose-libs">Choose files</button>

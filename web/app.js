@@ -1,5 +1,6 @@
 import "./icons.js";
-import {setupEditor, setBuiltins, project} from "./editor.js";
+import {setupEditor, setBuiltins, project, reveal} from "./editor.js";
+import {setupCompiler} from "./compiler.js";
 import {setupImages} from "./images.js";
 import {setupControls} from "./controls.js";
 import {connect} from "./engine.js";
@@ -148,6 +149,7 @@ async function submit(text) {
     busy(false);
   }
   if (!reply.error && reply.text === "Session reset") {
+    compiler.reset();
     log.replaceChildren();
     command.value = draft = search.value = "";
     history.length = 0;
@@ -162,8 +164,8 @@ async function submit(text) {
 
 async function run() {
   if (!engine || waiting) return;
-  const {name, root, libraries} = project();
-  print("Run " + name, "sent");
+  const {names, root, libraries} = project();
+  print("Run " + names[0], "sent");
   let reply = engine.play(root, libraries);
   if (reply instanceof Promise) {
     busy(true);
@@ -174,7 +176,9 @@ async function run() {
   handle(reply, true);
 }
 
-setupEditor(run, message => print(message, "error"));
+const compiler = setupCompiler(project, reveal, (root, libraries) => engine.compile(root, libraries));
+setupEditor(run, message => print(message, "error"), compiler.changed);
+$("#compile").onclick = compiler.compile;
 $("#prompt").onsubmit = e => {
   e.preventDefault();
   submit(command.value);
@@ -210,6 +214,7 @@ document.addEventListener("keydown", event => {
 try {
   engine = await connect(controls.available);
   window.addEventListener("pagehide", () => {
+    compiler.reset();
     controls.detach();
     engine.cancel();
     busy(false);
@@ -228,6 +233,7 @@ try {
       command.focus();
     };
   }
+  $("#compile").disabled = false;
   command.disabled = $("#prompt button").disabled = $("#run").disabled = $("#reset").disabled = false;
   $("#status").textContent = "Wasm ready";
   $("#status").dataset.state = "ready";

@@ -274,3 +274,40 @@ h3:first-child { margin-top: 0; }
   #controls:has(#board:not([hidden])) { padding-block: 10px; }
   #controls:not([hidden]) ~ #storage:has(.slot) { margin-block: 8px; }
 }
+
+/* Compilation belongs to the project, independent of the console log. */
+#compile { color: #cdbdff; background: #2a233f; border-color: #493b6b; }
+#compile:hover:enabled { background: #3b3056; }
+#compile i, #compile svg { width: 16px; height: 16px; }
+.filebar button[hidden] { display: none; }
+#back-root { color: var(--accent); padding: 0 4px; white-space: nowrap; flex: none; height: 28px; }
+.edit-library { color: var(--accent); }
+#build:not([hidden]) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex: none;
+  max-height: 112px; overflow: auto; padding: 9px 16px; background: #171823;
+  border-top: 1px solid var(--line); font-size: 13px; color: #d4d5e6; overflow-wrap: anywhere;
+}
+#build span { color: var(--muted); margin-left: auto; font-size: 12px; }
+#build p { width: 100%; white-space: pre-wrap; font: 13px/1.4 var(--mono); }
+#build strong { color: var(--accent); }
+#build[data-state="ready"] strong { color: var(--green); }
+#build[data-state="error"] strong { color: #ffa4a4; }
+#build button {
+  padding: 3px 6px; height: auto; min-height: 28px; max-width: 100%;
+  background: #2a253f; color: #d3c4ff; font: 12px/1.45 var(--mono);
+}
+#build button:hover { background: #403559; }
+#source::selection { background: #9984fa66; }
+@media (max-width: 1020px) {
+  #run kbd { display: none; }
+  .editor .bar { padding: 0 10px; gap: 6px; }
+  #compile, #run, #examples { padding: 0 8px; gap: 5px; }
+}
+@media (max-width: 475px) {
+  .editor .bar { padding: 0 8px; gap: 4px; }
+  .editor .bar :is(h2 i, button i) { display: none; }
+  #compile, #run, #examples { font-size: 13px; padding: 0 7px; }
+  #choices { right: auto; left: -38px; }
+  #build:not([hidden]) { padding: 7px 10px; gap: 4px 6px; max-height: 132px; }
+  #build button { min-height: 32px; }
+}

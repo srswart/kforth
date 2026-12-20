@@ -4,6 +4,7 @@ const paths = {
   reset: "M3 4v6h6M3 10a9 9 0 1 1 2 8",
   code: "m6.5 7-5 5 5 5M17.5 7l5 5-5 5M14.5 3l-5 18",
   down: "m6 9 6 6 6-6",
+  cube: "m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10",
   play: "M6 4v16l14-8Z",
   file: "M14 2H5v20h14V7l-5-5v6h5M9 12h6m-6 4h4",
   folder: "M2 18V5h7l2 2h9v4M2 19l3-8h17l-3 8z",

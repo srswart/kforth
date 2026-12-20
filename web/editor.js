@@ -231,16 +231,45 @@ function highlight() {
   cursor();
 }
 
-async function readFile(file) {
-  return new TextDecoder("utf-8", {fatal: true}).decode(await file.arrayBuffer());
+// The compiler numbers the root zero, then libraries in attachment order.
+let files = [];
+let active = 0;
+let selection = 0;
+
+export function project() {
+  return {
+    names: files.map(([name]) => name),
+    root: files[0][1],
+    libraries: files.slice(1).map(([, text]) => text),
+  };
 }
 
-function load(text, file) {
-  filename.textContent = file;
-  source.value = text;
+async function readFile(file) {
+  const text = new TextDecoder("utf-8", {fatal: true}).decode(await file.arrayBuffer());
+  // Compile the same line endings the textarea will display on first opening.
+  return [file.name, text.replace(/\r\n?/g, "\n")];
+}
+
+function showFile(index) {
+  active = index;
+  filename.textContent = filename.title = files[index][0];
+  document.querySelector("#back-root").hidden = index === 0;
+  document.querySelector("#open").hidden = index !== 0;
+  source.value = files[index][1];
   source.setSelectionRange(0, 0);
   source.scrollTop = source.scrollLeft = 0;
   highlight();
+}
+
+export function reveal(site) {
+  if (site.source !== active) showFile(site.source);
+  // Rust spans count UTF-8 bytes. Textarea selections count UTF-16 code units.
+  const bytes = new TextEncoder().encode(source.value);
+  const decoder = new TextDecoder("utf-8", {ignoreBOM: true});
+  const offset = end => decoder.decode(bytes.subarray(0, end)).length;
+  source.focus();
+  source.setSelectionRange(offset(site.start), offset(site.end));
+  cursor();
 }
 
 function menu(open) {
@@ -249,9 +278,21 @@ function menu(open) {
   if (open) choices.scrollTop = 0;
 }
 
-export function setupEditor(run, onError) {
-  load(samples["Getting started"], "main.kf");
-  source.addEventListener("input", highlight);
+export function setupEditor(run, onError, changed) {
+  function replace(root, libraries) {
+    selection++;
+    files = [root, ...libraries];
+    showFile(0);
+    listLibraries(libraries);
+    changed();
+  }
+  replace(["main.kf", samples["Getting started"]], []);
+  source.addEventListener("input", () => {
+    selection++;
+    files[active][1] = source.value;
+    changed();
+    highlight();
+  });
   source.addEventListener("scroll", move);
   for (const event of ["selectionchange", "focus", "blur", "keyup", "click"]) {
     source.addEventListener(event, cursor);
@@ -259,7 +300,8 @@ export function setupEditor(run, onError) {
   source.addEventListener("keydown", e => {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
-      run();
+      if (e.shiftKey) document.querySelector("#compile").click();
+      else run();
     }
   });
   for (const [name, text] of Object.entries(samples)) {
@@ -269,8 +311,7 @@ export function setupEditor(run, onError) {
       const [root, ...files] = name === modulesExample
         ? ["combined.kf", "base.kf", "double.kf", "triple.kf"]
         : name === markerExample ? ["marker.kf", "grid.kf"] : ["main.kf"];
-      setLibraries(files.map(file => [file, demo[file]]));
-      load(text, root);
+      replace([root, text], files.map(file => [file, demo[file]]));
       menu(false);
       source.focus();
     };
@@ -286,19 +327,27 @@ export function setupEditor(run, onError) {
       examples.focus();
     }
   });
+  document.querySelector("#back-root").onclick = () => {
+    showFile(0);
+    source.focus();
+  };
   const upload = document.querySelector("#upload");
   document.querySelector("#open").onclick = () => upload.click();
   upload.onchange = async () => {
     const file = upload.files[0];
     if (!file) return;
     upload.value = "";
+    const request = ++selection;
     try {
       if (file.size > 65536) throw new Error("Choose a .kf file up to 64 KiB.");
-      load(await readFile(file), file.name);
-    } catch (error) { onError(error.message); }
+      const root = await readFile(file);
+      if (selection === request) replace(root, files.slice(1));
+    } catch (error) {
+      if (selection === request) onError(error.message);
+    }
   };
   document.querySelector("#save").onclick = () => download(filename.textContent, source.value);
-  setupLibraries();
+  setupLibraries(libraries => replace(files[0], libraries));
 }
 
 function download(name, text) {
@@ -309,47 +358,44 @@ function download(name, text) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-let libraries = [];
-let selection = 0;
-
-export function project() {
-  return {
-    name: filename.textContent,
-    root: source.value,
-    libraries: libraries.map(([, text]) => text),
-  };
-}
-
-function setLibraries(files) {
-  selection++;
-  libraries = files;
+function listLibraries(files) {
   document.querySelector("#libraries").textContent = files.length ? "Libraries · " + files.length : "Libraries";
   document.querySelector("#clear-libs").disabled = !files.length;
   document.querySelector("#choose-libs").textContent = files.length ? "Replace files" : "Choose files";
   document.querySelector("#library-error").textContent = "";
   const list = document.querySelector("#library-list");
   list.replaceChildren();
-  for (const [name, text] of files) {
+  for (const [index, file] of files.entries()) {
     const item = document.createElement("details");
     const title = document.createElement("summary");
     const body = document.createElement("pre");
     const save = document.createElement("button");
-    title.textContent = name;
-    body.textContent = text;
+    const edit = document.createElement("button");
+    title.textContent = file[0];
+    body.textContent = file[1];
+    edit.className = "edit-library";
+    edit.textContent = "Edit in editor";
+    edit.onclick = () => {
+      document.querySelector("#library-dialog").close();
+      showFile(index + 1);
+      source.focus();
+    };
     save.textContent = "Download file";
-    save.onclick = () => download(name, text);
-    item.append(title, body, save);
+    save.onclick = () => download(...file);
+    item.append(title, body, edit, save);
     list.append(item);
   }
 }
 
-function setupLibraries() {
+function setupLibraries(setLibraries) {
   const picker = document.querySelector("#library-input");
   const dialog = document.querySelector("#library-dialog");
-  document.querySelector("#libraries").onclick = () => dialog.showModal();
+  document.querySelector("#libraries").onclick = () => {
+    dialog.querySelectorAll("pre").forEach((pre, i) => { pre.textContent = files[i + 1][1]; });
+    dialog.showModal();
+  };
   document.querySelector("#clear-libs").onclick = () => setLibraries([]);
   document.querySelector("#choose-libs").onclick = () => picker.click();
-  setLibraries([]);
   picker.onchange = async () => {
     const files = Array.from(picker.files);
     picker.value = "";
@@ -359,7 +405,7 @@ function setupLibraries() {
       if (files.reduce((sum, file) => sum + file.size + 1, 0) > 65536) {
         throw new Error("Choose at most 64 KiB of library source.");
       }
-      const loaded = await Promise.all(files.map(async file => [file.name, await readFile(file)]));
+      const loaded = await Promise.all(files.map(readFile));
       if (selection === request) setLibraries(loaded);
     } catch (error) {
       if (selection === request) document.querySelector("#library-error").textContent = error.message;
