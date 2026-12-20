@@ -1,0 +1,72 @@
+[
+  {
+    "file": "src/backend/direct.rs",
+    "quote": "                let base = worker.is_none().then_some(base);",
+    "advance": "ADV-BACKEND-014",
+    "serves": {
+      "advance": "ADV-BACKEND-014",
+      "question": 2
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I passed the number of parent values below the worker input as its base. The branch selecting nested still gave 11. That call had already consumed its flag, leaving nothing under the argument. Parking 77 there exposed the extra item while the saved 9 stayed invisible.",
+    "evidence": "In a disposable c406da0 build I emitted prefix instead of zero in call for workers. In Node selected(0) stayed 11 but private-depth(8) rose from 18 to 19.",
+    "topic": "data"
+  },
+  {
+    "file": "src/backend/direct/records.rs",
+    "quote": "fn payload(value: Value) -> Type {",
+    "advance": "ADV-BACKEND-014",
+    "serves": {
+      "advance": "ADV-BACKEND-014",
+      "question": 3
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I gave each task a single local, even for a record answer. The results 203 and 302 looked like successful swaps of two text lengths. Both numeric tags had vanished. The first field of Reply is the nested text, so the lengths still survived.",
+    "evidence": "I matched value.ty directly in Records::layout in a separate c406da0 build. Node returned 203 and 302 for replies(0) and replies(1), normally 3273 and 7332. Both scalar subtraction paths still returned −300.",
+    "topic": "data"
+  },
+  {
+    "file": "src/backend/direct/tasks.rs",
+    "quote": "    pub fn join(&self, out: &mut InstructionSink<'_>) {",
+    "advance": "ADV-BACKEND-014",
+    "serves": {
+      "advance": "ADV-BACKEND-014",
+      "question": 4
+    },
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I tested slot release in both wrong directions. Returning a slot on worker completion as well as join let the ninth outstanding job through. Omitting release altogether still passed both live probes, but the ninth sequential job failed even after eight successful joins.",
+    "evidence": "Two isolated c406da0 builds in Node. Adding join immediately after the result transfer gave live(1) = 0. Removing the join counter update instead made starts(8) pass and starts(9) trap. The original lets starts(64) finish.",
+    "topic": "resilience"
+  },
+  {
+    "file": "src/backend/direct.rs",
+    "quote": "            out.call(tasks.tick);",
+    "advance": "ADV-BACKEND-014",
+    "serves": {
+      "advance": "ADV-BACKEND-014",
+      "question": 5
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I skipped the step charge on swap because the compiler had already rearranged the checked IDs. The direct and Rust answers still agreed at the two adjacent loop counts. Adding just one internal call exposed the missing charge.",
+    "evidence": "In a disposable c406da0 compiler I guarded the tick with inst.op != Op::Swap. Node gave 0 and a trap for steps(9999) and steps(10000), as before. Now one-more(9999) returned 0 instead of trapping.",
+    "topic": "change-safety"
+  },
+  {
+    "file": "src/backend/direct/tasks.rs",
+    "quote": "    pub fn transfer(&self, out: &mut InstructionSink<'_>, frame: &Frame<'_>, value: Value) {",
+    "advance": "ADV-BACKEND-014",
+    "serves": {
+      "advance": "ADV-BACKEND-014",
+      "question": 6
+    },
+    "kind": "keep",
+    "basis": "observed",
+    "body": "I charged the input again on return. The round trip still fit exactly 16 times and failed on the seventeenth. A worker taking an integer and returning an accent could then slip two more bytes past the limit. The opposite direction still trapped, so that control alone would have missed it.",
+    "evidence": "In a separate c406da0 build I passed inputs[0] in place of handle to the second transfer. Adding the probes later saved in 6b0b354 gave result-bytes(16) = 2 in Node and a trap for input-bytes(16). Both trap under normal accounting.",
+    "topic": "change-safety"
+  }
+]
