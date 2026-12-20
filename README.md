@@ -194,6 +194,10 @@ The command prints the path to an import-free Wasm module. This experimental rou
 - For an offline source install, run `cargo fetch --locked` once while connected, then `python3 install.py --offline`. Binary kits already install offline.
 - To uninstall, run `python3 install.py --uninstall` or `py -3 install.py --uninstall`. The installer removes the matching command and its `.kforth.sha256` receipt. If either file has changed or is a symbolic link, inspect it first or choose a different prefix. Your programs and build outputs stay in place.
 
+## Check an unsaved edit
+
+From a source checkout, run `cargo run --locked --example workspace`. The [example](examples/workspace.rs) checks an unsaved borrow error, repairs it and discards a late report. [Lesson 98](docs/learning/phase-20.md) explains why the terminal and editor can show different columns for the same `&`.
+
 ## Learn more
 
 Explore the [learning guide](https://github.com/srswart/freecast/blob/master/docs/learning/README.md), [development instructions](https://github.com/srswart/freecast/blob/master/docs/development.md) and [roadmap](https://github.com/srswart/freecast/blob/master/docs/roadmap.md).

@@ -4,7 +4,9 @@
 
 **[Phase 18](#phase-18) is complete.** Try the [collection algorithms](tech-direction/standard-library.md#collection-algorithms) in the terminal or the offline playground.
 
-**[Phase 19](#phase-19) is complete.** Inspect a [source package](tech-direction/packages.md), lock it in the [CLI](tech-direction/packages.md#locked-projects-in-the-cli) and [reopen the bundle offline](tech-direction/repl-contract.md#locked-browser-projects). Next is [ADV-TOOLING-001](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-001.md) for mapping checked workspace revisions to source files.
+**[Phase 19](#phase-19) is complete.** Inspect a [source package](tech-direction/packages.md), lock it in the [CLI](tech-direction/packages.md#locked-projects-in-the-cli) and [reopen the bundle offline](tech-direction/repl-contract.md#locked-browser-projects).
+
+**[Phase 20](#phase-20) is in progress.** Follow an unsaved file through the [workspace example](../examples/workspace.rs) in [Lesson 98](learning/phase-20.md). Next is [ADV-TOOLING-002](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-002.md) for live diagnostics over the Language Server Protocol.
 
 **[Phase 16](#phase-16) is complete.** Both Wasm routes pass the [portable host suite](evaluations/phase-16.md). The [matched comparison](evaluations/phase-16-performance.md) supports using direct emission for the [Phase 17 browser compiler](#phase-17). The CLI targets stay the same. Try [five experiments with the current CLI](learning/roadmap-16-20.md).
 
@@ -30,7 +32,7 @@
 | 17 | Interactive browser-based compiler | Complete |
 | 18 | Expanded standard library and data structures | Complete |
 | 19 | Package management and reusable libraries | Complete |
-| 20 | Language server, debugger and editor integration | Planned |
+| 20 | Language server, debugger and editor integration | In progress |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
@@ -220,7 +222,7 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 **Language server, debugger and editor integration.** Use the compiler for live diagnostics and navigation. Step through checked words, inspect both stacks and loans, and connect an editor to those services. [Learning exercise](learning/roadmap-16-20.md#editor-tools).
 
-1. [ADV-TOOLING-001](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-001.md) · Map checked workspace revisions back to source files
+1. [ADV-TOOLING-001](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-001.md) · Map checked workspace revisions back to source files · Complete
 2. [ADV-TOOLING-002](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-002.md) · Publish live compiler diagnostics over the Language Server Protocol
 3. [ADV-TOOLING-003](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-003.md) · Expose stack effects, visible completions and definitions
 4. [ADV-RUNTIME-009](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-009.md) · Step through checked words and inspect both stacks

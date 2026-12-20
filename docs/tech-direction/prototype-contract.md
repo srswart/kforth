@@ -320,6 +320,19 @@ Both `channel` and `send` also consume a `Task<A>` in place of `A`. Its result o
 
 In an interactive browser, `ui-button`, `ui-label` and `ui-canvas` yield handles confined to the current frame. `text!` and `marker!` stage view changes. `on-click` and `on-point` require a checked token consuming one or two integers respectively and returning no value. See [browser controls](browser-controls.md) for host availability, bounds, event data, replay and reset. The [coordinate library](../../examples/grid.kf) also works in compiled programs.
 
+## Editor workspace revisions
+
+The [Rust workspace API](../../src/tooling/mod.rs) checks complete files in memory. The [example](../../examples/workspace.rs) shows an unsaved loan error, a repair and a late check. File identities are stable strings supplied by the host. Use a full path or URI so files with the same basename remain distinct.
+
+1. Choose `Encoding::Utf8`, `Utf16` (default) or `Utf32` for a workspace. Supply backing text with `set_disk`. Register a caller and all attached library identities, including transitive dependencies, with `set_root`. A locked caller uses `set_locked_root` with an existing [resolution](packages.md#dependency-resolution-and-locking) and a mapping from package name and module path to file identity.
+2. `edit` overlays a complete buffer. Versions must increase until `close` restores the latest backing text. A new file can have only an overlay. Missing sources produce a diagnostic at byte zero. `remove_root` stops checking a caller.
+3. Send `snapshot()` to a worker or check synchronously. A change invalidates the edited caller and every caller listing that file. Each affected root is reassembled and checked in full. Unaffected roots can reuse their previous results. Compile-time evaluation still follows the normal checker rules. No user entry point runs.
+4. Call `accept` on the current workspace immediately before publication. A stale or foreign report returns `None`. A current report contains a revision and the first diagnostic for each failing root, ordered by caller identity. An empty list clears previous diagnostics. Hosts presenting diagnostics by file can group errors shared by multiple roots.
+
+The assembler orders modules by dependency. Each primary span, earlier loan or expansion site maps independently through the original attachment index. A staged division in a helper can put the primary error in a library and the generated name in its caller. Locations retain the file, open version if any, half-open UTF-8 byte span and a zero-based editor range. The [position conversions](../../src/tooling/position.rs) accept LF, CRLF and CR, including a final empty line. They reject partial characters, the interior of CRLF and out-of-range positions. Terminal line and column numbers remain one-based.
+
+A locked selection seeds missing backing files with its recorded text. A differing overlay or disk copy produces an error at the first changed character, or at EOF for a truncated prefix. Restoring the pinned bytes allows checking again. Caller edits still obey direct package visibility. The workspace never rewrites a lock or reads a path.
+
 ## Build and host contract
 
 ```sh

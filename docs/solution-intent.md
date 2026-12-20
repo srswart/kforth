@@ -264,6 +264,10 @@ The caller may import public modules of its direct roots. A shared dependency ca
 
 A [portable bundle](tech-direction/packages.md#portable-offline-bundles) carries those exact inputs to another host. The recipient checks the dependency graph against its own trusted lock and can keep the previous project if any entry fails. The caller travels in the same file and requires separate review. The [CLI](tech-direction/packages.md#locked-projects-in-the-cli) opens either an explicitly chosen local project or a bundle with a separate lock. The driver checks that snapshot before it selects an output directory. Two projects sharing one caller can build different versions without replacing each other’s results. A terminal session retains the module visibility rules for later submissions. The [offline playground](tech-direction/repl-contract.md#locked-browser-projects) uses the same Rust reader. The editor, live console and latest compiled module have separate lifetimes. Only successful verification can replace the editor files. Only a successful Run replaces the console. An edit invalidates the compiled result.
 
+### Phase 20 · Editor integration
+
+The [workspace](tech-direction/prototype-contract.md#editor-workspace-revisions) checks snapshots of unsaved text with the same parser, ownership rules and package visibility as a file check. It maps the offending token and related locations to the text an editor can display. A host can discard an obsolete report before showing anything. The next advance adds a language server.
+
 ### Design tradeoffs
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.

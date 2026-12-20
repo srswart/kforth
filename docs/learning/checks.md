@@ -502,6 +502,17 @@ Use [Lesson 97](phase-19.md#97--what-survives-a-failed-open) and the [browser ch
 | R55 | **Libraries → Restore libraries → Done**, then Run gives `[ 35 ]`. | `14 21 +` gives 35. Reopening the original sample instead would discard the caller edit and return 20. |
 | W55 | `kforth project inspect --bundle returned.kfb --lock trusted.lock` then `kforth repl --bundle returned.kfb --lock trusted.lock`. Enter `main`. | Expect 4 for Difference and 20 for Combined. Inspection alone prints the same dependency lock for both. |
 
+## Phase 20 · Editor tools
+
+Use [Lesson 98](phase-20.md) and the [workspace tests](../../tests/tooling.rs). Run `cargo run --locked --example workspace` and try the last word in a fresh REPL.
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T56 | `[ A S ]`, `[ A S B ]`, `[ A S ]`. The last `drop` would release S while A survives. | Replacing the second `&` with `&mut` moves the error to line 3, column 10. |
+| D56 | `(1, 16)` and `37..38`. The emoji needs two UTF-16 units and four bytes. The earlier line break adds a byte. | The saved file uses `(1, 15)` and `34..35`. Counting Unicode scalars gives the same CLI column for both files. |
+| R56 | `swap drop drop` puts A on top, consumes A and then releases S. | `swap drop` leaves S. The checker reports one value instead of zero at `;`. |
+| W56 | `: crab-len ( -- i32 ) "🦀" string & len swap drop ;` returns 4. Its emoji occupies two UTF-16 units. For `é` the lengths are 2 and 1. | `len drop` discards the number and leaves a String where the checker expects an i32. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.
