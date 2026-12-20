@@ -1,5 +1,6 @@
 //! Direct Wasm MVP emission. Link checked word IDs to private function indices.
 mod bindings;
+mod channels;
 mod output;
 mod records;
 mod storage;
@@ -43,6 +44,7 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
     let records = records::Records::new(words);
     let store = storage::Storage::build(
         words,
+        &records,
         &mut types,
         &mut funcs,
         &mut code,
@@ -91,6 +93,9 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
                     | Type::Str
                     | Type::String
                     | Type::Task(_)
+                    | Type::Sender(_)
+                    | Type::Receiver(_)
+                    | Type::Sending(_)
                     | Type::Image
                     | Type::Record(_)
                     | Type::Shared(
@@ -382,9 +387,16 @@ fn lower(
                 // effect shared by compatible targets, not the chosen word.
                 out.i32_const(id as i32);
             }
-            Op::Join => {
+            Op::Join if matches!(inst.inputs[0].ty, Type::Task(_)) => {
                 scheduler.expect("checked task").join(out);
                 frame.transfer(out, inst.inputs[0], inst.outputs[0]);
+                continue;
+            }
+            Op::Channel | Op::Send | Op::Recv | Op::Close | Op::Join => {
+                store
+                    .and_then(|s| s.channels.as_ref())
+                    .expect("checked channel")
+                    .lower(out, scheduler.expect("checked task"), frame, inst);
                 continue;
             }
             Op::Execute | Op::Spawn => {

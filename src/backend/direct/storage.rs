@@ -1,5 +1,5 @@
 //! Per-instance transactions. See docs/tech-direction/storage.md for the layout.
-use super::{Op, Word, bindings, declare, global, strings};
+use super::{Op, Word, bindings, channels, declare, global, records::Records, strings};
 use crate::backend::{dependencies::Dependencies, storage_declarations, uses_buffers};
 use crate::runtime::{
     output::OUTPUT_LIMIT,
@@ -44,6 +44,7 @@ fn grow(out: &mut InstructionSink<'_>, cursor: u32, pages: u32) {
 }
 
 pub(super) struct Storage<'a> {
+    pub channels: Option<channels::Pool>,
     pub bindings: bindings::Helpers,
     pub strings: Option<strings::Strings<'a>>,
     cells: i32, // bytes before the first buffer slot
@@ -62,6 +63,7 @@ pub(super) struct Storage<'a> {
 impl<'a> Storage<'a> {
     pub fn build(
         words: &[Word<'a>],
+        records: &Records<'_>,
         types: &mut TypeSection,
         funcs: &mut FunctionSection,
         code: &mut CodeSection,
@@ -82,10 +84,12 @@ impl<'a> Storage<'a> {
         let mut arena = second + bank;
         let literals = strings::literals(words, &mut arena, data)?;
         let deps = Dependencies::collect(words);
+        let width = channels::width(words, records);
         if literals.is_none()
             && table == 0
             && !uses_buffers(words)
             && deps.operations.is_empty()
+            && width.is_none()
             && !deps.clone_image
         {
             return Ok(None);
@@ -115,6 +119,7 @@ impl<'a> Storage<'a> {
         }
 
         let mut store = Self {
+            channels: None,
             bindings: bindings::Helpers::default(),
             strings: None,
             cells: cells as i32,
@@ -136,6 +141,8 @@ impl<'a> Storage<'a> {
         store.strings = literals
             .map(|pool| strings::Strings::build(pool, &mut store, types, funcs, code, globals));
         store.bindings = bindings::Helpers::build(&deps, &mut store, types, funcs, code, globals)?;
+        store.channels =
+            width.map(|n| channels::Pool::build(n, &mut store, types, funcs, code, globals));
         Ok(Some(store))
     }
 
@@ -146,6 +153,9 @@ impl<'a> Storage<'a> {
     pub fn start(&self, out: &mut InstructionSink<'_>) {
         out.i32_const(self.arena).global_set(self.cursor);
         self.bindings.start(out);
+        if let Some(channels) = &self.channels {
+            channels.start(out);
+        }
         if let Some(strings) = &self.strings {
             strings.start(out);
         }
