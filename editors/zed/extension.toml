@@ -7,7 +7,7 @@ description = "kforth highlighting, diagnostics, navigation and interpreter debu
 repository = "https://github.com/srswart/freecast"
 
 [grammars.kforth]
-repository = "https://github.com/srswart/freecast"
+repository = "https://github.com/srswart/freecast.git"
 rev = "b00063654e08723d244f8fc7e85226aacf2d49e6"
 path = "editors/tree-sitter-kforth"
 
