@@ -60,7 +60,7 @@ To build your own module, run these commands in the kit folder. Use `examples/ma
 kforth build math.kf --target wasm-direct
 ```
 
-The command prints the path to an import-free Wasm module. This experimental route supports integer programs with branches, loops, `depth`, modules, generated words, concrete generic calls, typed execution tokens, cells, owned buffers, strings and nested records. Each call allows 4 MiB of text work and 8 KiB of UTF-8 output. The seven reviewed bindings include `crc32` and six image words. Try `examples/checksum.kf` or `examples/image.kf`. Use `--target wasm` for tasks and channels. The [results and commands](https://github.com/srswart/freecast/blob/master/docs/evaluations/phase-15.md) explain the measurements and limitations.
+The command prints the path to an import-free Wasm module. This experimental route supports integer programs with branches, loops, `depth`, modules, generated words, concrete generic calls, typed execution tokens, cells, owned buffers, strings and nested records. Each call allows 4 MiB of text work and 8 KiB of UTF-8 output. The seven reviewed bindings include `crc32` and six image words. Try `examples/checksum.kf` or `examples/image.kf`. Scoped tasks support `spawn` and `join` on one thread. Try `tests/fixtures/direct-tasks.kf`. Use `--target wasm` for channels. The [results and commands](https://github.com/srswart/freecast/blob/master/docs/evaluations/phase-15.md) explain the measurements and limitations.
 
 ## Update or remove
 

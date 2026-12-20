@@ -653,3 +653,88 @@ Repeat with both builds changed to `--target wasm`. The rows agree. To explore a
 </details>
 
 Try T36, D36, R36 and W36 in the [practice set](practice.jsonl) before opening the [answers](checks.md#phase-16--portable-bindings).
+
+## 79 · When is a task finished?
+
+Predict both results. In the REPL enter the following three lines separately. The top of the stack is on the right.
+
+```forth
+: square ( i32 -- i32 ) dup * ;
+10 ' square spawn 20 ' square spawn join swap join swap -
+10 ' square spawn >r 20 ' square spawn r> join swap join -
+```
+
+<details>
+<summary>Trace the two handles</summary>
+
+Each line with `spawn` adds −300 to the stack. Call the two handles H10 and H20 on paper. These are labels for this trace. A program cannot make a handle out of an integer.
+
+| First calculation | Parent data | Live jobs |
+| --- | --- | --- |
+| `10 ' square spawn` | H10 | 1 |
+| `20 ' square spawn` | H10, H20 | 2 |
+| `join` | H10, 400 | 1 |
+| `swap join` | 400, 100 | 0 |
+| `swap -` | −300 | 0 |
+
+The other calculation parks H10 on the return stack. After `r> join` the data stack holds H20, 100. Now `swap join` gives 100, 400. The subtraction needs no extra swap. Remove the last `swap` from the first calculation and its answer becomes +300. Addition would hide the error.
+
+</details>
+
+### What protects the parent?
+
+A traditional Forth stack shuffle can copy a cell. In kforth the checker knows which stack positions carry obligations. `dup` on a task would create two claims on one result. `drop` would abandon it. Both fail during checking. You can move the handle to the return stack and recover it exactly once.
+
+The [direct scheduler](../../src/backend/direct/tasks.rs) runs a worker inside `spawn` on the same thread. Its private stack starts with one input. The calculation can finish while the parent still owes a `join`. For a record answer, every field stays in the handle's locals until the parent takes it. Two jobs may return different records of the same type without overwriting each other.
+
+### Try one extra step
+
+From the repository root, run this with the updated CLI and Node. Predict whether `one-more` succeeds when `steps` does. The last three lines of output each show the worker call's result, the number of published bytes and the saved cell.
+
+```sh
+a=$(kforth build tests/fixtures/direct-tasks.kf --target wasm-direct)
+b=$(kforth build tests/fixtures/task-work.kf --target wasm-direct)
+node - "$a" "$b" <<'JS'
+const fs = require("node:fs")
+const load = path => new WebAssembly.Instance(
+  new WebAssembly.Module(fs.readFileSync(path))).exports
+const p = load(process.argv[2]), w = load(process.argv[3])
+function call(name, n) {
+  try { return w[name](n) }
+  catch (e) {
+    if (!(e instanceof WebAssembly.RuntimeError)) throw e
+    return "trap"
+  }
+}
+console.log(p.total(), p.difference(), p.first())
+console.log(call("steps", 9999), call("one-more", 9999))
+console.log(call("live", 0), call("live", 1), call("live", 0))
+for (const n of [4, 0, 3]) {
+  console.log(call("risky", n), w.__kf_output_len(), w.current())
+}
+JS
+```
+
+<details>
+<summary>Check the output and account for every step</summary>
+
+```text
+500 -300 -300
+0 trap
+0 trap 0
+3 1 4
+trap 0 4
+4 1 3
+```
+
+In [the work fixture](../../tests/fixtures/task-work.kf), `count` spends one step entering `begin`. Each trip executes `1- dup 0=` and the exit test. Every trip except the last also takes a back edge. For positive n that costs `1 + 4n + (n − 1) = 5n`. The parent spends ten steps. Two workers counting down from 9,999 cost 99,990 more. The call through `one-more` adds one instruction. Calling an exported word internally keeps the parent's budget.
+
+`live(0)` starts eight workers, then joins them. `live(1)` attempts a ninth before joining any. A trap discards all eight handles and the next call can use eight slots again.
+
+`risky` tries to save its argument and emit A. A second worker divides 12 by the argument. At zero the call traps. No output is published and the cell still holds 4. The final call succeeds and saves 3. Read the output count before calling `current()` because that starts another export.
+
+Repeat with `--target wasm` in both commands. Both compiled targets run workers inline. The native implementation can use two threads. The [concurrency guide](../tech-direction/safe-concurrency.md#direct-wasm-tasks) explains what the targets share.
+
+</details>
+
+Try T37, D37, R37 and W37 in the [practice set](practice.jsonl) before opening the [answers](checks.md#phase-16--scoped-tasks).

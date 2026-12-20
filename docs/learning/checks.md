@@ -291,6 +291,17 @@ Use [lesson 78](phase-16.md#78--what-crosses-the-binding-boundary) to run the tr
 | R36 | `export : brightness ( -- i32 ) sample grayscale &mut invert & 0 0 red nip ;` | Returns 178. The original gives the image owner to an operation requiring an exclusive loan. Integer `invert` has a different effect. |
 | W36 | `export : read-gray ( i32 i32 -- i32 ) sample grayscale & 2swap red nip ;` | The two off-diagonal results are 149 and 29. Both bad coordinates trap. The final call gives 77. Swapping x and y first reverses the first two answers and leaves the last one unchanged. |
 
+## Phase 16 · Scoped tasks
+
+Use [lesson 79](phase-16.md#79--when-is-a-task-finished) to compare the two execution paths. Each example starts in a fresh program.
+
+| ID | Answer or example solution | Probes and controls |
+| --- | --- | --- |
+| T37 | After the first join the data stack holds `[ 7, 25 ]`, the return stack holds the handle for 3 and one job is live. After subtraction the stacks are `[ 7, 16 ]` and `[ ]` with zero jobs. | Inserting `swap` before `-` gives `[ 7, -16 ]`. |
+| D37 | The worker starts with just 8. Its depth is 1, so the result is 9. The faulty worker counts the parent's 77. | Ordinary `execute` sees both values and gives 10. |
+| R37 | `: sq ( i32 -- i32 ) dup * ; export : twice ( i32 -- i32 ) ' sq spawn join dup + ;` | The result is an integer, so it can be copied. The original tries to copy the handle. Inputs −3 and 0 return 18 and 0. |
+| W37 | `: measure ( String -- i32 ) & len nip ; export : summarize ( i32 -- i32 ) "é" string ' measure spawn swap IF "four" string ELSE "!" string THEN ' measure spawn join swap join 10 * + ;` | Inputs 0, 1 and −1 give 21, 24 and 24. A swap just before `10 *` reverses the weights and gives 12, 42 and 42. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

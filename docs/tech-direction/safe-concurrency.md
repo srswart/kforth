@@ -49,6 +49,17 @@ The checker rejects duplication, silent drops, unbalanced paths and escape on bo
 
 The [scheduler](../../src/runtime/tasks.rs) allows eight simultaneous jobs and 64 starts per execution, including sends. The parent and children share 100,000 instruction steps and 4 MiB of text work. A further 1 MiB cumulative transfer limit counts text in task inputs, outputs and direct messages, including nested fields. Fixed-size values are bounded by the instruction, stack and record limits. Releasing a job frees its live slot. It never refunds work already performed. All these counters start fresh at the next interactive submission or generated entry into a program using tasks or channels.
 
+### Direct Wasm tasks
+
+[ADV-BACKEND-014](../../arrive/systems/081-freecast-core/advances/ADV-BACKEND-014.md) implements the zero-worker-permit path of the Rust runtime. Each `spawn` runs the selected worker synchronously to completion. This needs no threads, imports, shared memory or host scheduling. Long calls can occupy the browser thread. Use [the task-only example](../../tests/fixtures/direct-tasks.kf) for this target. The full example uses channels, which remain in [ADV-BACKEND-015](../../arrive/systems/081-freecast-core/advances/ADV-BACKEND-015.md).
+
+1. The checker follows all possible worker targets and forbids a second use of a moved handle. The [emitter](../../src/backend/direct.rs) dispatches the actual token with a caller depth of zero. Private Wasm locals hold the worker's data and return values. Its input contributes one item to `depth`. No parent value below it is visible.
+2. The [scheduler](../../src/backend/direct/tasks.rs) charges the input, reserves a start and a live slot, then charges the returned data. Only the live slot comes back at `join`. A completed task still occupies that slot. The [record layout](../../src/backend/direct/records.rs) gives a handle enough private locals to hold every leaf of its answer. The next worker may reuse the global area for extra fields immediately. Integer tasks alone require no linear memory.
+3. The public wrapper resets the counters from the [runtime limits](../../src/runtime/tasks.rs). Internal calls, including calls to exported words, stay in the current scope. Each executed checked instruction consumes a step, including stack moves. The existing string meter charges literals, construction, growth, cloning and direct checksum reads. The separate transfer meter visits each owned string, including nested fields, once per crossing. A move can cost transfer bytes even when the descriptor stays at the same address.
+4. A worker trap unwinds the whole call immediately. At that point no worker can continue independently. The caller loses all uncollected handles, tentative output and staged storage writes. The next host entry starts with fresh counters and reuses the temporary arena. Committed cells and buffers survive.
+
+[Boundary tests](../../tests/fixtures/task-work.kf) exercise the ninth unjoined job, the 65th start, one extra step, two workers sharing text work, and a two-byte input or result after 1 MiB of transfers. See [Lesson 79](../learning/phase-16.md#79--when-is-a-task-finished).
+
 ### Capacity and closure
 
 `channel` seeds one queue slot with an owner or the future result of a task. Its two endpoints stay in the creating frame. `send` moves the sender and the next message into a send operation. The operation can wait behind the slot without blocking a thread. A pending send owns its payload until a receive makes space. Joining the send returns the sender. At most one send can be outstanding per channel.
@@ -72,6 +83,7 @@ This leaves `[1,2]`. If a slot holds a running job, `recv` waits for its result.
 | --- | --- | --- |
 | Native binary and terminal REPL | At most two Rust workers per execution. `KFORTH_WORKERS=0` runs inline. With one or two slots, overflow runs inline. | `cargo test --lib overlap_and_select` gates two distinct thread IDs and forces both completion orders. The task suite also runs with a single slot. |
 | Browser playground | Isolated Web Workers with bounded transaction replay | [Offline controls](../../tests/task_browser.py) hold two actual replies, verify input handling, inspect payloads, then test reset and startup failure. They establish isolation and responsiveness without measuring simultaneous CPU execution. |
-| Synchronous browser API, compiled browser Wasm and WASI Preview 1 | Cooperative execution | [Host tests](../../tests/hosts.py) and [REPL comparisons](../../tests/browser.py) check values and failure recovery. |
+| Direct Wasm | Inline workers with checked handles | [Host tests](../../tests/hosts.py) compare both Wasm routes, including result order, exact limits and a retry on the same instance. |
+| Synchronous browser API, Rust-backed browser Wasm and WASI Preview 1 | Cooperative execution | [Host tests](../../tests/hosts.py) and [REPL comparisons](../../tests/browser.py) check values and failure recovery. |
 
 The portable oracles are 500, −300 for both subtraction paths and 34 for lengths 3 then 4. The reversed subtraction control must fail with +300. These tests measure correctness. They establish no speedup.
