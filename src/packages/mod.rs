@@ -26,7 +26,25 @@ struct Input<'a> {
     manifest: Manifest,
 }
 
-impl Input<'_> {
+impl<'a> Input<'a> {
+    fn open(path: &'a Path) -> Result<Self, String> {
+        let text = read(path, LIMIT).map_err(|e| format!("{}:1:1: {e}", path.display()))?;
+        let manifest = parse(&text).map_err(|e| e.render(&path.to_string_lossy(), &text))?;
+        Ok(Self {
+            path,
+            text,
+            manifest,
+        })
+    }
+
+    fn into_package(self) -> Result<Package, String> {
+        let sources = self.sources()?;
+        Ok(Package {
+            manifest: self.manifest,
+            sources,
+        })
+    }
+
     fn error(&self, span: &Span, message: impl Into<String>) -> String {
         Diagnostic::new(span.clone(), message).render(&self.path.to_string_lossy(), &self.text)
     }
@@ -166,26 +184,10 @@ fn ownership(inputs: &[Input<'_>]) -> Result<(), String> {
 /// Check one explicitly supplied set of local packages. All dependencies must
 /// already be present. Returns the packages in input order without running code.
 pub fn load<P: AsRef<Path>>(paths: &[P]) -> Result<Vec<Package>, String> {
-    let mut inputs = Vec::new();
-    for path in paths {
-        let path = path.as_ref();
-        let text = read(path, LIMIT).map_err(|e| format!("{}:1:1: {e}", path.display()))?;
-        let manifest = parse(&text).map_err(|e| e.render(&path.to_string_lossy(), &text))?;
-        inputs.push(Input {
-            path,
-            text,
-            manifest,
-        });
-    }
+    let inputs = paths
+        .iter()
+        .map(|path| Input::open(path.as_ref()))
+        .collect::<Result<Vec<_>, _>>()?;
     ownership(&inputs)?;
-    inputs
-        .into_iter()
-        .map(|input| {
-            let sources = input.sources()?;
-            Ok(Package {
-                manifest: input.manifest,
-                sources,
-            })
-        })
-        .collect()
+    inputs.into_iter().map(Input::into_package).collect()
 }
