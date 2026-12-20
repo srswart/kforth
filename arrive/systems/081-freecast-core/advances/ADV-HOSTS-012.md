@@ -7,7 +7,7 @@ advance:
   components: ["hosts", "backend", "core"]
   started_at: "2026-12-19T13:07:24Z"
   implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  review_time_estimate_minutes: 75
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
@@ -20,7 +20,7 @@ advance:
   mode: evaluation
   facets: [performance]
   work_products: [performance_harness]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -35,7 +35,7 @@ Readers can compare build time, startup, throughput and artifact size with a mat
 
 ## Planned Work
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Reproduce the frozen Phase 15 workload in `tests/perf` and preregister separate branch, managed-storage and output cases with independent answers.
 - [ ] Record raw samples, tool versions, digests and correctness results under `docs/evaluations`. Document supported targets and keep a default change subject to a separate decision.
 
