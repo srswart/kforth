@@ -56,6 +56,7 @@ DIRECT = {"examples/math.kf", "examples/numbers.kf", "tests/fixtures/direct.kf",
           "examples/records.kf", "examples/generics.kf", "examples/library/combined.kf",
           "examples/library/difference.kf", "tests/fixtures/direct-records.kf",
           "tests/fixtures/direct-fields.kf",
+          "tests/fixtures/direct-tasks.kf", "tests/fixtures/task-work.kf",
           "examples/text.kf", "tests/fixtures/owned.kf", "tests/fixtures/borrowed.kf",
           "tests/fixtures/direct-strings.kf", "tests/fixtures/text-work.kf",
           "tests/fixtures/invalid-shift.kf", "tests/fixtures/divide-zero.kf"}
@@ -82,6 +83,12 @@ CASES = [
     ("examples/position.kf", 171, [
         ("locate", [3, 7], 171), ("locate", [7, 3], 79),
         ("xpos", [171], 3), ("ypos", [171], 7), ("advance", [287], 0),
+    ]),
+    ("tests/fixtures/direct-tasks.kf", 500, [
+        ("total", [], 500), ("difference", [], -300), ("first", [], -300),
+        ("private-depth", [8], 18), ("selected", [0], 11), ("selected", [1], 100),
+        ("replies", [0], 3273), ("replies", [1], 7332), ("replies", [2], 3273),
+        ("branch-job", [0], 44), ("branch-job", [1], 12),
     ]),
     ("examples/tasks.kf", 500, [
         ("total", [], 500), ("difference", [], -300), ("ordered", [], -300),
@@ -576,6 +583,17 @@ def main():
             ]),
         ]
         failures = [
+            ("tests/fixtures/task-work.kf", ("", 0), [
+                ("risky", [0], "trap", ""), ("current", [], 3, ""),
+                ("live", [0], 0, ""), ("live", [1], "trap", ""), ("live", [0], 0, ""),
+                ("starts", [65], "trap", ""), ("starts", [64], 0, ""),
+                ("steps", [9999], 0, ""), ("one-more", [9999], "trap", ""),
+                ("steps", [10000], "trap", ""), ("steps", [9999], 0, ""),
+                ("text-work", [2047], "trap", ""), ("text-work", [2046], 2048, ""),
+                ("transfers", [17], "trap", ""), ("transfers", [16], 16384, ""),
+                ("risky", [4], 3, "A"), ("risky", [0], "trap", ""),
+                ("current", [], 4, ""), ("risky", [3], 4, "A"), ("current", [], 3, ""),
+            ]),
             ("tests/fixtures/task-failure.kf", "division by zero", [
                 ("risky", [0], "trap"), ("current", [], 3),
                 ("excess", [], "trap"), ("blocked", [], "trap"), ("closed", [], "trap"),

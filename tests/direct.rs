@@ -35,6 +35,8 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         include_str!("../examples/modules.kf"),
         include_str!("fixtures/direct-link.kf"),
         include_str!("fixtures/direct-tokens.kf"),
+        include_str!("fixtures/direct-tasks.kf"),
+        include_str!("fixtures/task-work.kf"),
         include_str!("../examples/format.kf"),
         include_str!("fixtures/output.kf"),
         include_str!("fixtures/output-trap.kf"),
@@ -135,6 +137,28 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
             "define: print-one ( i32 -- i32 ) param drop 1 channel close close ;
              65 make print-one unused export : ok ( -- i32 ) 2 ;",
             "unsupported",
+        ),
+        (
+            ": square ( i32 -- i32 ) dup * ;
+             export : bad ( -- i32 ) 2 ' square spawn dup join swap join + ;",
+            "copy",
+        ),
+        (
+            "3 variable state : hidden ( -- i32 ) state @ ;
+             : read-state ( i32 -- i32 ) hidden + ;
+             : clean ( i32 -- i32 ) 1+ ;
+             export : bad ( i32 -- i32 )
+               5 swap if ' clean else ' read-state then spawn join ;",
+            "hidden",
+        ),
+        (
+            ": echo ( String -- String ) ;
+             export : bad ( -- i32 ) \"hi\" string & swap ' echo spawn join nip & len nip ;",
+            "borrowed String",
+        ),
+        (
+            include_str!("../examples/tasks.kf"),
+            "unsupported type Receiver",
         ),
         ("export : raw ( -- ) 42 0 ! ;", "Cell"),
         ("export : leak ( -- Buffer ) 1 buffer ;", "export"),
@@ -326,4 +350,28 @@ fn direct_bindings_are_selected_by_emitted_operations() {
         count("export : probe ( -- ) sample &mut invert drop ;"),
         sample + 1
     );
+}
+
+#[test]
+fn scoped_integer_workers_need_no_host_or_heap() {
+    let source = include_str!("fixtures/direct-tasks.kf");
+    let example = include_str!("../examples/tasks.kf")
+        .split("export : ordered")
+        .next()
+        .unwrap();
+    assert!(source.starts_with(example));
+    let module = kforth::check(example).unwrap();
+    let bytes = kforth::backend::emit_wasm(&module).unwrap();
+    for section in Parser::new(0).parse_all(&bytes) {
+        match section.unwrap() {
+            Payload::ImportSection(_) | Payload::MemorySection(_) => {
+                panic!("unexpected host or memory")
+            }
+            Payload::ExportSection(entries) => {
+                let names: Vec<_> = entries.into_iter().map(|e| e.unwrap().name).collect();
+                assert_eq!(names, ["total", "difference"]);
+            }
+            _ => {}
+        }
+    }
 }
