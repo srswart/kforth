@@ -23,7 +23,13 @@ fn lines(text: &str) -> impl Iterator<Item = (usize, &str)> {
             return Some((start, rest));
         };
         let end = start + length;
-        next = Some(end + if text[end..].starts_with("\r\n") { 2 } else { 1 });
+        next = Some(
+            end + if text[end..].starts_with("\r\n") {
+                2
+            } else {
+                1
+            },
+        );
         Some((start, &text[start..end]))
     })
 }

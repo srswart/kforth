@@ -1,3 +1,284 @@
 //! In-memory compiler services for editors. Hosts supply file identities and text.
 mod position;
 pub use position::{Encoding, Position};
+
+use crate::{Span, libraries, packages, syntax};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    ops::Range,
+    sync::{Arc, OnceLock},
+};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Location {
+    pub file: String,
+    /// The open document version, or None for the supplied disk contents.
+    pub version: Option<i32>,
+    pub span: Span,
+    pub range: Range<Position>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Diagnostic {
+    pub root: String,
+    pub message: String,
+    pub primary: Location,
+    pub borrow: Option<Location>,
+    pub expansion: Option<Location>,
+}
+
+#[derive(Debug)]
+pub struct Checked {
+    pub revision: u64,
+    /// The first compiler error per failing root, in root identity order.
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+#[derive(Clone, Default)]
+struct Document {
+    disk: Option<Arc<str>>,
+    open: Option<(i32, Arc<str>)>,
+}
+
+impl Document {
+    fn text(&self) -> Option<&str> {
+        self.open
+            .as_ref()
+            .map(|(_, text)| &**text)
+            .or(self.disk.as_deref())
+    }
+}
+
+#[derive(Clone, Default)]
+struct Root {
+    // Each attachment has a host identity and, for locked projects, exact pinned text.
+    libraries: Vec<(String, Option<Arc<str>>)>,
+    hidden: BTreeSet<String>,
+    checked: Arc<OnceLock<Option<Diagnostic>>>,
+}
+
+#[derive(Clone, Default)]
+struct State {
+    revision: u64,
+    encoding: Encoding,
+    documents: BTreeMap<String, Document>,
+    roots: BTreeMap<String, Root>,
+}
+
+/// A host supplies stable file identities, for example full document URIs.
+/// Use the same identity for a shared dependency in every caller.
+pub struct Workspace(Arc<State>);
+
+/// A check can run on another thread while the host continues editing.
+#[derive(Clone)]
+pub struct Snapshot(Arc<State>);
+
+/// Pending diagnostics must pass the originating workspace's revision check.
+pub struct Report {
+    source: Arc<State>,
+    diagnostics: Vec<Diagnostic>,
+}
+
+impl Workspace {
+    pub fn new(encoding: Encoding) -> Self {
+        Self(Arc::new(State {
+            encoding,
+            ..State::default()
+        }))
+    }
+
+    fn change(&mut self) -> &mut State {
+        let state = Arc::make_mut(&mut self.0);
+        state.revision += 1;
+        state
+    }
+
+    fn change_file(&mut self, file: &str) -> &mut Document {
+        let state = self.change();
+        for (caller, root) in &mut state.roots {
+            if caller == file || root.libraries.iter().any(|(id, _)| id == file) {
+                root.checked = Arc::default();
+            }
+        }
+        state.documents.entry(file.to_owned()).or_default()
+    }
+
+    /// Replace the backing text. Open buffers continue to take precedence.
+    pub fn set_disk(&mut self, file: &str, text: &str) {
+        self.change_file(file).disk = Some(text.into());
+    }
+
+    /// Supply an entire unsaved buffer. Ignore obsolete versions until close.
+    pub fn edit(&mut self, file: &str, version: i32, text: &str) -> bool {
+        if let Some((current, _)) = self.0.documents.get(file).and_then(|d| d.open.as_ref())
+            && version <= *current
+        {
+            return false;
+        }
+        self.change_file(file).open = Some((version, text.into()));
+        true
+    }
+
+    pub fn close(&mut self, file: &str) {
+        if self.0.documents.get(file).is_some_and(|d| d.open.is_some()) {
+            self.change_file(file).open = None;
+        }
+    }
+
+    /// Register a caller and its complete attachment list, including transitive imports.
+    pub fn set_root(&mut self, file: &str, libraries: &[&str]) {
+        let root = Root {
+            libraries: libraries.iter().map(|id| (id.to_string(), None)).collect(),
+            ..Root::default()
+        };
+        self.change().roots.insert(file.into(), root);
+    }
+
+    /// Bind a verified selection to editor files without consulting disk.
+    /// The host maps each package name and module path to a distinct identity.
+    /// An existing disk copy or overlay must match the pin before checking.
+    pub fn set_locked_root(
+        &mut self,
+        file: &str,
+        selection: &packages::Resolution,
+        mut identify: impl FnMut(&str, &str) -> String,
+    ) -> Result<(), String> {
+        let mut root = Root {
+            hidden: selection.hidden.clone(),
+            ..Root::default()
+        };
+        let mut ids = BTreeSet::new();
+        for package in selection.packages() {
+            let manifest = &package.manifest;
+            for (module, text) in manifest.modules.iter().zip(&package.sources) {
+                let id = identify(&manifest.name, &module.path);
+                if id == file || !ids.insert(id.clone()) {
+                    return Err(format!("duplicate locked file identity: {id}"));
+                }
+                root.libraries.push((id, Some(Arc::from(text.as_str()))));
+            }
+        }
+        for (id, pin) in &root.libraries {
+            if self.0.documents.get(id).is_none_or(|d| d.disk.is_none()) {
+                self.change_file(id).disk = pin.clone();
+            }
+        }
+        self.change().roots.insert(file.into(), root);
+        Ok(())
+    }
+
+    pub fn remove_root(&mut self, file: &str) {
+        self.change().roots.remove(file);
+    }
+
+    pub fn snapshot(&self) -> Snapshot {
+        Snapshot(self.0.clone())
+    }
+
+    /// None discards an obsolete or foreign result. An accepted empty set clears errors.
+    pub fn accept(&self, report: Report) -> Option<Checked> {
+        Arc::ptr_eq(&self.0, &report.source).then_some(Checked {
+            revision: self.0.revision,
+            diagnostics: report.diagnostics,
+        })
+    }
+}
+
+impl Snapshot {
+    pub fn revision(&self) -> u64 {
+        self.0.revision
+    }
+
+    pub fn text(&self, file: &str) -> Option<&str> {
+        self.0.documents.get(file)?.text()
+    }
+
+    /// Parse and check complete affected projects. Never invoke the program or a backend.
+    pub fn check(&self) -> Report {
+        let diagnostics = self
+            .0
+            .roots
+            .iter()
+            .filter_map(|(file, root)| {
+                root.checked
+                    .get_or_init(|| self.check_root(file, root))
+                    .clone()
+            })
+            .collect();
+        Report {
+            source: self.0.clone(),
+            diagnostics,
+        }
+    }
+
+    fn location(&self, file: &str, span: Span) -> Location {
+        let doc = self.0.documents.get(file);
+        let text = self.text(file).unwrap_or_default();
+        let at = |byte| {
+            self.0
+                .encoding
+                .position(text, byte)
+                .expect("compiler token boundary")
+        };
+        Location {
+            file: file.into(),
+            version: doc.and_then(|d| d.open.as_ref().map(|(v, _)| *v)),
+            range: at(span.start)..at(span.end),
+            span,
+        }
+    }
+
+    fn check_root(&self, file: &str, root: &Root) -> Option<Diagnostic> {
+        let error = |primary, message| Diagnostic {
+            root: file.into(),
+            message,
+            primary,
+            borrow: None,
+            expansion: None,
+        };
+        let missing = |id| error(self.location(id, 0..0), format!("missing source: {id}"));
+        let Some(caller) = self.text(file) else {
+            return Some(missing(file));
+        };
+        let mut libraries = Vec::new();
+        for (id, pin) in &root.libraries {
+            let Some(text) = self.text(id) else {
+                return Some(missing(id));
+            };
+            if pin.as_deref().is_some_and(|expected| expected != text) {
+                return Some(error(
+                    self.location(id, 0..0),
+                    "source differs from locked library".into(),
+                ));
+            }
+            libraries.push(text);
+        }
+        let locate = |site: libraries::Site| {
+            let id = if site.file == 0 {
+                file
+            } else {
+                &root.libraries[site.file - 1].0
+            };
+            self.location(id, site.span)
+        };
+        let project = match libraries::assemble_project(caller, &libraries) {
+            Ok(project) => project,
+            Err(e) => return Some(error(locate(e.site), e.message)),
+        };
+        let source = &project.source;
+        let e = syntax::parse_input(source, false)
+            .and_then(|input| {
+                packages::check_imports(&root.hidden, &input.names, source.len() - caller.len())?;
+                crate::checker::lower(input)
+            })
+            .err()?;
+        let site = |span: Span| locate(project.locate(&span));
+        Some(Diagnostic {
+            root: file.into(),
+            message: e.message,
+            primary: site(e.span),
+            borrow: e.borrow_span.map(site),
+            expansion: e.expansion_span.map(site),
+        })
+    }
+}
