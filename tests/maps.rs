@@ -226,3 +226,34 @@ fn retained_text_counts_both_halves_of_each_entry() {
         "[ 4096 ]"
     );
 }
+
+#[test]
+fn long_queries_can_hit_text_or_sequence_work_first() {
+    let mut s = Session::default();
+    let key = "é".repeat(512);
+    s.submit("map: M i32 ;").unwrap();
+    s.submit(&format!(
+        r#": table ( -- M ) 1 M &mut "{key}" string 0 M.put ;"#
+    ))
+    .unwrap();
+    for (word, query, limit, reason) in [
+        (
+            "rebuilt",
+            format!(r#"& "{key}" string M.has?"#),
+            2047,
+            "text budget",
+        ),
+        (
+            "copied",
+            "& 0 M.key-at >r & r> M.has?".into(),
+            3449,
+            "sequence work",
+        ),
+    ] {
+        s.submit(&format!(": {word} ( i32 -- i32 ) >r table r> begin dup 0> while >r {query} drop r> 1- repeat nip ;")).unwrap();
+        assert_eq!(s.submit(&format!("{limit} {word}")).unwrap(), "[ 0 ]");
+        let error = s.submit(&format!("{} {word}", limit + 1)).unwrap_err();
+        assert!(error.contains(reason), "{error}");
+        assert_eq!(s.submit("drop").unwrap(), "[ ]");
+    }
+}
