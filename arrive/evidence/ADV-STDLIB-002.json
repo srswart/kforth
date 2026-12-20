@@ -1,0 +1,72 @@
+[
+  {
+    "file": "tests/ranges.rs",
+    "quote": "                    format!(\"[ 99, String({text:?}), String({part:?}) ]\")",
+    "advance": "ADV-STDLIB-002",
+    "serves": {
+      "advance": "ADV-STDLIB-002",
+      "question": 1
+    },
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "observed",
+    "body": "My first expected stack interpolated the letters between literal quotes. It failed even for the empty prefix of a decomposed accented e. The console escaped the combining mark in the untouched source, which made an intact owner look corrupted.",
+    "evidence": "With U+0065 followed by U+0301, the failed assertion displayed the actual source as e\\u{301} and the expected source with a combining mark. Formatting both fields with Rust Debug passed without changing the runtime."
+  },
+  {
+    "file": "stdlib/text.kf",
+    "quote": "    pub record: PrefixResult ( source String part String ) ;",
+    "advance": "ADV-STDLIB-002",
+    "serves": {
+      "advance": "ADV-STDLIB-002",
+      "question": 2
+    },
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "I first tried returning two bare owners. The definition failed while parsing the effect, before the checker could consider the clone inside it. A body that leaves two values cannot by itself make that result legal.",
+    "evidence": "In a fresh terminal `: p ( String -- String String ) clone ;` failed at the second result with “expected `)`”. A two-buffer version failed at the same position. Returning a record and unpacking it at the call site kept both owners."
+  },
+  {
+    "file": "src/backend/direct/strings.rs",
+    "quote": "    pub fn prefix(&self, out: &mut InstructionSink<'_>, source: u32, count: u32) {",
+    "advance": "ADV-STDLIB-002",
+    "serves": {
+      "advance": "ADV-STDLIB-002",
+      "question": 3
+    },
+    "kind": "keep",
+    "topic": "data",
+    "basis": "measured",
+    "body": "The byte following a full prefix can be outside linear memory. I found an exact page fit where the destination allocation grows memory only after validation. Reading one more byte during validation would trap on a valid full-length request.",
+    "evidence": "In an isolated export with a 28,656-byte ASCII literal, string and a full utf8-prefix, the owned source started at byte 36,880. Its last byte was 65,535. The initial size was 65,536 bytes, the result was 28,656 and memory after the call was 131,072 bytes."
+  },
+  {
+    "file": "src/runtime/mod.rs",
+    "quote": "                    let owners = [*source, *dest];",
+    "advance": "ADV-STDLIB-002",
+    "serves": {
+      "advance": "ADV-STDLIB-002",
+      "question": 4
+    },
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "Inlining this pair into get_disjoint_mut failed Rust borrowing even after the kforth checker established distinct owners. The indices themselves came from an immutable borrow of the same slot array. Copying them out first lets that borrow end.",
+    "evidence": "Rust 1.100.1 reported E0502 on slots.get_disjoint_mut([*source, *dest]) with the earlier borrow at the get closure. Naming the local array before the method call compiled."
+  },
+  {
+    "file": "stdlib/bytes.kf",
+    "quote": "        r> r> r> bcopy CopyResult ;",
+    "advance": "ADV-STDLIB-002",
+    "serves": {
+      "advance": "ADV-STDLIB-002",
+      "question": 5
+    },
+    "kind": "rejected",
+    "topic": "performance",
+    "basis": "observed",
+    "body": "I considered looping over b@ and b! inside the library. A loop that only counted down from the largest legal buffer length already exhausted the interpreter budget. Adding reads and writes would make large valid copies fail even with ample byte work left.",
+    "evidence": "I entered `: walk ( i32 -- i32 ) BEGIN dup 0> WHILE 1- REPEAT ;` and then `1048576 walk`. The terminal reported “instruction budget exceeded”. The full-size copy succeeds in tests/ranges.rs."
+  }
+]
