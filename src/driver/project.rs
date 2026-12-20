@@ -1,0 +1,104 @@
+//! Keep project selection explicit. No option here is inferred from the cwd.
+use super::{HELP, valid};
+use kforth::{
+    packages::{LockMode, bundle::Project, project},
+    repl::Session,
+};
+use std::{
+    ffi::OsString,
+    path::{Path, PathBuf},
+};
+
+pub(super) enum Selection<'a> {
+    Local(&'a Path),
+    Bundle(&'a Path, &'a Path),
+}
+
+impl<'a> Selection<'a> {
+    pub(super) fn parse(args: &'a [OsString]) -> Option<(Self, &'a [OsString])> {
+        match args {
+            [flag, dir, rest @ ..] if flag == "--project" && valid(dir) => {
+                Some((Self::Local(Path::new(dir)), rest))
+            }
+            [flag, file, lock, expected, rest @ ..]
+                if flag == "--bundle" && lock == "--lock" && valid(file) && valid(expected) =>
+            {
+                Some((Self::Bundle(Path::new(file), Path::new(expected)), rest))
+            }
+            _ => None,
+        }
+    }
+
+    fn open(&self) -> Result<(PathBuf, Project), String> {
+        match self {
+            Self::Local(dir) => project::open(dir),
+            Self::Bundle(file, expected) => {
+                Ok((file.to_path_buf(), project::reopen(file, expected)?))
+            }
+        }
+    }
+
+    pub(super) fn run(&self, verb: &str, target: Option<super::Backend>) -> Result<(), String> {
+        if verb == "repl" {
+            let load = || {
+                let (path, project) = self.open()?;
+                Session::from_project(&project).map_err(|e| format!("{}: {e}", path.display()))
+            };
+            return super::terminal::run(load()?, Some(&load)).map_err(|e| e.to_string());
+        }
+        let (path, project) = self.open()?;
+        let source = project.assemble()?;
+        let key = match self {
+            Self::Local(dir) => dir,
+            Self::Bundle(file, _) => file,
+        };
+        super::finish(verb, &path, key, &source, target)
+    }
+}
+
+pub(super) fn manage(args: &[OsString]) -> Result<(), String> {
+    let [action, dir, rest @ ..] = args else {
+        return Err(HELP.into());
+    };
+    if action == "inspect"
+        && let Some((Selection::Bundle(file, lock), [])) = Selection::parse(&args[1..])
+    {
+        print!("{}", project::reopen(file, lock)?.resolution().lock_text());
+        return Ok(());
+    }
+    if !valid(dir) {
+        return Err(HELP.into());
+    }
+    let dir = Path::new(dir);
+    match (action.to_str(), rest) {
+        (Some("init"), [caller]) if valid(caller) => {
+            project::init(dir, caller.to_str().ok_or(HELP)?)
+        }
+        (Some("add"), args) => {
+            let (files, direct) = match args {
+                [flag, files @ ..] if flag == "--dependency" => (files, false),
+                _ => (args, true),
+            };
+            if files.is_empty() || !files.iter().all(valid) {
+                return Err(HELP.into());
+            }
+            let names = files
+                .iter()
+                .map(|x| x.to_str().ok_or(HELP))
+                .collect::<Result<Vec<_>, _>>()?;
+            project::add(dir, &names, direct)
+        }
+        (Some("bundle"), [out]) if valid(out) => project::pack(dir, Path::new(out)),
+        (Some(action @ ("lock" | "update" | "inspect")), []) => {
+            let mode = match action {
+                "lock" => LockMode::Create,
+                "update" => LockMode::Update,
+                _ => LockMode::Locked,
+            };
+            let (_, graph) = project::resolve(dir, mode)?;
+            print!("{}", graph.lock_text());
+            Ok(())
+        }
+        _ => Err(HELP.into()),
+    }
+}

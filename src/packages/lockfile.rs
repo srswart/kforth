@@ -136,17 +136,17 @@ pub fn lock<P: AsRef<Path>>(
         }
     }
     let resolution = select(roots, paths, None)?;
-    publish(path, mode, resolution.lock_text()).map_err(error)?;
+    publish(path, mode, resolution.lock_text().as_bytes()).map_err(error)?;
     Ok(resolution)
 }
 
-pub(super) fn publish(path: &Path, mode: LockMode, text: &str) -> io::Result<()> {
+pub(super) fn publish(path: &Path, mode: LockMode, bytes: &[u8]) -> io::Result<()> {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let tmp = path.with_file_name(format!(".kforth-{}-{id}.tmp", std::process::id()));
     let mut file = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
     let result = (|| {
-        file.write_all(text.as_bytes())?;
+        file.write_all(bytes)?;
         file.sync_all()?;
         drop(file);
         if mode == LockMode::Create {

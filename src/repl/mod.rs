@@ -19,6 +19,7 @@ pub struct Session {
     definitions: String,
     words: Vec<WordInfo>,
     named_types: Vec<(String, Type)>,
+    hidden_modules: std::collections::BTreeSet<String>,
     scopes: syntax::Namespaces,
     fields: Vec<WordInfo>,
     stack: Vec<Value>,
@@ -519,6 +520,12 @@ impl Session {
     }
 
     fn dispatch(&mut self, input: &str, parsed: syntax::Input<'_>) -> Result<String, String> {
+        // Resumed imports have offset zero. Check only the new input, including
+        // any declarations inside an inline module, before committing changes.
+        if !self.hidden_modules.is_empty() {
+            crate::packages::check_imports(&self.hidden_modules, &parsed.names, 0)
+                .map_err(|e| e.render("input", input))?;
+        }
         if parsed.end > 0 {
             return self.evaluate(input, None);
         }
@@ -573,6 +580,20 @@ impl Session {
             }
             _ => self.evaluate(input, None),
         }
+    }
+
+    /// Load only definitions from a locked project. Start with an empty stack
+    /// and leave execution of main to the person at the terminal.
+    pub fn from_project(project: &crate::packages::bundle::Project) -> Result<Self, String> {
+        let source = project.assemble()?;
+        if source.len() > MAX_INPUT {
+            return Err("input exceeds 64 KiB".into());
+        }
+        crate::check(&source).map_err(|e| source.render(e, "root"))?;
+        let mut session = Self::default();
+        session.evaluate(&source, None)?;
+        session.hidden_modules = project.resolution().hidden.clone();
+        Ok(session)
     }
 
     /// Replace the session only after the whole editor program succeeds.

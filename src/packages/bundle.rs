@@ -20,6 +20,11 @@ pub struct Project {
 }
 
 impl Project {
+    pub(super) fn new(caller: String, resolution: Resolution) -> Result<Self, String> {
+        resolution.assemble(&caller)?;
+        Ok(Self { caller, resolution })
+    }
+
     pub fn caller(&self) -> &str {
         &self.caller
     }
@@ -182,9 +187,5 @@ pub fn import(bytes: &[u8], expected_lock: &str) -> Result<Project, String> {
         return Err("trailing entries or data after package sources".into());
     }
     let resolution = lockfile::verify_resolution(expected_lock, resolution)?;
-    resolution.assemble(caller)?;
-    Ok(Project {
-        caller: caller.to_owned(),
-        resolution,
-    })
+    Project::new(caller.to_owned(), resolution)
 }

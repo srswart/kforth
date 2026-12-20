@@ -2,9 +2,11 @@
 pub mod bundle;
 mod lockfile;
 mod manifest;
+pub mod project;
 mod resolution;
 pub use lockfile::{LockMode, lock};
 pub use manifest::{Manifest, Module, Requirement, parse};
+pub(crate) use resolution::check_imports;
 pub use resolution::{Resolution, resolve};
 
 use crate::{Diagnostic, Span, libraries::module_key, syntax};

@@ -1,4 +1,5 @@
 mod build;
+mod project;
 mod terminal;
 
 use build::Backend;
@@ -10,6 +11,18 @@ const HELP: &str = "Usage:
   kforth repl [--lib module.kf | --stdlib NAME]...
   kforth check <file.kf> [--lib module.kf | --stdlib NAME]...
   kforth build <file.kf> [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
+  kforth project init DIR CALLER
+  kforth project add DIR [--dependency] MANIFEST...
+  kforth project lock|update|inspect DIR
+  kforth project bundle DIR NEW.kfb
+  kforth project inspect --bundle FILE.kfb --lock TRUSTED
+  kforth check|build|repl --project DIR
+  kforth check|build|repl --bundle FILE.kfb --lock TRUSTED
+
+Caller and manifest paths are relative to DIR. Use --dependency for indirect packages.
+Project reads require a matching kforth.lock. Only lock and update write pins.
+Use --target after the project selection for build. Do not mix with --lib or --stdlib.
+Project terminals load definitions. Enter main to run or .reload to reopen the project.
 
 Print the resulting path on success. Native, wasm and wasi build through Cargo.
 Experimental wasm-direct builds integer programs with branches, loops, modules,
@@ -21,6 +34,10 @@ fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
+fn valid(file: &OsString) -> bool {
+    !file.is_empty() && !file.as_encoded_bytes().starts_with(b"-")
+}
+
 pub fn run(args: &[OsString]) -> Result<(), String> {
     if matches!(args, [arg] if arg == "--version" || arg == "-V") {
         println!("kforth {}", env!("CARGO_PKG_VERSION"));
@@ -30,19 +47,38 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
         println!("{HELP}");
         return Ok(());
     }
-    let valid = |file: &OsString| !file.is_empty() && !file.as_encoded_bytes().starts_with(b"-");
-    let (verb, file, options) = match args {
-        [verb, rest @ ..] if verb == "repl" => ("repl", None, rest),
-        [verb, file, rest @ ..] if (verb == "build" || verb == "check") && valid(file) => {
-            (verb.to_str().unwrap(), Some(Path::new(file)), rest)
-        }
-        _ => return Err(HELP.into()),
+    let Some((command, args)) = args.split_first() else {
+        return Err(HELP.into());
     };
+    let verb = command.to_str().ok_or(HELP)?;
+    if verb == "project" {
+        return project::manage(args);
+    }
+    if !matches!(verb, "check" | "build" | "repl") {
+        return Err(HELP.into());
+    }
+    let (selection, file, options) = if let Some((selected, rest)) = project::Selection::parse(args)
+    {
+        (Some(selected), None, rest)
+    } else if verb == "repl" {
+        (None, None, args)
+    } else if let [file, rest @ ..] = args
+        && valid(file)
+    {
+        (None, Some(Path::new(file)), rest)
+    } else {
+        return Err(HELP.into());
+    };
+
     let mut libraries = Vec::new();
     let mut target = None;
     for pair in options.chunks(2) {
         match pair {
-            [flag, name] if (flag == "--lib" || flag == "--stdlib") && valid(name) => {
+            [flag, name]
+                if selection.is_none()
+                    && (flag == "--lib" || flag == "--stdlib")
+                    && valid(name) =>
+            {
                 libraries.push((flag, name));
             }
             [flag, t] if verb == "build" && flag == "--target" && target.is_none() => {
@@ -62,6 +98,9 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
             _ => return Err(HELP.into()),
         }
     }
+    if let Some(input) = selection {
+        return input.run(verb, target);
+    }
     let files = libraries
         .into_iter()
         .map(|(flag, name)| {
@@ -80,16 +119,17 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
         if !libs.is_empty() {
             session.run_with_libraries("", &libs)?;
         }
-        return terminal::run(session).map_err(|e| e.to_string());
+        return terminal::run(session, None).map_err(|e| e.to_string());
     };
     let root = read(path)?;
     let source = libraries::assemble(&root, &libs)?;
-    finish(verb, path, &source, target)
+    finish(verb, path, path, &source, target)
 }
 
 fn finish(
     verb: &str,
     path: &Path,
+    build_key: &Path,
     source: &libraries::Source<'_>,
     target: Option<Backend>,
 ) -> Result<(), String> {
@@ -101,7 +141,7 @@ fn finish(
         println!("Checked {} ({count} {noun})", path.display());
     } else {
         let artifact = build::run(
-            path,
+            build_key,
             &module,
             target.unwrap_or(Backend::Rust(Target::Native)),
         )?;

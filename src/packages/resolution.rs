@@ -14,7 +14,7 @@ use std::{
 #[derive(Debug)]
 pub struct Resolution {
     packages: Vec<Package>,
-    hidden: BTreeSet<String>,
+    pub(crate) hidden: BTreeSet<String>,
     lock: String,
 }
 

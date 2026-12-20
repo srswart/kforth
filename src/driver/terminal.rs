@@ -1,7 +1,10 @@
 use kforth::repl::Session;
 use std::io::{self, BufRead, IsTerminal, Write};
 
-pub(super) fn run(mut session: Session) -> io::Result<()> {
+pub(super) fn run(
+    mut session: Session,
+    reload: Option<&dyn Fn() -> Result<Session, String>>,
+) -> io::Result<()> {
     let input = io::stdin();
     let interactive = input.is_terminal();
     let mut lines = input.lock().lines();
@@ -37,6 +40,19 @@ pub(super) fn run(mut session: Session) -> io::Result<()> {
             return Ok(());
         }
         if line.trim().is_empty() {
+            continue;
+        }
+        if let Some(load) = reload
+            && !session.continuing()
+            && line.trim().eq_ignore_ascii_case(".reload")
+        {
+            match load() {
+                Ok(next) => {
+                    session = next;
+                    writeln!(output, "Project reloaded")?;
+                }
+                Err(error) => eprintln!("Reload failed: {error}"),
+            }
             continue;
         }
         match session.feed(&line) {
