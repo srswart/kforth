@@ -232,15 +232,15 @@ function highlight() {
 }
 
 // The compiler numbers the root zero, then libraries in attachment order.
-let files = [];
+let projectFiles = [];
 let active = 0;
 let selection = 0;
 
 export function project() {
   return {
-    names: files.map(([name]) => name),
-    root: files[0][1],
-    libraries: files.slice(1).map(([, text]) => text),
+    names: projectFiles.map(([name]) => name),
+    root: projectFiles[0][1],
+    libraries: projectFiles.slice(1).map(([, text]) => text),
   };
 }
 
@@ -252,10 +252,10 @@ async function readFile(file) {
 
 function showFile(index) {
   active = index;
-  filename.textContent = filename.title = files[index][0];
+  filename.textContent = filename.title = projectFiles[index][0];
   document.querySelector("#back-root").hidden = index === 0;
   document.querySelector("#open").hidden = index !== 0;
-  source.value = files[index][1];
+  source.value = projectFiles[index][1];
   source.setSelectionRange(0, 0);
   source.scrollTop = source.scrollLeft = 0;
   highlight();
@@ -281,7 +281,7 @@ function menu(open) {
 export function setupEditor(run, onError, changed) {
   function replace(root, libraries) {
     selection++;
-    files = [root, ...libraries];
+    projectFiles = [root, ...libraries];
     showFile(0);
     listLibraries(libraries);
     changed();
@@ -289,7 +289,7 @@ export function setupEditor(run, onError, changed) {
   replace(["main.kf", samples["Getting started"]], []);
   source.addEventListener("input", () => {
     selection++;
-    files[active][1] = source.value;
+    projectFiles[active][1] = source.value;
     changed();
     highlight();
   });
@@ -341,13 +341,13 @@ export function setupEditor(run, onError, changed) {
     try {
       if (file.size > 65536) throw new Error("Choose a .kf file up to 64 KiB.");
       const root = await readFile(file);
-      if (selection === request) replace(root, files.slice(1));
+      if (selection === request) replace(root, projectFiles.slice(1));
     } catch (error) {
       if (selection === request) onError(error.message);
     }
   };
   document.querySelector("#save").onclick = () => download(filename.textContent, source.value);
-  setupLibraries(libraries => replace(files[0], libraries));
+  setupLibraries(libraries => replace(projectFiles[0], libraries));
 }
 
 function download(name, text) {
@@ -391,7 +391,7 @@ function setupLibraries(setLibraries) {
   const picker = document.querySelector("#library-input");
   const dialog = document.querySelector("#library-dialog");
   document.querySelector("#libraries").onclick = () => {
-    dialog.querySelectorAll("pre").forEach((pre, i) => { pre.textContent = files[i + 1][1]; });
+    dialog.querySelectorAll("pre").forEach((pre, i) => { pre.textContent = projectFiles[i + 1][1]; });
     dialog.showModal();
   };
   document.querySelector("#clear-libs").onclick = () => setLibraries([]);

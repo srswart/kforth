@@ -95,7 +95,7 @@ def check_compile_editor(page, touch=False):
     press("#close-libs")
     editor.fill("export : answer ( -- i32 ) 42 ;")
     press("#compile")
-    assert "copy.kf:2:27" in state("error")
+    assert "Library 2 · copy.kf:2:27" in state("error")
     press("#build [data-site=location]")
     assert selected() == "missing" and editor.input_value().startswith("module: Bad")
     fixed = editor.input_value().replace("missing", "")

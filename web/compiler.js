@@ -31,21 +31,29 @@ export function setupCompiler(project, reveal, build) {
 
   function changed() {
     revision++;
-    const visible = !panel.hidden;
-    reset();
-    if (visible) show("changed", "Edited · Compile again");
+    if (panel.hidden) return;
+    request++;
+    current = null;
+    show("changed", "Edited · Compile again");
   }
 
   function report(diagnostic, names) {
     const {message, truncated, stage} = diagnostic;
-    show("error", "Compile failed · " + stage, message + (truncated ? "…" : ""));
+    const titles = {
+      input: "Invalid project", link: "Library error", check: "Check failed",
+      emit: "Wasm generation failed", limit: "Size limit exceeded",
+    };
+    show("error", titles[stage] ?? "Compile failed", message + (truncated ? "…" : ""));
     for (const [key, label] of [["location", ""], ["borrow", "Loan"], ["expansion", "Expansion"]]) {
       const site = diagnostic[key];
       if (!site) continue;
       const link = document.createElement("button");
       link.dataset.site = key;
-      const target = [names[site.source], site.line, site.column].join(":");
-      link.textContent = label ? label + " · " + target : target;
+      const file = names[site.source];
+      const duplicate = names.indexOf(file) !== names.lastIndexOf(file);
+      const origin = site.source ? "Library " + site.source : "Root";
+      const target = [file, site.line, site.column].join(":");
+      link.textContent = [label, duplicate && origin, target].filter(Boolean).join(" · ");
       link.onclick = () => reveal(site);
       panel.append(link);
     }

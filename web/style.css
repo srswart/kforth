@@ -73,7 +73,7 @@ h2 i { color: var(--accent); }
   position: absolute; top: 0; left: 0; padding: var(--top) 20px var(--top) var(--inset);
 }
 #source { resize: none; width: 100%; height: 100%; color: transparent; caret-color: #f3efff; }
-#source::selection { background: #8a7ce94d; }
+#source::selection { background: #9984fa66; }
 #highlight, #numbers { pointer-events: none; user-select: none; }
 #highlight { color: #d7dbf4; min-width: 100%; }
 #highlight .line { display: block; min-height: var(--lh); }
@@ -297,7 +297,6 @@ h3:first-child { margin-top: 0; }
   background: #2a253f; color: #d3c4ff; font: 12px/1.45 var(--mono);
 }
 #build button:hover { background: #403559; }
-#source::selection { background: #9984fa66; }
 @media (max-width: 1020px) {
   #run kbd { display: none; }
   .editor .bar { padding: 0 10px; gap: 6px; }
