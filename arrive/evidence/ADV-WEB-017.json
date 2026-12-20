@@ -1,0 +1,72 @@
+[
+  {
+    "file": "web/engine.js",
+    "quote": "    const bytes = program.bytes.slice();",
+    "advance": "ADV-WEB-017",
+    "serves": {
+      "advance": "ADV-WEB-017",
+      "question": 4
+    },
+    "kind": "tried",
+    "topic": "data",
+    "basis": "observed",
+    "body": "The first call still returned 42 when I transferred the original array. The failure appeared on the next call, before the next worker even started. The page now held zero bytes of what had been a 45-byte module.",
+    "evidence": "Offline Chromium with export : answer ( -- i32 ) 42 ; and a temporary transfer of program.bytes. The second call rejected with Invalid module size. Copying left 45 bytes and returned 42 twice."
+  },
+  {
+    "file": "web/engine.js",
+    "quote": "          if (performance.now() >= deadline) return expired();",
+    "advance": "ADV-WEB-017",
+    "serves": {
+      "advance": "ADV-WEB-017",
+      "question": 2
+    },
+    "kind": "keep",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "A timer alone accepted a result after the deadline in my simulated delayed-timer case. A result handler and the timer compete for time on the page. Whichever callback runs first is a poor test of how much time has passed.",
+    "evidence": "I advanced the page’s performance.now reading by six seconds immediately after starting answer, leaving the real timer unchanged. Removing the delivery check returned 42. With it, the call rejected with TimeoutError. Advancing by eleven seconds during compilation also gave TimeoutError."
+  },
+  {
+    "file": "web/engine.js",
+    "quote": "  const compileLimitMs = 10000, callLimitMs = 5000;",
+    "advance": "ADV-WEB-017",
+    "serves": {
+      "advance": "ADV-WEB-017",
+      "question": 6
+    },
+    "kind": "unsure",
+    "topic": "performance",
+    "basis": "guessed",
+    "body": "The ten and five second cutoffs are prototype choices. I used the existing task worker allowance for compilation and halved it for a call so a learner could see a timeout quickly. I have no distribution of valid runtimes on low-end phones.",
+    "evidence": "The endless-loop probe in desktop Chromium rejected after 5,017 ms in one run. That checks the watchdog, not the suitability of the thresholds for slower devices."
+  },
+  {
+    "file": "tests/compiler_browser.py",
+    "quote": "    assert set(requests) <= workers, [url[:80] for url in requests if url not in workers]",
+    "advance": "ADV-WEB-017",
+    "serves": {
+      "advance": "ADV-WEB-017",
+      "question": 5
+    },
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "Reusing the old zero-request assertion reported 59 apparent offline failures even though every program matched its CLI bytes. Every URL began with blob:null/. Filtering only by the scheme would also have hidden unrelated blob loads.",
+    "evidence": "At 13035a1 in Chromium 156 the request list contained 59 blob URLs. I compared it with the set from the page worker event, with networking still disabled."
+  },
+  {
+    "file": "tests/compiler_workers.py",
+    "quote": "    page.evaluate(\"() => {window.Worker = class {constructor(){throw Error('blocked')}}}\")",
+    "advance": "ADV-WEB-017",
+    "serves": {
+      "advance": "ADV-WEB-017",
+      "question": 3
+    },
+    "kind": "tried",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "My first stub assigned the class as the entire evaluate expression. Playwright then tried to call the returned class as a function, so the test exited before pressing Compile. It looked like a worker startup failure but exercised no app recovery.",
+    "evidence": "In the first focused run the test stopped with Class constructors cannot be invoked without new. Returning nothing from the setup callback let the browser reach the intended blocked constructor and the URL cleanup check."
+  }
+]

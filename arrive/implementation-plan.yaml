@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-20T08:35:58Z'
+  updated_at: '2026-12-20T08:45:00Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -834,7 +834,7 @@ passes:
           - id: ADV-WEB-017
             advance_id: ADV-WEB-017
             title: "Isolate compilation and exported calls in cancellable workers"
-            status: in_progress
+            status: done
             owner: 081-freecast
             dependencies: [ADV-WEB-015]
             notes: "Stop an endless loop, interact with the console during the wait and run a short successful export afterward without reloading."
