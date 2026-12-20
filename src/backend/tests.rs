@@ -219,15 +219,15 @@ fn only_emitted_words_request_bindings() {
 fn rust_test_package_is_private_and_needs_no_main() {
     let file = "test: pair T{ 1 0 / -> trap }T T{ 1 2 swap -> 2 1 }T ;";
     let module = check(file).unwrap();
-    for target in [Target::Native,Target::Wasi,Target::Wasm] {
-        let h=emit_tests(&module,target).unwrap();
+    for target in [Target::Native, Target::Wasi, Target::Wasm] {
+        let h = emit_tests(&module, target).unwrap();
         assert!(h.source.contains("tasks::tick()?"));
         assert!(h.source.contains("vec![v1, v0]"));
-        assert!(emit(&module,target).is_err());
+        assert!(emit(&module, target).is_err());
     }
-    let base="export : sq ( i32 -- i32 ) dup * ; : main ( -- i32 ) 4 sq ;";
-    let extra=format!("{base} {file}");
-    for t in [Target::Native,Target::Wasi,Target::Wasm] {
-        assert_eq!(generate(base,t).source,generate(&extra,t).source);
+    let base = "export : sq ( i32 -- i32 ) dup * ; : main ( -- i32 ) 4 sq ;";
+    let extra = format!("{base} {file}");
+    for t in [Target::Native, Target::Wasi, Target::Wasm] {
+        assert_eq!(generate(base, t).source, generate(&extra, t).source);
     }
 }

@@ -2,6 +2,7 @@
 
 mod dependencies;
 mod direct;
+mod harness;
 use crate::bindings::{ImageOp, Operation};
 use crate::checker::{Binary, CheckedModule, Comparison, Division, Op, Unary, Value, Word};
 use crate::syntax::{Declaration, Resource, Type};
@@ -90,7 +91,20 @@ fn storage_declarations(words: &[Word<'_>]) -> (Vec<i32>, Vec<i32>) {
 }
 
 pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
-    let words = module.compiled_words();
+    emit_package(module.compiled_words(), target, None)
+}
+
+/// Build the private, per-expression harness. Tests do not need a main or exports.
+pub fn emit_tests(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
+    let tests = harness::Harness::new(module)?;
+    emit_package(&tests.words, target, Some(&tests))
+}
+
+fn emit_package(
+    words: &[Word<'_>],
+    target: Target,
+    tests: Option<&harness::Harness<'_>>,
+) -> Result<Package, String> {
     if words
         .iter()
         .flat_map(|w| &w.instructions)
@@ -118,7 +132,7 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         }
     }
     let (cells, lengths) = storage_declarations(words);
-    let concurrent = uses_tasks(words);
+    let concurrent = tests.is_some() || uses_tasks(words);
     if concurrent {
         source.push_str("mod tasks {\n");
         source.push_str(include_str!("../runtime/tasks.rs"));
@@ -190,47 +204,61 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
             writeln!(source, "struct {}({fields});", rust_type(ty)).unwrap();
         }
         if word.emitted() {
-            emit_word(&mut source, index, word, words, managed, concurrent);
+            emit_word(
+                &mut source,
+                index,
+                word,
+                words,
+                managed,
+                concurrent,
+                tests.and_then(|h| h.results(index)),
+            );
         }
     }
 
-    let kind = match target {
-        Target::Native | Target::Wasi => {
-            let main = words
-                .iter()
-                .position(|w| w.name.eq_ignore_ascii_case("main"))
-                .ok_or_else(|| format!("{} requires a private main ( -- i32 )", target.name()))?;
-            let base = if words[main].needs_depth { "0" } else { "" };
-            let base = if managed {
-                source.push_str("fn run() -> Result<i32, &'static str> {\n    let initial = initial();\n    let mut state = initial.clone();\n");
-                if concurrent {
-                    source.push_str("    tasks::begin();\n");
+    let kind = if let Some(h) = tests {
+        h.rust_entry(&mut source, target)
+    } else {
+        match target {
+            Target::Native | Target::Wasi => {
+                let main = words
+                    .iter()
+                    .position(|w| w.name.eq_ignore_ascii_case("main"))
+                    .ok_or_else(|| {
+                        format!("{} requires a private main ( -- i32 )", target.name())
+                    })?;
+                let base = if words[main].needs_depth { "0" } else { "" };
+                let base = if managed {
+                    source.push_str("fn run() -> Result<i32, &'static str> {\n    let initial = initial();\n    let mut state = initial.clone();\n");
+                    if concurrent {
+                        source.push_str("    tasks::begin();\n");
+                    }
+                    format!("&mut state, {base}")
+                } else {
+                    base.to_string()
+                };
+                let mut call = format!("word_{main}({base})");
+                if managed {
+                    writeln!(source, "    let result = {call}?;\n    state.check_retained(std::iter::empty())?;\n    Ok(result)\n}}").unwrap();
+                    call = "run().expect(\"program failed\")".into();
                 }
-                format!("&mut state, {base}")
-            } else {
-                base.to_string()
-            };
-            let mut call = format!("word_{main}({base})");
-            if managed {
-                writeln!(source, "    let result = {call}?;\n    state.check_retained(std::iter::empty())?;\n    Ok(result)\n}}").unwrap();
-                call = "run().expect(\"program failed\")".into();
+                if output {
+                    source.push_str(include_str!("command.rs"));
+                    writeln!(source, "\nfn main() {{ publish({call}); }}").unwrap();
+                } else {
+                    writeln!(source, "\nfn main() {{ println!(\"{{}}\", {call}); }}").unwrap();
+                }
+                "[[bin]]\nname = \"program\""
             }
-            if output {
-                source.push_str(include_str!("command.rs"));
-                writeln!(source, "\nfn main() {{ publish({call}); }}").unwrap();
-            } else {
-                writeln!(source, "\nfn main() {{ println!(\"{{}}\", {call}); }}").unwrap();
+            Target::Wasm => {
+                if !words.iter().any(|w| w.exported) {
+                    return Err("wasm requires at least one exported word".into());
+                }
+                for (index, word) in words.iter().enumerate().filter(|(_, w)| w.exported) {
+                    emit_export(&mut source, index, word, output, managed, concurrent)?;
+                }
+                "[lib]\ncrate-type = [\"cdylib\"]"
             }
-            "[[bin]]\nname = \"program\""
-        }
-        Target::Wasm => {
-            if !words.iter().any(|w| w.exported) {
-                return Err("wasm requires at least one exported word".into());
-            }
-            for (index, word) in words.iter().enumerate().filter(|(_, w)| w.exported) {
-                emit_export(&mut source, index, word, output, managed, concurrent)?;
-            }
-            "[lib]\ncrate-type = [\"cdylib\"]"
         }
     };
     let crates = dependencies.manifest();
@@ -452,6 +480,7 @@ fn emit_word(
     words: &[Word<'_>],
     managed: bool,
     concurrent: bool,
+    results: Option<&[Value]>,
 ) {
     let mutable = word
         .instructions
@@ -841,6 +870,10 @@ fn emit_word(
         } else {
             writeln!(out, "{indent}{expr};").unwrap();
         }
+    }
+    if let Some(values) = results {
+        let slots = arguments(values, None);
+        writeln!(out, "    RESULTS.set(vec![{slots}]);").unwrap();
     }
     if managed {
         let result = word.output.map_or("()".into(), |v| format!("v{}", v.id));
