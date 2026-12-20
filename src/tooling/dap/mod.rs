@@ -118,10 +118,6 @@ impl Adapter {
         }
         if matches!(next, Next::Resume(_)) {
             self.phase = Phase::Running;
-            self.event(
-                "continued",
-                json!({"threadId":1,"allThreadsContinued":true}),
-            )?;
         }
         if matches!(next, Next::Abort) && self.phase != Phase::Ended {
             self.phase = Phase::Ended;
