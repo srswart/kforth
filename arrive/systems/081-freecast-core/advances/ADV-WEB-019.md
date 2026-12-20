@@ -4,7 +4,7 @@ advance:
   title: "Reopen locked libraries in the offline playground"
   system: "081-freecast-core"
   primary_component: "web"
-  components: ["web", "packages", "hosts"]
+  components: ["web", "packages", "hosts", "repl"]
   started_at: "2026-12-19T13:10:00Z"
   implementation_completed_at: ~
   review_time_estimate_minutes: 0
@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -33,9 +33,11 @@ Prove that the same source package can be shared by two projects across the CLI 
 
 Open a verified bundle locally, inspect the selected modules, run or compile either example and export a project that the CLI can reopen.
 
+Make the locked selection explicit in Libraries. Verify the supplied lock and bundle together before swapping the editor contents. Keep the live console independent until Run succeeds. Show why restoring an edited dependency requires the original bytes while a caller can change without repinning.
+
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Surface package identities and errors in the editor. Reuse the bounded reader and preserve the previous working project until the new one validates.
 - [ ] Round-trip the two `examples/library` consumers between terminal and standalone playground in `tests/browser.py`. Compare locks and exports on a clean offline host.
 
