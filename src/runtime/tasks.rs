@@ -78,6 +78,18 @@ pub fn absorb([steps, bytes, moved]: [usize; 3]) -> ResultOf<()> {
     transfer(moved)
 }
 
+pub fn remaining() -> usize {
+    CURRENT.with_borrow(|b| STEP_LIMIT.saturating_sub(b.instructions.load(Relaxed)))
+}
+
+// A host inspecting one session may run another session on the same thread.
+pub fn with_budget_saved<T>(callback: impl FnOnce() -> T) -> T {
+    let saved = CURRENT.with_borrow(Arc::clone);
+    let result = callback();
+    CURRENT.set(saved);
+    result
+}
+
 pub fn tick() -> ResultOf<()> {
     CURRENT.with_borrow(|b| {
         if b.cancelled.load(Relaxed) {

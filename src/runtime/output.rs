@@ -26,6 +26,10 @@ impl Output {
         Ok(())
     }
 
+    pub fn pending(&self) -> &str {
+        &self.0
+    }
+
     pub fn into_text(self) -> String {
         self.0
     }

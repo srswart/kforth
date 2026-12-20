@@ -61,6 +61,6 @@ pub(super) fn run(
     };
     let word = &words[target];
     let mut slots = vec![Some(input.unpack())];
-    private.run(&word.instructions, &mut slots, 0, 0)?;
+    private.run(&word.instructions, &mut slots, 0, 0, None)?;
     Payload::take(slots[word.output.unwrap().id].take().unwrap())
 }

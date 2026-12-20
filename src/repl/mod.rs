@@ -164,6 +164,7 @@ fn check_pixels(stack: &[Value], incoming: usize) -> Result<(), &'static str> {
 
 /// A detached view of one declaration or stack owner. A vacant cell has
 /// no length. A zero-byte buffer has length zero.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StorageInfo {
     pub name: String,
     pub kind: &'static str,
@@ -591,6 +592,40 @@ impl Session {
         }
     }
 
+    /// Step through checked kforth code against the current dictionary and stack.
+    /// Terminal commands are outside the interpreter. Only success commits the submission.
+    pub fn debug(
+        &mut self,
+        input: &str,
+        client: &mut dyn crate::debug::Debugger,
+    ) -> Result<String, String> {
+        self.output.clear();
+        if input.len() > MAX_INPUT {
+            return Err("input exceeds 64 KiB".into());
+        }
+        let parsed = syntax::parse_with_types(input, true, &self.named_types, &self.scopes)
+            .map_err(|e| e.render("input", input))?;
+        self.check_imports(input, &parsed.names)?;
+        self.evaluate_with(input, None, Some(client), false)
+    }
+
+    /// Step through a fresh editor program, including its implicit main if present.
+    pub fn debug_run(
+        &mut self,
+        source: &str,
+        client: &mut dyn crate::debug::Debugger,
+    ) -> Result<String, String> {
+        self.output.clear();
+        if source.len() > MAX_INPUT {
+            return Err("input exceeds 64 KiB".into());
+        }
+        let linked = crate::libraries::assemble(source, &[])?;
+        let mut fresh = self.fresh();
+        let result = fresh.evaluate_with(&linked, Some(&linked), Some(client), false)?;
+        *self = fresh;
+        Ok(result)
+    }
+
     /// Load only definitions from a locked project. Start with an empty stack
     /// and leave execution of main to the person at the terminal.
     pub fn from_project(project: &crate::packages::bundle::Project) -> Result<Self, String> {
@@ -651,6 +686,16 @@ impl Session {
         input: &str,
         project: Option<&crate::libraries::Source<'_>>,
     ) -> Result<String, String> {
+        self.evaluate_with(input, project, None, false)
+    }
+
+    fn evaluate_with(
+        &mut self,
+        input: &str,
+        project: Option<&crate::libraries::Source<'_>>,
+        mut client: Option<&mut dyn crate::debug::Debugger>,
+        implicit_main: bool,
+    ) -> Result<String, String> {
         if input.len() > MAX_INPUT {
             return Err("input exceeds 64 KiB".into());
         }
@@ -689,7 +734,11 @@ impl Session {
         }
         let mut storage = self.storage.clone();
         let mut view = self.view.clone();
-        let (stack, output) = runtime::evaluate(&checked, &self.stack, &mut storage, &mut view)?;
+        let trace = client.as_mut().map(|debugger| {
+            crate::debug::Trace::new(&mut **debugger, &source, prefix, implicit_main, &self.stack)
+        });
+        let (stack, output) =
+            runtime::evaluate(&checked, &self.stack, &mut storage, &mut view, trace)?;
         check_pixels(&stack, 0)?;
         let reserved: usize = stack
             .iter()
@@ -811,7 +860,7 @@ impl Session {
                     .iter()
                     .any(|w| w.name.eq_ignore_ascii_case("main"))
             {
-                return self.evaluate("main", None);
+                return self.evaluate_with("main", None, client, true);
             }
             return Ok("ok".into());
         }

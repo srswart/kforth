@@ -2,7 +2,14 @@ use super::*;
 use crate::checker::submission;
 
 fn execute(program: &Submission<'_>, stack: &[Value]) -> Result<Vec<Value>, &'static str> {
-    evaluate(program, stack, &mut Store::default(), &mut View::default()).map(|(stack, _)| stack)
+    evaluate(
+        program,
+        stack,
+        &mut Store::default(),
+        &mut View::default(),
+        None,
+    )
+    .map(|(stack, _)| stack)
 }
 
 fn run(source: &str) -> Result<Vec<Value>, &'static str> {
@@ -99,13 +106,15 @@ fn charge_each_pass_and_only_one_snapshot_copy() {
         bytes: 0,
     };
     let mut slots = vec![Some(original[0].clone())];
-    machine.run(&code.instructions, &mut slots, 0, 0).unwrap();
+    machine
+        .run(&code.instructions, &mut slots, 0, 0, None)
+        .unwrap();
     assert_eq!(machine.image_work, 0);
     assert_eq!(slots[code.outputs[1].id], Some(Value::Int(256)));
     let sample = submission("sample clone drop", &[]).unwrap();
     machine.image_work = 2 * bytes - 1;
     assert_eq!(
-        machine.run(&sample.instructions, &mut vec![], 0, 0),
+        machine.run(&sample.instructions, &mut vec![], 0, 0, None),
         Err("image work budget exceeded")
     );
 }
@@ -182,12 +191,12 @@ fn conditional_paths_share_one_budget_and_skip_untaken_work() {
         bytes: 0,
     };
     assert_eq!(
-        m.run(&code.instructions, &mut vec![], 0, 0),
+        m.run(&code.instructions, &mut vec![], 0, 0, None),
         Err("instruction budget exceeded")
     );
     m.steps = 7;
     let mut slots = vec![];
-    m.run(&code.instructions, &mut slots, 0, 0).unwrap();
+    m.run(&code.instructions, &mut slots, 0, 0, None).unwrap();
     assert_eq!(m.steps, 0);
     assert_eq!(slots[code.outputs[0].id], Some(Value::Int(42)));
 }
@@ -246,7 +255,7 @@ fn loop_iterations_reuse_slots_and_share_the_instruction_budget() {
             bytes: 0,
         };
         let mut slots = vec![];
-        m.run(&code.instructions, &mut slots, 0, 0)?;
+        m.run(&code.instructions, &mut slots, 0, 0, None)?;
         assert_eq!(slots[code.outputs[0].id], Some(Value::Int(0)));
         Ok((slots.len(), slots.capacity()))
     }
@@ -303,7 +312,8 @@ fn loop_image_writes_detach_the_committed_snapshot_only_once() {
         image_work: 4 * 256 * 256 * 4,
     };
     let mut slots = vec![Some(input[0].clone())];
-    m.run(&program.instructions, &mut slots, 0, 0).unwrap();
+    m.run(&program.instructions, &mut slots, 0, 0, None)
+        .unwrap();
     assert_eq!(m.image_work, 0);
     let Some(Value::Image(result)) = &slots[program.outputs[0].id] else {
         panic!()

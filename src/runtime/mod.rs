@@ -1,5 +1,6 @@
 //! Execute the same checked value IDs that the Rust backend lowers to locals.
 mod channel;
+pub mod debug;
 mod division;
 pub(crate) mod output;
 #[cfg(target_arch = "wasm32")]
@@ -110,6 +111,7 @@ pub(crate) fn evaluate(
     stack: &[Value],
     storage: &mut Store,
     view: &mut View,
+    mut trace: Option<debug::Trace<'_>>,
 ) -> Result<(Vec<Value>, String), &'static str> {
     tasks::begin();
     #[cfg(target_arch = "wasm32")]
@@ -154,7 +156,7 @@ pub(crate) fn evaluate(
             bytes: TEXT_WORK_LIMIT,
         };
         let mut frame = stack.iter().cloned().map(Some).collect();
-        machine.run(&program.instructions, &mut frame, 0, 0)?;
+        machine.run(&program.instructions, &mut frame, 0, 0, trace.as_mut())?;
         let stack = program
             .outputs
             .iter()
@@ -185,12 +187,14 @@ pub(crate) fn staged_integers(
         image_work: 0,
     };
     let mut frame = Vec::new();
-    machine.run(code, &mut frame, 0, 0).map_err(|reason| {
-        crate::Diagnostic::new(
-            machine.stage_site.take().unwrap(),
-            format!("compile-time {reason}"),
-        )
-    })?;
+    machine
+        .run(code, &mut frame, 0, 0, None)
+        .map_err(|reason| {
+            crate::Diagnostic::new(
+                machine.stage_site.take().unwrap(),
+                format!("compile-time {reason}"),
+            )
+        })?;
     *remaining = machine.steps;
     Ok(results
         .iter()
@@ -335,6 +339,7 @@ impl Machine<'_, '_, '_> {
         slots: &mut Frame,
         depth: usize,
         base: usize,
+        mut trace: Option<&mut debug::Trace<'_>>,
     ) -> Result<(), &'static str> {
         use Value::*;
         if depth > 64 {
@@ -344,6 +349,11 @@ impl Machine<'_, '_, '_> {
         let mut carried = Vec::new();
         let mut pc = 0;
         while let Some(inst) = code.get(pc) {
+            if let Some(debug) = trace.as_deref_mut()
+                && self.steps != 0
+            {
+                debug.before(self, slots, pc, inst)?;
+            }
             pc += 1;
             if let Some(site) = &mut self.stage_site {
                 *site = inst.span.clone();
@@ -419,6 +429,9 @@ impl Machine<'_, '_, '_> {
                 Op::Begin { .. } => continue,
                 Op::LoopTest { until, after } => {
                     if (get(0).integer() != 0) == until {
+                        if let Some(debug) = trace.as_deref_mut() {
+                            debug.transfer(&inst.inputs[1..], &inst.outputs);
+                        }
                         transfer(slots, &inst.inputs[1..], &inst.outputs);
                         pc = after;
                     }
@@ -432,6 +445,9 @@ impl Machine<'_, '_, '_> {
                     for (to, value) in inst.outputs.iter().zip(carried.drain(..)) {
                         slots[to.id] = Some(value);
                     }
+                    if let Some(debug) = trace.as_deref_mut() {
+                        debug.transfer(&inst.inputs, &inst.outputs);
+                    }
                     pc = start;
                     continue;
                 }
@@ -442,6 +458,9 @@ impl Machine<'_, '_, '_> {
                     continue;
                 }
                 Op::Else { .. } | Op::Then => {
+                    if let Some(debug) = trace.as_deref_mut() {
+                        debug.transfer(&inst.inputs, &inst.outputs);
+                    }
                     transfer(slots, &inst.inputs, &inst.outputs);
                     if let Op::Else { after } = inst.op {
                         pc = after;
@@ -769,12 +788,19 @@ impl Machine<'_, '_, '_> {
                     };
                     let word = &self.words[index];
                     let mut args = inputs.iter().map(|v| slots[v.id].take()).collect();
+                    if let Some(debug) = trace.as_deref_mut() {
+                        debug.enter(self.words, index, slots, inst);
+                    }
                     self.run(
                         &word.instructions,
                         &mut args,
                         depth + 1,
                         base + inst.prefix_len,
+                        trace.as_deref_mut(),
                     )?;
+                    if let Some(debug) = trace.as_deref_mut() {
+                        debug.leave();
+                    }
                     let Some(result) = word.output else { continue };
                     args[result.id].take().unwrap()
                 }

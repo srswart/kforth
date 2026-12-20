@@ -45,6 +45,7 @@ pub fn check(source: &str) -> Result<checker::CheckedModule<'_>, Diagnostic> {
 }
 
 mod runtime;
+pub use runtime::debug;
 #[cfg(target_arch = "wasm32")]
 pub use runtime::remote;
 
