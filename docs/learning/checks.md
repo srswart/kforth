@@ -513,6 +513,17 @@ Use [Lesson 98](phase-20.md) and the [workspace tests](../../tests/tooling.rs). 
 | R56 | `swap drop drop` puts A on top, consumes A and then releases S. | `swap drop` leaves S. The checker reports one value instead of zero at `;`. |
 | W56 | `: crab-len ( -- i32 ) "🦀" string & len swap drop ;` returns 4. Its emoji occupies two UTF-16 units. For `é` the lengths are 2 and 1. | `len drop` discards the number and leaves a String where the checker expects an i32. |
 
+### Live diagnostics
+
+Replay [Lesson 99](phase-20.md#99--what-clears-an-editor-error) with the [sample client](../../examples/lsp.py). Try W57 in a fresh terminal.
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T57 | `[ S A ]`, `[ S ]`, `[ ]`. Publish an empty diagnostic list for version 2. Discard the late report. | Silence for the repair would preserve the old error. Returning stale findings would bring it back. |
+| D57 | The client sends 221. Three bytes remain in front of the next frame. Use `len(body)` on the encoded bytes. | The truncated JSON returns `-32700`. The next header is malformed. Moving to UTF-8 editor positions does not fix the frame length. |
+| R57 | Send a higher-version change with no range and text `: conflict ( -- ) "🦀" string & swap & drop swap drop drop ;`. | A further ranged edit cannot repair the missing base. Empty text produces `expected a word definition`. |
+| W57 | `: twice-len ( String -- i32 ) & len swap & len swap drop + ;`. The results are 8 and 4. | Each `len` consumes its loan. Omitting the first `swap` tries to borrow an i32. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

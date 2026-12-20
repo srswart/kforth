@@ -67,3 +67,74 @@ Close restores the saved `é` text, including its original problem. The loan sta
 </details>
 
 Try T56, D56, R56 and W56 in the [practice file](practice.jsonl) before reading the [worked answers](checks.md#phase-20--editor-tools). The [workspace contract](../tech-direction/prototype-contract.md#editor-workspace-revisions) covers locked inputs and generated words.
+
+## 99 · What clears an editor error?
+
+An editor shows the bad `drop` from Lesson 98. You type a repair. What should the server send when the change passes checking? What would happen if it sent nothing?
+
+From a source checkout, run the [Python client](../../examples/lsp.py) against a native build. The client uses the [recorded messages](../../tests/fixtures/lsp-loan.jsonl). It never writes the edited file.
+
+```sh
+cargo build --locked
+python3 examples/lsp.py target/debug/kforth
+```
+
+### Follow one repair
+
+Version 1 contains the same two shared borrows as before. In version 2 the editor replaces the last `drop` with `swap drop drop`. Trace the values immediately before and after the replacement.
+
+<details>
+<summary>Compare the value stack with the message sequence</summary>
+
+Before the original `drop` the stack is `[ A S ]`, with loan A below owner S. The replacement makes `[ S A ]`, then `[ S ]`, then `[ ]`. The checker can now prove that releasing S is legal.
+
+| Client sends | Server returns |
+| --- | --- |
+| `initialize` | A response selecting UTF-16 |
+| `initialized` | No reply |
+| `didOpen`, version 1 | A diagnostic for `drop` and a link to the first `&` |
+| `didChange`, version 2 | An empty diagnostic list for version 2 |
+| `didClose` | A final empty list for this URI |
+| `shutdown`, then `exit` | A null result for shutdown, then process exit |
+
+The editor retains the latest published list for a file. Silence after a successful repair would leave the previous underline visible. In contrast, a cancelled check must stay silent about its obsolete findings. An empty list from that check might erase a newer problem.
+
+</details>
+
+### Count the right units
+
+The recorded open message contains one 🦀. Predict the difference between its byte length and its character count. Compare them from a Python prompt in the repository root.
+
+```python
+from pathlib import Path
+body = Path("tests/fixtures/lsp-loan.jsonl").read_bytes().splitlines()[2]
+print(len(body), len(body.decode()))
+```
+
+<details>
+<summary>Find three different uses of length</summary>
+
+The body has 224 UTF-8 bytes and 221 Unicode scalars. The emoji occupies four bytes, one scalar and two UTF-16 units. The [frame reader](../../src/tooling/lsp/wire.rs) uses the byte count. The editor uses the negotiated units to select the first `&` at `(1, 16)`. The workspace converts that position back to byte 37 in the source text inside the message.
+
+Using 221 in the header cuts off the last three bytes of the JSON body. Those bytes now appear before the next header. A debug print on the server’s stdout can damage the connection in the same way. The Python client prints a trace on its own terminal after reading complete frames.
+
+</details>
+
+### Check without running
+
+Would this complete file receive a diagnostic? Would opening it print an A?
+
+```forth
+: main ( -- i32 ) 65 emit 1 0 / ;
+```
+
+<details>
+<summary>Separate checking from execution</summary>
+
+The declared result is one integer. The checker follows the stack effects of `emit` and `/`. It does not call `main`. The program opens cleanly and the server emits only protocol frames. Entering `65 emit 1 0 /` directly in the REPL does execute the expression and reports division by zero.
+
+Now try `[ 1 0 / ] constant answer` in a source file. The bracketed expression must yield a value during checking. The checker reports the division and links the generated name `answer`. This explains why a compile-time error can have two source locations even when no program has started.
+
+</details>
+
+Run `cargo test --locked --test lsp` to replay the protocol checks. Try T57, D57, R57 and W57 in the [practice file](practice.jsonl) before reading the [answers](checks.md#live-diagnostics). The [server guide](../tech-direction/language-server.md) includes a two-caller example.

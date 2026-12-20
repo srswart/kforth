@@ -266,7 +266,7 @@ A [portable bundle](tech-direction/packages.md#portable-offline-bundles) carries
 
 ### Phase 20 · Editor integration
 
-The [workspace](tech-direction/prototype-contract.md#editor-workspace-revisions) checks snapshots of unsaved text with the same parser, ownership rules and package visibility as a file check. It maps the offending token and related locations to the text an editor can display. A host can discard an obsolete report before showing anything. The next advance adds a language server.
+The [workspace](tech-direction/prototype-contract.md#editor-workspace-revisions) checks snapshots of unsaved text with the same parser, ownership rules and package visibility as a file check. It maps the offending token and related locations to the text an editor can display. A host can discard an obsolete report before showing anything. The native [language server](tech-direction/language-server.md) takes full and incremental changes over standard input, checks revisions on a worker and publishes diagnostics with links to loan or expansion sites. It reserves standard output for framed messages.
 
 ### Design tradeoffs
 

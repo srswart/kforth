@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [98 lessons and 224 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [99 lessons and 228 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -179,9 +179,13 @@ python3 tests/task_browser.py
 
 Run the binary at the path printed by `build`. Set `KFORTH_WORKERS` when running the binary or the terminal REPL. The default and maximum are two native workers per execution. With zero, the parent runs each job inline. The gated Rust test explicitly provisions two slots. The [offline test](../tests/task_browser.py) uses the same Playwright setup as the [host tests](#test-all-three-hosts). See [the executor matrix](tech-direction/safe-concurrency.md#execution-paths) for the limits of the evidence.
 
-## Try modules and libraries
+## Try the language server
 
-[Lesson 98](learning/phase-20.md) follows an unsaved edit through the [workspace](tech-direction/prototype-contract.md#editor-workspace-revisions). Run `cargo run --locked --example workspace` and `cargo test --locked --test tooling`. The workspace API is available in Rust. The Language Server Protocol transport follows in the next advance.
+[Lesson 99](learning/phase-20.md#99--what-clears-an-editor-error) replays an editor repair. Run `cargo build --locked` and `python3 examples/lsp.py target/debug/kforth`. The [server guide](tech-direction/language-server.md) covers initialization options. Run `cargo test --locked --test lsp` for subprocess checks and `cargo test --locked --lib tooling::lsp` for controlled cancellation and framing tests.
+
+[Lesson 98](learning/phase-20.md) follows an unsaved edit through the [workspace](tech-direction/prototype-contract.md#editor-workspace-revisions). Run `cargo run --locked --example workspace` and `cargo test --locked --test tooling`. The workspace API is available in Rust.
+
+## Try modules and libraries
 
 [Lesson 97](learning/phase-19.md#97--what-survives-a-failed-open) uses [locked browser projects](tech-direction/repl-contract.md#locked-browser-projects). `python3 web/build.py` embeds both sample bundles using the Rust encoder. `python3 tests/browser.py` runs the [offline checks](../tests/browser_bundles.py) with fresh CLI bundles, a clean directory, disabled network and actual downloads.
 
