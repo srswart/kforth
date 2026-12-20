@@ -22,4 +22,19 @@ export : recycle ( i32 -- i32 )
 export : work ( i32 -- i32 )
     begin dup 0> while 1024 Numbers drop 1- repeat ;
 export : zero ( -- i32 ) 0 Numbers & len nip ;
+
+record: Twin ( a String b String ) ;
+record: Nested ( p Twin n i32 ) ;
+sequence: Pairs Nested ;
+generic: keep ( T -- T ) ;
+: setup ( -- Pairs )
+    2 Pairs &mut "a" string "b" string Twin 1 Nested Pairs.push
+    &mut "é" string "🙂" string Twin 2 Nested Pairs.push ;
+export : popped ( -- i32 )
+    setup keep &mut Pairs.pop nip Nested.p Twin.*
+    "new" string drop "longer" string drop
+    & len nip swap & len nip 10 * + ;
+export : leaves ( i32 -- i32 )
+    BEGIN dup 0> WHILE setup drop 1- REPEAT ;
+
 : main ( -- i32 ) 0 point-at ;

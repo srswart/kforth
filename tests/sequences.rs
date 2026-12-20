@@ -137,3 +137,37 @@ fn unsupported_escapes_and_element_mismatches_are_rejected() {
     }
     assert_eq!(s.submit(".s").unwrap(), "[ ]");
 }
+
+#[test]
+fn nested_records_charge_the_whole_value_and_release_only_live_slots() {
+    let mut s = Session::default();
+    s.run(include_str!("fixtures/sequence-work.kf")).unwrap();
+    s.submit("clear").unwrap();
+    // Nested weighs five. Reserving two slots and pushing twice costs 21.
+    assert_eq!(s.submit("3120 leaves").unwrap(), "[ 0 ]");
+    assert!(
+        s.submit("3121 leaves")
+            .unwrap_err()
+            .contains("sequence work")
+    );
+    assert_eq!(s.submit("popped").unwrap(), "[ 0, 24 ]");
+}
+
+#[test]
+fn retained_string_bytes_include_the_live_prefix() {
+    let mut s = Session::default();
+    s.submit("sequence: Names String ;").unwrap();
+    s.submit(&format!(
+        ": add-name ( Names -- Names ) &mut \"{}\" string Names.push ;",
+        "a".repeat(4096)
+    ))
+    .unwrap();
+    s.submit(&format!("257 Names {}", "add-name ".repeat(256)))
+        .unwrap();
+    let err = s.submit("add-name").unwrap_err();
+    assert!(err.contains("stack text exceeds 1 MiB"), "{err}");
+    assert_eq!(
+        s.submit("&mut Names.pop drop add-name & len nip").unwrap(),
+        "[ 256 ]"
+    );
+}

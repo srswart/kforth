@@ -688,6 +688,7 @@ def portable_cases():
             ("current", [], 2), ("twice", [], "trap"), ("test-capacity", [1], 1),
             ("recycle", [4000], 0), ("work", [64], "trap"), ("work", [63], 0),
             ("zero", [], 0), ("current", [], 1),
+            ("leaves", [3120], 0), ("leaves", [3121], "trap"), ("popped", [], 24),
         ]),
         ("tests/fixtures/range-work.kf", 230, [
             ("digits", [], 0), ("copy", [1, 0, 2], 230), ("copy", [3, 3, 0], 230),
