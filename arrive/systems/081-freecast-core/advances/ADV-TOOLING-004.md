@@ -4,7 +4,7 @@ advance:
   title: "Support source breakpoints through the Debug Adapter Protocol"
   system: "081-freecast-core"
   primary_component: "tooling"
-  components: ["tooling", "runtime", "core"]
+  components: ["tooling", "runtime", "core", "checker", "repl"]
   started_at: "2026-12-19T13:11:00Z"
   implementation_completed_at: ~
   review_time_estimate_minutes: 0
@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -33,9 +33,11 @@ Connect a standard debugger client to an explicitly launched checked interpreter
 
 Set breakpoints, continue, step, inspect variables and stop a session. Unsupported native or compiled Wasm debugging requests receive a clear response.
 
+Predict what a client should see on three visits to the same source line in `guard.kf`. Try reusing a reference from the first stop. Show how to preserve source identity when the file or a library changes during a stop.
+
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Implement a local Debug Adapter Protocol transport with initialization, launch, breakpoint verification, stop events, frames, scopes and bounded variable references.
 - [ ] Bind breakpoints to the loaded source revision. Map stack views and errors to the interpreter. Invalidate handles on resume and terminate cleanly on disconnect.
 
