@@ -1,0 +1,72 @@
+[
+  {
+    "file": "tests/compile_editor.py",
+    "quote": "    for name, n in [(\"score\", 7), (\"count\", 2), (\"first-score\", 7), (\"has-zero\", -1), (\"missing\", 0)]:",
+    "advance": "ADV-STDLIB-004",
+    "serves": {
+      "advance": "ADV-STDLIB-004",
+      "question": 1
+    },
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "observed",
+    "body": "My first browser check waited for a score button after successful compilation. Both a desktop click and an offline touch test timed out. The compiler had switched to a selector because the example exported five words. A missing button was a misleading signal about the compiled module.",
+    "evidence": "The first checks waited for #build [data-export=score]. Choosing #export-name and pressing #call-export returned 7 and the downloads matched the 2,555-byte CLI build at widths 320 and 1280."
+  },
+  {
+    "file": "src/runtime/storage.rs",
+    "quote": "impl<K: std::borrow::Borrow<String>, T> Sequence<(K, T)> {",
+    "advance": "ADV-STDLIB-004",
+    "serves": {
+      "advance": "ADV-STDLIB-004",
+      "question": 2
+    },
+    "kind": "rejected",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I tried expressing lookup with ordinary kforth records and sequence words. Two independent checks blocked it before I could implement a search loop. A record containing the key could not be read by index, and equality expected integer operands even when both strings had identical contents.",
+    "evidence": "In a fresh prompt I declared `record: Entry ( key String n i32 ) ;` and `sequence: Entries Entry ;`. After one push, `& 0 Entries.at` required a copyable element. The isolated expression `\"A\" string \"A\" string =` gave “expected i32, found String”."
+  },
+  {
+    "file": "src/backend/direct/sequences/maps.rs",
+    "quote": "            for &offset in &self.pool.strings[self.ty.name()][1..] {",
+    "advance": "ADV-STDLIB-004",
+    "serves": {
+      "advance": "ADV-STDLIB-004",
+      "question": 4
+    },
+    "kind": "keep",
+    "topic": "performance",
+    "basis": "measured",
+    "body": "I disabled just the release of the duplicate key immediately above this loop in a disposable build. Replacing an empty string at the empty key 21,843 times still returned one entry. The instance grew to five pages even though the strings had no payload bytes.",
+    "evidence": "I read memory.buffer.byteLength on fresh direct Wasm instances after churn(21843). The original stayed at 65,536 bytes and the altered build used 327,680. Removing only that release left the order and nested value probes unchanged."
+  },
+  {
+    "file": "src/backend/direct/sequences/maps.rs",
+    "quote": "            change_len(out, h, -1);",
+    "advance": "ADV-STDLIB-004",
+    "serves": {
+      "advance": "ADV-STDLIB-004",
+      "question": 5
+    },
+    "kind": "tried",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I substituted the existing buffer copy helper for this shift in a separate compiler build. The two-entry removal tests still passed. With three entries the next lookup quietly selected the wrong value, and with four entries a lookup trapped. A test that moves only one slot cannot detect the direction error.",
+    "evidence": "Node on the altered direct build returned the same 70193212 checksum for shifted and 24 for rescued. Order changed from 5 to 2. Shift-many trapped instead of returning 234. The helper walks from the end of the range."
+  },
+  {
+    "file": "src/runtime/storage.rs",
+    "quote": "        let probe = 1 + key.len().div_ceil(MAP_PROBE_BYTES);",
+    "advance": "ADV-STDLIB-004",
+    "serves": {
+      "advance": "ADV-STDLIB-004",
+      "question": 6
+    },
+    "kind": "reason",
+    "topic": "performance",
+    "basis": "measured",
+    "body": "I checked the cost model against a late mismatch, an early mismatch and multibyte text. Equal character counts would have been a poor test. A key of 32 accented letters exhausted the same allowance as 64 ASCII bytes. Moving the first differing byte from one end to the other left the boundary unchanged.",
+    "evidence": "After a five-unit reservation and insertion, both Wasm backends completed 32,765 membership checks for 64 ASCII bytes or 32 copies of é. At 65 bytes a mismatch in the first or the last byte allowed 21,843 checks. One more trapped in every case and a subsequent short call succeeded."
+  }
+]
