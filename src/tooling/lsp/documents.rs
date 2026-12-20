@@ -71,12 +71,9 @@ impl Documents {
             .unwrap_or(("utf-16", Encoding::Utf16));
         let full = options["fullSync"] == true;
         let pull = options["pullDiagnostics"] == true;
-        let method = if pull {
-            "diagnostic"
-        } else {
-            "publishDiagnostics"
-        };
-        let related = caps["textDocument"][method]["relatedInformation"] == true;
+        // The relatedInformation capability belongs to publishDiagnostics.
+        let related =
+            pull || caps["textDocument"]["publishDiagnostics"]["relatedInformation"] == true;
         let mut workspace = Workspace::new(encoding);
         let libraries: Files = serde_json::from_value(
             options

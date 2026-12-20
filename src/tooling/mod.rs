@@ -144,7 +144,11 @@ impl Workspace {
 
     pub fn close(&mut self, file: &str) {
         if self.0.documents.get(file).is_some_and(|d| d.open.is_some()) {
-            self.change_file(file).open = None;
+            let doc = self.change_file(file);
+            doc.open = None;
+            if doc.disk.is_none() {
+                Arc::make_mut(&mut self.0).documents.remove(file);
+            }
         }
     }
 
