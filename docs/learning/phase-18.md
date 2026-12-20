@@ -117,3 +117,57 @@ The checker refuses a copy if a conflicting loan is still live, even on the retu
 Run `cargo test --locked --test ranges` for the boundary and budget tests. In the playground, **Compile** the [example](../../examples/ranges.kf) and call `prefix-size(1)`, `prefix-size(2)` and `octet(1)`. Expect a failed call, 2 and 169. See [the range contract](../tech-direction/storage.md#checked-ranges) for work limits.
 
 </details>
+
+## 90 · Who owns the last label?
+
+**Predict.** You push 3 and then 7. Can one word remove 7, return it and still leave a usable collection if words have at most one result? Track 99 to catch an accidental extra drop.
+
+Start `kforth repl --stdlib sequences` and enter one line at a time. In the playground, select **Examples → Typed sequences** and press **Run** for the example, or use a fresh project with **Libraries → Add Sequences** and run `use: Sequences` in the editor before trying the remaining lines at the prompt.
+
+```forth
+use: Sequences
+99 3 7 int-pair
+&mut Ints.pop
+swap & len nip
+```
+
+<details>
+<summary>Trace the owner, loan and result</summary>
+
+The rightmost item is on top. Braces show the live contents here. The terminal shows length and capacity instead, such as `Sequences::Ints(1/2)`.
+
+| After | Stack | Change |
+| --- | --- | --- |
+| `int-pair` | `99 {3,7}` | One owner holds both values. |
+| `&mut` | `99 {3,7} loan` | The owner stays in place. |
+| `Ints.pop` | `99 {3} 7` | The loan ends and the last item moves out. |
+| `swap & len` | `99 7 {3} 1` | A shared loan reads the new length and ends. |
+| `nip` | `99 7 1` | The sequence and the remaining 3 are discarded. |
+
+The Rust analogy is calling `pop` through `&mut Vec<T>`. Rust returns `Option<T>`. Here an empty pop fails the submission. In a Forth that stores cells by address you might retain a pointer into the old last slot. In kforth a later push can reuse that space, so the checker lets you take a value out or copy an eligible one. It never hands out that address.
+
+</details>
+
+**Try it.** In the same terminal enter these lines separately. Predict which one fails and what `.s` prints. Repair just the failing line to leave the UTF-8 byte count.
+
+```forth
+clear
+record: Label ( s String ) ;
+sequence: Labels Label ;
+1 Labels &mut "é🙂" string Label Labels.push
+& 0 Labels.at nip Label.s & len nip
+.s
+```
+
+<details>
+<summary>Repair, implementation and evidence</summary>
+
+The [checker](../../src/checker/records.rs) sees a `String` inside `Label` and rejects `Labels.at` before the program runs. Index zero is in bounds, but a shared read cannot produce another owner. `.s` still prints `[ Labels(1/1) ]`.
+
+Enter `&mut Labels.pop nip Label.s & len nip`. The first `nip` drops the empty sequence, the second drops the text after reading it. The two characters take two and four bytes, so you get `[ 6 ]`. Try `0 Labels &mut Labels.pop` next. The type is right this time. The [runtime](../../src/runtime/storage.rs) finds an empty container and the previous 6 survives.
+
+The [direct Wasm emitter](../../src/backend/direct/sequences.rs) shortens the live prefix on removal. A discarded collection must skip the old last slot, or it could free the string that just moved out. In [the fixture](../../tests/fixtures/sequence-work.kf), `popped` drops the collection and allocates two more strings before reading the old pair. Their lengths still give `2 × 10 + 4 = 24`.
+
+Run `cargo test --locked --test sequences`. For the browser version, compile **Typed sequences** and call `label-size`. It returns 6. Finish [T48 through W48](practice.jsonl) before reading the [checks](checks.md#typed-sequences).
+
+</details>

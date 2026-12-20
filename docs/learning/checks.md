@@ -412,6 +412,17 @@ Use [Lesson 89](phase-18.md#89--when-is-one-byte-too-few) and the [range checks]
 | R47 | `use: Text export : sizes ( i32 -- i32 ) >r "é!" string r> prefix PrefixResult.* & len nip swap & len nip 10 * + ;` | Expect 30, a trap, 32 and 33. Selecting just the part and repeating its length gives 0, a trap, 22 and 33. |
 | W47 | `use: Bytes export : transfer ( i32 i32 i32 -- i32 ) >r >r >r 3 buffer &mut 0 1 b! &mut 1 2 b! &mut 2 3 b! 3 buffer &mut 1 7 b! r> r> r> copy-range CopyResult.destination & 1 b@ nip ;` | Expect 1, 3, 7 and a trap. Swapping the offsets before restoring the count gives 3, 1, 7 and a trap. |
 
+### Typed sequences
+
+Use [Lesson 90](phase-18.md#90--who-owns-the-last-label) and the [sequence tests](../../tests/sequences.rs). Supply `--stdlib sequences` for T48, D48 and W48.
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T48 | `[ 99, 7, 1 ]` | `drop` leaves `[ 99, 7, Sequences::Ints(1/2) ]`. The collection still owns 3. |
+| D48 | `use: Sequences 2 Ints & >r r> drop &mut 7 Ints.push &mut Ints.pop nip` | Expect 7. Moving a loan to the return stack keeps it live. Waiting until after the push to end it blocks `&mut`. |
+| R48 | `record: Label ( s String ) ; sequence: Labels Label ; export : take ( -- i32 ) 1 Labels &mut "é🙂" string Label Labels.push &mut Labels.pop nip Label.s & len nip ;` | Expect 6. `& 0 Labels.at` fails the copyability check. An empty pop passes checking but traps at runtime. |
+| W48 | `use: Sequences export : pair-code ( i32 i32 -- i32 ) int-pair &mut Ints.pop swap &mut Ints.pop nip 10 * + ;` | Expect 37, 73 and 44. Adding `swap` before `int-pair` gives 73, 37 and 44. The equal pair hides the mistake. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.
