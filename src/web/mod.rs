@@ -1,4 +1,6 @@
 //! One session per WebAssembly instance. The host writes only to the input buffer.
+mod compiler;
+
 use kforth::bindings::ui::{Controls, Event, GRID, Handler};
 use kforth::repl::{MAX_INPUT, Session};
 #[cfg(target_arch = "wasm32")]

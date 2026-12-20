@@ -24,6 +24,21 @@ export async function connect(available = () => []) {
     return JSON.parse(decoder.decode(reply));
   }
 
+  function compile(source, libraries = []) {
+    const input = encoder.encode(JSON.stringify([source, libraries]));
+    const ptr = wasm.prepare_compile(input.length);
+    if (ptr) new Uint8Array(wasm.memory.buffer, ptr, input.length).set(input);
+    const out = wasm.compile_project();
+    const metadata = new Uint8Array(wasm.memory.buffer, out, wasm.compile_reply_size());
+    const result = JSON.parse(decoder.decode(metadata));
+    if (!result.error) {
+      // The next compile can reuse this allocation and memory.grow can detach views.
+      const start = wasm.artifact_ptr(), size = wasm.artifact_size();
+      result.bytes = new Uint8Array(wasm.memory.buffer, start, size).slice();
+    }
+    return result;
+  }
+
   function pushImage(width, height, rgba) {
     // Guard against implicit truncation when JS numbers cross the i32 boundary.
     if (![width, height].every(n => Number.isInteger(n) && n >= 1 && n <= 1024) ||
@@ -128,7 +143,7 @@ export async function connect(available = () => []) {
 
   return {
     pushImage: (...args) => { cancel(); return pushImage(...args); },
-    preview, cancel,
+    preview, cancel, compile,
     event: data => schedule(6, data),
     enter: source => schedule(0, source),
     play: (source, libraries = []) => libraries.length
