@@ -176,7 +176,7 @@ async function run() {
   handle(reply, true);
 }
 
-const compiler = setupCompiler(project, reveal, (root, libraries) => engine.compile(root, libraries));
+const compiler = setupCompiler(project, reveal, () => engine?.isolated);
 setupEditor(run, message => print(message, "error"), compiler.changed);
 $("#compile").onclick = compiler.compile;
 $("#prompt").onsubmit = e => {

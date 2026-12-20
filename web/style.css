@@ -310,3 +310,14 @@ h3:first-child { margin-top: 0; }
   #build:not([hidden]) { padding: 7px 10px; gap: 4px 6px; max-height: 132px; }
   #build button { min-height: 32px; }
 }
+#build[data-state="called"]:not([hidden]) { max-height: 162px; }
+#build[data-state="called"] strong { color: var(--green); }
+#build[data-state="timeout"] strong { color: #ffa4a4; }
+#build #stop-build { color: #ffb5b5; background: #462631; font-weight: 600; }
+#build #reset-build { color: #c5c6d9; background: transparent; }
+#build #reset-build:hover { background: #ffffff12; }
+#build #stop-build:hover { background: #61343f; }
+#call-output {
+  width: 100%; max-height: 3em; overflow: auto; white-space: pre-wrap;
+  background: var(--bg); padding: 4px 8px; border-radius: 4px; font: 13px/1.4 var(--mono);
+}

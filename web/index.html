@@ -127,6 +127,9 @@
       <h3>Compile a project</h3>
       <p>Try <b>Examples → Arithmetic</b>, then <b>Compile</b> or <kbd>Ctrl / ⌘ + Shift + Enter</kbd>. This checks the current files and builds Wasm without running the program or changing your console. The project needs an exported word. The starter includes interactive expressions meant for <b>Run</b>.</p>
       <p>Follow a diagnostic to select the affected text. <b>Libraries → Edit in editor</b> opens an attachment. Use <b>← Root</b> to return. Both actions keep unsaved edits. Compile again after a change. The download icon saves the visible source file.</p>
+      <h3>Stop a compiled word</h3>
+      <p>Choose <b>Examples → Worker isolation</b>, then <b>Compile</b>. Try <b>Call spin</b> and use the console while it loops. Press <b>Stop</b> or wait five seconds. <b>Call tick</b> returns 1 and prints A on every call because each call gets a fresh instance. <b>Call risky</b> traps and discards its output.</p>
+      <p>Only exports without arguments have call buttons here. <b>Reset build</b> discards the module and keeps the console. <b>Reset session</b> also clears the console. Compiling and calling require Web Workers.</p>
       <h3>Connect a button</h3>
       <p>Run <b>Examples → Click counter</b>. Each press sends 1 to a checked word. Read the result in the label and the count cell. The button keeps working after <code>clear</code>. Reset removes the handler.</p>
       <p>Run <b>Moving marker</b> and tap the grid. The label shows the cell number, starting at zero. Try column 3, row 7 for 171. Choose <b>Next cell</b> to advance one step. The grid and label update together after the handler finishes.</p>

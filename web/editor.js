@@ -15,6 +15,16 @@ const samples = {
   "Click counter": demo["counter.kf"],
   [markerExample]: demo["marker.kf"],
   [modulesExample]: demo["combined.kf"],
+  "Worker isolation": `0 variable count
+
+export : spin ( -- )
+    BEGIN 0 UNTIL ;
+
+export : tick ( -- i32 )
+    count @ 1+ dup count ! 65 emit ;
+
+export : risky ( -- i32 )
+    88 emit 1 count ! 7 0 / ;`,
   "Tasks and channels": demo["tasks.kf"],
   "Records and generics": `record: Label (
   text String
