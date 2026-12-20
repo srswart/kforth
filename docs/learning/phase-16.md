@@ -738,3 +738,80 @@ Repeat with `--target wasm` in both commands. Both compiled targets run workers 
 </details>
 
 Try T37, D37, R37 and W37 in the [practice set](practice.jsonl) before opening the [answers](checks.md#phase-16--scoped-tasks).
+
+## 80 · When can a send finish?
+
+A channel has room for one message. How can this program send 7 before it receives 3? Predict the order, then try the line in a fresh REPL.
+
+```forth
+3 channel 7 send >r recv swap r> join close recv swap close
+```
+
+<details>
+<summary>Follow the slot and the waiting send</summary>
+
+R stands for the receiver, S for the sender and H for the send handle. These are labels for the trace. The top of each stack is on the right.
+
+| After | Data | Return | Slot | Waiting message |
+| --- | --- | --- | --- | --- |
+| `3 channel` | R, S | | 3 | |
+| `7 send >r` | R | H | 3 | 7 |
+| `recv` | R, 3 | H | 7 | |
+| `swap r> join` | 3, R, S | | 7 | |
+| `close` | 3, R | | 7 | |
+| `recv swap close` | 3, 7 | | | |
+
+The first `recv` makes room and immediately moves 7 into the slot. The sender can now finish. `join` recovers S. Closing S leaves 7 available for R to read. The final stack is `[ 3, 7 ]`.
+
+Try `3 channel 7 send join close close`. The checker can account for both endpoints, but the join would wait for the very same frame to make space. The REPL reports deadlock and keeps the earlier stack. A compiled Wasm call traps immediately.
+
+</details>
+
+### Which part can the compiler prove?
+
+In a traditional Forth program a handle might look like any other cell. Here the checker tracks a distinct type for each endpoint and for a send in progress. `dup` on any of them fails. The [direct emitter](../../src/backend/direct/channels.rs) still needs the current slot state at runtime. For example, closing R while 7 waits cancels the send. Closing R after the first receive discards 7, but the completed send can still be joined.
+
+### Read the evidence from Wasm
+
+Use the installed CLI and Node from the repository root. Predict `sizes()` from [the original example](../../examples/tasks.kf) before running it. For each attempted call in the loop, the three columns give the result, published byte count and saved cell.
+
+```sh
+a=$(kforth build examples/tasks.kf --target wasm-direct)
+b=$(kforth build tests/fixtures/channel-work.kf --target wasm-direct)
+node - "$a" "$b" <<'JS'
+const fs = require("node:fs")
+const load = path => new WebAssembly.Instance(
+  new WebAssembly.Module(fs.readFileSync(path))).exports
+const p = load(process.argv[2]), w = load(process.argv[3])
+console.log(p.total(), p.difference(), p.ordered(), p.sizes())
+for (const [word, ...args] of [["good",7], ["blocked"], ["cancelled"], ["empty"], ["good",9]]) {
+  let result
+  try { result = w[word](...args) }
+  catch (e) {
+    if (!(e instanceof WebAssembly.RuntimeError)) throw e
+    result = "trap"
+  }
+  console.log(result, w.__kf_output_len(), w.current())
+}
+JS
+```
+
+<details>
+<summary>Check delivery order and recovery</summary>
+
+```text
+500 -300 -300 34
+7 1 7
+trap 0 7
+trap 0 7
+trap 0 7
+9 1 9
+```
+
+In `ordered` the first worker owes 100 and the second owes 400. Receiving them in that order gives 100 − 400. In `sizes` the first message is the result of a worker echoing a note containing `"one"`. The second carries `"four"` directly. Their UTF-8 lengths are 3 and 4. The final `swap 10 * +` computes 3 × 10 + 4 = 34.
+
+The [work fixture](../../tests/fixtures/channel-work.kf) stages an A and a cell update before each failing operation. A blocked join, a cancelled send and an empty receive all leave zero published bytes and the last successful value, 7. Read the byte count before `current()` starts a new call. The final call publishes A and saves 9. Repeat with `--target wasm` in both commands to compare the Rust implementation.
+
+</details>
+
+Try T38, D38, R38 and W38 in the [practice set](practice.jsonl) before opening the [answers](checks.md#phase-16--channels).

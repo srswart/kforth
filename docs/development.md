@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [79 lessons and 148 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [80 lessons and 152 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -292,7 +292,9 @@ Build `examples/records.kf` with `--target wasm-direct`. Expect `pack(3,7)` to r
 
 Build `examples/checksum.kf` and `examples/image.kf` with `--target wasm-direct`. Expect `ascii()` to return −873187034 and `image_probe()` to return 178. [Lesson 78](learning/phase-16.md#78--what-crosses-the-binding-boundary) checks the module imports and calls an export again after an invalid pixel read. See the [binding review](tech-direction/rust-bindings.md#direct-wasm-helpers) for dependencies and resource limits.
 
-Build `tests/fixtures/direct-tasks.kf` with `--target wasm-direct`. Expect `total()` to return 500 and `difference()` to return −300. [Lesson 79](learning/phase-16.md#79--when-is-a-task-finished) compares two join orders, a worker trap and a successful retry. The complete `examples/tasks.kf` still needs the Rust route because it also uses channels.
+Build `tests/fixtures/direct-tasks.kf` with `--target wasm-direct`. Expect `total()` to return 500 and `difference()` to return −300. [Lesson 79](learning/phase-16.md#79--when-is-a-task-finished) compares two join orders, a worker trap and a successful retry.
+
+Build `examples/tasks.kf` with `--target wasm-direct` for the complete example. Expect `ordered()` to return −300 and `sizes()` to return 34. [Lesson 80](learning/phase-16.md#80--when-can-a-send-finish) shows when a waiting send can finish, why a premature join traps and how to run another call on the same instance.
 
 ## Test all three hosts
 

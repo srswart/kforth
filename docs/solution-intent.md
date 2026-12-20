@@ -214,6 +214,8 @@ The eighth advance gives the seven [reviewed bindings](tech-direction/rust-bindi
 
 The ninth advance runs [scoped tasks](tech-direction/safe-concurrency.md#direct-wasm-tasks) on a single Wasm thread. Each worker has its own stack frame. The parent holds a checked handle until it collects the result. [Lesson 79](learning/phase-16.md#79--when-is-a-task-finished) separates finishing the calculation from releasing the live slot.
 
+The tenth advance gives each [direct Wasm channel](tech-direction/safe-concurrency.md#direct-wasm-channels) a single queue slot. A waiting send owns its message separately until the receiver takes the first one. [Lesson 80](learning/phase-16.md#80--when-can-a-send-finish) traces message order and shows why closing a receiver can have two different outcomes.
+
 | Phase | How to tell when it works |
 | --- | --- |
 | [16 · Direct Wasm](roadmap.md#phase-16) | Both routes pass the portable browser tests, including failures and recovery. Publish updated cost measurements. |

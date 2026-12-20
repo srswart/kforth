@@ -302,6 +302,17 @@ Use [lesson 79](phase-16.md#79--when-is-a-task-finished) to compare the two exec
 | R37 | `: sq ( i32 -- i32 ) dup * ; export : twice ( i32 -- i32 ) ' sq spawn join dup + ;` | The result is an integer, so it can be copied. The original tries to copy the handle. Inputs −3 and 0 return 18 and 0. |
 | W37 | `: measure ( String -- i32 ) & len nip ; export : summarize ( i32 -- i32 ) "é" string ' measure spawn swap IF "four" string ELSE "!" string THEN ' measure spawn join swap join 10 * + ;` | Inputs 0, 1 and −1 give 21, 24 and 24. A swap just before `10 *` reverses the weights and gives 12, 42 and 42. |
 
+## Phase 16 · Channels
+
+Try [lesson 80](phase-16.md#80--when-can-a-send-finish) before these checks. Use separate submissions or programs.
+
+| ID | Answer or example solution | Probes and controls |
+| --- | --- | --- |
+| T38 | The first `recv` moves 7 into the slot, completing the send. The second empties it. The handle on the return stack remains joinable. Final stacks are `[ 3, 7 ]` and `[ ]`. | Joining before the first receive deadlocks. Joining after either receive works. |
+| D38 | The first close cancels a blocked send, so its join fails. In the second case the receiver has taken 1 and promoted 2. Closing it discards 2. The sender is recoverable and the stack holds `[ 1 ]`. | Try `cancelled()` in the work fixture and `delivered()` in the transition fixture. |
+| R38 | `export : pair ( -- i32 ) 5 channel 8 send >r recv swap r> join close recv swap close - ;` | The answer is −3. An extra `swap` before subtraction gives 3. The original checks but traps at the early join. |
+| W38 | `export : lengths ( -- i32 ) "é" string channel "🙂" string send >r recv & len nip swap r> join close recv & len nip swap close swap 10 * + ;` | Two bytes followed by four give 24. Reversing the strings gives 42. Counting Unicode scalar values would give 11 in either case. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.
