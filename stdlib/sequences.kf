@@ -4,4 +4,34 @@ module: Sequences
 
     pub : int-pair ( i32 i32 -- Ints )
         >r >r 2 Ints &mut r> Ints.push &mut r> Ints.push ;
+
+    \ Visit copies from index zero up. The caller gets the owner back.
+    pub define: each-int captures( visit code( i32 -- ) )
+        ( Ints -- Ints )
+        0 >r
+        begin & len r@ swap < while
+            & r@ Ints.at splice visit
+            r> 1+ >r
+        repeat r> drop ;
+
+    \ Keep the accumulator below the owner and the index on the return stack.
+    pub define: fold-ints captures( step code( i32 i32 -- i32 ) )
+        ( Ints i32 -- i32 )
+        swap 0 >r
+        begin & len r@ swap < while
+            & r@ Ints.at swap >r
+            splice step
+            r> r> 1+ >r
+        repeat r> drop drop ;
+
+    [ { + } ] make fold-ints add-all
+    pub : sum ( Ints -- i32 ) 0 add-all ;
+
+    \ Move each string once into a new sequence sized to the live length.
+    pub : reverse-strings ( Strings -- Strings )
+        & len Strings swap
+        begin & len while
+            &mut Strings.pop swap >r
+            swap &mut rot Strings.push r>
+        repeat drop ;
 ;module

@@ -4,4 +4,14 @@ module: Maps
 
     pub : one-entry ( String i32 -- IntMap )
         >r >r 1 IntMap &mut r> r> IntMap.put ;
+
+    \ Preserve first-seen order. Only the query strings are copied.
+    pub : tally ( IntMap String -- IntMap )
+        clone >r swap & rot IntMap.has?
+        if
+            r> clone >r swap & rot IntMap.get 1+
+        else
+            1
+        then
+        swap &mut rot r> swap IntMap.put ;
 ;module
