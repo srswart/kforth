@@ -1,0 +1,72 @@
+[
+  {
+    "file": "src/packages/manifest.rs",
+    "quote": "                if fields.insert(key, value).is_some() {",
+    "advance": "ADV-PACKAGES-001",
+    "serves": {
+      "advance": "ADV-PACKAGES-001",
+      "question": 2
+    },
+    "kind": "rejected",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I tried reading duplicate fields into a generic JSON value using the dependency already in this compiler. Both keys had collapsed to one before validation could inspect the result. A future JSON reader would need to intercept each field as it arrives.",
+    "evidence": "A standalone probe linked to the locked serde_json build parsed {\"version\":\"1.0.0\",\"version\":\"2.0.0\"} as serde_json::Value and printed only {\"version\":\"2.0.0\"}."
+  },
+  {
+    "file": "src/packages/manifest.rs",
+    "quote": "        && path.split('/').all(|part| {",
+    "advance": "ADV-PACKAGES-001",
+    "serves": {
+      "advance": "ADV-PACKAGES-001",
+      "question": 5
+    },
+    "kind": "tried",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I tested normalizing with Rust Path components before deciding whether to accept a spelling. Looking for a CurDir component caught a leading dot but missed an interior dot. Even a trailing directory separator disappeared.",
+    "evidence": "On the Linux host, Path equality and the components iterator gave identical results for a/b.kf, a/./b.kf, a//b.kf and a/b.kf/. Only ./a/b.kf retained CurDir."
+  },
+  {
+    "file": "src/syntax/mod.rs",
+    "quote": "pub(crate) fn valid_module_name(source: &str) -> bool {",
+    "advance": "ADV-PACKAGES-001",
+    "serves": {
+      "advance": "ADV-PACKAGES-001",
+      "question": 3
+    },
+    "kind": "reason",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "I checked which plausible loop names are legal module names before using the existing parser. A list based on traditional Forth would have excluded DO and Loop, while the simple letter and digit test would have accepted BEGIN.",
+    "evidence": "In separate prompts, module: DO ;module and module: Loop ;module succeeded. BEGIN, until, else and WHILE each reported a reserved control word at column 9. TRUE also worked as a module name."
+  },
+  {
+    "file": "src/packages/mod.rs",
+    "quote": "                if owners.get(&module_key(name)).copied() != Some((dep.name.as_str(), true)) {",
+    "advance": "ADV-PACKAGES-001",
+    "serves": {
+      "advance": "ADV-PACKAGES-001",
+      "question": 4
+    },
+    "kind": "keep",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I changed only the requested provider in the Double manifest to scale-triple. All three packages existed, their versions agreed and the right Base file was available, so a check of each fact separately would have approved this edit.",
+    "evidence": "With all three manifests supplied, the inspector stopped on Base at double.kfp:6:29. Loading the same three source files with --lib still gave 8 for use: Double 4 scale."
+  },
+  {
+    "file": "src/packages/mod.rs",
+    "quote": "                if !allowed.contains(&module_key(import.value)) {",
+    "advance": "ADV-PACKAGES-001",
+    "serves": {
+      "advance": "ADV-PACKAGES-001",
+      "question": 6
+    },
+    "kind": "keep",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I tried letting a consumer call a public word from a private module by attaching the entire source set. Ordinary library assembly accepted the word. Once it had the strings alone, it had no information left about the private file.",
+    "evidence": "A scratch scale-base owned private Extra with a public five. I changed Double to import Extra and multiply by five. With raw attachments, 4 scale returned 20. Inspection of the same files rejected Extra at double.kf:1:21."
+  }
+]
