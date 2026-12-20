@@ -1,0 +1,23 @@
+[
+  {
+    "label": "kforth · Check current file",
+    "command": "kforth",
+    "args": ["check", "$ZED_FILE"]
+  },
+  {
+    "label": "kforth · Open REPL",
+    "command": "kforth",
+    "args": ["repl"]
+  },
+  {
+    "label": "kforth · Library REPL (source checkout)",
+    "command": "kforth",
+    "args": ["repl", "--project", "$ZED_WORKTREE_ROOT/examples/library"]
+  },
+  {
+    "label": "kforth · Step through current file (source checkout)",
+    "command": "cargo",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "args": ["run", "--locked", "--example", "debug", "--", "--step", "--file", "$ZED_FILE"]
+  }
+]
