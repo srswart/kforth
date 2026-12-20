@@ -282,3 +282,38 @@ impl Snapshot {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dependent_checks_match_fresh_results_and_other_checks_remain_shared() {
+        let mut ws = Workspace::new(Encoding::Utf16);
+        ws.set_disk("app", "use: A : main ( -- i32 ) n ;");
+        ws.set_disk("unused", ": twice ( i32 -- i32 ) 2 * ;");
+        ws.set_root("app", &["a", "b"]);
+        ws.set_root("unused", &[]);
+        ws.set_disk("a", "module: A use: B pub : n ( -- i32 ) one ; ;module");
+        ws.set_disk("b", "module: B pub : one ( -- i32 ) 1 ; ;module");
+        let original = ws.snapshot();
+        assert!(ws.accept(original.check()).unwrap().diagnostics.is_empty());
+        for (version, change) in [
+            (1, "module: B ;module"),
+            (2, "module: B pub : one ( -- i32 ) 1 + ; ;module"),
+            (3, "module: B pub : one ( -- i32 ) 1 + ; ;module"),
+            (4, "module: B pub : one ( -- i32 ) 2 ; ;module"),
+        ] {
+            ws.edit("b", version, change);
+            let current = ws.snapshot();
+            assert!(Arc::ptr_eq(
+                &original.0.roots["unused"].checked,
+                &current.0.roots["unused"].checked
+            ));
+            let checked = ws.accept(current.check()).unwrap();
+            let fresh = current.check_root("app", &current.0.roots["app"]);
+            assert_eq!(checked.diagnostics, fresh.into_iter().collect::<Vec<_>>());
+            assert_eq!(checked.diagnostics.is_empty(), version == 4);
+        }
+    }
+}

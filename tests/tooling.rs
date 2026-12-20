@@ -179,3 +179,72 @@ fn locked_callers_retain_visibility_and_pinned_file_identity() {
             .is_empty()
     );
 }
+
+#[test]
+fn invalid_headers_and_eof_keep_their_own_file_and_version() {
+    let mut ws = Workspace::new(Encoding::Utf16);
+    ws.set_root(ROOT, &[LIB]);
+    ws.edit(ROOT, 1, ": main ( -- i32 ) 1 0 / ;");
+    let missing = ws.accept(ws.snapshot().check()).unwrap();
+    assert_eq!(missing.diagnostics[0].primary.file, LIB);
+    let incomplete = "module: A\r\n";
+    ws.edit(LIB, 1, incomplete);
+    let result = ws.accept(ws.snapshot().check()).unwrap();
+    let site = &result.diagnostics[0].primary;
+    assert_eq!(site.file, LIB);
+    assert_eq!(site.range, pos(1, 0)..pos(1, 0));
+    assert_eq!(site.version, Some(1));
+    assert_eq!(token(incomplete, site), "");
+    let broken = "module: A use: Missing ;module";
+    ws.edit(LIB, 2, broken);
+    ws.set_disk(LIB, "module: A ;module");
+    let checked = ws.accept(ws.snapshot().check()).unwrap();
+    let error = &checked.diagnostics[0];
+    assert_eq!(error.primary.file, LIB);
+    assert_eq!(error.primary.version, Some(2));
+    assert_eq!(token(broken, &error.primary), "Missing");
+    ws.close(LIB);
+    // The runtime division would trap if checking invoked main.
+    assert!(
+        ws.accept(ws.snapshot().check())
+            .unwrap()
+            .diagnostics
+            .is_empty()
+    );
+}
+
+#[test]
+fn a_matching_revision_number_cannot_authorize_another_workspaces_report() {
+    let create = |text| {
+        let mut ws = Workspace::new(Encoding::Utf8);
+        ws.set_root(ROOT, &[]);
+        ws.edit(ROOT, 1, text);
+        ws
+    };
+    let mut ws = create(LOAN);
+    let other = create("");
+    assert_eq!(ws.snapshot().revision(), other.snapshot().revision());
+    assert!(ws.accept(other.snapshot().check()).is_none());
+    let pending = ws.snapshot().check();
+    ws.close(ROOT);
+    ws.edit(ROOT, 1, "");
+    assert!(ws.accept(pending).is_none());
+    let before = ws.snapshot();
+    ws.remove_root(ROOT);
+    assert!(ws.accept(before.check()).is_none());
+}
+
+#[test]
+fn registering_a_locked_root_is_atomic_when_two_files_get_the_same_identity() {
+    let (_, project) = project::open(Path::new("examples/library")).unwrap();
+    let mut ws = Workspace::new(Encoding::Utf16);
+    ws.edit(ROOT, 1, LOAN);
+    ws.set_root(ROOT, &[]);
+    let before = ws.snapshot().check();
+    assert!(
+        ws.set_locked_root(ROOT, project.resolution(), |_, _| LIB.into())
+            .is_err()
+    );
+    assert_eq!(ws.snapshot().text(LIB), None);
+    assert!(ws.accept(before).unwrap().diagnostics[0].borrow.is_some());
+}
