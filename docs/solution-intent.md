@@ -232,7 +232,9 @@ The final advance [compared six programs](evaluations/phase-16-performance.md). 
 
 The [first advance](../arrive/systems/081-freecast-core/advances/ADV-WEB-015.md) makes the direct compiler callable inside the existing browser engine. A compile request owns a snapshot of the root and its libraries. It produces a module with typed exports or a diagnostic in the original file. Independent buffers preserve live console input. The caller keeps a copy of successful bytes, so a later request cannot change a saved program.
 
-The release engine grew from 779,371 to 1,379,670 bytes of uncompressed Wasm in this build. The [API](tech-direction/repl-contract.md#browser-compiler) is synchronous. The [editor](../arrive/systems/081-freecast-core/advances/ADV-WEB-016.md) now distinguishes a project revision from an individual compile attempt. A newer attempt supersedes an older one even when the text is identical. Retiring a result prevents stale publication. Stopping work already in progress requires the next advance, [cancellable workers](../arrive/systems/081-freecast-core/advances/ADV-WEB-017.md).
+The release engine grew from 779,371 to 1,379,670 bytes of uncompressed Wasm in this build. The original [compiler API](tech-direction/repl-contract.md#browser-compiler) remains synchronous for direct callers. The [editor](../arrive/systems/081-freecast-core/advances/ADV-WEB-016.md) now distinguishes a project revision from an individual compile attempt. A newer attempt supersedes an older one even when the text is identical. Retiring a result prevents stale publication.
+
+The playground now uses [cancellable workers](tech-direction/repl-contract.md#isolated-compilation-and-calls) for compilation and export calls. The REPL can continue while a worker runs. Each job has a parent timer and a disposable instance. A stopped call leaves the compiled bytes available for retry. A trap discards both the instance and its pending output. The interpreter and its existing task scheduler keep their separate state.
 
 ### Design tradeoffs
 

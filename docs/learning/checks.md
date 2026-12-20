@@ -357,6 +357,17 @@ Use [Lesson 84](phase-17.md#84--which-edit-produced-this-module) and the **Compi
 | R42 | `: conflict ( -- ) "é" string & swap & drop swap drop drop ; export : answer ( -- i32 ) 42 ;` | The bad step sees `[ shared-reference, owner ]`. A second drop cannot repair discarding the owner first. |
 | W42 | Attach `module: Rates pub : twice ( i32 -- i32 ) 2 * ; ;module` to `use: Rates export : price ( i32 -- i32 ) twice 3 + ; : main ( -- i32 ) 5 price ;`. | Expect −3, 3, 13. Changing `2 *` to `2 +` gives 2, 5, 10. Run while viewing the library to check the full project. |
 
+### Cancellable workers
+
+Use [Lesson 85](phase-17.md#85--who-can-stop-a-loop) and the **Call** buttons.
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T43 | The console holds `[ 10 ]`. Both calls print A and return 1. | Continuing in one interactive session would allow the second increment to see the first. |
+| D43 | Only successful returns publish text. The trap ends the call. Each later call gets a fresh instance with count initially 0. | If the instance retained the write, the next increment would return 2. A system that rolled the write back could also return 1. Call `tick` twice successfully to distinguish ordinary state reuse. |
+| R43 | `export : risky ( -- i32 ) 88 emit 7 3 / ;` prints X and returns 2. | `3 7 /` compiles and prints X but returns 0. |
+| W43 | `export : speak ( -- i32 ) 955 emit 128578 emit 0 ;` prints `λ🙂`, six UTF-8 bytes, and returns 0. | `export : speak ( -- ) 955 emit 128578 emit ;` prints the same six bytes and returns no value. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

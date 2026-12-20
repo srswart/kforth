@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [84 lessons and 168 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [85 lessons and 172 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -71,9 +71,11 @@ Choose **Examples → Arithmetic**. Press **Compile** or **Ctrl/⌘ + Shift + En
 
 Select a diagnostic to focus the offending text. **Loan** and **Expansion** show related locations. Edit attachments via **Libraries → Edit in editor**. Use **← Root** to return. Download each changed file before switching projects. [Lesson 84](learning/phase-17.md#84--which-edit-produced-this-module) walks through a repair and [Lesson 83](learning/phase-17.md) demonstrates the [compiler API](tech-direction/repl-contract.md#browser-compiler).
 
-Run `python3 tests/compile_editor.py` to exercise the editor offline, including reverse delivery of two builds.
+For [Lesson 85](learning/phase-17.md#85--who-can-stop-a-loop), choose **Examples → Worker isolation**, then **Compile**. Press **Call spin** and use the console while the word loops. Press **Stop** to end just that call. **Call tick** should return 1 and print A, even after a timeout or trap. **Reset build** clears the compiled module and preserves the REPL. Each call starts a fresh instance. The current UI supports words without arguments.
 
-With the browser test dependencies installed, run `python3 tests/compiler_browser.py` to compare the embedded offline compiler with `kforth build --target wasm-direct` on every portable case. This check is also part of `python3 tests/browser.py`.
+The [worker protocol](tech-direction/repl-contract.md#isolated-compilation-and-calls) requires permission to start local blob workers. Build and call deadlines are 10 and 5 seconds respectively. Use `python3 tests/compiler_workers.py` to check cancellation, traps, stale replies, limits and worker startup failure. Run `python3 tests/compile_editor.py` to exercise the editor offline, including reverse delivery of two builds.
+
+With the browser test dependencies installed, run `python3 tests/compiler_browser.py` to compare both the synchronous and worker paths of the embedded offline compiler with `kforth build --target wasm-direct` on every portable case. This check is also part of `python3 tests/browser.py`.
 
 ### Try the browser controls
 

@@ -107,7 +107,7 @@ A user compiles the project twice without editing. The second attempt fails firs
 
 The [editor](../../web/editor.js) copies the current root and ordered library strings into a request. The [compiler controller](../../web/compiler.js) distinguishes **which text** by revision and **which attempt** by request number. Starting a new request discards the previous result immediately. Only the latest attempt can publish. The error remains and there is no current module. A library edit changes the project revision. Reset retires the request and keeps the text.
 
-In [the offline test](../../tests/compile_editor.py), `check_compile_order` delays delivery of real results. A normal build still invokes the synchronous compiler on the page. Delaying the reply lets us test the ordering rule before moving that work to a worker.
+In [the offline test](../../tests/compile_editor.py), `check_compile_order` delays delivery of real results. This test still checks publication order now that [Lesson 85](#85--who-can-stop-a-loop) moves compilation to a worker.
 
 </details>
 
@@ -129,3 +129,55 @@ The editor normalizes line endings before compiling. In this text `missing` star
 </details>
 
 Run `python3 tests/compile_editor.py` with the [browser dependencies](../development.md#test-all-three-hosts). Try T42, D42, R42 and W42 in the [practice set](practice.jsonl) before reading the [answers](checks.md).
+
+## 85 · Who can stop a loop?
+
+Start with `9` in the console. Choose **Examples → Worker isolation** and **Compile**. Predict what happens when you call `spin`, enter `1 +` in the console and press **Stop**. What will two calls to `tick` return?
+
+```forth
+0 variable count
+
+export : spin ( -- )
+    BEGIN 0 UNTIL ;
+
+export : tick ( -- i32 )
+    count @ 1+ dup count ! 65 emit ;
+
+export : risky ( -- i32 )
+    88 emit 1 count ! 7 0 / ;
+```
+
+### Try it
+
+1. Press **Call spin**. While it loops, enter `1 +` in the console. Press **Stop**, or wait for the five-second timeout.
+2. Press **Call tick** twice. Inspect the return value and output each time.
+3. Press **Call risky**, then **Call tick**. Look for an X, a prior A or a changed counter.
+4. Use **Reset build**. Check the console stack and the source.
+
+<details>
+<summary>Trace the three calls</summary>
+
+The compiler checks that each trip around `BEGIN 0 UNTIL` leaves the stack ready for the next trip. `UNTIL` consumes the flag. Zero always repeats. The stack effect is valid, but the word never finishes. A timer in the busy worker could never run its callback. The [page owns the timer](../../web/engine.js) and can terminate the worker. The console runs separately and turns `[ 9 ]` into `[ 10 ]`.
+
+| Word | Local work | What reaches the page |
+| --- | --- | --- |
+| `spin` | `[ ]` → `[ 0 ]` → `[ ]` repeatedly | A stopped or timed-out status |
+| `tick` | Fetch 0, add 1, duplicate, store one copy and emit 65 | Integer 1 and text A |
+| `risky` | Emit 88, store 1, then divide 7 by 0 | A trap with no text or value |
+
+A variable in an interactive Forth session normally keeps its value between calls. Each **Call** here instantiates the same compiled bytes afresh. Repeating `tick` gives 1 again. An earlier write in `risky` cannot change another instance. Resetting the build drops the module and keeps the editor and console.
+
+</details>
+
+### Exercise · Repair the trap
+
+Change only the division operands in `risky` so the word returns 2 and prints X. Compile and call it, then call `tick` again. Would reversing the operands still compile?
+
+<details>
+<summary>Check the repair</summary>
+
+Replace `7 0 /` with `7 3 /`. Integer division gives 2, and successful return publishes X. `3 7 /` also compiles and prints X but returns 0. Either way a fresh `tick` returns 1. Recompile after every edit, including edits to an attached library.
+
+</details>
+
+Run `python3 tests/compiler_workers.py` with the [browser dependencies](../development.md#test-all-three-hosts). The [test](../../tests/compiler_workers.py) also forces late results and disables worker creation. Try T43, D43, R43 and W43 in the [practice set](practice.jsonl) before reading the [answers](checks.md).

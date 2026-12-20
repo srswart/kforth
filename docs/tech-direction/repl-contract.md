@@ -184,3 +184,22 @@ Stages are `input`, `link`, `check`, `emit` and `limit`. A location is `null` fo
 The adapter accepts up to 64 KiB of UTF-8 source including one separator byte per library. The encoded JSON pair `[source, libraries]` may occupy up to 393,232 bytes including escapes. It publishes at most 1 MiB of Wasm and 512 KiB of metadata. A diagnostic message is limited to 4,096 bytes on a UTF-8 boundary. These limits govern transfer sizes. They do not cap peak compiler memory or execution time.
 
 At the Wasm boundary, `prepare_compile` invalidates any previous reply even if the request is too large. Write the encoded pair at the returned nonzero pointer. Call `compile_project` to consume it and read the metadata using its return address and `compile_reply_size`. Success makes `artifact_ptr` and `artifact_size` available. Both are zero after a failure. [JavaScript](../../web/engine.js) copies the bytes before returning so later allocations can reuse or grow Wasm memory safely.
+
+### Isolated compilation and calls
+
+The [playground](../../web/compiler.js) uses `await engine.isolated.compile(source, libraries = [])`. It sends an encoded snapshot and the precompiled kforth engine module to a new Web Worker. The worker instantiates the engine and uses the same compiler adapter and reply format as `engine.compile`. The synchronous API remains available to existing clients. The page never retries a failed worker job synchronously.
+
+`await engine.isolated.invoke(program, name, args = [])` takes a successful compiler result and a public export with matching signed i32 inputs. It transfers a **copy** of the program bytes to another new worker. Each call starts with fresh globals and memory. Success returns `{value, output}`, where `value` is an integer or `null` for void. The worker reads at most 8,192 bytes of UTF-8 from the post-call memory buffer. A trap publishes neither text nor a return value. The playground currently offers call buttons for words without inputs.
+
+The [worker protocol](../../web/engine.js) allows one isolated job per connection, independent of the REPL's task scheduler. Starting another job supersedes the previous one. Each request carries an ID and a kind, `compile` or `invoke`. Success and failure replies carry the ID. The page ignores obsolete replies. The compiler transfer limits above apply. Input rejected before dispatch, invalid calls, worker failures and traps reject the promise. Located compiler diagnostics remain ordinary compile replies.
+
+The page allows 10 seconds for compilation and 5 seconds for a call, including worker startup. It checks the deadline again when the reply arrives. A timeout rejects with `TimeoutError`. `engine.isolated.cancel()` rejects an active job with `AbortError`. Completion, failure and cancellation clear the timer, terminate the worker and revoke its script URL. Browser scheduling can delay timer delivery. The timeouts and transfer limits do not enforce a peak memory quota.
+
+| Action | Current module | Console |
+| --- | --- | --- |
+| Stop or timeout during compilation | None | Preserved |
+| Stop, timeout or trap during a call | Available for another fresh call | Preserved |
+| Edit the project or use **Reset build** | Discarded | Preserved |
+| **Reset session** or the `reset` command | Discarded | Cleared by the session reset |
+
+A `pagehide` event also retires the project job and artifact. If browser policy blocks blob workers, compilation and compiled calls report an error. The interpreter's **Run** and console actions keep their existing behavior.
