@@ -51,6 +51,10 @@ fn callback_effects_and_ownership_are_checked_before_running_any_iteration() {
             "[ { >r &mut r> Ints.push } ] make each-int wrong",
             "stack underflow",
         ),
+        (
+            ": push-one ( Ints i32 -- Ints ) >r &mut r> Ints.push ; [ { ' push-one execute } ] make each-int wrong",
+            "stack underflow",
+        ),
         ("[ { r> drop drop } ] make each-int wrong", "return stack"),
     ] {
         let text = format!("use: Sequences {definition}");
@@ -139,4 +143,35 @@ fn tally_replaces_at_capacity_preserves_order_and_rolls_back_errors() {
         r#"[ Maps::IntMap(2/2), String("a") ]"#
     );
     assert_eq!(s.submit(">r & r> IntMap.get nip").unwrap(), "[ 1 ]");
+}
+
+#[test]
+fn work_depends_on_distinct_keys_and_a_failed_table_is_discarded() {
+    use std::fmt::Write;
+    let mut s = Session::default();
+    s.run_with_libraries(
+        include_str!("../examples/word-frequency.kf"),
+        &[sequences(), maps()],
+    )
+    .unwrap();
+    s.submit("clear").unwrap();
+    let repeated = format!(
+        "1024 Strings {}frequencies & \"t\" string IntMap.get nip",
+        "&mut \"t\" string Strings.push ".repeat(1024)
+    );
+    assert_eq!(s.submit(&repeated).unwrap(), "[ 1024 ]");
+    // Two scans of each preceding key plus reservation, moves and insertion
+    // give 2*n*n + 8*n + 3 units for distinct short keys, including the input.
+    let distinct = |n| {
+        let mut program = format!("{n} Strings ");
+        for i in 0..n {
+            write!(program, "&mut \"t{i}\" string Strings.push ").unwrap();
+        }
+        program.push_str("frequencies & len nip");
+        program
+    };
+    assert_eq!(s.submit(&distinct(179)).unwrap(), "[ 1024, 179 ]");
+    let error = s.submit(&distinct(180)).unwrap_err();
+    assert!(error.contains("sequence work"), "{error}");
+    assert_eq!(s.submit("tea").unwrap(), "[ 1024, 179, 1 ]");
 }
