@@ -269,6 +269,15 @@ fn protocol_errors_do_not_desynchronize_the_next_request() {
     let caps = c.init(json!({}), json!({"fullSync":true}));
     assert_eq!(caps["positionEncoding"], "utf-16");
     assert_eq!(caps["textDocumentSync"]["change"], 1);
+    c.open(FILE, LOAN);
+    assert_eq!(c.diagnostics(FILE, 1)[0]["range"], range(3, 4, 8));
+    c.change(FILE, 2, json!([{"text":""}]));
+    assert_eq!(
+        c.diagnostics(FILE, 2)[0]["message"],
+        "expected a word definition"
+    );
+    c.change(FILE, 3, json!([{"text":": one ( -- i32 ) 1 ;"}]));
+    assert!(c.diagnostics(FILE, 3).is_empty());
     c.notify("unknown", json!({}));
     c.notify("$/cancelRequest", json!({"id":42}));
     c.send(json!({"jsonrpc":"2.0","id":"🦀","method":"nonexistent"}));
@@ -287,7 +296,7 @@ fn protocol_errors_do_not_desynchronize_the_next_request() {
 fn pull_mode_reports_an_expansion_site_in_a_different_file() {
     let mut c = Client::new();
     let caps = c.init(
-        json!({"textDocument":{"diagnostic":{"relatedInformation":true}}}),
+        json!({"textDocument":{"diagnostic":{"relatedDocumentSupport":true}}}),
         json!({"pullDiagnostics":true,"libraries":{(FILE):[LIB]}}),
     );
     assert_eq!(caps["diagnosticProvider"]["interFileDependencies"], true);

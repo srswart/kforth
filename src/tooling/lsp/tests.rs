@@ -119,3 +119,15 @@ fn utf16_rejects_a_split_surrogate_without_applying_earlier_changes() {
     s.complete(fixed);
     assert_eq!(s.out.last().unwrap()["params"]["version"], 3);
 }
+
+#[test]
+fn closing_an_unsaved_document_releases_its_identity_but_keeps_pending_snapshots() {
+    let mut s = open(false);
+    let before = s.start().unwrap();
+    s.notify(
+        "textDocument/didClose",
+        &json!({"textDocument":{"uri":FILE}}),
+    );
+    assert!(before.snapshot.text(FILE).is_some());
+    assert!(!s.docs.unwrap().workspace.0.documents.contains_key(FILE));
+}
