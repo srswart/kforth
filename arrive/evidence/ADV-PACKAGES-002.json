@@ -11,5 +11,61 @@
     "basis": "observed",
     "body": "I tried the graph with math.kf, which imports neither scale module. Supplying Double and Triple still failed on Double → Base in either order. Adding Base changed the reported word count from three in the bare math program to nine. Pruning attachments from root imports alone would silently change this behavior.",
     "evidence": "At abd8e14 I compared kforth check examples/math.kf alone, with --lib examples/library/triple.kf --lib examples/library/double.kf in both orders, and with --lib examples/library/base.kf added."
+  },
+  {
+    "file": "src/packages/resolution.rs",
+    "quote": "        .filter(|(_, input)| input.manifest.name == name && compatible(input, &requests))",
+    "advance": "ADV-PACKAGES-002",
+    "serves": {
+      "advance": "ADV-PACKAGES-002",
+      "question": 4
+    },
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "observed",
+    "body": "I tried branching first and checking incoming requirements in the recursive call. Keeping the first error then hid a real cycle behind a version that could never participate. Filtering before branching changed which failure survived.",
+    "evidence": "In the first resolution test run a leftover Base 2.0.0 was tried before 1.0.0. The cycle test got no compatible version although both requests said 1.0.0. The same test reported the Base to Double cycle after the filter moved."
+  },
+  {
+    "file": "src/packages/resolution.rs",
+    "quote": "            Err(_) if *budget == 0 => return Err(\"package resolution reached 4096 choices\".into()),",
+    "advance": "ADV-PACKAGES-002",
+    "serves": {
+      "advance": "ADV-PACKAGES-002",
+      "question": 3
+    },
+    "kind": "tried",
+    "topic": "performance",
+    "basis": "observed",
+    "body": "I tried propagating the last branch error when the search ran out of choices. On a wide graph that reported an ordinary dependency failure even though the solver had stopped exploring alternatives. The report made a partial search look exhaustive.",
+    "evidence": "I supplied 13 roots with two versions each. Each required a missing package named nowhere. The first run ended with no compatible version of nowhere. The second reported the 4,096 choice limit for exactly the same 26 manifests."
+  },
+  {
+    "file": "src/packages/lockfile.rs",
+    "quote": "            fs::hard_link(&tmp, path)",
+    "advance": "ADV-PACKAGES-002",
+    "serves": {
+      "advance": "ADV-PACKAGES-002",
+      "question": 5
+    },
+    "kind": "reason",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "I checked the create race with sixteen separate inspector processes starting together on Linux. Exactly one published the file. All the others failed and none left a staging file behind.",
+    "evidence": "A Python barrier released 16 calls of lock_packages create with the same new destination and the three example manifests. The only file in the directory matched the 666-byte example lock."
+  },
+  {
+    "file": "src/packages/lockfile.rs",
+    "quote": "        file.write_all(text.as_bytes())?;",
+    "advance": "ADV-PACKAGES-002",
+    "serves": {
+      "advance": "ADV-PACKAGES-002",
+      "question": 6
+    },
+    "kind": "reason",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "I forced a short write after validation succeeded. The old lock kept the same bytes, inode and modification time. A bad dependency alone would never have exercised cleanup at this point.",
+    "evidence": "I ran the update example in a child with a 100-byte file size limit and SIGXFSZ ignored. It failed with File too large while staging the 666-byte lock. The old file was the only directory entry afterwards."
   }
 ]
