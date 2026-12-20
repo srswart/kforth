@@ -106,7 +106,10 @@ impl Adapter {
         let mut reply = json!({"type":"response","request_seq":msg["seq"],"command":command,"success":result.is_ok()});
         match result {
             Ok(body) => reply["body"] = body,
-            Err(message) => reply["message"] = json!(message),
+            Err(message) => {
+                reply["message"] = json!(message);
+                reply["body"] = json!({});
+            }
         }
         let success = reply["success"] == true;
         self.send(reply)?;

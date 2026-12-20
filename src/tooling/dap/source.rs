@@ -41,6 +41,12 @@ struct Document {
 }
 
 fn read(path: &Path) -> Result<String, String> {
+    if !path.is_file() {
+        return Err(format!(
+            "expected a regular kforth source file at {}",
+            path.display()
+        ));
+    }
     let file = fs::File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
     if !file.metadata().is_ok_and(|m| m.is_file()) {
         return Err("expected a regular kforth source file".into());
@@ -208,12 +214,20 @@ impl Program {
     }
 
     pub fn replace(&mut self, args: &Value) -> Result<Value, String> {
-        let points = args["breakpoints"]
-            .as_array()
-            .ok_or("expected breakpoints array")?;
-        if points.len() > 512 {
-            return Err("too many breakpoints".into());
-        }
+        // An omitted list clears this source. Older clients may send only lines.
+        let legacy;
+        let points: &[Value] = match (args.get("breakpoints"), args.get("lines")) {
+            (None, None) => &[],
+            (Some(Value::Array(points)), _) if points.len() <= 512 => points,
+            (None, Some(Value::Array(lines))) if lines.len() <= 512 => {
+                legacy = lines
+                    .iter()
+                    .map(|line| json!({"line":line}))
+                    .collect::<Vec<_>>();
+                &legacy
+            }
+            _ => return Err("expected up to 512 breakpoints".into()),
+        };
         let file = self.document(&args["source"]);
         let mut next = vec![];
         let changed = args["sourceModified"] == true || self.unchanged().is_err();
