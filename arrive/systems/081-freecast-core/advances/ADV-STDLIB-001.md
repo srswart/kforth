@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -35,7 +35,7 @@ Import a documented numeric module and call its public helpers. Existing code ke
 
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Inventory primitive and reserved names. Define module selection, versioning and distribution for CLI, REPL and offline compiler alongside `src/checker/standard.kf`.
 - [ ] Write a proposed integer clamp helper in kforth under `stdlib/`. Specify operand order, inclusive endpoints, reversed limits and signed extremes with examples.
 

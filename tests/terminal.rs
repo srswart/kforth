@@ -4,8 +4,13 @@ use std::{
 };
 
 fn terminal(input: &str) -> Output {
+    terminal_with(&[], input)
+}
+
+fn terminal_with(options: &[&str], input: &str) -> Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_kforth"))
         .arg("repl")
+        .args(options)
         .env("PATH", "")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

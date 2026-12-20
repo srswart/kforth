@@ -1,7 +1,6 @@
 // Syntax colors are decorative. Rust is the sole parser and checker.
 const demo = JSON.parse(document.querySelector("#library-demo").textContent);
-const modulesExample = "Modules and libraries";
-const markerExample = "Moving marker";
+// A file list names the root followed by its editable library attachments.
 const samples = {
   "Getting started": `: square ( i32 -- i32 )
     dup * ;
@@ -13,8 +12,8 @@ const samples = {
 "Hello, kforth" string greet
 & len`,
   "Click counter": demo["counter.kf"],
-  [markerExample]: demo["marker.kf"],
-  [modulesExample]: demo["combined.kf"],
+  "Moving marker": ["marker.kf", "grid.kf"],
+  "Modules and libraries": ["combined.kf", "base.kf", "double.kf", "triple.kf"],
   "Worker isolation": `0 variable count
 
 export : spin ( -- )
@@ -314,14 +313,16 @@ export function setupEditor(run, onError, changed) {
       else run();
     }
   });
-  for (const [name, text] of Object.entries(samples)) {
+  for (const [name, sample] of Object.entries(samples)) {
     const button = document.createElement("button");
     button.textContent = name;
     button.onclick = () => {
-      const [root, ...files] = name === modulesExample
-        ? ["combined.kf", "base.kf", "double.kf", "triple.kf"]
-        : name === markerExample ? ["marker.kf", "grid.kf"] : ["main.kf"];
-      replace([root, text], files.map(file => [file, demo[file]]));
+      if (Array.isArray(sample)) {
+        const [root, ...libraries] = sample.map(file => [file, demo[file]]);
+        replace(root, libraries);
+      } else {
+        replace(["main.kf", sample], []);
+      }
       menu(false);
       source.focus();
     };
