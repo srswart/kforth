@@ -131,7 +131,6 @@ fn unsupported_escapes_and_element_mismatches_are_rejected() {
         ": size ( N -- i32 ) & len nip ; 1 N ' size spawn join",
         "1 N &mut \"hi\" string N.push",
         "1 N &mut 4 N.push &mut 0 N.at",
-        ": N.pop ( -- i32 ) 1 ;",
     ] {
         assert!(s.submit(bad).is_err(), "{bad}");
     }
@@ -170,4 +169,23 @@ fn retained_string_bytes_include_the_live_prefix() {
         s.submit("&mut Names.pop drop add-name & len nip").unwrap(),
         "[ 256 ]"
     );
+}
+
+#[test]
+fn name_conflicts_identify_the_sequence() {
+    let mut s = Session::default();
+    s.submit("sequence: N i32 ;").unwrap();
+    for (bad, reason) in [
+        (
+            "sequence: n String ;",
+            "duplicate or reserved sequence type",
+        ),
+        (
+            ": N.pop ( -- i32 ) 1 ;",
+            "conflicts with a sequence operation",
+        ),
+    ] {
+        let err = s.submit(bad).unwrap_err();
+        assert!(err.contains(reason), "{err}");
+    }
 }

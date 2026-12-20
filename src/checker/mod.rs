@@ -1039,18 +1039,24 @@ fn check_definitions<'a>(
         index += 1 + quotation::count(def);
     }
 
-    let records: HashSet<_> = definitions
+    let constructors: HashMap<_, _> = definitions
         .iter()
-        .filter(|d| matches!(d.form, Form::Record(_) | Form::Sequence(_)))
-        .map(|d| names.scopes.path(&d.name).to_ascii_lowercase())
+        .filter_map(|d| {
+            let member = match d.form {
+                Form::Record(_) => "record field",
+                Form::Sequence(_) => "sequence operation",
+                _ => return None,
+            };
+            Some((names.scopes.path(&d.name).to_ascii_lowercase(), member))
+        })
         .collect();
     for def in &definitions {
         if let Some((prefix, _)) = names.scopes.path(&def.name).split_once('.')
-            && records.contains(&prefix.to_ascii_lowercase())
+            && let Some(kind) = constructors.get(&prefix.to_ascii_lowercase())
         {
             return Err(Diagnostic::new(
                 def.name.span.clone(),
-                "word name conflicts with a record field",
+                format!("word name conflicts with a {kind}"),
             ));
         }
     }

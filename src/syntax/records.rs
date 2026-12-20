@@ -1,4 +1,4 @@
-//! Records are declared in source order. Store the short canonical spelling
+//! Records and sequences are declared in source order. Store the short canonical spelling
 //! inline so a type on a retained stack never borrows a previous source buffer.
 use super::{Definition, Form, Parser, Spanned, Type};
 use crate::Diagnostic;
@@ -23,25 +23,20 @@ pub struct SequenceType {
     pub(crate) weight: u8,
 }
 
+fn canonical_name(bytes: &[u8; 50]) -> &str {
+    let n = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
+    std::str::from_utf8(&bytes[..n]).unwrap()
+}
+
 impl SequenceType {
     pub fn name(&self) -> &str {
-        let n = self
-            .name
-            .iter()
-            .position(|&b| b == 0)
-            .unwrap_or(self.name.len());
-        std::str::from_utf8(&self.name[..n]).unwrap()
+        canonical_name(&self.name)
     }
 }
 
 impl RecordType {
     pub fn name(&self) -> &str {
-        let n = self
-            .name
-            .iter()
-            .position(|&b| b == 0)
-            .unwrap_or(self.name.len());
-        std::str::from_utf8(&self.name[..n]).unwrap()
+        canonical_name(&self.name)
     }
 }
 
@@ -56,14 +51,18 @@ pub(super) fn label(word: &Spanned<&str>) -> Result<(), Diagnostic> {
     {
         return Err(Diagnostic::new(
             word.span.clone(),
-            "record and field names need a letter, then letters, digits or _, up to 24 bytes",
+            "module, type and field names need a letter, then letters, digits or _, up to 24 bytes",
         ));
     }
     Ok(())
 }
 
 impl<'a> Parser<'a> {
-    fn type_name(&mut self, records: &Records) -> Result<(Spanned<&'a str>, String), Diagnostic> {
+    fn type_name(
+        &mut self,
+        records: &Records,
+        kind: &str,
+    ) -> Result<(Spanned<&'a str>, String), Diagnostic> {
         let name = self.name()?;
         label(&name)?;
         let key = name.value.to_ascii_lowercase();
@@ -73,14 +72,14 @@ impl<'a> Parser<'a> {
         {
             return Err(Diagnostic::new(
                 name.span,
-                "duplicate or reserved record type",
+                format!("duplicate or reserved {kind} type"),
             ));
         }
         Ok((name, path))
     }
 
     pub(super) fn sequence(&mut self, records: &mut Records) -> Result<Definition<'a>, Diagnostic> {
-        let (name, path) = self.type_name(records)?;
+        let (name, path) = self.type_name(records, "sequence")?;
         let item = self.next()?.ty(records)?;
         let weight = match item.value {
             Type::I32 | Type::String => 1,
@@ -119,7 +118,7 @@ impl<'a> Parser<'a> {
     }
 
     pub(super) fn record(&mut self, records: &mut Records) -> Result<Definition<'a>, Diagnostic> {
-        let (name, path) = self.type_name(records)?;
+        let (name, path) = self.type_name(records, "record")?;
         self.next_token(false)?.expect("(")?;
         let mut fields = Vec::new();
         let mut inputs = Vec::new();
