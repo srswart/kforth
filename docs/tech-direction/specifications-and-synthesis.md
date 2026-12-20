@@ -169,3 +169,17 @@ These defaults let each advance start with a concrete negative control. Review t
 Reserve `T{`, `}T`, `->`, `trap`, `test:`, `requires{`, `ensures{`, `assume{`, `law:`, `goal:`, `using:` and the omitted `loops:` as their forms arrive. Test each spelling in a definition and mixed case. [Today's name rule](../../src/syntax/mod.rs) already excludes colons. Distinguish new incompatibilities from existing rejection. Preserve ordinary fragments, comments and quotations. Check prompt commands against existing definitions before changing dispatch.
 
 For every phase, retain a public worked trace, counterexample, executable exercise and separate answer. Run portable examples across host surfaces and both Wasm routes. Keep new practice cases and all model training data disjoint from the evaluation set. Sampled laws, backend parity and a signature each answer different questions. None proves a program correct.
+
+## Evidence review before implementation
+
+The original 40 records contain 38 implementation advances, one data enablement advance and one evaluation. No record has investigation mode. Separate a conformance check with a known answer from a decision that needs new evidence.
+
+| Phase | Evidence needed before proceeding |
+| --- | --- |
+| 20A | No separate investigation is needed. ADV-HOSTS-014 has a known oracle. Compare isolated probes on five runners, including the difference between a guest trap and an unavailable or failed runner. |
+| 20B | ADV-HOSTS-015 covers contract and law conformance. Keep the documented release default. A change to the exported default would warrant a separate compatibility investigation measuring existing callers and trap behavior. |
+| 20C | Before enabling observational pruning in ADV-SYNTH-004, compare against exhaustive search on small vocabularies. Keep unsafe merges disabled. A broader claim about completeness or practicality on the full library needs a dedicated search investigation. |
+| 20D | ADV-HOSTS-017 prepares the data, ADV-HOSTS-018 verifies the scorer and ADV-HOSTS-019 is the required quality and performance evaluation. Record a security review of the outbound request boundary before any live trial. |
+| 20E | A positive 20D result answers the quality question only. A separate trust investigation is warranted before enabling delivery to non-verifying devices. Establish the receiver’s trust roots, freshness, revocation and offline failure policy before ADV-SYNTH-007. Keep that route disabled without evidence. |
+
+These are decision points for the later phases. Their implementation and any new investigation records remain outside 20A.
