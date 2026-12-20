@@ -111,19 +111,44 @@ pub(crate) fn evaluate(
     stack: &[Value],
     storage: &mut Store,
     view: &mut View,
+    trace: Option<debug::Trace<'_>>,
+) -> Result<(Vec<Value>, String), &'static str> {
+    #[cfg(target_arch = "wasm32")]
+    remote::dictionary(program.dictionary);
+    execute_frame(
+        Expression {
+            words: program.module.linked_words(),
+            instructions: &program.instructions,
+            outputs: &program.outputs,
+        },
+        stack,
+        storage,
+        view,
+        trace,
+    )
+}
+
+struct Expression<'s, 'a> {
+    words: &'s [Word<'a>],
+    instructions: &'s [Instruction<'a>],
+    outputs: &'s [Slot],
+}
+
+fn execute_frame(
+    expression: Expression<'_, '_>,
+    stack: &[Value],
+    storage: &mut Store,
+    view: &mut View,
     mut trace: Option<debug::Trace<'_>>,
 ) -> Result<(Vec<Value>, String), &'static str> {
     tasks::begin();
-    #[cfg(target_arch = "wasm32")]
-    remote::dictionary(program.dictionary);
     storage.begin();
     view.begin();
     // Existing declarations keep their values across dictionary rechecks.
     let prior = storage.cells.len();
     storage.cells.extend(
-        program
-            .module
-            .words()
+        expression
+            .words
             .iter()
             .filter_map(|w| match w.declaration {
                 Some(Declaration::Variable(n)) => Some(n),
@@ -131,16 +156,10 @@ pub(crate) fn evaluate(
             })
             .skip(prior),
     );
-    storage.initialize(
-        program
-            .module
-            .words()
-            .iter()
-            .filter_map(|w| match w.declaration {
-                Some(Declaration::Buffer(n)) => Some(n),
-                _ => None,
-            }),
-    )?;
+    storage.initialize(expression.words.iter().filter_map(|w| match w.declaration {
+        Some(Declaration::Buffer(n)) => Some(n),
+        _ => None,
+    }))?;
     std::thread::scope(|scope| {
         let mut machine = Machine {
             view,
@@ -149,15 +168,15 @@ pub(crate) fn evaluate(
             channels: Vec::new(),
             storage,
             output: output::Output::default(),
-            words: program.module.linked_words(),
+            words: expression.words,
             stage_site: None,
             steps: 100_000,
             image_work: IMAGE_WORK_LIMIT,
             bytes: TEXT_WORK_LIMIT,
         };
         let mut frame = stack.iter().cloned().map(Some).collect();
-        machine.run(&program.instructions, &mut frame, 0, 0, trace.as_mut())?;
-        let stack = program
+        machine.run(expression.instructions, &mut frame, 0, 0, trace.as_mut())?;
+        let stack = expression
             .outputs
             .iter()
             .map(|v| frame[v.id].take().unwrap())
