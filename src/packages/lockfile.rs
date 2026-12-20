@@ -140,7 +140,7 @@ pub fn lock<P: AsRef<Path>>(
     Ok(resolution)
 }
 
-fn publish(path: &Path, mode: LockMode, text: &str) -> io::Result<()> {
+pub(super) fn publish(path: &Path, mode: LockMode, text: &str) -> io::Result<()> {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let tmp = path.with_file_name(format!(".kforth-{}-{id}.tmp", std::process::id()));

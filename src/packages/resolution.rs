@@ -34,17 +34,25 @@ impl Resolution {
         let start = source.len() - caller.len();
         let parsed =
             syntax::parse_input(&source, true).map_err(|err| source.render(err, "root"))?;
-        if let Some((span, _)) = parsed
-            .names
-            .imports_after(start)
-            .filter(|(_, name)| self.hidden.contains(*name))
-            .min_by_key(|(span, _)| span.start)
-        {
-            let error = Diagnostic::new(span, "only public modules of direct packages are visible");
-            return Err(source.render(error, "root"));
-        }
+        check_imports(&self.hidden, &parsed.names, start).map_err(|e| source.render(e, "root"))?;
         Ok(source)
     }
+}
+
+pub(crate) fn check_imports(
+    hidden: &BTreeSet<String>,
+    names: &syntax::Namespaces,
+    start: usize,
+) -> Result<(), Diagnostic> {
+    if let Some((span, _)) = names
+        .imports_after(start)
+        .filter(|(_, name)| hidden.contains(*name))
+        .min_by_key(|(span, _)| span.start)
+    {
+        let error = Diagnostic::new(span, "only public modules of direct packages are visible");
+        return Err(error);
+    }
+    Ok(())
 }
 
 fn assemble<'a>(packages: &'a [Package], caller: &'a str) -> Result<libraries::Source<'a>, String> {

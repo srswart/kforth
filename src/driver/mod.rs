@@ -84,8 +84,17 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
     };
     let root = read(path)?;
     let source = libraries::assemble(&root, &libs)?;
+    finish(verb, path, &source, target)
+}
+
+fn finish(
+    verb: &str,
+    path: &Path,
+    source: &libraries::Source<'_>,
+    target: Option<Backend>,
+) -> Result<(), String> {
     let module =
-        kforth::check(&source).map_err(|e| source.render(e, &path.display().to_string()))?;
+        kforth::check(source).map_err(|e| source.render(e, &path.display().to_string()))?;
     if verb == "check" {
         let count = module.words().len();
         let noun = if count == 1 { "word" } else { "words" };
