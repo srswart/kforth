@@ -145,6 +145,36 @@ def check_compile_editor(page, touch=False):
     select("Getting started")
     print("PASS Numeric attachment, interpreter, removal and compiled example", "touch" if touch else "desktop")
 
+    root = (ROOT / "examples/ranges.kf").read_text()
+    editor.fill(root)
+    press("#libraries")
+    for name in ("bytes", "text"):
+        button = "#add-" + name
+        assert page.locator(button).count(), f"missing {name} attachment"
+        press(button)
+        assert page.is_disabled(button)
+    assert page.locator("#library-list pre").all_text_contents() == [
+        (ROOT / f"stdlib/{name}.kf").read_text() for name in ("bytes", "text")
+    ]
+    press("#close-libs")
+    press("#run")
+    assert page.locator("#stack .value").all_text_contents() == ["2"]
+    select("Text and bytes")
+    assert editor.input_value() == root
+    press("#compile")
+    state("ready")
+    for name, count, expected in [("prefix-size", 1, None), ("prefix-size", 2, 2), ("octet", 1, 169)]:
+        page.select_option("#export-name", name)
+        page.locator("#arguments input").fill(str(count))
+        press("#call-export")
+        if expected is None:
+            assert "Call failed" in state("error")
+        else:
+            assert f"{name} returned {expected}" in state("called")
+    press("#reset")
+    select("Getting started")
+    print("PASS UTF-8 cut, recovery and raw byte copy", "touch" if touch else "desktop")
+
 
 def check_compile_order(browser):
     page = browser.new_page(offline=True)
