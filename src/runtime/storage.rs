@@ -150,6 +150,29 @@ mod tests {
     use super::*;
 
     #[test]
+    fn rejected_ranges_do_not_even_detach_or_charge_the_saved_buffer() {
+        let mut store = Store::default();
+        let mut source = store.allocate(3).unwrap();
+        store.write(&mut source, 0, 99).unwrap();
+        let mut dest = store.allocate(2).unwrap();
+        let snapshot = dest.clone();
+        store.begin();
+        for (from, to, count) in [(2, 0, 2), (0, 1, 2), (0, i32::MIN, 1)] {
+            assert_eq!(
+                store.copy_range(&source, &mut dest, from, to, count),
+                Err("buffer range out of bounds")
+            );
+            assert!(Rc::ptr_eq(&snapshot.0, &dest.0));
+            assert_eq!(dest.read(0), Ok(0));
+            assert_eq!(store.work, 0);
+        }
+        store.copy_range(&source, &mut dest, 0, 0, 1).unwrap();
+        assert_eq!(dest.read(0), Ok(99));
+        assert_eq!(snapshot.read(0), Ok(0));
+        assert_eq!(store.work, 3);
+    }
+
+    #[test]
     fn snapshots_detach_once_and_release_their_last_owner() {
         let mut current = Store::default();
         current.initialize([4].into_iter()).unwrap();

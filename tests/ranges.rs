@@ -33,6 +33,29 @@ fn prefixes_are_independent_owners_at_every_utf8_boundary() {
 }
 
 #[test]
+fn prefix_charges_only_the_bytes_copied_even_if_immediately_dropped() {
+    let mut s = project();
+    // Literal + owner + 1022 full copies use exactly 4 MiB. A short copy
+    // can run twice as often, and a failed attempt preserves the old result.
+    let text = "a".repeat(4096);
+    s.submit(&format!(
+        r#": copies ( i32 i32 -- i32 )
+            >r >r "{text}" string
+            begin r@ 0> while
+                r> 1- r@ swap >r prefix PrefixResult.source
+            repeat r> r> 2drop & len nip ;"#
+    ))
+    .unwrap();
+    assert_eq!(s.submit("1022 4096 copies").unwrap(), "[ 4096 ]");
+    assert!(
+        s.submit("1023 4096 copies")
+            .unwrap_err()
+            .contains("text budget")
+    );
+    assert_eq!(s.submit("2044 2048 copies").unwrap(), "[ 4096, 4096 ]");
+}
+
+#[test]
 fn copy_checks_both_intervals_before_writing_and_releases_both_loans() {
     let mut s = project();
     let owners = s
