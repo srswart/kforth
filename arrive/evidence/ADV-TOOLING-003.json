@@ -1,0 +1,72 @@
+[
+  {
+    "file": "src/checker/navigation.rs",
+    "quote": "                        let target = &module.linked_words()[id];",
+    "advance": "ADV-TOOLING-003",
+    "serves": {
+      "advance": "ADV-TOOLING-003",
+      "question": 2
+    },
+    "kind": "reason",
+    "topic": "data",
+    "basis": "measured",
+    "body": "With four source words in generics.kf, both keep calls fell outside the source table. Both targets still had the public spelling keep.",
+    "evidence": "I printed the call operands of measure in a scratch Rust example. The linked indices were 4 for i32 and 5 for Label. Looking up either with words().get returned None."
+  },
+  {
+    "file": "src/checker/navigation.rs",
+    "quote": "        super::index_definitions(&input.definitions, &super::STANDARD.words, &mut names)?;",
+    "advance": "ADV-TOOLING-003",
+    "serves": {
+      "advance": "ADV-TOOLING-003",
+      "question": 3
+    },
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "I kept the declaration map even when a duplicate broke the check. The jump landed on the later, rejected ANSWER. Its declared effect was identical to the original answer, so a test comparing signatures alone would have passed.",
+    "evidence": "In a scratch build of 97e8a55 I defined answer returning 42, called it in main and appended ANSWER returning 0. Slicing the destination out of the text yielded the uppercase spelling."
+  },
+  {
+    "file": "src/checker/navigation.rs",
+    "quote": "                    .is_some_and(|s| s.kind == \"compiler word\")",
+    "advance": "ADV-TOOLING-003",
+    "serves": {
+      "advance": "ADV-TOOLING-003",
+      "question": 4
+    },
+    "kind": "keep",
+    "topic": "data",
+    "basis": "observed",
+    "body": "Dropping this guard made finish! in the recipe fixture jump to inc. Worse, the hover invented an inc taking an extra execution token. The destination came from one instruction and the displayed arguments came from another.",
+    "evidence": "In a scratch build I printed the six instructions at bytes 233..240. The last two were Quote(0) and Execute. With the guard disabled the reported signature was inc ( i32 xt -- i32 )."
+  },
+  {
+    "file": "examples/navigation.py",
+    "quote": "    end = len(text.splitlines()[1].encode(\"utf-16-le\")) // 2",
+    "advance": "ADV-TOOLING-003",
+    "serves": {
+      "advance": "ADV-TOOLING-003",
+      "question": 5
+    },
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "observed",
+    "body": "Using Python character offsets for the completion edit gave me a missing module error about dropdouble. That made a position error look like an import failure. The editor had silently joined the preceding word to the completion.",
+    "evidence": "On the crab line I spliced the proposed text into UTF-16 at 22..32. The checker saw dropDouble::scalec. Using 23..33 preserved the space and exposed the real missing input."
+  },
+  {
+    "file": "src/tooling/lsp/mod.rs",
+    "quote": "                if self.requests.is_empty() && self.docs.as_ref().unwrap().pull {",
+    "advance": "ADV-TOOLING-003",
+    "serves": {
+      "advance": "ADV-TOOLING-003",
+      "question": 6
+    },
+    "kind": "keep",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "I tried retaining the old rule of stopping the worker when the last request left the queue. The cancelled reader still received exactly the right error. The editor that sent the change never heard about its broken loan.",
+    "evidence": "I removed just the pull condition in a scratch copy of 97e8a55. Five server tests still passed. In the sixth only the cancellation was queued after the check returned, with no diagnostic publication."
+  }
+]
