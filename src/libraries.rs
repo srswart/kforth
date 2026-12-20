@@ -1,6 +1,6 @@
 //! Resolve an explicit set of source files without filesystem or network access.
 use crate::{
-    Diagnostic,
+    Diagnostic, Span,
     syntax::{self, Spanned},
 };
 use std::{
@@ -40,7 +40,58 @@ impl Source<'_> {
     }
 }
 
+/// File zero is the root. Libraries retain their one-based attachment index.
+#[derive(Debug)]
+pub struct Site {
+    pub file: usize,
+    pub span: Span,
+    pub line: usize,
+    pub column: usize,
+}
+
+impl Site {
+    fn new(file: usize, text: &str, span: Span) -> Self {
+        let (line, column) = crate::coordinates(text, span.start);
+        Self {
+            file,
+            span,
+            line,
+            column,
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct ProjectError {
+    pub site: Site,
+    pub message: String,
+}
+
+#[derive(Debug)]
+pub struct Project<'a> {
+    pub source: Source<'a>,
+    pub modules: Vec<&'a str>,
+}
+
+impl Project<'_> {
+    /// Convert a checked span in dependency order to a span in one original file.
+    pub fn locate(&self, span: &Span) -> Site {
+        let (start, name) = self.source.part(span.start);
+        let file = if name.is_empty() {
+            0
+        } else {
+            self.modules.iter().position(|m| *m == name).unwrap() + 1
+        };
+        Site::new(
+            file,
+            &self.source[start..],
+            span.start - start..span.end - start,
+        )
+    }
+}
+
 struct Module<'a> {
+    file: usize,
     name: &'a str,
     source: &'a str,
     imports: Vec<Spanned<&'a str>>,
@@ -50,18 +101,37 @@ struct Module<'a> {
 /// folded name makes file-picker order irrelevant. The explicit DFS stack
 /// also supplies the path for missing dependencies and cycles.
 pub fn assemble<'a>(root: &'a str, libraries: &[&'a str]) -> Result<Source<'a>, String> {
+    assemble_project(root, libraries)
+        .map(|project| project.source)
+        .map_err(|error| error.message)
+}
+
+/// Assemble as for the CLI, retaining file identities for editor diagnostics.
+pub fn assemble_project<'a>(
+    root: &'a str,
+    libraries: &[&'a str],
+) -> Result<Project<'a>, ProjectError> {
     let mut modules = BTreeMap::new();
+    let mut names = Vec::with_capacity(libraries.len());
     for (i, &source) in libraries.iter().enumerate() {
-        let header = syntax::library_header(source)
-            .map_err(|e| e.render(&format!("library {}", i + 1), source))?;
+        let file = i + 1;
+        let header = syntax::library_header(source).map_err(|e| ProjectError {
+            site: Site::new(file, source, e.span.clone()),
+            message: e.render(&format!("library {file}"), source),
+        })?;
         let name = header.name.value;
+        names.push(name);
         let module = Module {
+            file,
             name,
             source,
             imports: header.imports,
         };
         if let Some(previous) = modules.insert(name.to_ascii_lowercase(), module) {
-            return Err(format!("duplicate module: {} and {name}", previous.name));
+            return Err(ProjectError {
+                site: Site::new(file, source, header.name.span),
+                message: format!("duplicate module: {} and {name}", previous.name),
+            });
         }
     }
 
@@ -79,22 +149,26 @@ pub fn assemble<'a>(root: &'a str, libraries: &[&'a str]) -> Result<Source<'a>, 
             if let Some(import) = current.imports.get(next) {
                 let name = import.value;
                 stack.last_mut().unwrap().1 += 1;
-                let path = |end: &str| {
-                    stack
+                let error = |reason: &str, end: &str| {
+                    let path = stack
                         .iter()
                         .map(|(m, _)| m.name)
                         .chain([end])
                         .collect::<Vec<_>>()
-                        .join(" -> ")
+                        .join(" -> ");
+                    ProjectError {
+                        site: Site::new(current.file, current.source, import.span.clone()),
+                        message: format!("{reason}: {path}"),
+                    }
                 };
                 let Some(child) = modules.get(&name.to_ascii_lowercase()) else {
-                    return Err(format!("missing module: {}", path(name)));
+                    return Err(error("missing module", name));
                 };
                 if done.contains(child.name) {
                     continue;
                 }
                 if !visiting.insert(child.name) {
-                    return Err(format!("import cycle: {}", path(child.name)));
+                    return Err(error("import cycle", child.name));
                 }
                 stack.push((child, 0));
             } else {
@@ -114,5 +188,8 @@ pub fn assemble<'a>(root: &'a str, libraries: &[&'a str]) -> Result<Source<'a>, 
         output.push_str(root);
         Cow::Owned(output)
     };
-    Ok(Source { text, parts })
+    Ok(Project {
+        source: Source { text, parts },
+        modules: names,
+    })
 }
