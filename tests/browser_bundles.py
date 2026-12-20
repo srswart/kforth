@@ -149,6 +149,7 @@ def check_bundles(browser):
                     const read = File.prototype.arrayBuffer;
                     File.prototype.arrayBuffer = function() {
                         if (!this.name.endsWith(".kfb")) return read.call(this);
+                        File.prototype.arrayBuffer = read;
                         return new Promise(resolve => {
                             window.finishRead = async () => {
                                 resolve(await read.call(this));
