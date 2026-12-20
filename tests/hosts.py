@@ -583,7 +583,7 @@ def main():
             ]),
         ]
         failures = [
-            ("tests/fixtures/task-work.kf", ("", 0), [
+            ("tests/fixtures/task-work.kf", 0, [
                 ("risky", [0], "trap", ""), ("current", [], 3, ""),
                 ("live", [0], 0, ""), ("live", [1], "trap", ""), ("live", [0], 0, ""),
                 ("starts", [65], "trap", ""), ("starts", [64], 0, ""),
