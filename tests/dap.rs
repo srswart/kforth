@@ -89,6 +89,7 @@ impl Client {
         if ok {
             msg["body"].clone()
         } else {
+            assert!(msg["body"].is_object(), "{msg}");
             msg["message"].clone()
         }
     }
@@ -293,4 +294,102 @@ fn explicit_attachments_follow_link_order_and_selected_branch() {
     c.step("continue");
     assert_eq!(c.event("output")["output"], "[ 20 ]\n");
     c.ended(0);
+}
+
+#[test]
+fn clearing_breakpoints_and_stepping_over_a_call_on_the_same_line() {
+    let path = fs::canonicalize("examples/guard.kf").unwrap();
+    let mut c = Client::new(false);
+    c.launch(json!({"program":path,"stopOnEntry":true}));
+    let points = c.breaks(&path, json!([{"line":3},{"line":6,"condition":"1"}]));
+    assert_eq!(points[0]["verified"], true);
+    assert_eq!(points[1]["verified"], false);
+    let cleared = c.ok("setBreakpoints", json!({"source":{"path":path}}));
+    assert_eq!(cleared["breakpoints"], json!([]));
+    c.ok("configurationDone", json!({}));
+    assert_eq!(c.event("stopped")["reason"], "entry");
+    c.step("next");
+    c.event("stopped");
+    assert_eq!(c.stack()[0]["column"], 7);
+    c.step("next");
+    assert_eq!(c.event("stopped")["reason"], "step");
+    let f = c.stack();
+    assert_eq!(f[0]["column"], 13);
+    let data = c.scope(&f[0], "Data stack");
+    assert_eq!(c.vars(&data)[0]["value"], "0");
+    c.fail("variables", json!({"variablesReference":f[0]["id"]}));
+    c.fail("scopes", json!({"frameId":data}));
+    c.step("continue");
+    assert_eq!(c.event("output")["output"], "[ 5 ]\n");
+    c.ended(0);
+}
+
+#[test]
+fn pause_a_running_loop_and_terminate_without_publishing() {
+    let mut c = Client::new(false);
+    let path = fixture("loop", "65 emit BEGIN 0 UNTIL");
+    c.launch(json!({"program":path}));
+    c.send("configurationDone", json!({}));
+    c.send("pause", json!({"threadId":1}));
+    for command in ["configurationDone", "pause"] {
+        let msg = c.read();
+        assert_eq!(msg["command"], command, "{msg}");
+        assert_eq!(msg["success"], true);
+    }
+    assert_eq!(c.event("stopped")["reason"], "pause");
+    c.ok("terminate", json!({}));
+    c.event("terminated");
+    c.ok("disconnect", json!({}));
+    c.closed();
+}
+
+#[test]
+fn first_site_can_break_and_step_into_embedded_source() {
+    let mut c = Client::new(false);
+    let path = fixture("space", "space");
+    c.launch(json!({"program":path}));
+    c.breaks(&path, json!([{"line":1}]));
+    c.ok("configurationDone", json!({}));
+    assert_eq!(c.event("stopped")["reason"], "breakpoint");
+    c.step("stepIn");
+    c.event("stopped");
+    let frames = c.ok(
+        "stackTrace",
+        json!({"threadId":1,"startFrame":0,"levels":1}),
+    );
+    assert_eq!(frames["stackFrames"].as_array().unwrap().len(), 1);
+    assert_eq!(frames["stackFrames"][0]["source"]["sourceReference"], 1);
+    let text = c.ok("source", json!({"sourceReference":1}));
+    assert!(text["content"].as_str().unwrap().contains("32 emit"));
+    c.fail(
+        "source",
+        json!({"sourceReference":0,"source":{"path":"not-in-launch.kf"}}),
+    );
+    c.step("continue");
+    assert_eq!(c.event("output")["output"], " ");
+    assert_eq!(c.event("output")["category"], "console");
+    c.ended(0);
+}
+
+#[test]
+fn changed_dependency_aborts_even_when_the_entry_file_is_untouched() {
+    let mut c = Client::new(false);
+    let path = fixture("consumer", "1 +");
+    c.fail("launch", json!({"program":path}));
+    let original = fs::read_to_string("examples/library/base.kf").unwrap();
+    let library = fixture("base", &original);
+    fs::write(&path, "1 2 +").unwrap();
+    c.launch(json!({"program":path,"libraries":[library],"stopOnEntry":true}));
+    c.ok("configurationDone", json!({}));
+    c.event("stopped");
+    fs::write(&library, format!("{original}\n")).unwrap();
+    let pinned = c.ok(
+        "source",
+        json!({"sourceReference":0,"source":{"path":library}}),
+    );
+    assert_eq!(pinned["content"], original);
+    assert!(c.fail("stepIn", json!({"threadId":1})).contains("changed"));
+    c.event("terminated");
+    c.ok("disconnect", json!({}));
+    c.closed();
 }
