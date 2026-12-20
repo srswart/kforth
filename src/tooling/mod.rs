@@ -1,4 +1,6 @@
 //! In-memory compiler services for editors. Hosts supply file identities and text.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod lsp;
 mod position;
 pub use position::{Encoding, Position};
 
