@@ -1,7 +1,7 @@
 [
   {
     "file": "arrive/systems/081-freecast-core/advances/ADV-TOOLING-001.md",
-    "quote": "- [ ] Map both sites of `tests/fixtures/loan-error.kf` through edits involving an emoji and CRLF. Round-trip byte spans and UTF-16 positions in root and library files.",
+    "quote": "- [x] Map both sites of `tests/fixtures/loan-error.kf` through edits involving an emoji and CRLF. Round-trip byte spans and UTF-16 positions in root and library files.",
     "advance": "ADV-TOOLING-001",
     "serves": {
       "advance": "ADV-TOOLING-001",
@@ -11,5 +11,61 @@
     "basis": "observed",
     "body": "I replaced é with 🦀 in a copy of the loan fixture. The CLI reported the borrow at line 2, column 16 in both files. A UTF-16 client needs zero-based character 15 in the original and 16 in the copy. Simply subtracting one from the CLI column passes the original fixture and fails the second.",
     "evidence": "At abd8e14 I ran kforth check on tests/fixtures/loan-error.kf and the edited copy. The text before the first & occupies 15 and 16 UTF-16 code units respectively. The drop stays at line 4, column 5."
+  },
+  {
+    "file": ".gitattributes",
+    "quote": "tests/fixtures/loan-error.kf text eol=lf",
+    "advance": "ADV-TOOLING-001",
+    "serves": {
+      "advance": "ADV-TOOLING-001",
+      "question": 3
+    },
+    "kind": "keep",
+    "topic": "change-safety",
+    "basis": "measured",
+    "body": "I simulated a CRLF checkout of the fixture. The repair still succeeded and the late result was still rejected, so checking those two outcomes alone hid the doubled line breaks in the example.",
+    "evidence": "In a scratch copy the edited drop moved from bytes 61..65 on line 3 to 64..68 on line 6, counting from zero. With core.autocrlf=true and this rule, checkout-index preserved the original bytes while computed.kf acquired CRLF."
+  },
+  {
+    "file": "src/tooling/position.rs",
+    "quote": "fn lines(text: &str) -> impl Iterator<Item = (usize, &str)> {",
+    "advance": "ADV-TOOLING-001",
+    "serves": {
+      "advance": "ADV-TOOLING-001",
+      "question": 3
+    },
+    "kind": "tried",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I tried using Rust’s str::lines for a buffer with mixed line endings. It silently put the first character after a lone CR on the preceding line. Adding an empty final line by hand would still miss that error.",
+    "evidence": "For \"a\\r\\n🦀\\rZ\\n\" the iterator returned two lines. The second had four UTF-16 units. Neither the position on Z at (2, 0) nor EOF at (3, 0) existed."
+  },
+  {
+    "file": "src/tooling/mod.rs",
+    "quote": "        self.change_file(file).open = Some((version, text.into()));",
+    "advance": "ADV-TOOLING-001",
+    "serves": {
+      "advance": "ADV-TOOLING-001",
+      "question": 5
+    },
+    "kind": "tried",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I skipped invalidation when a new buffer was byte-identical to the previous one. The cached underflow message, file, token and range all matched the fresh check. Only the document version was wrong.",
+    "evidence": "In a scratch variant of b49bb76, dependent_checks_match_fresh_results_and_other_checks_remain_shared returned version 2 for the plus at 33..34 after version 3 had arrived. Comparing just messages or spans missed the error."
+  },
+  {
+    "file": "src/tooling/mod.rs",
+    "quote": "        Arc::ptr_eq(&self.0, &report.source).then_some(Checked {",
+    "advance": "ADV-TOOLING-001",
+    "serves": {
+      "advance": "ADV-TOOLING-001",
+      "question": 6
+    },
+    "kind": "tried",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "Replacing the identity test with a numerical comparison still passed the entire reverse completion scenario. A fresh workspace opened at the same path can reuse both counters. Its clean result then clears the first workspace’s real error.",
+    "evidence": "In the scratch build only_current_dependency_results_reach_both_callers passed. The foreign report assertion failed when both workspaces reached revision 2 with document version 1, one empty and the other containing the bad loan."
   }
 ]
