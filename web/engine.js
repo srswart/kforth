@@ -148,7 +148,7 @@ export async function connect(available = () => []) {
 
   return {
     pushImage: (...args) => { cancel(); return pushImage(...args); },
-    preview, cancel, compile,
+    preview, cancel, compile, isolated: isolatedJobs(module, compileProject),
     event: data => schedule(6, data),
     enter: source => schedule(0, source),
     play: (source, libraries = []) => libraries.length
@@ -163,4 +163,125 @@ export async function connect(available = () => []) {
     },
     inspect: () => request(2, ""),
   };
+}
+
+// This entire function runs inside a disposable worker. No page or REPL state.
+function isolatedWorker(compileProject) {
+  function invoke({bytes, name, args}) {
+    const program = new WebAssembly.Module(bytes);
+    const wasm = new WebAssembly.Instance(program, {}).exports;
+    const value = wasm[name](...args) ?? null;
+    // Never read the output of a trapped call. A successful call can grow memory.
+    let output = "";
+    if (wasm.__kf_output_len) {
+      const length = wasm.__kf_output_len(), ptr = wasm.__kf_output_ptr();
+      if (length < 0 || length > 8192 || (length ? ptr <= 0 : ptr !== 0)) {
+        throw Error("Invalid output range");
+      }
+      const view = new Uint8Array(wasm.memory.buffer, ptr, length);
+      output = new TextDecoder("utf-8", {fatal: true, ignoreBOM: true}).decode(view);
+    }
+    return {value, output};
+  }
+
+  self.onmessage = ({data}) => {
+    const {id, kind} = data;
+    try {
+      const result = kind === "compile"
+        ? compileProject(new WebAssembly.Instance(data.module, {}).exports, data.input)
+        : invoke(data);
+      self.postMessage({id, result}, result.bytes ? [result.bytes.buffer] : []);
+    } catch (error) {
+      const failure = error instanceof WebAssembly.RuntimeError && kind === "invoke"
+        ? "Wasm trap" : "Worker failed";
+      self.postMessage({id, failure});
+    }
+  };
+}
+
+// This lane is independent of the interpreter's spawn/join scheduler. A blocked
+// or failed worker must never retry an unbounded operation on the page.
+function isolatedJobs(module, compileProject) {
+  const compileLimitMs = 10000, callLimitMs = 5000;
+  let sequence = 0;
+  let cancelActive;
+
+  function cancel() {
+    cancelActive?.();
+  }
+
+  function launch(job, transfer, limit) {
+    const id = ++sequence;
+    return new Promise((resolve, reject) => {
+      let worker, url, timer;
+      const abort = () => finish(null, new DOMException("Stopped", "AbortError"));
+      const expired = () => finish(null, new DOMException("Worker timed out", "TimeoutError"));
+      const failed = () => finish(null, Error("Worker unavailable"));
+      const deadline = performance.now() + limit;
+
+      function finish(result, error) {
+        if (cancelActive !== abort) return;
+        cancelActive = undefined;
+        clearTimeout(timer);
+        if (worker) {
+          worker.onmessage = worker.onerror = worker.onmessageerror = null;
+          worker.terminate();
+        }
+        if (url) URL.revokeObjectURL(url);
+        if (error) reject(error);
+        else resolve(result);
+      }
+
+      cancelActive = abort;
+      try {
+        const code = "(" + isolatedWorker.toString() + ")(" + compileProject.toString() + ")";
+        url = URL.createObjectURL(new Blob([code], {type: "text/javascript"}));
+        worker = new Worker(url);
+        worker.onmessage = ({data}) => {
+          if (data?.id !== id) return;
+          if (performance.now() >= deadline) return expired();
+          if (data.failure) finish(null, Error(data.failure));
+          else if (data.result) finish(data.result);
+          else failed();
+        };
+        worker.onerror = event => { event.preventDefault(); failed(); };
+        worker.onmessageerror = failed;
+        timer = setTimeout(expired, limit);
+        worker.postMessage({id, ...job}, transfer);
+      } catch {
+        failed();
+      }
+    });
+  }
+
+  async function compile(source, libraries = []) {
+    cancel();
+    // Bound the clone before posting. Rust checks the decoded UTF-8 source,
+    // including separators, and caps metadata at 512 KiB and Wasm at 1 MiB.
+    if (typeof source !== "string" || !Array.isArray(libraries) || libraries.some(s => typeof s !== "string")) {
+      throw Error("Expected root and library source strings");
+    }
+    const size = libraries.reduce((n, text) => n + text.length + 1, source.length);
+    if (size > 65536) throw Error("Project source exceeds 64 KiB");
+    const input = new TextEncoder().encode(JSON.stringify([source, libraries]));
+    if (input.length > 6 * 65536 + 16) throw Error("Project source exceeds 64 KiB");
+    return launch({kind: "compile", module, input}, [input.buffer], compileLimitMs);
+  }
+
+  async function invoke(program, name, args = []) {
+    cancel();
+    const word = program.exports.find(w => w.name === name);
+    if (!word || !Array.isArray(args) || args.length !== word.inputs.length ||
+        ![...args].every(n => Number.isInteger(n) && n >= -2147483648 && n <= 2147483647)) {
+      throw Error("Expected a public export and matching i32 arguments");
+    }
+    if (!(program.bytes instanceof Uint8Array) || !program.bytes.length || program.bytes.length > 1048576) {
+      throw Error("Invalid module size");
+    }
+    // Transferring the saved artifact itself would detach it before a retry.
+    const bytes = program.bytes.slice();
+    return launch({kind: "invoke", bytes, name, args}, [bytes.buffer], callLimitMs);
+  }
+
+  return {compile, invoke, cancel};
 }
