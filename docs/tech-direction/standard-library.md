@@ -99,6 +99,48 @@ Each operation ends its input loan. A loan saved on the return stack still block
 
 For failure recovery and nested payload costs see [bounded sequences](storage.md#bounded-sequences). [Lesson 90](../learning/phase-18.md#90--who-owns-the-last-label) traces the owner through a failed read.
 
+## Ordered maps
+
+Start `kforth repl --stdlib maps` or choose **Libraries → Add Maps**. The [bundled module](../../stdlib/maps.kf) defines `IntMap` for integers, `StringMap` for strings and `one-entry ( String i32 -- IntMap )` for a populated map of capacity one. A local `map:` declaration needs no library.
+
+```forth
+use: Maps
+"red" string 0 one-entry
+& "red" string IntMap.has? swap & "blue" string IntMap.has? nip
+```
+
+The terminal prints `[ -1, 0 ]`. The first key is present with value zero. The second is absent. A lookup consumes the supplied string. To keep a query, explicitly `clone` the string and arrange the copy above the loan.
+
+### Choosing the value type
+
+```forth
+record: Label ( id i32 text String ) ;
+map: Labels Label ;
+1 Labels &mut "home" string 4 "é🙂" string Label Labels.put
+&mut "home" string Labels.remove nip Label.text & len nip
+```
+
+The result is 6. Removal transfers the whole label to the stack. A shared read of that label would create a second owner of its text and fails checking.
+
+For `map: M V ;`, choose `i32`, `String` or an earlier record for `V`. The same [type naming and ownership rules as sequences](#declaring-a-collection) apply. Each operation consumes its temporary loan. The map owner remains beneath it.
+
+| Word | Stack effect | Behavior |
+| --- | --- | --- |
+| `M` | `i32 -- M` | Reserve a fixed capacity from 0 through 1,024. Start empty. |
+| `len` | `&M -- i32` | Number of keys present. |
+| `M.capacity` | `&M -- i32` | Original entry limit. |
+| `M.put` | `&mut M String V --` | Append a new entry or replace and drop the old value in place. Replacement succeeds at capacity. A new key in a full map fails. |
+| `M.has?` | `&M String -- i32` | Return −1 if present and 0 if absent. |
+| `M.get` | `&M String -- V` | Copy an integer or fully copyable record. A missing key fails. |
+| `M.remove` | `&mut M String -- V` | Move out the value and discard the stored key. A missing key fails. |
+| `M.key-at` | `&M i32 -- String` | Return an independent key copy at an index from zero through `len - 1`. Out-of-range indices fail. |
+
+Keys compare by exact UTF-8 bytes, including case. Empty keys are valid. `"é"` and `"é"` (U+0065 followed by U+0301) are different keys. Keys may contain up to 1,024 bytes. These rules apply even though kforth word lookup ignores ASCII case.
+
+Read `key-at` in ascending index order to visit entries in insertion order. Replacing A in [A, B] leaves [A, B]. Removing and reinserting A gives [B, A]. Removing during iteration changes subsequent indices. For a copyable value, `& 0 M.key-at >r & r> M.get` reads the first value of a nonempty map. A conflicting loan saved on either stack blocks mutation.
+
+Compile [the example](../../examples/map-demo.kf) using `kforth build examples/map-demo.kf --stdlib maps --target wasm-direct` or **Examples → Ordered maps**. **Run** gives 7. **Compile** opens an export selector. Expect `score` and `first-score` to give 7, `count` to give 2, `has-zero` to give −1 and `missing` to give 0. See [storage costs](storage.md#ordered-map-storage) and [Lesson 91](../learning/phase-18.md#91--is-zero-a-missing-key).
+
 ## Name inventory
 
 Before adding a public word, check `words` in a fresh terminal, [the checker](../../src/checker/mod.rs) and [bindings](../../src/bindings/mod.rs). The following 90 builtins and seven binding names are reserved in this revision. `invert` also selects integer bit inversion for an i32.
@@ -118,7 +160,7 @@ Before adding a public word, check `words` in a fresh terminal, [the checker](..
 | Ownership and strings | `string clone append & &mut push utf8-prefix len` |
 | Bindings | `sample grayscale invert width height red crc32` |
 
-- [Local names](../../src/syntax/mod.rs) consist of printable non-space ASCII excluding `: ; ( ) " \`. Signed and unsigned decimal literals and `--` are unavailable. This excludes spellings such as `module: use: generic: record: sequence: compiler: captures( code( define:`.
-- Control words `if else then begin while repeat until` and checker names `export image str i32 variable constant buffer: make ' [ ] { }` are reserved. The two default words already occupy `space spaces`. The program entry `main` must be private with effect `( -- i32 )`. Record and sequence types also exclude `buffer string i32 image str`.
+- [Local names](../../src/syntax/mod.rs) consist of printable non-space ASCII excluding `: ; ( ) " \`. Signed and unsigned decimal literals and `--` are unavailable. This excludes spellings such as `module: use: generic: record: sequence: map: compiler: captures( code( define:`.
+- Control words `if else then begin while repeat until` and checker names `export image str i32 variable constant buffer: make ' [ ] { }` are reserved. The two default words already occupy `space spaces`. The program entry `main` must be private with effect `( -- i32 )`. Record, sequence and map types also exclude `buffer string i32 image str`.
 - The console interprets commands such as `.s help words clear reset see exit quit` in command position. Keep new names distinct from these commands.
 - For portable exports avoid the `__` prefix and the [linker names](../../src/backend/mod.rs) `memory _start _initialize memcpy memset memmove memcmp abort malloc free realloc calloc rust_eh_personality`.

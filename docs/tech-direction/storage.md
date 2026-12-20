@@ -132,3 +132,21 @@ A submission or compiled call has 65,536 units. Dropping an owner does not resto
 Push checks space before writing. Pop checks length, shortens the live prefix and transfers the last value. No word exposes a slot address. In direct Wasm the old bits may remain. Cleanup visits only live slots when releasing string handles. Touching the old last slot could release a string now held by the caller. The call arena resets on the next export.
 
 A rejected submission preserves the previous stack and owners. A trapped Wasm call leaves saved state uncommitted and a subsequent call gets a fresh budget. The [sequence fixture](../../tests/fixtures/sequence-work.kf) tests recovery, including two strings embedded in one nested record.
+
+## Ordered map storage
+
+A [map](standard-library.md#ordered-maps) owns a private sequence of entries. [Rust storage](../../src/runtime/storage.rs) stores ordered pairs. The [direct Wasm emitter](../../src/backend/direct/sequences/maps.rs) writes a string handle in the first cell of every slot and flattens the value into the remaining cells. An entry weighs `w = 1 + value weight` under the [sequence rules](#bounded-sequences). Capacity, work and retention share the same limits as ordinary sequences. Retained text includes every live key and every string inside a value.
+
+The linear search visits entries in order until it finds a byte-for-byte match or reaches the end. Each visited entry costs `1 + ceil(query bytes / 64)` units even if the lengths differ. A query over 1,024 bytes fails before search, including on an empty map. With 1,024 entries, a single search costs at most 17,408 units. Reading all keys by index is linear. Looking up every key again by name can take quadratic work.
+
+| Operation | Work in addition to any search |
+| --- | ---: |
+| Reserve capacity `c` | `1 + c × w` |
+| `len`, `capacity`, `has?` | 0 |
+| Insert, replace or copy a value | `w` |
+| Copy a key by index | `w` plus the normal string copy cost |
+| Remove at index `i` from length `n` | `(n − i) × w` |
+
+Only `put`, `get`, `has?` and `remove` search. A new entry takes ownership of the supplied key. On replacement the original key stays in place, the duplicate key and old value are discarded, and the new value moves in. Lookups discard the query. Removal charges the entire move before shortening the live prefix. It discards both key strings, moves out the result and shifts later entries left. A forward copy avoids overwriting a source before reading it. Cleanup skips the stale last slot.
+
+The [work fixture](../../tests/fixtures/map-work.kf) reserves eight integer entries (17 units), inserts once (2) and misses with a 65-byte query (3). Each iteration costs 22. The shared 65,536-unit budget admits 2,978 iterations. Failed submissions roll back. Trapped Wasm calls skip commit and the next call starts with a new budget.

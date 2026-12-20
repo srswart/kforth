@@ -250,6 +250,8 @@ Keep `space` and `spaces` in the default vocabulary. Distribute [optional module
 
 [Sequences](tech-direction/standard-library.md#sequences) combine a declaration for a single element type with ordinary library words. An exclusive loan leaves the collection on the caller's stack so a single-result `pop` can move the element out. Fixed capacity bounds the reservation. A separate work limit bounds repeated construction and removal. No element reference escapes a slot.
 
+[Ordered maps](tech-direction/standard-library.md#ordered-maps) reuse bounded sequences of private key and value pairs. Linear search gives the interpreter, Rust and direct Wasm one predictable order and a measurable worst case. Membership is explicit so a table can store zero. A shared loan can copy a key or a copyable value. An exclusive loan can move a value out, including a record that owns strings.
+
 ### Design tradeoffs
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.

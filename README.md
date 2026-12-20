@@ -70,6 +70,19 @@ use: Sequences
 
 The terminal prints `[ 7, 1 ]`. You removed 7 and one item remains before `nip` drops the sequence. In the playground, choose **Examples → Typed sequences**. **Run** returns 7. **Compile** also lets you call `remaining` and `label-size`. The kit includes `sequence-demo.kf` and `sequences.kf`. See the [word effects and limits](docs/tech-direction/standard-library.md#sequences).
 
+### Look up a value by key
+
+Start `kforth repl --stdlib maps`. The [Maps module](stdlib/maps.kf) supplies `IntMap` and `StringMap`.
+
+```forth
+use: Maps
+2 IntMap &mut "A" string 3 IntMap.put &mut "B" string 0 IntMap.put
+&mut "A" string 7 IntMap.put
+& "A" string IntMap.get swap & "B" string IntMap.has? nip
+```
+
+The terminal prints `[ 7, -1 ]`. Updating A kept its place. B is present even though its value is zero. Choose **Examples → Ordered maps** in the playground to compile [the demo](examples/map-demo.kf). The kit includes `map-demo.kf` and `maps.kf`. See the [map word effects](docs/tech-direction/standard-library.md#ordered-maps).
+
 ## Use a file
 
 In the binary kit, try `kforth check math.kf`. In a source checkout use `kforth check examples/math.kf`. Replace `math.kf` with the path to your own program as needed.

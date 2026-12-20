@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [90 lessons and 192 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [91 lessons and 196 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -180,6 +180,8 @@ python3 tests/task_browser.py
 Run the binary at the path printed by `build`. Set `KFORTH_WORKERS` when running the binary or the terminal REPL. The default and maximum are two native workers per execution. With zero, the parent runs each job inline. The gated Rust test explicitly provisions two slots. The [offline test](../tests/task_browser.py) uses the same Playwright setup as the [host tests](#test-all-three-hosts). See [the executor matrix](tech-direction/safe-concurrency.md#execution-paths) for the limits of the evidence.
 
 ## Try modules and libraries
+
+[Lesson 91](learning/phase-18.md#91--is-zero-a-missing-key) uses [Maps](tech-direction/standard-library.md#ordered-maps) to separate membership from value. Try `cargo test --locked --test maps` and `cargo run --locked -- build examples/map-demo.kf --stdlib maps --target wasm-direct`. In the playground, compile **Examples → Ordered maps** and choose an export to call.
 
 [Lesson 90](learning/phase-18.md#90--who-owns-the-last-label) traces a move through [Sequences](tech-direction/standard-library.md#sequences). Run `cargo test --locked --test sequences` for ownership and recovery. Build `cargo run --locked -- build examples/sequence-demo.kf --stdlib sequences --target wasm-direct` and compare the exports with **Examples → Typed sequences** in the playground.
 
