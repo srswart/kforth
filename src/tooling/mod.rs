@@ -1,6 +1,8 @@
 //! In-memory compiler services for editors. Hosts supply file identities and text.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod lsp;
+mod navigation;
+pub use navigation::{Completion, Hover};
 mod position;
 pub use position::{Encoding, Position};
 
@@ -72,12 +74,28 @@ fn first_change(text: &str, pinned: &str) -> Span {
     text.len()..text.len()
 }
 
+#[derive(Default)]
+struct Analysis {
+    error: Option<Diagnostic>,
+    index: Option<crate::checker::navigation::Index>,
+    layout: Vec<(usize, usize)>,
+}
+
+impl Analysis {
+    fn failed(error: Diagnostic) -> Self {
+        Self {
+            error: Some(error),
+            ..Self::default()
+        }
+    }
+}
+
 #[derive(Clone, Default)]
 struct Root {
     // Each attachment has a host identity and, for locked projects, exact pinned text.
     libraries: Vec<(String, Option<Arc<str>>)>,
     hidden: BTreeSet<String>,
-    checked: Arc<OnceLock<Option<Diagnostic>>>,
+    checked: Arc<OnceLock<Analysis>>,
 }
 
 impl Root {
@@ -242,7 +260,7 @@ impl Snapshot {
             if cancelled() {
                 return None;
             }
-            if let Some(error) = self.checked(file, root) {
+            if let Some(error) = &self.checked(file, root).error {
                 diagnostics.push(error.clone());
             }
         }
@@ -252,7 +270,7 @@ impl Snapshot {
         })
     }
 
-    fn checked<'a>(&self, file: &str, root: &'a Root) -> &'a Option<Diagnostic> {
+    fn checked<'a>(&self, file: &str, root: &'a Root) -> &'a Analysis {
         root.checked.get_or_init(|| self.check_root(file, root))
     }
 
@@ -273,53 +291,75 @@ impl Snapshot {
         }
     }
 
-    fn check_root(&self, file: &str, root: &Root) -> Option<Diagnostic> {
-        let error = |primary, message| Diagnostic {
-            root: file.into(),
-            message,
-            primary,
-            borrow: None,
-            expansion: None,
+    fn check_root(&self, file: &str, root: &Root) -> Analysis {
+        let error = |primary, message| {
+            Analysis::failed(Diagnostic {
+                root: file.into(),
+                message,
+                primary,
+                borrow: None,
+                expansion: None,
+            })
         };
         let missing = |id| error(self.location(id, 0..0), format!("missing source: {id}"));
         let Some(caller) = self.text(file) else {
-            return Some(missing(file));
+            return missing(file);
         };
         let mut libraries = Vec::new();
         for (id, pin) in &root.libraries {
             let Some(text) = self.text(id) else {
-                return Some(missing(id));
+                return missing(id);
             };
             if let Some(expected) = pin.as_deref()
                 && expected != text
             {
-                return Some(error(
+                return error(
                     self.location(id, first_change(text, expected)),
                     "source differs from locked library".into(),
-                ));
+                );
             }
             libraries.push(text);
         }
         let locate = |site: libraries::Site| self.location(root.file(file, site.file), site.span);
         let project = match libraries::assemble_project(caller, &libraries) {
             Ok(project) => project,
-            Err(e) => return Some(error(locate(e.site), e.message)),
+            Err(e) => return error(locate(e.site), e.message),
         };
         let source = &project.source;
-        let e = syntax::parse_input(source, false)
-            .and_then(|input| {
-                packages::check_imports(&root.hidden, &input.names, source.len() - caller.len())?;
-                crate::checker::lower(input)
-            })
-            .err()?;
-        let site = |span: Span| locate(project.locate(&span));
-        Some(Diagnostic {
-            root: file.into(),
-            message: e.message,
-            primary: site(e.span),
-            borrow: e.borrow_span.map(site),
-            expansion: e.expansion_span.map(site),
-        })
+        let start = source.len() - caller.len();
+        let mut index = None;
+        let result = syntax::parse_input(source, false).and_then(|input| {
+            packages::check_imports(&root.hidden, &input.names, start)?;
+            let symbols = index.insert(crate::checker::navigation::Index::declared(&input));
+            let module = crate::checker::lower(input)?;
+            symbols.checked(&module);
+            Ok(())
+        });
+        let error = result.err().map(|e| {
+            // A missing final semicolon can leave a usable declaration scope.
+            // Never replace the real error or typecheck synthetic text.
+            if index.is_none() && e.span.start == source.len() {
+                let recovered = format!("{} ;", &source[..]);
+                if let Ok(input) = syntax::parse_input(&recovered, false)
+                    && packages::check_imports(&root.hidden, &input.names, start).is_ok()
+                {
+                    index = Some(crate::checker::navigation::Index::declared(&input));
+                }
+            }
+            let site = |span: Span| locate(project.locate(&span));
+            Diagnostic {
+                root: file.into(),
+                message: e.message,
+                primary: site(e.span),
+                borrow: e.borrow_span.map(site),
+                expansion: e.expansion_span.map(site),
+            }
+        });
+        Analysis {
+            error,
+            index,
+            layout: project.layout(),
+        }
     }
 }
 
@@ -358,7 +398,7 @@ mod tests {
                 &current.0.roots["unused"].checked
             ));
             let checked = ws.accept(current.check()).unwrap();
-            let fresh = current.check_root("app", &current.0.roots["app"]);
+            let fresh = current.check_root("app", &current.0.roots["app"]).error;
             assert_eq!(checked.diagnostics, fresh.into_iter().collect::<Vec<_>>());
             assert_eq!(checked.diagnostics.is_empty(), version == 4);
         }

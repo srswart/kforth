@@ -918,5 +918,27 @@ impl<'a> Spanned<&'a str> {
     }
 }
 
+// A cursor following whitespace may still be inside a comment or literal.
+// Ask the language scanner whether a fresh word here would be a token.
+pub(crate) fn word_gap(prefix: &str) -> bool {
+    if !prefix.is_empty() && !prefix.ends_with(char::is_whitespace) {
+        return false;
+    }
+    let input = format!("{prefix}x");
+    let mut parser = Parser {
+        source: &input,
+        offset: 0,
+    };
+    while let Ok(token) = parser.next() {
+        if token.value.is_empty() {
+            break;
+        }
+        if token.span.start == prefix.len() {
+            return true;
+        }
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests;

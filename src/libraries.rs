@@ -102,6 +102,15 @@ impl Project<'_> {
         )
     }
 
+    /// Combined byte starts paired with original file indices, in link order.
+    pub(crate) fn layout(&self) -> Vec<(usize, usize)> {
+        self.source
+            .parts
+            .iter()
+            .map(|&(start, _)| (start, self.file_start(start).0))
+            .collect()
+    }
+
     // The order in the linked text can differ from the attachment order.
     fn file_start(&self, offset: usize) -> (usize, usize) {
         let (start, name) = self.source.part(offset);

@@ -1,8 +1,8 @@
 //! Stateful interactive checking and execution for both the CLI and WebAssembly.
 use crate::bindings::ui::{Controls, Event, Handler, View, check_point};
 use crate::{
-    bindings::{self, Image, ImageOp, Operation},
-    checker::{self, BUILTINS},
+    bindings::Image,
+    checker,
     runtime::{self, Value},
     syntax::{self, Declaration, Token, Type},
 };
@@ -417,30 +417,15 @@ impl Session {
 }
 
 fn primitives() -> impl Iterator<Item = WordInfo> {
-    BUILTINS
-        .iter()
-        .map(|&(name, effect, detail, _)| WordInfo {
-            name: name.into(),
-            effect: effect.into(),
-            detail: detail.into(),
-            user: false,
-            library: false,
-            kind: "builtin",
-            declaration: None,
-        })
-        .chain(bindings::all().map(|b| WordInfo {
-            name: b.name.into(),
-            effect: if b.op == Operation::Image(ImageOp::Invert) {
-                format!("i32 -- i32 | {}", b.effect())
-            } else {
-                b.effect()
-            },
-            detail: b.help.into(),
-            user: false,
-            library: false,
-            kind: "builtin",
-            declaration: None,
-        }))
+    checker::primitives().map(|(name, effect, detail)| WordInfo {
+        name: name.into(),
+        effect,
+        detail: detail.into(),
+        user: false,
+        library: false,
+        kind: "builtin",
+        declaration: None,
+    })
 }
 
 impl Session {

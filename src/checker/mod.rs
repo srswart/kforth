@@ -6,6 +6,7 @@ mod dictionary;
 mod generic;
 mod loans;
 mod names;
+pub(crate) mod navigation;
 use names::Names;
 mod quotation;
 mod records;
@@ -799,6 +800,20 @@ pub(crate) const BUILTINS: &[Builtin] = &[
         Op::Len,
     ),
 ];
+
+pub(crate) fn primitives() -> impl Iterator<Item = (&'static str, String, &'static str)> {
+    BUILTINS
+        .iter()
+        .map(|&(name, effect, help, _)| (name, effect.to_owned(), help))
+        .chain(bindings::all().map(|b| {
+            let effect = if b.op == Operation::Image(ImageOp::Invert) {
+                format!("i32 -- i32 | {}", b.effect())
+            } else {
+                b.effect()
+            };
+            (b.name, effect, b.help)
+        }))
+}
 
 fn builtin(name: &str) -> Option<Op<'static>> {
     BUILTINS
