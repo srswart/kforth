@@ -4,7 +4,7 @@ advance:
   title: "Map checked workspace revisions back to source files"
   system: "081-freecast-core"
   primary_component: "tooling"
-  components: ["tooling", "packages", "syntax", "checker"]
+  components: ["tooling", "packages", "syntax", "checker", "core"]
   started_at: "2026-12-19T13:11:00Z"
   implementation_completed_at: ~
   review_time_estimate_minutes: 0
@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -33,9 +33,11 @@ Give editor services one consistent view of unsaved sources, locked libraries, g
 
 An edit can trigger checking without saving or executing code. A diagnostic points to the correct revision, file and token.
 
+Recheck complete callers from an immutable set of buffers. Keep paths separate from declared module names. Compare a UTF-16 range with the CLI column after replacing é with 🦀 and compare an empty current report with an obsolete one.
+
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Extend the mapping used by `src/libraries.rs` and `src/lib.rs` to retain file identities, primary and related spans, expansion origins and negotiated editor positions.
 - [ ] Build immutable workspace revisions under `src/tooling/`. Overlay open buffers, invalidate affected dependents and drop obsolete results. Compare with a fresh full check.
 
