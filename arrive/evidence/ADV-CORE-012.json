@@ -1,0 +1,72 @@
+[
+  {
+    "file": "src/repl/mod.rs",
+    "quote": "        session.hidden_modules = project.resolution().hidden.clone();",
+    "advance": "ADV-CORE-012",
+    "serves": {
+      "advance": "ADV-CORE-012",
+      "question": 2
+    },
+    "kind": "rejected",
+    "topic": "security",
+    "basis": "observed",
+    "body": "I considered preloading the three locked files through the ordinary library option. That exposed a new import at the prompt even though the selected versions were identical. The prompt needs to know how each module became reachable.",
+    "evidence": "I attached Base, Double and Triple with --lib and entered use: Base followed by 4 2 Base::Factor Base::apply. That gave 8. In the locked terminal I could reproduce that access by adding just root scale-base to the lock through a direct addition. No package hash changed."
+  },
+  {
+    "file": "src/packages/project.rs",
+    "quote": "    let paths: Vec<_> = spec.files.iter().map(|s| dir.join(s)).collect();",
+    "advance": "ADV-CORE-012",
+    "serves": {
+      "advance": "ADV-CORE-012",
+      "question": 3
+    },
+    "kind": "keep",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I checked whether an unreadable release in the shared catalog should prevent work in both consumers. A broken module header affected only the project pinned to that release. Opening every candidate source during project loading would spread that failure to the other consumer.",
+    "evidence": "I gave two consumers Double 1.0.0 and 1.1.0 candidates and updated only the second. After I changed the newer source to declare Wrong, the first still computed 8. The second reported the header at line 1 column 9. Both manifests were valid."
+  },
+  {
+    "file": "src/driver/terminal.rs",
+    "quote": "            match load() {",
+    "advance": "ADV-CORE-012",
+    "serves": {
+      "advance": "ADV-CORE-012",
+      "question": 4
+    },
+    "kind": "keep",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "I forced a failure after the lock check by putting an unknown word in the caller. An early session swap after dependency verification would discard live definitions on this later error.",
+    "evidence": "I defined seven and left 9 on the stack. After editing main to use missing, project inspect returned the exact old lock and exited successfully. Reload failed at the caller. Entering seven and then 4 combined left 9, 7 and 20."
+  },
+  {
+    "file": "src/driver/project.rs",
+    "quote": "        let key = match self {",
+    "advance": "ADV-CORE-012",
+    "serves": {
+      "advance": "ADV-CORE-012",
+      "question": 5
+    },
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "I tried identifying builds by the caller file alone. Two successive builds with different library versions returned the same path. Testing each immediately hid the alias. Opening both paths after the second build exposed it.",
+    "evidence": "In a scratch directory I built combined.kf twice with --lib and changed Double between selections. Both saved paths then gave 32 in Node. The same caller in two project directories gave 20 and 32 when I instantiated the direct Wasm artifacts in the same order."
+  },
+  {
+    "file": "src/packages/project.rs",
+    "quote": "    let bytes = bundle::export(&resolution, &text(&path, LIMIT)?)?;",
+    "advance": "ADV-CORE-012",
+    "serves": {
+      "advance": "ADV-CORE-012",
+      "question": 6
+    },
+    "kind": "reason",
+    "topic": "data",
+    "basis": "measured",
+    "body": "I compared a portable export against a second local setup with a space and a hash character in the caller name. The full-line comment rule let this local name survive loading without reaching the exported bytes.",
+    "evidence": "I ran init from a third directory with ../call #2.kf, kept its contents identical to combined.kf and supplied all three manifests through parent paths. That project and the original example produced byte-identical 2,291-byte files."
+  }
+]
