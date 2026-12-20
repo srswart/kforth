@@ -8,7 +8,7 @@ import tempfile
 
 from playwright.sync_api import sync_playwright
 
-from hosts import ROOT, build_compiler, library_args, library_files, run
+from hosts import ROOT, build_compiler, library_args, library_files, portable_cases, run
 
 
 def check_compiler(browser):
@@ -19,16 +19,15 @@ def check_compiler(browser):
     requests = []
     page.on("request", lambda req: requests.append(req.url[:80]))
     cli = build_compiler()
-    cases = []
+    cases = {}
     with tempfile.TemporaryDirectory() as work:
-        for name in ("examples/math.kf", "examples/library/combined.kf",
-                     "tests/fixtures/direct-depth.kf", "tests/fixtures/output.kf"):
+        for name, _, _ in portable_cases():
             path = ROOT / name
             artifact = run([cli, "build", path, "--target", "wasm-direct", *library_args(name)],
                            work, "direct CLI").decode().strip()
-            cases.append([path.read_text(encoding="utf-8"),
-                          [p.read_text(encoding="utf-8") for p in library_files(name)],
-                          list(Path(artifact).read_bytes())])
+            cases[name] = [path.read_text(encoding="utf-8"),
+                           [p.read_text(encoding="utf-8") for p in library_files(name)],
+                           list(Path(artifact).read_bytes())]
     fixtures = [(ROOT / f"tests/fixtures/{name}.kf").read_text(encoding="utf-8")
                 for name in ("loan-error", "bad-stage")]
     page.evaluate("""async ([url, cases, [loan, stage]]) => {
@@ -53,15 +52,17 @@ def check_compiler(browser):
         a.submit(": pending ( -- i32 )");
         const before = a.inspect();
         expect(before.continuing && before.stack[0].value === "9", "missing console setup");
-        const results = cases.map(([root, libs, expected]) => {
+        const results = {};
+        for (const [name, [root, libs, expected]] of Object.entries(cases)) {
             const result = a.compile(root, libs);
             instance(result);
             expect(result.bytes.length === expected.length &&
-                   result.bytes.every((x,i) => x === expected[i]), "different bytes from CLI");
-            return result;
-        });
-        const [math, combined, depth, output] = results;
-        const [root, libs] = cases[1];
+                   result.bytes.every((x,i) => x === expected[i]), "different bytes from CLI: " + name);
+            results[name] = result;
+        }
+        const math = results["examples/math.kf"], combined = results["examples/library/combined.kf"];
+        const depth = results["tests/fixtures/direct-depth.kf"], output = results["tests/fixtures/output.kf"];
+        const [root, libs] = cases["examples/library/combined.kf"];
         expect(combined.sources.join() === "editor,Triple,Double,Base", "attachment identities");
         expect(instance(combined).combined(4) === 20, "shared dependency");
         expect(instance(b.compile(root, [...libs].reverse())).combined(-3) === -15, "order");
@@ -99,16 +100,21 @@ def check_compiler(browser):
         rejected(a.compile(exact + " "), "input", "64 KiB");
         rejected(a.compile(exact, libs), "input", "64 KiB");
         rejected(a.compile(plain, [null]), "input", "source");
+        rejected(a.compile(" ".repeat(400000)), "input", "64 KiB");
+        const chain = Array.from({length: 600}, (_, i) => "module: L" + i + " use: L" + (i+1) + " ;module");
+        const long = rejected(a.compile(plain, chain), "link", "missing module");
+        expect(long.truncated && long.location.source === 600 &&
+               new TextEncoder().encode(long.message).length === 4096, "diagnostic limit");
         expect(instance(a.compile(plain.replace("42", "43"))).answer() === 43, "edit recovery");
         expect(JSON.stringify(a.inspect()) === JSON.stringify(before), "REPL mutated");
         expect(!a.submit("1 ;").error && a.submit("session-only pending").text === "[ 9, 7, 1 ]", "lost session");
         expect(instance(math).calculate(3,4) === 49, "old copy expired");
         math.bytes.fill(0);
-        expect(instance(a.compile(cases[0][0])).calculate(3,4) === 49, "host mutation leaked");
+        expect(instance(a.compile(cases["examples/math.kf"][0])).calculate(3,4) === 49, "host mutation leaked");
     }""", [url, cases, fixtures])
     page.close()
     assert not requests, requests
-    print("PASS offline compiler, CLI byte parity, signatures, projects, diagnostics and REPL isolation")
+    print(f"PASS offline compiler, {len(cases)} CLI byte matches, signatures, diagnostics and REPL isolation")
 
 
 if __name__ == "__main__":
