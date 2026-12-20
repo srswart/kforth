@@ -41,9 +41,24 @@ The checker records declaration metadata and resolves uses as calls. The interpr
 
 The checker tracks the owner through both stacks, branches, loops and private calls. As for strings and images, `dup` and `R@` cannot copy an owner. A loan saved by `>R` still prevents conflicting access. `b@` and `b!` each end their loan. An empty buffer has no valid index. The runtime checks signed lengths, offsets and values before conversion. There are no raw addresses or buffer exports.
 
-Each submission or compiled call has 4 MiB of buffer work. Allocation, explicit copying and detaching snapshot bytes on the first write each cost the full length. Repeated writes to an already private allocation have no further byte cost. Dropping a temporary does not refund work. The cap counts payload bytes, independently of the instruction, image and text limits.
+Each submission or compiled call has 4 MiB of buffer work. Allocation, cloning and detaching snapshot bytes on the first write each cost the full buffer length. A range copy also costs the number of bytes transferred. Repeated writes to an already private allocation have no further byte cost. Dropping a temporary does not refund work. The cap counts payload bytes, independently of the instruction, image and text limits.
 
 Rename older user words called `buffer`, `b@` or `b!` before upgrading.
+
+## Checked ranges
+
+The [standard modules](standard-library.md#text-and-bytes) use two checked primitives. The owners remain on the caller’s stack when the primitive consumes their loans.
+
+| Primitive | Effect | Checked access |
+| --- | --- | --- |
+| `utf8-prefix` | `&String i32 -- String` | Read through one shared loan. Validate the byte count and return independent owned text. |
+| `bcopy` | `&Buffer &mut Buffer i32 i32 i32 --` | Borrow distinct buffers for reading and writing. Consume both loans with source offset, destination offset and count. |
+
+**Text.** [The interpreter](../../src/runtime/mod.rs) and [generated Rust](../../src/backend/mod.rs) use checked `str::get`. [Direct Wasm](../../src/backend/direct/strings.rs) treats the count as unsigned for the length check, so a negative count also fails. Valid strings can be cut at the end or just before a byte whose top two bits are not `10`. No byte is read past the end. Combining marks and emoji sequences can span several Unicode scalars. The operation makes no guarantee about grapheme clusters. A successful prefix charges the copied length on hosts with a text meter, even when the result is dropped. The empty prefix still yields a distinct owner.
+
+**Binary.** [The checker](../../src/checker/loans.rs) rejects aliased read and write access, including loans on the return stack. At runtime, [Rust storage](../../src/runtime/storage.rs) and [direct Wasm](../../src/backend/direct/storage.rs) first require `0 ≤ offset ≤ length`, then `0 ≤ count ≤ length − offset` for each buffer. This avoids an overflowing sum. Both ranges pass before charging or writing. Empty copies skip detachment. A nonempty copy charges the count and detaches the destination once if the previous session snapshot shares its bytes. The source needs no clone. `slice` first allocates a new zeroed buffer, so a successful slice costs twice the count. A negative or oversized slice length fails at allocation.
+
+A failed submission restores the previous owners, bytes, output and stack. A compiled Wasm call traps before commit. A failed native or WASI command exits with an error. No in-place overlapping copy is provided. See [the range tests](../../tests/ranges.rs) and [stateful host fixture](../../tests/fixtures/range-work.kf).
 
 ## Named buffers and session lifetime
 
@@ -97,5 +112,5 @@ This prototype trades memory and copying for a simple commit rule. A named four-
 
 - The checker validates moves and loan lifetimes. `&` and `&mut` copy the handle into a loan local. `len` reads the byte length. `push` uses the exclusive loan, and `append` takes and returns the owner. Growth reserves the larger of twice the capacity and the required length, copies the previous bytes and updates the same descriptor. `clone` acquires an independent descriptor and copies the source bytes.
 - Dropping a loan ends access. Dropping an owner via `drop`, `nip` or `2drop` links its descriptor onto a free list. Reuse starts at length zero and may retain capacity. Old payloads stay in scratch space. At each export entry the wrapper resets the cursor, free list and text budget together. Strings cannot escape through a cell or the integer host interface.
-- Every executed literal costs its UTF-8 length. `string` and `clone` each charge the source length again. `append` and `push` charge the suffix. Moving an owner, borrowing, reading and copying during growth cost no additional text work. Dropping gives no refund. The 4 MiB limit measures work, so it does not cap total allocated memory. The allocator checks each reservation with room for buffer work and page rounding. A failed reservation or charge traps before commit.
+- Every executed literal costs its UTF-8 length. `string` and `clone` each charge the source length again. `append` and `push` charge the suffix. `utf8-prefix` charges the copied prefix. Moving an owner, borrowing, reading and copying during growth cost no additional text work. Dropping gives no refund. The 4 MiB limit measures work, so it does not cap total allocated memory. The allocator checks each reservation with room for buffer work and page rounding. A failed reservation or charge traps before commit.
 - The interpreter and task runtime use the same text allowance. Ordinary Rust-backed exports have no equivalent meter. The [boundary fixture](../../tests/fixtures/text-work.kf) exercises this difference and verifies that a failed direct call leaves the previous cell intact and output unpublished. See [lesson 76](../learning/phase-16.md#76--what-moves-when-a-string-grows).

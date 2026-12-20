@@ -246,6 +246,8 @@ Keep `space` and `spaces` in the default vocabulary. Distribute [optional module
 
 [Numeric](../stdlib/numeric.kf) uses signed comparisons, a private helper and the checked return stack. Both Wasm routes compile the same definitions. The [example](../examples/clamp.kf) makes the host interface explicit with two root exports. Existing programs can keep a local `clamp`.
 
+[Text and Bytes](tech-direction/standard-library.md#text-and-bytes) use a record to return the original and the result together. kforth handles stack rearrangement, allocation of a slice and packaging of owners. The two primitives check UTF-8 boundaries and validate a bulk copy before changing the destination. This keeps binary operations independent of Unicode and leaves conflict detection with the loan checker.
+
 ### Design tradeoffs
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.

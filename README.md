@@ -46,6 +46,19 @@ use: Numeric
 
 Expect `[ 10, -1 ]`. Both endpoints count, and either order of bounds works. The kit includes `clamp.kf` and `numeric.kf`. Try `kforth check clamp.kf --stdlib numeric` or select your edited copy with `kforth check clamp.kf --lib numeric.kf`.
 
+## Try Text and Bytes
+
+Open **Examples → Text and bytes** in the playground. Press **Compile** and call `prefix-size(2)` to keep the two bytes of `é`. A prefix of one byte fails. The raw buffer operation `octet(1)` can still read the second byte, 169.
+
+Start `kforth repl --stdlib text --stdlib bytes` and enter these lines.
+
+```forth
+use: Text use: Bytes
+"é!" string 2 prefix PrefixResult.*
+```
+
+The stack holds the original `"é!"` and its prefix `"é"`. The binary kit includes `ranges.kf`, `text.kf` and `bytes.kf`.
+
 ## Use a file
 
 In the binary kit, try `kforth check math.kf`. In a source checkout use `kforth check examples/math.kf`. Replace `math.kf` with the path to your own program as needed.

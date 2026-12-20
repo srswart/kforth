@@ -11,7 +11,7 @@
 | Offline playground | **Examples → Numeric helpers** opens the [caller](../../examples/clamp.kf) and its library. For an existing project use **Libraries → Add Numeric** and insert the import in the caller. **Run** loads the console. **Compile** builds a separate module for exported calls. |
 | Embedded host | Pass the text returned by [`libraries::standard_module("numeric")`](../../src/libraries.rs) in the usual library list. JavaScript callers can supply the file text with their other [project libraries](repl-contract.md#project-libraries). |
 
-The executable and the offline HTML each embed the same source at build time. The kit also includes editable copies. Use `--lib stdlib/numeric.kf` from the checkout or `--lib numeric.kf` from the kit to try edits. Other `--lib` files can accompany `--stdlib`. The playground appends Numeric to existing files and disables the button when a library named `numeric.kf` is attached. **Replace files** replaces the entire list. The standard module counts towards interactive source limits.
+The executable and the offline HTML each embed the same source at build time. The kit also includes editable copies. Use `--lib stdlib/numeric.kf` from the checkout or `--lib numeric.kf` from the kit to try edits. Other `--lib` files can accompany `--stdlib`. The playground appends Numeric to existing files and disables each standard module button when its filename is already attached. **Replace files** replaces the entire list. The standard module counts towards interactive source limits.
 
 **Versioning.** Bundled modules follow the kforth release. There is no independent version selection or package lookup. Pin the compiler revision for reproducible development builds. To keep a particular source revision across upgrades, save the file with your project, select it explicitly and recheck with the new compiler. Changing an existing helper's effect or meaning is a compatibility change even if its name stays the same.
 
@@ -35,23 +35,48 @@ Both words have effect `( i32 i32 i32 -- i32 )`. Push the value first and the tw
 
 See [Lesson 88](../learning/phase-18.md) for the stack trace and [library tests](../../tests/libraries.rs) for the boundary checks.
 
+## Text and Bytes
+
+Supply either module separately or both together. Build [the example](../../examples/ranges.kf) with `kforth build examples/ranges.kf --target wasm-direct --stdlib text --stdlib bytes`. For the terminal, use `kforth repl --stdlib text --stdlib bytes`. In the playground choose **Examples → Text and bytes**, or use **Libraries → Add Text** and **Add Bytes**. Each import belongs at the beginning of the calling scope.
+
+```forth
+use: Text use: Bytes
+"é!" string 2 prefix PrefixResult.*
+clear
+3 buffer &mut 1 169 b! 1 1 slice CopyResult.* & 0 b@
+```
+
+The first result contains `"é!"` and `"é"`. After `clear` the last line leaves the three-byte source, a one-byte destination and 169. The byte `0xA9` alone would be invalid UTF-8.
+
+| Public word | Stack effect | Result |
+| --- | --- | --- |
+| [`Text::prefix`](../../stdlib/text.kf) | `String i32 -- PrefixResult` | The original `source` and an independent `part` containing the first *count* UTF-8 bytes. |
+| [`Bytes::copy-range`](../../stdlib/bytes.kf) | `Buffer Buffer i32 i32 i32 -- CopyResult` | Push source, destination, source offset, destination offset and count. Returns `source` and `destination` with just the specified destination bytes replaced. |
+| `Bytes::slice` | `Buffer i32 i32 -- CopyResult` | Push source, offset and count. Allocates an exact-size destination and calls `copy-range` at destination offset zero. |
+
+Use `& len` on a string or buffer to inspect its byte count and keep the owner. Use `PrefixResult.*` or `CopyResult.*` to unpack the pair in declaration order. Selecting `PrefixResult.part` or `CopyResult.destination` consumes the record and drops its source. Keep the pair if both owners are needed. The checker rejects passing a borrowed owner into these words.
+
+Both offsets and counts are nonnegative. A zero-length range is valid through the end of the source and destination, including in empty buffers. A prefix can be empty or the entire string. Any interior endpoint must start a new Unicode scalar. There is no rounding, truncation or text decoding of buffers. See [storage and costs](storage.md#checked-ranges) and [Lesson 89](../learning/phase-18.md#89--when-is-one-byte-too-few).
+
+**Compatibility.** The new checked primitives `utf8-prefix` and `bcopy` are globally reserved. Rename any existing definitions with those spellings. The public helper names and records stay in their modules.
+
 ## Name inventory
 
-Before adding a public word, check `words` in a fresh terminal, [the checker](../../src/checker/mod.rs) and [bindings](../../src/bindings/mod.rs). The following 88 builtins and seven binding names are reserved in this revision. `invert` also selects integer bit inversion for an i32.
+Before adding a public word, check `words` in a fresh terminal, [the checker](../../src/checker/mod.rs) and [bindings](../../src/bindings/mod.rs). The following 90 builtins and seven binding names are reserved in this revision. `invert` also selects integer bit inversion for an i32.
 
 | Group | Spellings |
 | --- | --- |
 | User interface | `ui-button ui-label ui-canvas marker! text! on-click on-point` |
 | Tasks | `channel send recv close spawn join` |
 | Execution and staging | `execute param splice` |
-| Storage | `take-buffer buffer b@ b! @ !` |
+| Storage | `take-buffer buffer b@ b! bcopy @ !` |
 | Output | `emit cr .` |
 | Return stack | `>r r> r@` |
 | Data stack | `dup swap drop over rot -rot nip tuck 2dup 2drop 2swap 2over depth` |
 | Arithmetic | `+ * - 1+ 1- 2+ 2- negate abs 2* 2/ min max / mod /mod */ */mod` |
 | Comparisons and flags | `= 0= <> 0<> < 0< > 0> <= 0<= >= 0>= true false u< u> within` |
 | Bitwise | `and or xor lshift rshift` |
-| Ownership and strings | `string clone append & &mut push len` |
+| Ownership and strings | `string clone append & &mut push utf8-prefix len` |
 | Bindings | `sample grayscale invert width height red crc32` |
 
 - [Local names](../../src/syntax/mod.rs) consist of printable non-space ASCII excluding `: ; ( ) " \`. Signed and unsigned decimal literals and `--` are unavailable. This excludes spellings such as `module: use: generic: record: compiler: captures( code( define:`.
