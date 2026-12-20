@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -33,9 +33,11 @@ Build a deterministic dependency graph and a reviewable lock file from a bounded
 
 Clean builds use the same dependency contents and module order until an explicit update changes the selection.
 
+Proposed exact and caret requirements select one version per package. Separate create, locked and update operations keep old selections stable when newer candidates appear. The lock records the exact manifest and source bytes with SHA-256.
+
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Specify version constraints, tie breaking, transitive visibility and conflict messages. Resolve the diamond in `examples/library` with both consumer orders.
 - [ ] Record exact versions, portable source identities, content digests and edges. Separate initial resolution, locked checks and explicit updates. Save changes atomically.
 
