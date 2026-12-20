@@ -176,6 +176,43 @@ A quoted word may survive between prompts. A [task handle or channel endpoint](p
 
 Prototype limits per session include 64 KiB of stored definition source with separators, 1,024 retained stack values, 1 MiB of retained text and 8 MiB of retained image pixels. Each submission accepts up to 64 KiB of UTF-8 input and has a budget of 100,000 instructions, 64 nested calls, 4 MiB of text work and 16 MiB of image work. Each conditional charges one step for the flag test, the selected instructions and one step for the exit. Nested blocks share the call frame and work budget. See [image limits](image-resources.md#limits) for the work charges. Even straight-line calls can expand exponentially. These limits bound normal interactive work and are independent of compiled program behavior.
 
+## Interpreter debugging
+
+Use `Session::debug` for one complete kforth submission against the existing stack and dictionary. Use `Session::debug_run` for a new source file, including its implicit `main` when present. A successful file run replaces the old session. These entry points accept kforth code. REPL commands, editor protocols and debugging compiled binaries are outside this interface.
+
+```rust
+use kforth::{debug::{Action, Snapshot}, repl::Session};
+
+let mut session = Session::default();
+let result = session.debug("9 4 >r 2 + r> *", &mut |s: &Snapshot| {
+    let f = s.active();
+    if f.at.token == "r>" {
+        assert_eq!(f.data.items[0].display, "11");
+        assert_eq!(f.returns.items[0].display, "4");
+    }
+    Action::Into
+}).unwrap();
+assert_eq!(result, "[ 44 ]");
+```
+
+The callback is synchronous. It can wait for a command while the actual interpreter frame remains live. The first executable operation stops before it runs. A check error produces no stop. A trap, failed retention check or `Action::Abort` discards the candidate. Only success publishes the stack, dictionary, storage, output and UI changes. A client can keep a detached display snapshot. No operation replays earlier instructions.
+
+| Return from the callback | Next stop |
+| --- | --- |
+| `Action::Into` | Next source operation, including in a callee |
+| `Action::Over` | Next operation in the same frame or a caller |
+| `Action::Out` | Next operation in a caller |
+| `Action::Continue` | Next requested pause |
+| `Action::Abort` | End with `debug session aborted` |
+
+If no such operation remains, execution finishes. For external pause requests implement [`Debugger`](../../src/runtime/debug.rs). Its `pause_requested` hook can interrupt a running step at a source boundary. Workers stay private. A pending job is displayed as a typed task and only the program’s `join` receives its result. Stepping uses the original work and depth limits, including shared worker charges. Time spent waiting in the callback does not spend instruction ticks.
+
+**Reading a stop.** Frames run from the outermost caller to `active()`. Once the arguments enter a callee, its caller displays the unpassed prefix and its private return stack. Each entry has a frame-local slot ID, checked type and display text. A loan points to its owner’s ID. Slot numbers can change at control joins or be reused on another loop iteration. They are meaningful only within that frame at that stop.
+
+The [display](../../src/runtime/debug/view.rs) retains the top 32 entries of each stack in bottom-to-top order and the first 32 declarations in source order. Totals reveal omitted entries. Text and source spellings show up to 80 Unicode scalars plus an ellipsis. Buffer previews show up to 16 bytes. Images, records and collections show summaries. Pending output uses the ordinary 8 KiB cap. Storage is the running candidate, including temporarily empty buffer cells. `Session::storage()` remains the committed view outside execution.
+
+**Source positions.** Locations use half-open UTF-8 byte spans in the submission, retained dictionary or bundled `standard.kf`. In a fresh file run, the implicit call itself is hidden and its body maps to the input file. Generated frames include the invocation, template and argument. Consecutive instructions sharing an inlined source span stop together. Another loop iteration can stop at the same span again. The [terminal example](../../examples/debug.rs) and [tests](../../tests/debug.rs) exercise these rules.
+
 ## Browser boundary
 
 [The adapter](../../src/web/mod.rs) builds as a separate Rust cdylib. [The JavaScript interface](../../web/engine.js) exposes `connect()`, then [`compile(source, libraries = [])`](#browser-compiler), `submit(line)`, `run(source, libraries = [])`, `inspect()`, `pushImage(width, height, rgba)` and `preview()`. Each connection instantiates its own module. UTF-8 input is copied into Wasm memory and the JSON reply is copied out before another request. The reply includes program output, the message, error and continuation flags, typed stack, storage, word metadata and version. Each `storage` row has `name`, `type`, nullable `value` and `length`, and a copied `preview` byte array. Changing that array has no effect on the session. The compiled program's integer export ABI is unchanged.

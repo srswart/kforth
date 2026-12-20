@@ -535,6 +535,17 @@ Try [Lesson 100](phase-20.md#100--which-word-did-i-call) with the [client](../..
 | R58 | Replace `[23, 33)` with `Double::scale`. Finish with `: app ( -- ) "🦀" drop 4 Double::scale drop ;`. | The UTF-8 interval is `[25, 35)`. Replacing only `sc` repeats the qualifier. Adding only the terminator after completion leaves the call short of an integer. |
 | W58 | `: label-size ( Label -- i32 ) keep Label.text & len nip ;`. At `len` the effect is `&String -- i32`. | Try `"café" string Label label-size`, then repeat for `"🦀"` and `""`. Expect 5, 4 and 0. Omitting `&` supplies an owner. Omitting `nip` leaves an extra value. |
 
+### Interpreter stops
+
+Use the [debug example](../../examples/debug.rs) as in [Lesson 101](phase-20.md#101--where-did-the-4-go). Give each complete expression as one quoted argument.
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T59 | Before `r@` the stacks are `[10]` and `[8]`. Before `r>` they are `[18]` and `[8]`. Before `-` they are `[18, 8]` and `[]`. The result is 10. | `r@` copies the saved integer. Replacing it with `r>` consumes the 8 early. The checker rejects the second restore before the first stop. |
+| D59 | The data stacks are `[10, 20]`, `[20, 10]` and `[10, 20]`. The return stacks are `[3]`, `[2]` and `[1]`. Resolve each old ID once using the same original mapping. | Rewriting A to B and then B to A rewrites both occurrences. A corrupted display can still accompany the correct result `[20, 10]`. Removing `swap` entirely yields `[10, 20]`. |
+| R59 | `drop` destroys the owner while the borrow from `&` is live. Use `: size-of ( String -- i32 ) & len nip ;`. Before `len` the data stack holds the owner and its shared loan. Before `nip` it holds the owner and 5. Both return stacks are empty. | The checker rejects the original before execution. The repaired word returns 5 for café and 4 for 🦀. Inspect the slot of the owner and the target of the loan. |
+| W59 | `: add-twice ( i32 i32 -- i32 ) >r r@ + r> + ;`. Before the second addition the stacks are `[13, 4]` and `[]`. The result is 17. | `-2 3 add-twice` returns 4. Inserting `swap` before `>r` instead doubles the first argument, giving 22 and −1 on these two probes. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

@@ -268,6 +268,8 @@ A [portable bundle](tech-direction/packages.md#portable-offline-bundles) carries
 
 The [workspace](tech-direction/prototype-contract.md#editor-workspace-revisions) checks snapshots of unsaved text with the same parser, ownership rules and package visibility as a file check. It maps the offending token and related locations to the text an editor can display. A host can discard an obsolete report before showing anything. The native [language server](tech-direction/language-server.md) takes full and incremental changes over standard input, checks revisions on a worker and publishes diagnostics with links to loan or expansion sites. The same revision supplies visible completions, definition targets and the concrete ownership effect of a checked call. A partial edit may still expose its declared signature. The server reserves standard output for framed messages.
 
+The [interpreter debugger](tech-direction/repl-contract.md#interpreter-debugging) pauses a single checked run. A client can inspect the values, loans and tentative writes that led to a stop without copying the program’s owners. Stepping and uninterrupted execution use the same instruction budget and publish results at the same commit point. [Lesson 101](learning/phase-20.md#101--where-did-the-4-go) demonstrates the host interface from a terminal.
+
 ### Design tradeoffs
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.

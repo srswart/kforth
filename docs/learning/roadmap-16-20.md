@@ -130,7 +130,7 @@ kforth check tests/fixtures/loan-error.kf
 | `r>` | `[ 11, 4 ]` | `[ ]` |
 | `*` | `[ 44 ]` | `[ ]` |
 
-The REPL returns 44. The intermediate rows are predictions for a future debugger. In the [rejected file](../../tests/fixtures/loan-error.kf), `drop` at line 4, column 5 would destroy an owner still borrowed at line 2, column 16. The checker reports both. The interpreter never starts.
+The REPL returns 44. Check each intermediate row with `cargo run --locked --example debug`. In [Lesson 101](phase-20.md#101--where-did-the-4-go) each stop shows the state before the next operation. In the [rejected file](../../tests/fixtures/loan-error.kf), `drop` at line 4, column 5 would destroy an owner still borrowed at line 2, column 16. The checker reports both. The interpreter never starts.
 
 **For Phase 20**, how should an editor present the two loan locations when there is no running frame to inspect?
 

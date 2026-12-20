@@ -204,3 +204,71 @@ Adding `;` now exposes a stack underflow. Completion tells us which names are vi
 While the final terminator is missing, the [workspace](../../src/tooling/mod.rs) can recover declarations for navigation. It keeps the real error and never checks the temporary repair as program text. An incomplete generic call may therefore show only a declared signature. See the [navigation tests](../../tests/navigation.rs) for the case where two callers even disagree about which file a definition belongs to.
 
 </details>
+
+## 101 · Where did the 4 go?
+
+Predict both stacks just **before** `r>`. When you see `>r` in the trace, has the 4 moved yet?
+
+```forth
+9 4 >r 2 + r> *
+```
+
+From a source checkout, run the [debug example](../../examples/debug.rs). The first command prints every stop. The second lets you choose each step.
+
+```sh
+cargo run --locked --example debug
+cargo run --locked --example debug -- --step
+```
+
+<details><summary>Follow the 4 through the trace</summary>
+
+Each row shows the state before the named operation. The top of each stack is on the right.
+
+| Before | Data stack | Return stack |
+| --- | --- | --- |
+| `9` | `[]` | `[]` |
+| `4` | `[9]` | `[]` |
+| `>r` | `[9, 4]` | `[]` |
+| `2` | `[9]` | `[4]` |
+| `+` | `[9, 2]` | `[4]` |
+| `r>` | `[11]` | `[4]` |
+| `*` | `[11, 4]` | `[]` |
+
+The product is 44. The first column of the terminal trace counts down from 100,000. Each of these seven operations costs one instruction, including `>r` and `r>`.
+
+Here is the implementation surprise. The [checker](../../src/checker/mod.rs) assigned slot 0 to 9 and slot 1 to 4. `>r` can leave the physical 4 exactly where it was. The [debugger](../../src/runtime/debug.rs) puts slot 1 on its saved list. The addition creates a new slot for 11. Reading every occupied slot would show old operands and lose the order of the two stacks.
+
+</details>
+
+Now try a call. Run the next command, press Enter once and stop before `share`. Predict what `into` and `over` will each show. Try them on separate runs.
+
+```sh
+cargo run --locked --example debug -- --step --file examples/guard.kf
+```
+
+<details><summary>Compare entering and crossing a call</summary>
+
+`into` stops before `dup` inside `share` with 0 as the argument. The caller has passed its only value, so its visible prefix is empty. Each word has a private return stack. In kforth the debugger displays the chain of callers separately from the values saved with `>r`.
+
+`out` now stops in `main` before 4, with the first result 0. Choosing `over` at the first call gets you to the same place. Both paths execute the selected arm. `continue` finishes the run. The three calls return 0, 25 and −20, giving 5.
+
+The first stop in `main` has 99,999 instructions left. The implicit call to `main` spent one charge. It has no token in the file, so the first displayed location is the first operation in its body.
+
+</details>
+
+Finally, try a loan and a write. Predict when the loan ends and when a pending write becomes visible to the next submission.
+
+```sh
+cargo run --locked --example debug -- '"café" string & len nip'
+cargo run --locked --example debug -- --step '3 variable score 9 score ! 65 emit score @'
+```
+
+<details><summary>Inspect an owner and abandon a tentative change</summary>
+
+Before `len` you should see `String #1 "café"` and `&String → slot 1`. Only the owner and a description of its loan are displayed. `len` consumes the loan and leaves the owner beside 5. `nip` drops the owner. Keeping a copy of a display entry cannot prolong the loan.
+
+For the write, enter `into`, `over`, then press Enter three times. At the second `score` the candidate cell contains 9 and pending output contains A. Enter `abort`. The example reports the abort and publishes no program text. The pending preview belongs to the debugger. Repeat and choose `continue` at the first stop to publish A and finish with 9.
+
+The [rollback test](../../tests/debug.rs) starts with an existing cell and the stack `[77]`. After abort the committed cell is still 3 and 77 is still on the stack. This is a useful distinction when testing a debugger. Seeing a tentative value tells us where execution paused. Reading the session afterwards tells us whether it committed.
+
+</details>

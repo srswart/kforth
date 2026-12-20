@@ -202,6 +202,17 @@ For live diagnostics, hover, completion and go-to-definition, configure a Langua
 
 Try `python3 -B examples/navigation.py target/debug/kforth` to follow two calls named `scale` to different files, compare ownership at two uses of `keep` and complete an unsaved name. [Lesson 100](docs/learning/phase-20.md#100--which-word-did-i-call) walks through the replies.
 
+## Step through a program
+
+From a checkout, try the [terminal debugger example](examples/debug.rs). It shows the next word, remaining budget and both stacks. Use Enter to step into a call, `over` to cross it, `out` to return, `continue` to run or `abort` to discard the candidate.
+
+```sh
+cargo run --locked --example debug
+cargo run --locked --example debug -- --step --file examples/guard.kf
+```
+
+[Lesson 101](docs/learning/phase-20.md#101--where-did-the-4-go) traces a saved integer, a temporary loan and an aborted write. The [interpreter API](docs/tech-direction/repl-contract.md#interpreter-debugging) also works from a Rust host.
+
 ## Learn more
 
 Explore the [learning guide](https://github.com/srswart/freecast/blob/master/docs/learning/README.md), [development instructions](https://github.com/srswart/freecast/blob/master/docs/development.md) and [roadmap](https://github.com/srswart/freecast/blob/master/docs/roadmap.md).

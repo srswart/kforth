@@ -6,7 +6,7 @@
 
 **[Phase 19](#phase-19) is complete.** Inspect a [source package](tech-direction/packages.md), lock it in the [CLI](tech-direction/packages.md#locked-projects-in-the-cli) and [reopen the bundle offline](tech-direction/repl-contract.md#locked-browser-projects).
 
-**[Phase 20](#phase-20) is in progress.** Follow an unsaved file through the [workspace example](../examples/workspace.rs) in [Lesson 98](learning/phase-20.md). Replay a repair through the [language server](tech-direction/language-server.md) in [Lesson 99](learning/phase-20.md#99--what-clears-an-editor-error). Navigate between imports and inspect ownership with [Lesson 100](learning/phase-20.md#100--which-word-did-i-call). Next is [ADV-RUNTIME-009](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-009.md) for single stepping and stack inspection.
+**[Phase 20](#phase-20) is in progress.** Follow an unsaved file through the [workspace example](../examples/workspace.rs) in [Lesson 98](learning/phase-20.md). Replay a repair through the [language server](tech-direction/language-server.md) in [Lesson 99](learning/phase-20.md#99--what-clears-an-editor-error). Navigate between imports and inspect ownership with [Lesson 100](learning/phase-20.md#100--which-word-did-i-call). Step through both stacks in [Lesson 101](learning/phase-20.md#101--where-did-the-4-go). Next is [ADV-TOOLING-004](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-004.md) for source breakpoints over the Debug Adapter Protocol.
 
 **[Phase 16](#phase-16) is complete.** Both Wasm routes pass the [portable host suite](evaluations/phase-16.md). The [matched comparison](evaluations/phase-16-performance.md) supports using direct emission for the [Phase 17 browser compiler](#phase-17). The CLI targets stay the same. Try [five experiments with the current CLI](learning/roadmap-16-20.md).
 
@@ -225,6 +225,6 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 1. [ADV-TOOLING-001](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-001.md) · Map checked workspace revisions back to source files · Complete
 2. [ADV-TOOLING-002](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-002.md) · Publish live compiler diagnostics over the Language Server Protocol · Complete
 3. [ADV-TOOLING-003](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-003.md) · Expose stack effects, visible completions and definitions · Complete
-4. [ADV-RUNTIME-009](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-009.md) · Step through checked words and inspect both stacks
+4. [ADV-RUNTIME-009](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-009.md) · Step through checked words and inspect both stacks · Complete
 5. [ADV-TOOLING-004](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-004.md) · Support source breakpoints through the Debug Adapter Protocol
 6. [ADV-TOOLING-005](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-005.md) · Ship and verify a first editor integration
