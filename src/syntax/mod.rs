@@ -1,5 +1,7 @@
 //! Parse one source file, borrowing names and literal text from the input.
 
+mod assertions;
+pub(crate) use assertions::Test;
 mod modules;
 pub(crate) use modules::{Namespaces, library_header};
 mod records;
@@ -243,6 +245,7 @@ pub fn parse(source: &str) -> Result<Vec<Definition<'_>>, Diagnostic> {
 pub(crate) struct Input<'a> {
     pub names: Namespaces,
     pub end: usize,
+    pub tests: Vec<Test<'a>>,
     pub definitions: Vec<Definition<'a>>,
     pub expression: Vec<Spanned<Token<'a>>>,
 }
@@ -263,6 +266,7 @@ pub(crate) fn parse_with_types<'a>(
     };
     let mut end = 0;
     let mut parser = Parser { source, offset: 0 };
+    let mut tests = Vec::new();
     let mut definitions = Vec::new();
     let mut expression = Vec::new();
     loop {
@@ -271,18 +275,24 @@ pub(crate) fn parse_with_types<'a>(
             if records.names.inside() {
                 return Err(Diagnostic::new(first.span, "expected `;module`"));
             }
-            if definitions.is_empty() && !interactive {
+            if definitions.is_empty() && tests.is_empty() && !interactive {
                 return Err(Diagnostic::new(first.span, "expected a word definition"));
             }
             return Ok(Input {
                 names: records.names,
                 end,
                 definitions,
+                tests,
                 expression,
             });
         }
         let inside = records.names.inside();
         if expression.is_empty() && records.names.directive(&mut parser, &first)? {
+            end = parser.offset;
+            continue;
+        }
+        if expression.is_empty() && first.value.eq_ignore_ascii_case("test:") {
+            tests.push(parser.test(first.span, interactive)?);
             end = parser.offset;
             continue;
         }
@@ -498,6 +508,12 @@ impl<'a> Parser<'a> {
         token: Spanned<&'a str>,
         depth: usize,
     ) -> Result<Spanned<Token<'a>>, Diagnostic> {
+        if assertions::reserved(token.value) {
+            return Err(Diagnostic::new(
+                token.span,
+                "unexpected test delimiter or reserved test word",
+            ));
+        }
         if token.value == "'" {
             let target = self.reference()?;
             return Ok(Spanned {
@@ -618,6 +634,9 @@ impl<'a> Parser<'a> {
 
     fn reference(&mut self) -> Result<Spanned<&'a str>, Diagnostic> {
         let name = self.next()?;
+        if assertions::reserved(name.value) {
+            return Err(Diagnostic::new(name.span, "reserved test word name"));
+        }
         if loop_closer(name.value)
             || ["if", "else", "then", "begin"]
                 .iter()
