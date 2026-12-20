@@ -28,13 +28,27 @@ struct Callee {
 
 /// Compile a checked program in the direct subset without invoking Cargo or emitting Rust.
 pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
+    emit_module(module.compiled_words(), None)
+}
+
+/// Emit a single harness. Each probe runs in a fresh instance and publishes
+/// its ordered integers through bounded globals only after successful execution.
+pub fn emit_wasm_tests(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
+    let tests = super::harness::Harness::new(module)?;
+    emit_module(&tests.words, Some(&tests))
+}
+
+fn emit_module(
+    words: &[Word<'_>],
+    tests: Option<&super::harness::Harness<'_>>,
+) -> Result<Vec<u8>, String> {
     let mut types = TypeSection::new();
     let mut funcs = FunctionSection::new();
     let mut public = Vec::new();
     let mut code = CodeSection::new();
     let mut exports = ExportSection::new();
     let mut globals = GlobalSection::new();
-    let words = module.compiled_words();
+
     let mut data = DataSection::new();
     let output = uses_output(words).then(|| {
         exports.export("memory", ExportKind::Memory, 0);
@@ -56,7 +70,7 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         exports.export("memory", ExportKind::Memory, 0);
     }
 
-    let scheduler = super::uses_tasks(words).then(|| {
+    let scheduler = (tests.is_some() || super::uses_tasks(words)).then(|| {
         tasks::Scheduler::build(
             store.as_ref().is_some_and(|s| s.strings.is_some()),
             &mut types,
@@ -68,8 +82,8 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
 
     // Templates, compiler words and generic definitions have no runtime body.
     // Declare all bodies first: a call can reference a later private instance.
-    let mut callees = vec![None; module.linked_words().len()];
-    for (index, word) in module.compiled_words().iter().enumerate() {
+    let mut callees = vec![None; words.len()];
+    for (index, word) in words.iter().enumerate() {
         if word.emitted() {
             let arity = word.inputs.len() + usize::from(word.needs_depth);
             callees[index] = Some(Callee {
@@ -79,8 +93,18 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         }
     }
 
+    let results = globals.len();
+    if let Some(h) = tests {
+        let width = (h.first..words.len())
+            .map(|id| h.results(id).unwrap().len())
+            .max()
+            .unwrap_or(0);
+        for _ in 0..width {
+            global(&mut globals, 0);
+        }
+    }
     let scratch = globals.len();
-    for (word, callee) in module.linked_words().iter().zip(&callees) {
+    for (index, (word, callee)) in words.iter().zip(&callees).enumerate() {
         let Some(callee) = callee else { continue };
         let error = |reason: &str| format!("wasm-direct: unsupported {reason} in `{}`", word.path);
         if let Some(value) = values(word).find(|v| {
@@ -118,7 +142,9 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
             return Err(error(&format!("type {}", value.ty)));
         }
         if word.exported {
-            check_export_name(word.name)?;
+            if tests.is_none() {
+                check_export_name(word.name)?;
+            }
             public.push((callee.function, word));
         }
         let frame = records.frame(word, &mut globals, scratch);
@@ -138,6 +164,14 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
             &mut body.instructions(),
         )
         .map_err(|op| error(&op))?;
+        if let Some(values) = tests.and_then(|h| h.results(index)) {
+            for (slot, value) in values.iter().enumerate() {
+                body.instructions()
+                    .local_get(value.id as u32)
+                    .global_set(results + slot as u32);
+            }
+        }
+        body.instructions().end();
         code.function(&body);
     }
     // Append wrappers after all checked bodies so internal calls keep their
@@ -184,7 +218,20 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         } else {
             index
         };
-        exports.export(word.name, ExportKind::Func, target);
+        let name = if tests.is_some() {
+            &word.path
+        } else {
+            word.name
+        };
+        exports.export(name, ExportKind::Func, target);
+    }
+    // MVP modules can keep mutable globals private but cannot export them.
+    for slot in 0..scratch - results {
+        let get = declare(&mut types, &mut funcs, 0, true);
+        let mut f = Function::new([]);
+        f.instructions().global_get(results + slot).end();
+        code.function(&f);
+        exports.export(&format!("__kf_slot_{slot}"), ExportKind::Func, get);
     }
     let mut wasm = Module::new();
     wasm.section(&types).section(&funcs);
@@ -532,7 +579,6 @@ fn lower(
         frame.send(out, word.output.as_slice());
         out.local_get(value.id as u32);
     }
-    out.end();
     Ok(())
 }
 

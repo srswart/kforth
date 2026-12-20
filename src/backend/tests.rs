@@ -234,18 +234,38 @@ fn rust_test_package_is_private_and_needs_no_main() {
 
 #[test]
 fn direct_test_exports_include_ordered_result_slots_only_in_harnesses() {
-    let base="export : twice ( i32 -- i32 ) 2 * ;";
-    let src = format!("{base} test: pair T{{ 1 2 ' twice execute -> 1 4 }}T T{{ 1 0 / -> trap }}T ;");
+    let base = "export : twice ( i32 -- i32 ) 2 * ;";
+    let src =
+        format!("{base} test: pair T{{ 1 2 ' twice execute -> 1 4 }}T T{{ 1 0 / -> trap }}T ;");
     let module = check(&src).unwrap();
     let bytes = emit_wasm_tests(&module).unwrap();
-    let names=wasmparser::Parser::new(0).parse_all(&bytes).find_map(|part| {
-        if let wasmparser::Payload::ExportSection(exports)=part.unwrap(){
-            Some(exports.into_iter().map(|e|e.unwrap().name).collect::<Vec<_>>())
-        } else {None}
-    }).unwrap();
-    for name in ["__kf_test_0","__kf_test_1","__kf_test_2","__kf_slot_0","__kf_slot_1"] {
-        assert!(names.contains(&name),"{names:?}");
+    let names = wasmparser::Parser::new(0)
+        .parse_all(&bytes)
+        .find_map(|part| {
+            if let wasmparser::Payload::ExportSection(exports) = part.unwrap() {
+                Some(
+                    exports
+                        .into_iter()
+                        .map(|e| e.unwrap().name)
+                        .collect::<Vec<_>>(),
+                )
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    for name in [
+        "__kf_test_0",
+        "__kf_test_1",
+        "__kf_test_2",
+        "__kf_slot_0",
+        "__kf_slot_1",
+    ] {
+        assert!(names.contains(&name), "{names:?}");
     }
     assert!(!names.contains(&"twice"));
-    assert_eq!(emit_wasm(&module).unwrap(),emit_wasm(&check(base).unwrap()).unwrap());
+    assert_eq!(
+        emit_wasm(&module).unwrap(),
+        emit_wasm(&check(base).unwrap()).unwrap()
+    );
 }

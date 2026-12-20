@@ -6,7 +6,7 @@ mod harness;
 use crate::bindings::{ImageOp, Operation};
 use crate::checker::{Binary, CheckedModule, Comparison, Division, Op, Unary, Value, Word};
 use crate::syntax::{Declaration, Resource, Type};
-pub use direct::emit_wasm;
+pub use direct::{emit_wasm, emit_wasm_tests};
 use std::collections::HashSet;
 use std::fmt::Write;
 
