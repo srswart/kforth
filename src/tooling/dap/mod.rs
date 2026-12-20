@@ -179,6 +179,9 @@ impl Adapter {
             return Err("read-only debugger: evaluation and mutation are disabled".into());
         }
         if self.phase == Phase::Ended {
+            if command == "threads" {
+                return Ok(json!({"threads":[]}));
+            }
             return Err("session ended".into());
         }
         let program = self

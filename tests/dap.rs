@@ -148,6 +148,7 @@ impl Client {
     fn ended(&mut self, code: i32) {
         assert_eq!(self.event("exited")["exitCode"], code);
         self.event("terminated");
+        assert_eq!(self.ok("threads", json!({}))["threads"], json!([]));
         self.ok("disconnect", json!({}));
         self.closed();
     }
