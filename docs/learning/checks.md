@@ -434,6 +434,17 @@ Use [Lesson 91](phase-18.md#91--is-zero-a-missing-key), [the map tests](../../te
 | R49 | `use: Maps export : known ( i32 -- i32 ) >r "k" string r> one-entry & "k" string IntMap.has? nip ;` | Expect −1 on all three calls. Testing the value for nonzero gives 0, −1 and −1. |
 | W49 | `use: Maps export : first-after ( i32 i32 -- i32 ) >r >r 2 IntMap &mut "A" string r> IntMap.put &mut "B" string r> IntMap.put &mut "A" string IntMap.remove >r &mut "A" string r> IntMap.put & 0 IntMap.key-at >r & r> IntMap.get nip ;` | Expect 7, 3 and 4. Index 1 gives 3, 7 and 4. Reinserted A now follows B. |
 
+### Collection algorithms
+
+Use [Lesson 92](phase-18.md#92--what-can-the-callback-see), the [algorithm tests](../../tests/algorithms.rs) and `--stdlib sequences --stdlib maps`.
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T50 | `[ 99, 137 ]` | The accumulator goes from 1 to 13 to 137. Without `swap` it becomes 31 then 101. Both versions preserve 99. |
+| D50 | `use: Sequences [ { drop } ] make each-int walk 3 Ints &mut 3 Ints.push &mut 7 Ints.push walk &mut 2 Ints.push sum` | Expect `[ 12 ]`. In the original, `>r` saves the copy and `&mut` has no owner to borrow. Moving the append after `walk` on a full `int-pair` instead fails at run time. |
+| R50 | `use: Sequences [ { swap 10 * + } ] make fold-ints combine export : pair-code ( i32 i32 -- i32 ) int-pair 0 combine ;` | Expect 37, 73 and 44. The original also consumes two integers and returns one, but multiplies each digit by ten and gives 100, 100 and 80. |
+| W50 | `use: Maps export : hits ( i32 -- i32 ) >r 2 IntMap "café" string tally "茶" string tally r> IF "café" string tally THEN & "café" string IntMap.get nip ;` | Expect 1, 2 and 2. Tallying `茶` in the branch gives 1 on all three calls. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

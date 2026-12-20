@@ -226,3 +226,82 @@ The [direct Wasm emitter](../../src/backend/direct/sequences/maps.rs) shifts lat
 Run `cargo test --locked --test maps`. In the playground compile **Examples → Ordered maps** and call `first-score`, `has-zero` and `missing`. Expect 7, −1 and 0. Try [T49 through W49](practice.jsonl) before checking the [answers](checks.md#ordered-maps).
 
 </details>
+
+## 92 · What can the callback see?
+
+In `kforth repl --stdlib sequences --stdlib maps`, enter one line at a time. In the playground, choose **Examples → Word frequency** and press **Run**. Enter `clear` in the console and skip both `use:` lines below. The playground stack panel shows the top value first. In the traces below it is on the right.
+
+**Predict the stack.** Which value does `10 *` multiply? Does 99 survive?
+
+```forth
+use: Sequences
+[ { swap 10 * + } ] make fold-ints encode
+99 3 7 int-pair 1 encode
+```
+
+<details>
+<summary>Trace the first step</summary>
+
+The result is `[ 99, 137 ]`. The seed 1 becomes 13, then 137. The loop in [sequences.kf](../../stdlib/sequences.kf) holds the sequence owner `s`. The top is on the right in both columns.
+
+| After | Data stack | Return stack |
+| --- | --- | --- |
+| `swap 0 >r` | `99 1 s` | `0` |
+| successful loop test | `99 1 s` | `0` |
+| `& r@ Ints.at` | `99 1 s 3` | `0` |
+| `swap >r` | `99 1 3` | `0 s` |
+| `splice step` | `99 13` | `0 s` |
+| `r> r> 1+ >r` | `99 13 s` | `1` |
+
+At `make` the [checker](../../src/checker/quotation.rs) gives the quoted body two integers and an empty return stack. It must return one integer. Like a traditional Forth loop, the implementation can park an index with `>r`. Here the callback cannot use `r>` to take the loop's saved values. The temporary loan for the indexed read has already ended.
+
+Remove `swap` from the quotation and give the word a fresh name. It still checks. Now each step multiplies the incoming item by ten. The seed becomes 31 and then 101. Addition alone would hide the mistake.
+
+</details>
+
+**Try a failing visit.** Predict which line fails before any input exists. Can you still use the sequence after a successful visit?
+
+```forth
+clear
+[ { >r &mut r> Ints.push } ] make each-int walk
+[ { . } ] make each-int walk
+3 7 int-pair walk sum
+.s
+```
+
+<details>
+<summary>Check the diagnosis</summary>
+
+The first `make` fails. Saving the only input leaves nothing to borrow with `&mut`. The failed definition does not reserve `walk`. The second version prints `3 7` and returns the owner so `sum` can consume it and leave `[ 10 ]`. To append, wait until `walk` returns and use a sequence with spare capacity.
+
+In [sequence-sum.kf](../../examples/sequence-sum.kf), the quoted body uses `' step execute`. The token carries the declared input and output types of `step`, so the checker can check the call before the loop runs. Starting at zero, the three readings give 3, 37 and 368. The sum gives 8.
+
+</details>
+
+**Count two distinct tokens.** Which line fails at run time? What count survives? Repair the table so both tokens fit, then read the count at the first key.
+
+```forth
+clear
+use: Maps
+1 IntMap "café" string tally "café" string tally
+"茶" string tally
+.s
+& "café" string IntMap.get nip
+```
+
+<details>
+<summary>Repair and evidence</summary>
+
+The second occurrence of `café` fits because it updates the same key. Adding `茶` requires a second slot. The failed submission leaves `[ Maps::IntMap(1/1) ]` and the lookup gives 2. Reserve two slots.
+
+```forth
+clear
+2 IntMap "café" string tally "café" string tally "茶" string tally
+& 0 IntMap.key-at >r & r> IntMap.get nip
+```
+
+This gives `[ 2 ]`. In [word-frequency.kf](../../examples/word-frequency.kf), the input is a sequence of owned strings. Popping immediately would visit `茶` first. Reversing once lets each pop deliver the earliest remaining token. The [work calculation](../tech-direction/standard-library.md#how-much-work-fits) explains why a table of distinct keys can exhaust the work budget even with spare slots.
+
+Run `cargo test --locked --test algorithms`. In the playground compile **Examples → Sequence sum** and call `order`. Compile **Examples → Word frequency** and call `first-count`. Compare the results with the traces above. Try [T50 through W50](practice.jsonl) before reading the [answers](checks.md#collection-algorithms).
+
+</details>
