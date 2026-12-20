@@ -55,9 +55,11 @@ def check_compiler(browser):
         const results = {};
         for (const [name, [root, libs, expected]] of Object.entries(cases)) {
             const result = a.compile(root, libs);
-            instance(result);
-            expect(result.bytes.length === expected.length &&
-                   result.bytes.every((x,i) => x === expected[i]), "different bytes from CLI: " + name);
+            for (const artifact of [result, await a.isolated.compile(root, libs)]) {
+                instance(artifact);
+                expect(artifact.bytes.length === expected.length &&
+                       artifact.bytes.every((x,i) => x === expected[i]), "different bytes from CLI: " + name);
+            }
             results[name] = result;
         }
         const math = results["examples/math.kf"], combined = results["examples/library/combined.kf"];
@@ -119,7 +121,7 @@ def check_compiler(browser):
     }""", [url, cases, fixtures])
     page.close()
     assert not requests, requests
-    print(f"PASS offline compiler, {len(cases)} CLI byte matches, signatures, diagnostics and REPL isolation")
+    print(f"PASS offline compiler, {len(cases)} CLI byte matches on both worker and synchronous paths, signatures, diagnostics and REPL isolation")
 
 
 if __name__ == "__main__":
