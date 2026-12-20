@@ -1,0 +1,7 @@
+{
+  "examples/library/combined.kf": [
+    "examples/library/base.kf",
+    "examples/library/double.kf",
+    "examples/library/triple.kf"
+  ]
+}

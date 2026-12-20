@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["request", "program"],
+  "properties": {
+    "request": { "const": "launch" },
+    "program": { "type": "string", "pattern": "\\.kf$", "description": "Saved kforth source file." },
+    "cwd": { "type": "string", "description": "Base directory for relative file paths." },
+    "stopOnEntry": { "type": "boolean", "default": false },
+    "libraries": { "type": "array", "maxItems": 64, "items": { "type": "string", "pattern": "\\.kf$" } }
+  }
+}

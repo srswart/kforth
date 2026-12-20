@@ -1,0 +1,15 @@
+[package]
+name = "kforth-zed"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+zed_extension_api = "=0.7.0"
+
+# Zed builds its own Wasm component. Keep this SDK out of the compiler.
+[workspace]

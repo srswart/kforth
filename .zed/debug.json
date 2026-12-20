@@ -1,0 +1,25 @@
+[
+  {
+    "label": "kforth · Loan and return stack",
+    "adapter": "kforth",
+    "request": "launch",
+    "program": "$ZED_WORKTREE_ROOT/examples/zed/loan.kf",
+    "stopOnEntry": true
+  },
+  {
+    "label": "kforth · Guard",
+    "adapter": "kforth",
+    "request": "launch",
+    "program": "$ZED_WORKTREE_ROOT/examples/guard.kf",
+    "stopOnEntry": true
+  },
+  {
+    "label": "kforth · Combined libraries",
+    "adapter": "kforth",
+    "request": "launch",
+    "cwd": "$ZED_WORKTREE_ROOT/examples/library",
+    "program": "combined.kf",
+    "libraries": ["base.kf", "double.kf", "triple.kf"],
+    "stopOnEntry": true
+  }
+]

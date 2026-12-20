@@ -1,0 +1,19 @@
+id = "kforth"
+name = "kforth"
+version = "0.1.0"
+schema_version = 1
+authors = ["kforth contributors"]
+description = "kforth highlighting, diagnostics, navigation and interpreter debugging"
+repository = "https://github.com/srswart/freecast"
+
+[grammars.kforth]
+repository = "https://github.com/srswart/freecast"
+rev = "b00063654e08723d244f8fc7e85226aacf2d49e6"
+path = "editors/tree-sitter-kforth"
+
+[language_servers.kforth]
+name = "kforth"
+languages = ["kforth"]
+
+[debug_adapters.kforth]
+schema_path = "debug_adapter_schemas/kforth.json"

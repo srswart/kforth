@@ -1,0 +1,6 @@
+\ Try replacing "len nip" with "swap drop len", then undo.
+: main ( -- i32 )
+    4 >r
+    "café" string &
+    len nip
+    r> + ;

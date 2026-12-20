@@ -1,0 +1,5 @@
+name = "kforth"
+grammar = "kforth"
+path_suffixes = ["kf"]
+line_comments = ["\\ "]
+tab_size = 4
