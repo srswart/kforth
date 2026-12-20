@@ -4,7 +4,7 @@ advance:
   title: "Expose stack effects, visible completions and definitions"
   system: "081-freecast-core"
   primary_component: "tooling"
-  components: ["tooling", "checker", "packages"]
+  components: ["tooling", "checker", "packages", "syntax", "core", "repl"]
   started_at: "2026-12-19T13:11:00Z"
   implementation_completed_at: ~
   review_time_estimate_minutes: 0
@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -33,9 +33,11 @@ Teach users what a word consumes, who owns the result and which definition a cal
 
 Hover displays the resolved stack effect and ownership constraints. Completion respects visibility and definition lookup follows module qualifications.
 
+Trace two calls spelled `scale` and two spelled `keep`. Check whether the same short spelling implies the same destination, whether the same destination implies the same effect, and what a caller can know before a whole file checks.
+
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Expose resolved identities and scope snapshots from the checker. Distinguish built-ins, imports, concrete generic calls and generated words with multiple origins.
 - [ ] Serve hover, completion and go-to-definition using the current revision. Report ambiguity and incomplete input honestly. Cover shadowed and inaccessible names.
 
