@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -35,8 +35,8 @@ A learner can install the tools, open an example project, find a loan error, rep
 
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
-- [ ] Provide a thin reference client under `editors/` with VS Code as the proposed first host. Document executable discovery, version checks, workspace trust and manual configuration for other clients.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
+- [ ] Provide a thin reference client under `editors/` with Zed as the first host. Document executable discovery, version checks, workspace trust and manual configuration for other clients.
 - [ ] Package a reproducible local install and smoke test with `install.py` and `tests/installer.py`. Record protocol transcripts, one real editor walkthrough and an uninstall check.
 
 ## Bug Fixes
@@ -59,7 +59,7 @@ Record the revision, exact checks and results here when implemented. Link the co
 
 ## Changes Made
 
-Planned. Implementation has not started.
+In progress. Test whether a closed library definition can be reached from an unsaved caller. Compare opening a file with explicitly starting a checked debug session.
 
 ## Check for Understanding
 

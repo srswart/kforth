@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-20T17:14:04Z'
+  updated_at: '2026-12-20T17:29:16Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -984,7 +984,7 @@ passes:
           - id: ADV-TOOLING-005
             advance_id: ADV-TOOLING-005
             title: "Ship and verify a first editor integration"
-            status: planned
+            status: in_progress
             owner: 081-freecast
             dependencies: [ADV-TOOLING-003, ADV-TOOLING-004]
             notes: "From a clean installation, fix a loan diagnostic, follow a library call, inspect both stacks at a breakpoint and finish with the same result as the CLI."
