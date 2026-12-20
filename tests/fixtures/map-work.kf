@@ -21,6 +21,12 @@ export : gone ( -- i32 ) values &mut "x" string Counts.remove nip ;
 export : capacity ( i32 -- i32 )
     dup saved ! Counts &mut "k" string 1 Counts.put & Counts.capacity nip ;
 export : current ( -- i32 ) saved @ ;
+export : key-size ( i32 -- i32 )
+    >r 1 Counts &mut "" string r>
+    begin dup 0> while >r &mut "0123456789abcdef" push r> 1- repeat drop
+    1 Counts.put & 0 Counts.key-at nip & len nip ;
+export : edit-key ( -- i32 )
+    values & 0 Counts.key-at &mut "!" push drop & "é" string Counts.get nip ;
 export : point ( -- i32 )
     1 Points &mut "p" string 4 2 Pair Points.put
     & "p" string Points.get nip Pair.* swap 10 * + ;

@@ -692,6 +692,7 @@ def portable_cases():
             ("capacity", [1], 1), ("capacity", [0], "trap"), ("capacity", [-1], "trap"),
             ("capacity", [1025], "trap"), ("current", [], 1), ("rescued", [], 24),
             ("shifted", [], signed_crc(b"next")), ("recycle", [1872], 0), ("recycle", [1873], "trap"),
+            ("key-size", [64], 1024), ("key-size", [65], "trap"), ("edit-key", [], 7),
             ("shift-many", [], 234), ("scans", [2978], 0), ("scans", [2979], "trap"), ("rescued", [], 24),
         ]),
         ("tests/fixtures/sequence-work.kf", 42, [
