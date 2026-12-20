@@ -817,7 +817,7 @@ def inventory(cases):
     ui = INVENTORY["interactive"]
     graphs = INVENTORY["libraries"]
     libraries = {path for paths in graphs.values() for path in paths}
-    classified = [*roots, *rejected, *libraries, *INVENTORY["sessions"], ui]
+    classified = [*roots, *rejected, *libraries, *INVENTORY["sessions"], INVENTORY["assertions"], ui]
     if len(set(classified)) != len(classified) or not graphs.keys() <= roots:
         raise RuntimeError("overlapping fixture roles or unused library graph")
     files = {p.relative_to(ROOT).as_posix() for d in ("examples", "tests/fixtures", "stdlib")
@@ -854,6 +854,32 @@ def check_rejections(compiler, work, rejected, completed):
             print(f"PASS {host} {source}: {'UI exclusion' if source == ui else 'source rejection'}")
 
 
+def check_assertions(compiler, work):
+    original = (ROOT / INVENTORY["assertions"]).read_text(encoding="utf-8")
+    source = work / "assertion checks.kf"
+    # Three independent faults in one suite also check that a failed assertion
+    # does not skip later probes. Reuse the path to detect stale harnesses.
+    mutant = original.replace("-> 49", "-> 48").replace("-> 2 1", "-> 1 2").replace(
+        "6 square -> 36", "6 square -> 1 0 /")
+    for target in [None, "native", "wasi", *BROWSERS]:
+        args = [compiler, "test", source]
+        if target:
+            args.extend(["--target", target])
+        for text in (original, mutant, original):
+            source.write_text(text, encoding="utf-8")
+            result = subprocess.run(args, cwd=work, capture_output=True, text=True, timeout=90)
+            if text == original:
+                assert result.returncode == 0 and result.stdout == "15 passed, 0 failed\n", result
+                assert not result.stderr, result
+            else:
+                assert result.returncode != 0 and not result.stdout, result
+                for term in ["assertion checks.kf:8:5:", "test `squares`",
+                             "expected [48], actual [49]", "expected [1, 2], actual [2, 1]",
+                             "expected expression trapped", "12 passed, 3 failed"]:
+                    assert term in result.stderr, (term, result)
+        print(f"PASS assertions {target or 'interpreter'}: 15 cases, 3 mutations and recovery")
+
+
 def main():
     print(run(["rustc", "-Vv"], ROOT, "startup").decode().strip())
     compiler = build_compiler()
@@ -873,6 +899,7 @@ def main():
     failed = False
     with tempfile.TemporaryDirectory(prefix="kforth-hosts-") as tmp:
         work = Path(tmp).resolve()
+        check_assertions(compiler, work)
         check_rejections(compiler, work, rejected, completed)
         check_projects(compiler, work)
         check_checksum(compiler, work)

@@ -30,6 +30,22 @@ class Static(SimpleHTTPRequestHandler):
         pass
 
 
+def check_assertions(page):
+    rows = page.evaluate("""async () => {
+        const engine = await (await import("./engine.js")).connect();
+        const inputs = ["7 variable n 42", "test: a T{ 9 n ! 65 emit ->",
+            "}T T{ n @ -> 7 }T ;", "test: b T{ 9 n ! 1 -> 0 }T ;",
+            "test: c T{ drop -> trap }T ;", "n @"];
+        return inputs.map(x => engine.submit(x));
+    }""")
+    assert rows[1]["continuing"] and rows[2]["text"] == "2 passed, 0 failed", rows
+    assert all(r["output"] == "" for r in rows), rows
+    assert rows[3]["error"] and "expected [0], actual [1]" in rows[3]["text"], rows
+    assert rows[4]["error"] and "underflow" in rows[4]["text"], rows
+    assert rows[5]["text"] == "[ 42, 7 ]", rows
+    print("PASS browser assertions, continuation, rollback and recovery")
+
+
 def check_engine(page):
     results = page.evaluate("""async () => {
         const {connect} = await import("./engine.js");
@@ -1024,6 +1040,7 @@ def main():
             page.reload()
             check_storage_engine(page)
             check_engine(page)
+            check_assertions(page)
             check_pixels(page)
             measure_edits(page)
             check_parity(page)

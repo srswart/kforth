@@ -189,3 +189,17 @@ fn numeric_is_loaded_separately_from_import_and_preserves_the_console() {
     assert_eq!(errors.matches("unknown word").count(), 1, "{errors}");
     assert!(out.stdout.ends_with(b"[ 9, 10, -1 ]\n"), "{:?}", out.stdout);
 }
+
+#[test]
+fn terminal_keeps_prompt_state_outside_a_test() {
+    let result = terminal(
+        "7 variable n 42\ntest: a T{ 9 n ! 65 emit ->\n}T T{ n @ -> 7 }T ;\ntest: b T{ 9 n ! 1 -> 0 }T ;\ntest: c T{ drop -> trap }T ;\nn @\n",
+    );
+    assert!(result.status.success());
+    assert_eq!(result.stdout, b"[ 42 ]\n2 passed, 0 failed\n[ 42, 7 ]\n");
+    let errors = String::from_utf8(result.stderr).unwrap();
+    assert!(
+        errors.contains("expected [0], actual [1]") && errors.contains("underflow"),
+        "{errors}"
+    );
+}

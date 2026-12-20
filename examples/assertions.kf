@@ -1,0 +1,26 @@
+\ No main or exports required. Run with kforth test examples/assertions.kf
+: square ( i32 -- i32 ) dup * ;
+generic: keep ( T -- T ) ;
+1 variable n
+1 buffer: data
+
+test: squares
+    T{ 7 square -> 49 }T
+    T{ 1 0 / -> trap }T
+    T{ -3 square -> 9 }T
+    T{ 3 ' square execute -> 9 }T
+    T{ 4 ' square spawn join -> 16 }T ;
+
+test: ordered-results
+    T{ 1 2 swap -> 2 1 }T
+    T{ 7 >r depth r> -> 0 7 }T
+    T{ "hé" string keep & len nip -> 3 }T
+    T{ 65 emit -> }T ;
+
+test: isolated
+    T{ 2 n ! n @ -> 2 }T
+    T{ n @ -> 1 }T
+    T{ data take-buffer &mut 0 7 b! data ! 1 0 / -> trap }T
+    T{ data take-buffer & 0 b@ nip -> 0 }T
+    T{ BEGIN 0 UNTIL -> trap }T
+    T{ 6 square -> 36 }T ;

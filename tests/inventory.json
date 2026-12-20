@@ -1,4 +1,5 @@
 {
+  "assertions": "examples/assertions.kf",
   "libraries": {
     "examples/sequence-sum.kf": ["stdlib/sequences.kf"],
     "examples/word-frequency.kf": ["stdlib/sequences.kf", "stdlib/maps.kf"],
