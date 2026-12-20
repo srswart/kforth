@@ -1,7 +1,7 @@
 [
   {
     "file": "tests/compile_editor.py",
-    "quote": "    for name, n in [(\"score\", 7), (\"count\", 2), (\"first-score\", 7), (\"has-zero\", -1), (\"missing\", 0)]:",
+    "quote": "                   [(\"score\", 7), (\"count\", 2), (\"first-score\", 7), (\"has-zero\", -1), (\"missing\", 0)])",
     "advance": "ADV-STDLIB-004",
     "serves": {
       "advance": "ADV-STDLIB-004",
