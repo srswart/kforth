@@ -691,8 +691,8 @@ def portable_cases():
             ("absent", [], "trap"), ("gone", [], "trap"), ("point", [], 42),
             ("capacity", [1], 1), ("capacity", [0], "trap"), ("capacity", [-1], "trap"),
             ("capacity", [1025], "trap"), ("current", [], 1), ("rescued", [], 24),
-            ("shifted", [], signed_crc(b"next")), ("recycle", [2000], 0),
-            ("scans", [2978], 0), ("scans", [2979], "trap"), ("rescued", [], 24),
+            ("shifted", [], signed_crc(b"next")), ("recycle", [1872], 0), ("recycle", [1873], "trap"),
+            ("shift-many", [], 234), ("scans", [2978], 0), ("scans", [2979], "trap"), ("rescued", [], 24),
         ]),
         ("tests/fixtures/sequence-work.kf", 42, [
             ("digest", [], signed_crc(bytes.fromhex("c3 a9 f0 9f 99 82"))),

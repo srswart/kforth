@@ -36,6 +36,13 @@ export : rescued ( -- i32 )
 export : shifted ( -- i32 )
     labels-in &mut "a" string Labels.remove drop &mut "b" string Labels.remove
     nip Label.names Twin.left & crc32 nip ;
+export : shift-many ( -- i32 )
+    4 Counts &mut "a" string 1 Counts.put &mut "b" string 2 Counts.put
+    &mut "c" string 3 Counts.put &mut "d" string 4 Counts.put
+    &mut "a" string Counts.remove drop
+    & "b" string Counts.get 100 * swap & "c" string Counts.get 10 * swap
+    & "d" string Counts.get nip + + ;
+
 export : recycle ( i32 -- i32 )
     begin dup 0> while labels-in drop 1- repeat ;
 
