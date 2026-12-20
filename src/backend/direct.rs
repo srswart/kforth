@@ -4,6 +4,7 @@ mod output;
 mod records;
 mod storage;
 mod strings;
+mod tasks;
 
 use super::{
     Binary, CheckedModule, Comparison, Division, Op, Type, Unary, Value, Word, check_export_name,
@@ -51,6 +52,16 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         exports.export("memory", ExportKind::Memory, 0);
     }
 
+    let scheduler = super::uses_tasks(words).then(|| {
+        tasks::Scheduler::build(
+            store.as_ref().is_some_and(|s| s.strings.is_some()),
+            &mut types,
+            &mut funcs,
+            &mut code,
+            &mut globals,
+        )
+    });
+
     // Templates, compiler words and generic definitions have no runtime body.
     // Declare all bodies first: a call can reference a later private instance.
     let mut callees = vec![None; module.linked_words().len()];
@@ -78,6 +89,7 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
                     | Type::Buffer
                     | Type::Str
                     | Type::String
+                    | Type::Task(_)
                     | Type::Image
                     | Type::Record(_)
                     | Type::Shared(
@@ -100,6 +112,7 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
             &callees,
             output,
             store.as_ref(),
+            scheduler.as_ref(),
             &frame,
             &mut body.instructions(),
         )
@@ -111,8 +124,9 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
     if public.is_empty() {
         return Err("wasm-direct requires at least one exported word".into());
     }
+    let managed = output.is_some() || store.is_some() || scheduler.is_some();
     for (index, word) in public {
-        let target = if word.needs_depth || output.is_some() || store.is_some() {
+        let target = if word.needs_depth || managed {
             let wrapper = declare(
                 &mut types,
                 &mut funcs,
@@ -126,6 +140,9 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
             }
             if let Some(store) = &store {
                 store.start(&mut out);
+            }
+            if let Some(tasks) = &scheduler {
+                tasks.start(&mut out);
             }
             for input in &word.inputs {
                 out.local_get(input.id as u32);
@@ -228,6 +245,7 @@ fn lower(
     callees: &[Option<Callee>],
     output: Option<output::Helpers>,
     store: Option<&storage::Storage>,
+    scheduler: Option<&tasks::Scheduler>,
     frame: &records::Frame<'_>,
     out: &mut InstructionSink<'_>,
 ) -> Result<(), String> {
@@ -245,6 +263,11 @@ fn lower(
             .expect("checked string operation")
     };
     for inst in &word.instructions {
+        // Match the generated Rust program, including stack moves and control
+        // instructions. BEGIN costs one tick before entering the loop.
+        if let Some(tasks) = scheduler {
+            out.call(tasks.tick);
+        }
         let arg = |i: usize| inst.inputs[i].id as u32;
         let release = |out: &mut InstructionSink<'_>, i: usize| {
             if inst.inputs[i].ty == Type::String {
@@ -350,7 +373,7 @@ fn lower(
             Op::Depth => depth(out, base, inst.prefix_len),
             Op::Call(id) => {
                 frame.send(out, &inst.inputs);
-                call(out, callees, id, &inst.inputs, base, inst.prefix_len)?;
+                call(out, callees, id, &inst.inputs, Some(base), inst.prefix_len)?;
                 frame.receive(out, &inst.outputs);
             }
             Op::Quote(id) => {
@@ -358,8 +381,19 @@ fn lower(
                 // effect shared by compatible targets, not the chosen word.
                 out.i32_const(id as i32);
             }
-            Op::Execute => {
+            Op::Join => {
+                scheduler.expect("checked task").join(out);
+                frame.transfer(out, inst.inputs[0], inst.outputs[0]);
+                continue;
+            }
+            Op::Execute | Op::Spawn => {
                 let (token, inputs) = inst.inputs.split_last().unwrap();
+                let worker = (inst.op == Op::Spawn).then(|| scheduler.expect("checked task"));
+                if let Some(tasks) = worker {
+                    tasks.transfer(out, frame, inputs[0]);
+                    tasks.reserve(out);
+                }
+                let base = worker.is_none().then_some(base);
                 let result = if inst.outputs.is_empty() {
                     BlockType::Empty
                 } else {
@@ -375,6 +409,12 @@ fn lower(
                 }
                 out.unreachable().end();
                 frame.receive(out, &inst.outputs);
+                if let Some(tasks) = worker {
+                    let handle = inst.outputs[0];
+                    out.local_set(handle.id as u32);
+                    tasks.transfer(out, frame, handle);
+                    continue;
+                }
             }
             // Moves only change which IDs the next instruction uses.
             Op::Swap | Op::ToReturn | Op::FromReturn => continue,
@@ -447,7 +487,7 @@ fn call(
     callees: &[Option<Callee>],
     id: usize,
     inputs: &[Value],
-    base: u32,
+    base: Option<u32>,
     prefix: usize,
 ) -> Result<(), String> {
     let Some(Some(target)) = callees.get(id) else {
@@ -457,7 +497,12 @@ fn call(
         out.local_get(input.id as u32);
     }
     if target.needs_depth {
-        depth(out, base, prefix);
+        if let Some(base) = base {
+            depth(out, base, prefix);
+        } else {
+            // A worker starts a private stack with just the input argument.
+            out.i32_const(0);
+        }
     }
     out.call(target.function);
     Ok(())

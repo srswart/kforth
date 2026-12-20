@@ -5,6 +5,15 @@ use crate::{checker::Origin, syntax::Resource};
 use std::{collections::HashMap, iter, ops::Range};
 use wasm_encoder::{GlobalSection, InstructionSink};
 
+// Inline workers leave their result in the locals of the task value. This
+// includes every leaf when a handle crosses a branch or a loop back edge.
+fn payload(value: Value) -> Type {
+    match value.ty {
+        Type::Task(t) => t.ty(),
+        ty => ty,
+    }
+}
+
 struct Layout {
     fields: Vec<Range<usize>>,
     leaves: Vec<Type>,
@@ -40,7 +49,7 @@ impl<'a> Records<'a> {
     }
 
     fn layout(&self, value: Value) -> Option<&Layout> {
-        match value.ty {
+        match payload(value) {
             Type::Record(r) | Type::Shared(Resource::Record(r)) => Some(&self.layouts[r.name()]),
             _ => None,
         }
@@ -142,7 +151,13 @@ impl Frame<'_> {
     }
 
     pub fn visit_strings(&self, source: Value, mut visit: impl FnMut(u32)) {
-        let layout = self.records.layout(source).unwrap();
+        if payload(source) == Type::String {
+            visit(source.id as u32);
+            return;
+        }
+        let Some(layout) = self.records.layout(source) else {
+            return;
+        };
         for (ty, local) in layout.leaves.iter().zip(self.locals(source)) {
             if *ty == Type::String {
                 visit(local);
