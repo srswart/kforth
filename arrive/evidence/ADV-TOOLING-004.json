@@ -1,0 +1,72 @@
+[
+  {
+    "file": "src/tooling/dap/mod.rs",
+    "quote": "        let reason = if hit.is_some() {",
+    "advance": "ADV-TOOLING-004",
+    "serves": {
+      "advance": "ADV-TOOLING-004",
+      "question": 1
+    },
+    "kind": "keep",
+    "topic": "observability",
+    "basis": "observed",
+    "body": "I suppressed the hit at byte zero in a scratch build. A verified breakpoint on the entire program 42 then produced a console result of 42 as its first event. There was no second callback in which polling could recover the lost stop.",
+    "evidence": "Probe with a single token at offset 0 and stopOnEntry omitted. The first post-configuration event from 2695a0e was stopped with hitBreakpointIds [1]."
+  },
+  {
+    "file": "src/tooling/dap/inspect.rs",
+    "quote": "        self.number * GENERATION + STRIDE * level",
+    "advance": "ADV-TOOLING-004",
+    "serves": {
+      "advance": "ADV-TOOLING-004",
+      "question": 2
+    },
+    "kind": "tried",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I held the stop number constant and continued directly from the first dup to the second. Both calls then accepted reference 513. Reading the first observation again silently returned 4. The final stack alone would miss the defect.",
+    "evidence": "Two direct visits in examples/guard.kf on 2695a0e used 513 then 1025. The replay with a step out in between uses 1537 for the second visit instead."
+  },
+  {
+    "file": "src/tooling/dap/source.rs",
+    "quote": "        files.sort_by_key(|file| file.start);",
+    "advance": "ADV-TOOLING-004",
+    "serves": {
+      "advance": "ADV-TOOLING-004",
+      "question": 3
+    },
+    "kind": "keep",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "Without this sort the Triple breakpoint still verified and the interpreter still announced a stop. The first stackTrace then lost the pipe at the source boundary assertion. An acceptance test ending at stopped would have passed.",
+    "evidence": "Scratch variant of 2695a0e, combined.kf with triple, base and double attached in that order. The normal build located triple.kf line 5 and displayed 4."
+  },
+  {
+    "file": "src/tooling/dap/source.rs",
+    "quote": "            if read(&file.path).as_deref() != Ok(file.text.as_str()) {",
+    "advance": "ADV-TOOLING-004",
+    "serves": {
+      "advance": "ADV-TOOLING-004",
+      "question": 4
+    },
+    "kind": "rejected",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I considered checking size and modification time on resume. I changed 65 emit 1 0 / to 65 emit 1 1 / in place and restored the original nanosecond modification time. Even the inode stayed the same while a trap became a successful print.",
+    "evidence": "Paused on entry on 2695a0e, rewrote the byte and used os.utime(ns=...) on Linux. Verified the three equal stat fields before continue. The byte comparison still reported a change."
+  },
+  {
+    "file": "src/tooling/dap/mod.rs",
+    "quote": "                reply[\"body\"] = json!({});",
+    "advance": "ADV-TOOLING-004",
+    "serves": {
+      "advance": "ADV-TOOLING-004",
+      "question": 6
+    },
+    "kind": "tried",
+    "topic": "data",
+    "basis": "measured",
+    "body": "The first Python client worked end to end with just the failure message. Only one of its 56 messages failed Draft 4 validation, the response to the deliberately expired reference. An empty object was sufficient without inventing a numeric error ID.",
+    "evidence": "I checked each frame from examples/dap.py against its concrete definition in Microsoft debugAdapterProtocol.json, choosing ErrorResponse for success=false. The build at 17eb14a had one violation and 2695a0e had zero."
+  }
+]
