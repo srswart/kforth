@@ -228,6 +228,12 @@ The final advance [compared six programs](evaluations/phase-16-performance.md). 
 | [19 · Packages](roadmap.md#phase-19) | Move two projects with a shared locked library to another machine and reproduce both answers offline. |
 | [20 · Editor tools](roadmap.md#phase-20) | Repair a loan error, navigate to a library word and inspect both stacks while stepping through checked source. |
 
+### Phase 17 · Browser compiler
+
+The [first advance](../arrive/systems/081-freecast-core/advances/ADV-WEB-015.md) makes the direct compiler callable inside the existing browser engine. A compile request owns a snapshot of the root and its libraries. It produces a module with typed exports or a diagnostic in the original file. Independent buffers preserve live console input. The caller keeps a copy of successful bytes, so a later request cannot change a saved program.
+
+The release engine grew from 779,371 to 1,379,670 bytes of uncompressed Wasm in this build. The [API](tech-direction/repl-contract.md#browser-compiler) is synchronous. Editor integration and cancellable workers are separate advances.
+
 ### Design tradeoffs
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.

@@ -154,7 +154,7 @@ Prototype limits per session include 64 KiB of stored definition source with sep
 
 ## Browser boundary
 
-[The adapter](../../src/web/mod.rs) builds as a separate Rust cdylib. [The JavaScript interface](../../web/engine.js) exposes `connect()`, then `submit(line)`, `run(source, libraries = [])`, `inspect()`, `pushImage(width, height, rgba)` and `preview()`. Each connection instantiates its own module. UTF-8 input is copied into Wasm memory and the JSON reply is copied out before another request. The reply includes program output, the message, error and continuation flags, typed stack, storage, word metadata and version. Each `storage` row has `name`, `type`, nullable `value` and `length`, and a copied `preview` byte array. Changing that array has no effect on the session. The compiled program's integer export ABI is unchanged.
+[The adapter](../../src/web/mod.rs) builds as a separate Rust cdylib. [The JavaScript interface](../../web/engine.js) exposes `connect()`, then [`compile(source, libraries = [])`](#browser-compiler), `submit(line)`, `run(source, libraries = [])`, `inspect()`, `pushImage(width, height, rgba)` and `preview()`. Each connection instantiates its own module. UTF-8 input is copied into Wasm memory and the JSON reply is copied out before another request. The reply includes program output, the message, error and continuation flags, typed stack, storage, word metadata and version. Each `storage` row has `name`, `type`, nullable `value` and `length`, and a copied `preview` byte array. Changing that array has no effect on the session. The compiled program's integer export ABI is unchanged.
 
 The playground uses `await engine.enter(line)` and `await engine.play(source, libraries)`. They return an immediate reply when possible and a promise during [worker waits](safe-concurrency.md#browser-resumption). A cancelled request resolves to `null`. The UI keeps reset and dictionary search available during the wait. A reset or a new execution invalidates earlier work. `submit` and `run` remain synchronous for existing callers. All paths use the same checker.
 
@@ -163,3 +163,18 @@ For [browser controls](browser-controls.md), `connect(available)` accepts a func
 The image adapter accepts a `Uint8Array` or `Uint8ClampedArray` with exactly four bytes per pixel. A valid import pushes one owner without resetting definitions. Unfinished input blocks import. The JSON stack contains only a summary such as `Image(256×256, RGBA8)`. The separate `preview()` call returns `null` or a snapshot of the highest image as `{width, height, rgba}` with a copied `Uint8ClampedArray`. Editing those bytes cannot mutate the session.
 
 [Browser tests](../../tests/browser.py) compare the native and browser REPLs with [the compiled host cases](../../tests/hosts.py), compare diagnostics, and test the editor, dictionary, stack, history and standalone HTML. A browser reload starts a new session. Files move through the local open and download controls.
+
+## Browser compiler
+
+`engine.compile(source, libraries = [])` is synchronous. Pass a root string and an array of complete library strings. The [compiler adapter](../../src/web/compiler.rs) resolves these files, checks ownership and emits a validated `wasm-direct` module. It neither calls the program's entry points nor reads or changes the interactive session. A program needs an eligible export. It can omit `main`. See [Lesson 83](../learning/phase-17.md) for a runnable call.
+
+| Result | Fields |
+| --- | --- |
+| `error: false` | `bytes` is a copied `Uint8Array`. `sources` starts with `"editor"` followed by module names in attachment order. Each entry in `exports` has a `name`, an `inputs` array of type names and an `output` type or `null`. Only user exports appear. |
+| `error: true` | `diagnostic` contains `stage`, `message`, `truncated` and `location`. It can also contain a `borrow` or `expansion` location. There are no bytes or signatures. |
+
+Stages are `input`, `link`, `check`, `emit` and `limit`. A location is `null` for a failure without a source span. Otherwise `source` is 0 for the root or the original one-based attachment number. `start` and `end` form a half-open UTF-8 byte range in that file. `line` and `column` start at 1 and count lines and Unicode scalar values. JavaScript string indices count UTF-16 code units. To recover the token, slice the encoded bytes before decoding.
+
+The adapter accepts up to 64 KiB of UTF-8 source including one separator byte per library. The encoded JSON pair `[source, libraries]` may occupy up to 393,232 bytes including escapes. It publishes at most 1 MiB of Wasm and 512 KiB of metadata. A diagnostic message is limited to 4,096 bytes on a UTF-8 boundary. These limits govern transfer sizes. They do not cap peak compiler memory or execution time.
+
+At the Wasm boundary, `prepare_compile` invalidates any previous reply even if the request is too large. Write the encoded pair at the returned nonzero pointer. Call `compile_project` to consume it and read the metadata using its return address and `compile_reply_size`. Success makes `artifact_ptr` and `artifact_size` available. Both are zero after a failure. [JavaScript](../../web/engine.js) copies the bytes before returning so later allocations can reuse or grow Wasm memory safely.

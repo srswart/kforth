@@ -335,6 +335,17 @@ Try [lesson 82](phase-16.md#82--which-clock-matters) first. For T40 and W40, pre
 | R40 | `export : portion ( i32 -- i32 ) dup 0= IF drop 0 ELSE 100 swap / THEN ;` | The original consumes the divisor in `0=`. On 0, 4, −5 and 3, expect 0, 25, −20 and 33. Swapping the division operands gives zero on all four. |
 | W40 | `0 variable hits export : count-hit ( i32 -- i32 ) IF hits @ 1+ hits ! THEN hits @ ;` | Inputs 0, 1, −1, 0 return 0, 1, 2, 2. Testing `0>` instead of nonzero gives 0, 1, 1, 1. |
 
+## Phase 17 · Browser compilation
+
+Use the JavaScript console in [Lesson 83](phase-17.md) with a fresh engine.
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T41 | The new call starts with `[ 3, 4 ]`, then leaves `[ 7 ]`, `[ 7, 7 ]` and `[ 49 ]`. The host receives 49. The REPL still holds 9. | With `+` alone the result is 7. Neither call adds a result to the REPL. |
+| D41 | Source 3, Base. Line 5 column 5 drops an owner still borrowed at line 3 column 16. Dependency order puts Base first internally. | Removing Base changes the failure to a link error in Double, source 2, line 2 column 8. Restoring unmodified Base gives `combined(4) = 20`. |
+| R41 | `: session-only ( -- i32 ) 7 ; export : hidden ( -- i32 ) session-only ;` returns 7 from `hidden()`. | The REPL dictionary is private. Appending the definition changes the unknown word to a forbidden forward call. |
+| W41 | Attach `module: Rates pub : twice ( i32 -- i32 ) 2 * ; ;module` to `use: Rates export : cost ( i32 -- i32 ) twice ;`. | Expect −6, 0, 8. Using `2 +` gives −1, 2, 6. Both give 4 for input 2. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

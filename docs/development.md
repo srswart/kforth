@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [82 lessons and 160 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [83 lessons and 164 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -55,7 +55,7 @@ rustup target add wasm32-unknown-unknown
 python3 web/build.py
 ```
 
-Open `target/kforth.html` in a modern browser that permits local HTML. This single file embeds the interpreter, JavaScript, styles and icons. To serve the static site over HTTP instead, run the following and visit [localhost on port 3000](http://localhost:3000).
+Open `target/kforth.html` in a modern browser that permits local HTML. This single file embeds the interpreter, compiler, JavaScript, styles and icons. To serve the static site over HTTP instead, run the following and visit [localhost on port 3000](http://localhost:3000).
 
 ```sh
 python3 -m http.server 3000 --bind 127.0.0.1 --directory target/playground
@@ -64,6 +64,12 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory target/playground
 Select **Run** or press Ctrl/⌘ + Enter in the editor. The starter leaves `[ 49, String("Hello, kforth!"), 14 ]`. In the console, enter `square` to turn 14 into 196. Use ↑ and ↓ for command history. Click a word for details or press `/` outside a text field to search. The folder and download controls open and save local files. Download edited source before leaving or switching examples.
 
 Each successful editor run starts a fresh session. The console continues that session. The [REPL contract](tech-direction/repl-contract.md) explains commands, continuation, limits and recovery.
+
+### Try the browser compiler
+
+On the served playground page, open the JavaScript console and follow [Lesson 83](learning/phase-17.md). The [compiler API](tech-direction/repl-contract.md#browser-compiler) works in both builds. The editor's **Run** command continues to interpret the source. The next advance connects editor changes to diagnostics.
+
+With the browser test dependencies installed, run `python3 tests/compiler_browser.py` to compare the embedded offline compiler with `kforth build --target wasm-direct` on every portable case. This check is also part of `python3 tests/browser.py`.
 
 ### Try the browser controls
 
