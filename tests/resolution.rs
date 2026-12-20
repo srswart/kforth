@@ -233,3 +233,85 @@ fn published_lock_is_reusable_and_binds_every_byte() {
         2
     );
 }
+
+#[test]
+fn caret_respects_zero_major_and_is_never_a_release_number() {
+    let p = Project::new("zero");
+    for release in ["0.0.2", "0.0.3", "0.3.1", "0.3.8", "0.4.0"] {
+        p.version("base", release);
+    }
+    p.edit("double.kfp", "scale-base 1.0.0", "scale-base ^0.3.1");
+    let resolve_double = || resolve(&["scale-double"], &p.candidates());
+    assert!(
+        resolve_double()
+            .unwrap()
+            .lock_text()
+            .contains("scale-base 0.3.8 ")
+    );
+    p.edit("double.kfp", "^0.3.1", "^0.0.2");
+    assert!(
+        resolve_double()
+            .unwrap()
+            .lock_text()
+            .contains("scale-base 0.0.2 ")
+    );
+    p.edit("double.kfp", "version 1.0.0", "version ^1.0.0");
+    assert!(resolve_double().is_err());
+}
+
+#[test]
+fn snapshots_exclude_unreachable_sources_and_capture_private_bytes() {
+    let p = Project::new("private");
+    p.edit(
+        "double.kfp",
+        "double.kf",
+        "double.kf\nprivate Local local.kf",
+    );
+    let local = p.0.join("local.kf");
+    fs::write(&local, "module: Local ;module").unwrap();
+    fs::remove_file(p.0.join("triple.kf")).unwrap();
+    let roots = ["scale-double"];
+    let result = lock(&p.path(), Create, &roots, &p.candidates()).unwrap();
+    assert_eq!(result.packages().len(), 2);
+    assert!(
+        result
+            .assemble("use: Local")
+            .unwrap_err()
+            .contains("direct")
+    );
+    fs::write(&local, "module: Local ;module ").unwrap();
+    assert!(lock(&p.path(), Locked, &roots, &p.candidates()).is_err());
+    fs::remove_file(p.0.join("base.kf")).unwrap();
+    let program = result
+        .assemble("use: Double : main ( -- i32 ) 4 scale ;")
+        .unwrap();
+    assert_eq!(
+        Session::default()
+            .run_with_libraries(&program, &[])
+            .unwrap(),
+        "[ 8 ]"
+    );
+    assert!(lock(&p.path(), Update, &roots, &p.candidates()).is_err());
+    assert_eq!(p.saved(), result.lock_text());
+}
+
+#[test]
+fn lock_modes_refuse_unrelated_files_and_oversize_input() {
+    let p = Project::new("limits");
+    let path = p.path();
+    let files = p.candidates();
+    assert!(lock(&path, Update, ROOTS, &files).is_err());
+    fs::write(&path, "unrelated").unwrap();
+    for mode in [Create, Update, Locked] {
+        assert!(lock(&path, mode, ROOTS, &files).is_err());
+        assert_eq!(p.saved(), "unrelated");
+    }
+    fs::write(&path, vec![b'x'; 4 * 1024 * 1024 + 1]).unwrap();
+    let err = lock(&path, Locked, ROOTS, &files).unwrap_err();
+    assert!(err.contains("4 MiB"), "{err}");
+    assert!(
+        resolve(ROOTS, &vec![files[0].clone(); 129])
+            .unwrap_err()
+            .contains("128")
+    );
+}
