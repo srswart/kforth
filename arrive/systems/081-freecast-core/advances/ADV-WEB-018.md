@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -35,7 +35,7 @@ Choose a public word, supply signed integer arguments, inspect text and result s
 
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Derive argument controls from checked signatures. Validate arity and the full signed range before calling the worker. Distinguish zero, void and a trap.
 - [ ] Decode output bytes with a fresh view. Bind the download to the successful revision, revoke replaced URLs and document a minimal external invocation.
 

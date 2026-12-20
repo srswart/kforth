@@ -98,25 +98,35 @@ export function setupCompiler(project, reveal, jobs) {
     if (current) actions();
   }
 
+  function ready() {
+    const exports = current.exports.map(word => word.name).join(", ");
+    show("ready", "Compiled · " + current.bytes.length + " bytes", "Exports · " + exports);
+    actions();
+  }
+
+  function returned(name, value, output) {
+    show("called", name + " returned");
+    const result = document.createElement("code");
+    result.id = "call-value";
+    result.textContent = value ?? "void";
+    panel.firstElementChild.append(" ", result);
+    if (output) {
+      const text = document.createElement("pre");
+      text.id = "call-output";
+      text.setAttribute("aria-label", "Program output");
+      text.textContent = output;
+      panel.append(text);
+    }
+    actions();
+  }
+
   async function invoke(name) {
     const attempt = ++request;
     pending("calling", "Calling " + name + "…");
     try {
       const {value, output} = await jobs().invoke(current, name);
       if (attempt !== request) return;
-      show("called", name + " returned");
-      const result = document.createElement("code");
-      result.id = "call-value";
-      result.textContent = value ?? "void";
-      panel.firstElementChild.append(" ", result);
-      if (output) {
-        const text = document.createElement("pre");
-        text.id = "call-output";
-        text.setAttribute("aria-label", "Program output");
-        text.textContent = output;
-        panel.append(text);
-      }
-      actions();
+      returned(name, value, output);
     } catch (error) {
       if (attempt === request) failure(error);
     }
@@ -135,9 +145,7 @@ export function setupCompiler(project, reveal, jobs) {
         return;
       }
       current = {...result, revision};
-      const exports = result.exports.map(word => word.name).join(", ");
-      show("ready", "Compiled · " + result.bytes.length + " bytes", "Exports · " + exports);
-      actions();
+      ready();
     } catch (error) {
       if (id === request) failure(error);
     }
