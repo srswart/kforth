@@ -1,0 +1,72 @@
+[
+  {
+    "file": "stdlib/numeric.kf",
+    "quote": "    2dup > IF swap THEN",
+    "advance": "ADV-STDLIB-001",
+    "serves": {
+      "advance": "ADV-STDLIB-001",
+      "question": 2
+    },
+    "kind": "tried",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I tried ordering the bounds by subtracting them and testing the sign. The smallest i32 minus the largest wraps to 1. That swapped an already ordered interval and sent zero all the way to the lower limit.",
+    "evidence": "I replaced `2dup >` with `2dup - 0>` in a copy, loaded it with --lib and ran `0 -2147483648 2147483647 clamp`. The result was −2147483648. The shipped comparison returned 0."
+  },
+  {
+    "file": "stdlib/numeric.kf",
+    "quote": "    rot dup >r -rot clamp r> = ;",
+    "advance": "ADV-STDLIB-001",
+    "serves": {
+      "advance": "ADV-STDLIB-001",
+      "question": 3
+    },
+    "kind": "rejected",
+    "topic": "data",
+    "basis": "observed",
+    "body": "Adding one to the high bound before `within` looked like a shortcut for inclusive membership after sorting. For the full i32 domain the increment makes the two endpoints identical. The resulting half-open interval is empty.",
+    "evidence": "I ran `10 0 10 1+ within` and got −1. With `0 -2147483648 2147483647 1+ within` the same shortcut gave 0, excluding a value in the middle of the interval."
+  },
+  {
+    "file": "src/driver/mod.rs",
+    "quote": "                .and_then(libraries::standard_module)",
+    "advance": "ADV-STDLIB-001",
+    "serves": {
+      "advance": "ADV-STDLIB-001",
+      "question": 4
+    },
+    "kind": "reason",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "A caller can have a file named exactly like the bundled selection. I put a malformed file named numeric in the working directory to check which input each spelling picked up. Only the explicit file option saw the malformed header.",
+    "evidence": "With `bad-name!` on line one of numeric, `kforth check kit/clamp.kf --stdlib numeric` checked six words. Changing only --stdlib to --lib reported bad-name! in library 1."
+  },
+  {
+    "file": "web/editor.js",
+    "quote": "    files.some(([name]) => name.toLowerCase() === \"numeric.kf\");",
+    "advance": "ADV-STDLIB-001",
+    "serves": {
+      "advance": "ADV-STDLIB-001",
+      "question": 5
+    },
+    "kind": "keep",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "Keep module identity checks in the loader even when the button is disabled for an attached filename. I renamed the library to custom.kf and changed only the case of its declared name. The button remained enabled and the loader caught the collision.",
+    "evidence": "Offline Chromium at widths 320 and 1280 reported “duplicate module: nUMErIC and Numeric” at numeric.kf:1:9 after Add Numeric and Compile. The two files had different names and different text."
+  },
+  {
+    "file": "tests/compile_editor.py",
+    "quote": "    editor.fill(\"use: Numeric export : limit ( -- i32 ) 11 0 10 clamp ; : main ( -- i32 ) limit ;\")",
+    "advance": "ADV-STDLIB-001",
+    "serves": {
+      "advance": "ADV-STDLIB-001",
+      "question": 6
+    },
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "I first tried to share a single exported main between Run and the Wasm call. Even an integer literal in that definition failed checking, which isolated the fixture mistake from module loading.",
+    "evidence": "Checking a one-line file containing `export : main ( -- i32 ) 11 ;` failed at column 10 with “main must be private with effect ( -- i32 )”."
+  }
+]

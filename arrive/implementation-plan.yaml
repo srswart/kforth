@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-20T09:31:12Z'
+  updated_at: '2026-12-20T09:44:10Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -863,7 +863,7 @@ passes:
           - id: ADV-STDLIB-001
             advance_id: ADV-STDLIB-001
             title: "Establish opt-in standard modules and numeric helpers"
-            status: in_progress
+            status: done
             owner: 081-freecast
             dependencies: [ADV-HOSTS-013]
             notes: "Check the proposed clamp operation on −2, 5 and 11 between 0 and 10 for 0, 5 and 10. Test both endpoints and document reversed bounds."
