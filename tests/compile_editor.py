@@ -209,7 +209,8 @@ def check_compile_editor(page, touch=False):
     press("#compile")
     state("ready")
     for name, n in [("score", 7), ("count", 2), ("first-score", 7), ("has-zero", -1), ("missing", 0)]:
-        press(f"#build [data-export={name}]")
+        page.select_option("#export-name", name)
+        press("#call-export")
         assert f"{name} returned {n}" in state("called")
     press("#reset")
     select("Getting started")
