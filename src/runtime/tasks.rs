@@ -7,6 +7,12 @@ use std::sync::{
 
 type ResultOf<T> = Result<T, &'static str>;
 
+pub const STEP_LIMIT: usize = 100_000;
+pub const TEXT_WORK_LIMIT: usize = 4 << 20;
+pub const TRANSFER_LIMIT: usize = 1 << 20;
+pub const START_LIMIT: usize = 64;
+pub const LIVE_LIMIT: usize = 8;
+
 #[derive(Default)]
 struct Budget {
     instructions: AtomicUsize,
@@ -64,7 +70,7 @@ pub fn absorb([steps, bytes, moved]: [usize; 3]) -> ResultOf<()> {
         charge(
             &b.instructions,
             steps,
-            100_000,
+            STEP_LIMIT,
             "instruction budget exceeded",
         )
     })?;
@@ -77,18 +83,28 @@ pub fn tick() -> ResultOf<()> {
         if b.cancelled.load(Relaxed) {
             return Err("task cancelled");
         }
-        charge(&b.instructions, 1, 100_000, "instruction budget exceeded")
+        charge(
+            &b.instructions,
+            1,
+            STEP_LIMIT,
+            "instruction budget exceeded",
+        )
     })
 }
-
-pub const TEXT_WORK_LIMIT: usize = 4 << 20;
 
 pub fn text(n: usize) -> ResultOf<()> {
     CURRENT.with_borrow(|b| charge(&b.text, n, TEXT_WORK_LIMIT, "text budget exceeded"))
 }
 
 pub fn transfer(n: usize) -> ResultOf<()> {
-    CURRENT.with_borrow(|b| charge(&b.transfers, n, 1 << 20, "task transfer budget exceeded"))
+    CURRENT.with_borrow(|b| {
+        charge(
+            &b.transfers,
+            n,
+            TRANSFER_LIMIT,
+            "task transfer budget exceeded",
+        )
+    })
 }
 
 pub struct Ticket(Arc<Budget>);
@@ -101,8 +117,13 @@ impl Drop for Ticket {
 
 pub fn reserve() -> ResultOf<Ticket> {
     let budget = CURRENT.with_borrow(Arc::clone);
-    charge(&budget.started, 1, 64, "submission task limit exceeded")?;
-    charge(&budget.live, 1, 8, "live task limit exceeded")?;
+    charge(
+        &budget.started,
+        1,
+        START_LIMIT,
+        "submission task limit exceeded",
+    )?;
+    charge(&budget.live, 1, LIVE_LIMIT, "live task limit exceeded")?;
     Ok(Ticket(budget))
 }
 

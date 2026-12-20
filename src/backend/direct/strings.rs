@@ -1,6 +1,6 @@
 //! String owners and their temporary loans share a stable descriptor. Only
 //! the payload moves on growth. No String survives the enclosing export.
-use super::storage::{Storage, mem, trap_if};
+use super::storage::{Storage, mem};
 use super::{Op, Type, Word, declare, global};
 use crate::runtime::TEXT_WORK_LIMIT;
 use std::collections::BTreeMap;
@@ -67,16 +67,7 @@ impl<'a> Strings<'a> {
         let remaining = global(globals, 0);
         let free = global(globals, 0);
         let charge = declare(types, funcs, 1, false);
-        let mut f = Function::new([]);
-        let out = &mut f.instructions();
-        out.local_get(0).global_get(remaining).i32_gt_u();
-        trap_if(out);
-        out.global_get(remaining)
-            .local_get(0)
-            .i32_sub()
-            .global_set(remaining)
-            .end();
-        code.function(&f);
+        code.function(&super::byte_charge(remaining));
         let reserve = store.reserve(types, funcs, code);
         let extend = declare(types, funcs, 2, true);
         code.function(&extend_string(free, charge, reserve, store.copy));

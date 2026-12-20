@@ -50,6 +50,14 @@ fn uses_output(words: &[Word<'_>]) -> bool {
         .any(|i| matches!(i.op, Op::Emit | Op::Cr | Op::Print))
 }
 
+fn uses_tasks(words: &[Word<'_>]) -> bool {
+    words.iter().filter(|w| w.emitted()).any(|w| {
+        w.instructions
+            .iter()
+            .any(|i| matches!(i.op, Op::Spawn | Op::Channel))
+    })
+}
+
 fn uses_buffers(words: &[Word<'_>]) -> bool {
     words.iter().filter(|w| w.emitted()).any(|w| {
         w.inputs.iter().any(|v| v.ty == Type::Buffer)
@@ -104,11 +112,7 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         }
     }
     let (cells, lengths) = storage_declarations(words);
-    let concurrent = words.iter().filter(|w| w.emitted()).any(|w| {
-        w.instructions
-            .iter()
-            .any(|i| matches!(i.op, Op::Spawn | Op::Channel))
-    });
+    let concurrent = uses_tasks(words);
     if concurrent {
         source.push_str("mod tasks {\n");
         source.push_str(include_str!("../runtime/tasks.rs"));

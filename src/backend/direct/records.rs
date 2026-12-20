@@ -141,11 +141,11 @@ impl Frame<'_> {
         }
     }
 
-    pub fn discard(&self, source: Value, mut release: impl FnMut(u32)) {
+    pub fn visit_strings(&self, source: Value, mut visit: impl FnMut(u32)) {
         let layout = self.records.layout(source).unwrap();
         for (ty, local) in layout.leaves.iter().zip(self.locals(source)) {
             if *ty == Type::String {
-                release(local);
+                visit(local);
             }
         }
     }

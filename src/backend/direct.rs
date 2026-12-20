@@ -186,6 +186,19 @@ fn global(globals: &mut GlobalSection, initial: i32) -> u32 {
     index
 }
 
+pub(super) fn byte_charge(remaining: u32) -> Function {
+    let mut f = Function::new([]);
+    let out = &mut f.instructions();
+    out.local_get(0).global_get(remaining).i32_gt_u();
+    storage::trap_if(out);
+    out.global_get(remaining)
+        .local_get(0)
+        .i32_sub()
+        .global_set(remaining)
+        .end();
+    f
+}
+
 // Each body has one type entry in the same order as the function section.
 fn declare(
     types: &mut TypeSection,
@@ -237,7 +250,7 @@ fn lower(
             if inst.inputs[i].ty == Type::String {
                 strings().release(out, arg(i));
             } else if matches!(inst.inputs[i].ty, Type::Record(_)) {
-                frame.discard(inst.inputs[i], |local| strings().release(out, local));
+                frame.visit_strings(inst.inputs[i], |local| strings().release(out, local));
             }
         };
         match inst.op {

@@ -5,7 +5,7 @@ pub(crate) mod output;
 #[cfg(target_arch = "wasm32")]
 pub mod remote;
 pub(crate) mod storage;
-mod tasks;
+pub(crate) mod tasks;
 mod worker;
 use crate::bindings::ui::{Control, View};
 use crate::syntax::{Declaration, Element};

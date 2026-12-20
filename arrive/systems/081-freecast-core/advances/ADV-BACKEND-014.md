@@ -7,12 +7,12 @@ advance:
   components: ["backend", "runtime", "checker"]
   started_at: "2026-12-19T13:07:24Z"
   implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  review_time_estimate_minutes: 90
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
-  risk_flags: []
+  risk_flags: [concurrency]
   evidence: []
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
