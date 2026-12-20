@@ -69,6 +69,14 @@ def check_compiler_workers(browser):
     submit("9")
     page.click("#examples")
     page.get_by_role("button", name="Worker isolation", exact=True).click()
+    # Stop in the launch task, before the worker can deliver any result.
+    assert page.evaluate("""() => {
+        document.querySelector("#compile").click();
+        if (active !== 1) return false;
+        document.querySelector("#stop-build").click();
+        return active === 0;
+    }""")
+    state("stopped")
     page.evaluate("hold = true")
     page.click("#compile")
     page.wait_for_function("delayed.length === 1")
@@ -130,13 +138,36 @@ def check_compiler_workers(browser):
     assert page.evaluate("!active && !urls.size && !artifact()")
     assert panel.is_hidden() and not stack.count()
     assert page.evaluate("new Set(sent.map(x => x[1])).size === sent.length")
+    page.evaluate("hold = false")
+    page.evaluate("""async () => {
+      function check(ok) { if (!ok) throw Error("unexpected worker result"); }
+      async function refused(promise) {
+        try { await promise; } catch { return; }
+        throw Error("expected rejection");
+      }
+      const source = "export : zero ( -- i32 ) 0 ; export : silent ( -- ) ; " +
+        "export : write ( i32 -- ) spaces ; export : sub ( i32 i32 -- i32 ) - ;";
+      const p = await jobs.compile(source.padEnd(65536));
+      check((await jobs.invoke(p, "write", [8192])).output.length === 8192);
+      await refused(jobs.invoke(p, "write", [8193]));
+      check((await jobs.invoke(p, "sub", [9, 4])).value === 5);
+      check((await jobs.invoke(p, "zero")).value === 0);
+      check((await jobs.invoke(p, "silent")).value === null);
+      const before = sent.length;
+      await refused(jobs.compile(" ".repeat(65537)));
+      await refused(jobs.invoke({...p, bytes: new Uint8Array(1048577)}, "zero"));
+      await refused(jobs.invoke(p, "__kf_output_ptr"));
+      await refused(jobs.invoke(p, "sub", [1, 2147483648]));
+      check(sent.length === before && active === 0 && urls.size === 0);
+    }""")
+    print("PASS worker source, module and output limits, public dispatch, void and zero")
     # Fail closed. The REPL can still run even on a host that blocks workers.
     page.evaluate("window.Worker = undefined")
     page.click("#compile")
     assert "worker" in state("error").lower()
     submit("3 4 +")
     assert stack.inner_text() == "7"
-    page.evaluate("window.Worker = class {constructor(){throw Error('blocked')}}")
+    page.evaluate("() => {window.Worker = class {constructor(){throw Error('blocked')}}}")
     page.click("#compile")
     assert "worker" in state("error").lower()
     assert page.evaluate("!artifact()")
