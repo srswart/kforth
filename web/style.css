@@ -364,3 +364,21 @@ h3:first-child { margin-top: 0; }
   #build:not([hidden]):has(#export-form) { max-height: 254px; }
   #export-name { font-size: 14px; padding-inline: 3px; }
 }
+
+/* Locked project controls stay inside the scrollable Libraries dialog. */
+#library-dialog [hidden] { display: none; }
+#bundle-panel { background: var(--bar); padding: 14px; margin-bottom: 16px; font-size: 13px; overflow-wrap: anywhere; }
+#bundle-panel h3 { margin: 0; }
+.bundle-actions, .bundle-pickers { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.bundle-pickers label { min-width: 0; flex: 1 1 185px; color: var(--muted); }
+.bundle-pickers input { display: block; margin-top: 3px; width: 100%; font-size: 12px; }
+.bundle-pickers input::file-selector-button, .bundle-actions button {
+  color: #dfd5ff; background: #332d4b; border: 0; border-radius: 7px; padding: 0 10px; height: 36px; cursor: pointer;
+}
+#open-bundle { background: var(--accent); color: var(--bg); }
+#bundle-info { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 14px; }
+#bundle-state, #libraries[data-locked="verified"] { color: var(--green); }
+#bundle-error, #libraries[data-locked="edited"], #bundle-info:has(#save-bundle:disabled) strong { color: #ff9999; }
+#bundle-error:not(:empty) { margin-top: 10px; white-space: pre-wrap; }
+#package-list { font: 12px/1.7 var(--mono); list-style: none; margin: 6px 0; padding: 0; }
+#bundle-info .bundle-actions { margin-bottom: 0; }

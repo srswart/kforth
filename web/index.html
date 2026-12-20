@@ -162,6 +162,7 @@
       <p><code>over</code>, <code>tuck</code>, <code>2dup</code> and <code>2over</code> copy integers, tokens, locations or static text. <code>2swap</code> exchanges two pairs. <code>nip</code> drops the second item. <code>2drop</code> removes the top item first. Try <code>see 2over</code> for its stack effect.</p>
       <p>Names ignore case. The first parentheses after a word name give its checked types. Elsewhere, use <code>( a comment )</code> or <code>\</code> to comment to the end of a line.</p>
       <h3>Reuse modules</h3>
+      <p>Open <b>Libraries → Locked project</b> to try Combined or Difference. Select Done and review the caller. Run starts a new session. Compile builds a separate Wasm module. Save bundle includes your caller edits and the verified dependencies.</p>
       <p>Choose <b>Examples → Modules and libraries</b>. Select <b>Libraries</b> to inspect the three files. Run the caller for 20, then try <code>4 Double::scale</code> and <code>4 Triple::scale</code>. A bare <code>scale</code> has two matches.</p>
       <p>Open your own caller in the editor and select the other files together under <b>Libraries</b>. Each file contains one <code>module: Name</code> ending in <code>;module</code>. Put <code>use: Name</code> before the definitions that need it. Add <code>pub</code> before a definition to share it. Downloads save one file at a time.</p>
       <h3>Calculate with numbers and flags</h3>
@@ -200,6 +201,30 @@
       <button id="close-libs">Done</button>
     </form>
     <article>
+      <section id="bundle-panel" aria-labelledby="bundle-title">
+        <h3 id="bundle-title">Locked project</h3>
+        <p>Try a sample or open a bundle with a lock you trust. Review the caller before Run.</p>
+        <div class="bundle-actions">
+          <button data-bundle="combined.kfb">Combined</button>
+          <button data-bundle="difference.kfb">Difference</button>
+        </div>
+        <div class="bundle-pickers">
+          <label>Bundle (.kfb)<input type="file" id="bundle-file" accept=".kfb"></label>
+          <label>Trusted lock<input type="file" id="bundle-lock" accept=".lock"></label>
+        </div>
+        <button id="open-bundle" disabled>Verify and open</button>
+        <p id="bundle-error" role="alert"></p>
+        <div id="bundle-info" hidden>
+          <strong id="bundle-state" role="status"></strong>
+          <ul id="package-list"></ul>
+          <div class="bundle-actions">
+            <button id="restore-bundle" hidden>Restore libraries</button>
+            <button id="save-bundle">Save bundle</button>
+            <button id="save-lock">Save lock</button>
+          </div>
+        </div>
+      </section>
+      <div id="loose-libraries">
       <p>Choose one .kf file per module. Run and Compile use the root and all attachments, up to 64 KiB. Download edits before replacing files.</p>
       <div class="standard-module">
         <button id="add-numeric" data-standard="numeric.kf">Add Numeric</button>
@@ -220,6 +245,7 @@
       <div class="standard-module">
         <button id="add-maps" data-standard="maps.kf">Add Maps</button>
         <p>Use <code>use: Maps</code> for <code>IntMap</code>, <code>StringMap</code> and <code>tally</code>.</p>
+      </div>
       </div>
       <div id="library-list"></div>
       <p id="library-error" role="alert"></p>

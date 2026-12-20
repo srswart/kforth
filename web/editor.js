@@ -247,12 +247,14 @@ function highlight() {
 }
 
 // The compiler numbers the root zero, then libraries in attachment order.
+let locked = null;
 let projectFiles = [];
 let active = 0;
 let selection = 0;
 
 export function project() {
   return {
+    bundle: locked,
     names: projectFiles.map(([name]) => name),
     root: projectFiles[0][1],
     libraries: projectFiles.slice(1).map(([, text]) => text),
@@ -293,18 +295,22 @@ function menu(open) {
   if (open) choices.scrollTop = 0;
 }
 
-export function setupEditor(run, onError, changed) {
-  function replace(root, libraries) {
+export function setupEditor(run, onError, changed, openBundle) {
+  function replace(root, libraries, bundle = null) {
     selection++;
+    if (locked !== bundle) locked?.close();
+    locked = bundle;
     projectFiles = [root, ...libraries];
     showFile(0);
     listLibraries(libraries);
+    showBundle();
     changed();
   }
   replace(["main.kf", samples["Getting started"]], []);
   source.addEventListener("input", () => {
     selection++;
     projectFiles[active][1] = source.value;
+    if (locked) showBundle();
     changed();
     highlight();
   });
@@ -358,21 +364,98 @@ export function setupEditor(run, onError, changed) {
     try {
       if (file.size > 65536) throw new Error("Choose a .kf file up to 64 KiB.");
       const root = await readFile(file);
-      if (selection === request) replace(root, projectFiles.slice(1));
+      if (selection === request) replace(root, projectFiles.slice(1), locked);
     } catch (error) {
       if (selection === request) onError(error.message);
     }
   };
   document.querySelector("#save").onclick = () => download(filename.textContent, source.value);
   setupLibraries(libraries => replace(projectFiles[0], libraries));
+  setupBundles(openBundle, replace);
 }
 
 function download(name, text) {
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([text], {type: "text/plain"}));
+  link.href = URL.createObjectURL(new Blob([text], {type: typeof text === "string" ? "text/plain" : "application/octet-stream"}));
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+const byId = id => document.getElementById(id);
+
+function showBundle() {
+  const dirty = locked?.changed(project().libraries);
+  byId("bundle-info").hidden = !locked;
+  byId("loose-libraries").hidden = !!locked;
+  byId("choose-libs").hidden = !!locked;
+  byId("save-bundle").disabled = !!dirty;
+  byId("restore-bundle").hidden = !dirty;
+  byId("libraries").dataset.locked = locked ? (dirty ? "edited" : "verified") : "";
+  byId("clear-libs").textContent = locked ? "Remove libraries and lock" : "Remove all";
+  byId("bundle-state").textContent = dirty ? "Dependency changed" : "Verified dependencies";
+  byId("bundle-error").textContent = "";
+  byId("package-list").replaceChildren(...(locked?.packages ?? []).map(pkg => {
+    const row = document.createElement("li");
+    row.textContent = pkg.name + " " + pkg.version + " · " + pkg.modules.join(", ");
+    return row;
+  }));
+}
+
+function setupBundles(openBundle, replace) {
+  const dialog = byId("library-dialog");
+  const archive = byId("bundle-file"), lock = byId("bundle-lock");
+  const error = byId("bundle-error");
+  const open = byId("open-bundle");
+  function update() {
+    selection++;
+    error.textContent = "";
+    open.disabled = !(archive.files.length && lock.files.length);
+  }
+  archive.onchange = lock.onchange = update;
+  dialog.addEventListener("close", () => { selection++; });
+  function activate(bytes, expected) {
+    const bundle = openBundle(bytes, expected);
+    replace(["main.kf", bundle.root], bundle.files(), bundle);
+    archive.value = lock.value = "";
+    update();
+    byId("bundle-info").scrollIntoView({block: "nearest"});
+  }
+  open.onclick = async () => {
+    const request = ++selection;
+    const file = archive.files[0], trusted = lock.files[0];
+    error.textContent = "";
+    try {
+      if (file.size > 8 << 20 || trusted.size > 4 << 20) {
+        throw Error("Choose a bundle up to 8 MiB and a lock up to 4 MiB.");
+      }
+      const [bytes, expected] = await Promise.all([file.arrayBuffer(), trusted.arrayBuffer()]);
+      if (selection === request && dialog.open) activate(new Uint8Array(bytes), new Uint8Array(expected));
+    } catch (e) {
+      if (selection === request) error.textContent = e.message;
+    }
+  };
+  for (const button of dialog.querySelectorAll("[data-bundle]")) {
+    button.onclick = () => {
+      selection++;
+      try {
+        const encode = text => new TextEncoder().encode(text);
+        activate(encode(demo[button.dataset.bundle]), encode(demo["kforth.lock"]));
+      } catch (e) {
+        error.textContent = e.message;
+      }
+    };
+  }
+  byId("restore-bundle").onclick = () => replace(projectFiles[0], locked.files(), locked);
+  byId("save-lock").onclick = () => download("kforth.lock", locked.lock);
+  byId("save-bundle").onclick = () => {
+    const {root, libraries} = project();
+    try {
+      download("project.kfb", locked.check(root, libraries, true));
+    } catch (e) {
+      error.textContent = e.message;
+    }
+  };
 }
 
 const standardModules = document.querySelectorAll("button[data-standard]");

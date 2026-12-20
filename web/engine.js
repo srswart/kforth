@@ -24,6 +24,60 @@ export async function connect(available = () => []) {
     return JSON.parse(decoder.decode(reply));
   }
 
+  // Keep an immutable reference copy for the worker. The REPL and exporter
+  // use Rust's own copy, so an edited attachment must block all three actions.
+  let current;
+  function openBundle(archive, lock) {
+    if (!(archive instanceof Uint8Array) || !(lock instanceof Uint8Array) ||
+        archive.length > 8 << 20 || lock.length > 4 << 20) {
+      throw Error("Choose a bundle up to 8 MiB and a lock up to 4 MiB.");
+    }
+    const ptr = wasm.prepare_bundle(lock.length, archive.length);
+    if (!ptr) throw Error("Cannot allocate bundle input.");
+    const input = new Uint8Array(wasm.memory.buffer, ptr, lock.length + archive.length);
+    input.set(lock);
+    input.set(archive, lock.length);
+    const info = responseAt(wasm.open_bundle());
+    if (info.error) throw Error(info.error);
+
+    function changed(libraries) {
+      return libraries.length !== info.files.length ||
+        info.files.some(([, text], i) => libraries[i] !== text);
+    }
+    function guard(libraries) {
+      if (current !== bundle) throw Error("This bundle has been replaced.");
+      if (changed(libraries)) throw Error("Locked dependency changed. Restore libraries or open an updated bundle.");
+    }
+    function check(root, libraries, save = false) {
+      guard(libraries);
+      const bytes = encoder.encode(root);
+      if (bytes.length > 65536) throw Error("Project source exceeds 64 KiB");
+      const start = wasm.prepare(bytes.length);
+      new Uint8Array(wasm.memory.buffer, start, bytes.length).set(bytes);
+      const result = responseAt(wasm.check_bundle(save));
+      if (result.error) throw Error(result.error);
+      if (save) return new Uint8Array(wasm.memory.buffer, result.ptr, result.size).slice();
+    }
+
+    const bundle = {
+      root: info.root, packages: info.packages, lock: lock.slice(),
+      files: () => info.files.map(file => file.slice()),
+      changed, check,
+      play(root, libraries) {
+        guard(libraries);
+        return schedule(7, root);
+      },
+      close() {
+        if (current === bundle) {
+          current = null;
+          wasm.close_bundle();
+        }
+      },
+    };
+    current = bundle;
+    return bundle;
+  }
+
   function compile(source, libraries = []) {
     return compileProject(wasm, encoder.encode(JSON.stringify([source, libraries])));
   }
@@ -148,7 +202,7 @@ export async function connect(available = () => []) {
 
   return {
     pushImage: (...args) => { cancel(); return pushImage(...args); },
-    preview, cancel, compile, isolated: isolatedJobs(module, compileProject),
+    preview, cancel, compile, openBundle, isolated: isolatedJobs(module, compileProject),
     event: data => schedule(6, data),
     enter: source => schedule(0, source),
     play: (source, libraries = []) => libraries.length

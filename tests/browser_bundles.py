@@ -97,7 +97,7 @@ def check_bundles(browser):
                     broken = lab / "bad.kfb"
                     broken.write_bytes(bad)
                     upload(broken)
-                    page.get_by_text(message, exact=False).filter(visible=True).first.wait_for()
+                    page.wait_for_function("s => document.querySelector('#bundle-error').textContent.includes(s)", arg=message)
                     assert message in page.inner_text("#bundle-error")
                     assert page.input_value("#source") == root
                     assert download("#save-bundle") == original

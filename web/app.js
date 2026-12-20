@@ -164,9 +164,15 @@ async function submit(text) {
 
 async function run() {
   if (!engine || waiting) return;
-  const {names, root, libraries} = project();
+  const {names, root, libraries, bundle} = project();
   print("Run " + names[0], "sent");
-  let reply = engine.play(root, libraries);
+  let reply;
+  try {
+    reply = bundle ? bundle.play(root, libraries) : engine.play(root, libraries);
+  } catch (error) {
+    print(error.message, "error");
+    return;
+  }
   if (reply instanceof Promise) {
     busy(true);
     reply = await reply;
@@ -177,7 +183,10 @@ async function run() {
 }
 
 const compiler = setupCompiler(project, reveal, () => engine?.isolated);
-setupEditor(run, message => print(message, "error"), compiler.changed);
+setupEditor(run, message => print(message, "error"), compiler.changed, (archive, lock) => {
+  if (!engine || waiting) throw Error("Wait for the current operation to finish.");
+  return engine.openBundle(archive, lock);
+});
 $("#compile").onclick = compiler.compile;
 $("#prompt").onsubmit = e => {
   e.preventDefault();

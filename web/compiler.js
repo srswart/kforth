@@ -182,9 +182,10 @@ export function setupCompiler(project, reveal, jobs) {
   async function compile() {
     const id = ++request;
     releaseBuild();
-    const {root, libraries, names} = project();
+    const {root, libraries, names, bundle} = project();
     pending("pending", "Compiling…");
     try {
+      bundle?.check(root, libraries);
       const result = await jobs().compile(root, libraries);
       if (id !== request) return;
       if (result.error) {

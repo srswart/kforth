@@ -3,6 +3,7 @@ from base64 import b64encode
 import json
 from pathlib import Path
 import shutil
+import tempfile
 import subprocess
 
 WEB = Path(__file__).resolve().parent
@@ -48,6 +49,18 @@ def build():
     project = WEB.parent / "examples/library"
     files = {name: (project / name).read_text(encoding="utf-8")
              for name in ("combined.kf", "base.kf", "double.kf", "triple.kf")}
+    # Build both samples with the real encoder. Preserve exact LF/CRLF bytes
+    # when embedding them and the separately reviewed example lock in JSON.
+    files["kforth.lock"] = (project / "kforth.lock").read_bytes().decode()
+    with tempfile.TemporaryDirectory() as tmp:
+        for name in ("combined", "difference"):
+            out = Path(tmp) / (name + ".kfb")
+            subprocess.run(["cargo", "run", "--quiet", "--locked", "--example", "bundle",
+                            "--", "pack", project / "kforth.lock", project / (name + ".kf"),
+                            out, "scale-double,scale-triple", project / "base.kfp",
+                            project / "double.kfp", project / "triple.kfp"],
+                           cwd=WEB.parent, check=True)
+            files[out.name] = out.read_bytes().decode()
     files["tasks.kf"] = (project.parent / "tasks.kf").read_text(encoding="utf-8") + "\nmain\n"
     for name in ("numeric.kf", "text.kf", "bytes.kf", "sequences.kf", "maps.kf"):
         files[name] = (WEB.parent / "stdlib" / name).read_text(encoding="utf-8")
