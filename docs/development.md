@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [83 lessons and 164 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [84 lessons and 168 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -67,7 +67,11 @@ Each successful editor run starts a fresh session. The console continues that se
 
 ### Try the browser compiler
 
-On the served playground page, open the JavaScript console and follow [Lesson 83](learning/phase-17.md). The [compiler API](tech-direction/repl-contract.md#browser-compiler) works in both builds. The editor's **Run** command continues to interpret the source. The next advance connects editor changes to diagnostics.
+Choose **Examples → Arithmetic**. Press **Compile** or **Ctrl/⌘ + Shift + Enter** to build the current project in memory. The panel reports its revision, Wasm size and export names. **Run** still interprets the source in a fresh session. The starter's interactive expressions are meant for **Run**. Compiling a file requires an eligible export.
+
+Select a diagnostic to focus the offending text. **Loan** and **Expansion** show related locations. Edit attachments via **Libraries → Edit in editor**. Use **← Root** to return. Download each changed file before switching projects. [Lesson 84](learning/phase-17.md#84--which-edit-produced-this-module) walks through a repair and [Lesson 83](learning/phase-17.md) demonstrates the [compiler API](tech-direction/repl-contract.md#browser-compiler).
+
+Run `python3 tests/compile_editor.py` to exercise the editor offline, including reverse delivery of two builds.
 
 With the browser test dependencies installed, run `python3 tests/compiler_browser.py` to compare the embedded offline compiler with `kforth build --target wasm-direct` on every portable case. This check is also part of `python3 tests/browser.py`.
 

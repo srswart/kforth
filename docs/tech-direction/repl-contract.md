@@ -131,7 +131,7 @@ Enter `"hi" string Label keep`, then try `dup`. The attempted copy fails and the
 
 ## Project libraries
 
-Choose **Examples → Modules and libraries** to get a caller and three local library sources. Open **Libraries** to inspect or download any attached file. **Replace files** selects the entire library set. **Remove all** clears the attachments. Opening a different local caller keeps the attachments for reuse. Choosing another built-in example replaces the project. The source download button saves the caller alone.
+Choose **Examples → Modules and libraries** to get a caller and three local library sources. Open **Libraries** to inspect or download an attachment. Choose **Edit in editor** to change it. Use **← Root** to return without discarding unsaved source. **Replace files** selects the entire library set. **Remove all** clears the attachments. Opening a different local caller keeps the attachments for reuse. Choosing another built-in example replaces the project. The source download button saves the visible file. Download edited files before replacing them.
 
 Each file contains one [module](prototype-contract.md#phase-12-modules-and-libraries). Press **Run** to check the whole project. The combined source budget for interactive use is 64 KiB, including a newline after every library. The existing retained dictionary limit also applies. Reset clears the running session. It leaves the editor and its attachments ready to run again.
 
@@ -165,6 +165,12 @@ The image adapter accepts a `Uint8Array` or `Uint8ClampedArray` with exactly fou
 [Browser tests](../../tests/browser.py) compare the native and browser REPLs with [the compiled host cases](../../tests/hosts.py), compare diagnostics, and test the editor, dictionary, stack, history and standalone HTML. A browser reload starts a new session. Files move through the local open and download controls.
 
 ## Browser compiler
+
+**Compile** or **Ctrl/⌘ + Shift + Enter** takes the unsaved root and every attachment, even while a library is visible. The [result panel](../../web/compiler.js) reports progress and the revision that produced the outcome. A successful compile shows byte size and export names. **Run** continues to interpret the whole project. Compiling cannot change a pending console submission.
+
+One revision covers all files. An edit, root load, library replacement or removal, or example change advances it and discards the artifact and diagnostic. Merely switching the visible file preserves the result. Repeated attempts at one revision have distinct request numbers. A new attempt, a session reset or hiding the page via `pagehide` retires earlier attempts. Both late results and late errors are ignored. Reset preserves the source.
+
+Location buttons select the exact range in the original file, including a loan or expansion site when present. [The editor](../../web/editor.js) uses attachment numbers even when different files share a name. It normalizes CRLF and CR to LF at import and converts byte offsets to UTF-16 indices at selection time.
 
 `engine.compile(source, libraries = [])` is synchronous. Pass a root string and an array of complete library strings. The [compiler adapter](../../src/web/compiler.rs) resolves these files, checks ownership and emits a validated `wasm-direct` module. It neither calls the program's entry points nor reads or changes the interactive session. A program needs an eligible export. It can omit `main`. See [Lesson 83](../learning/phase-17.md) for a runnable call.
 

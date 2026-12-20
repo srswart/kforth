@@ -69,3 +69,63 @@ Expect `["editor", "Rates"]` and −6, 0, 8. Replacing `*` with `+` also type-ch
 </details>
 
 [Run the browser check](../../tests/compiler_browser.py) with `python3 tests/compiler_browser.py` after installing the [test dependencies](../development.md). It compares the offline compiler with direct CLI builds and checks the stack, attached sources and ownership errors. Continue with T41, D41, R41 and W41 in the [practice set](practice.jsonl) and [answer key](checks.md).
+
+## 84 · Which edit produced this module?
+
+Open the [playground](../development.md#browser-playground), leave `9` on the console stack and choose **Examples → Modules and libraries**. Change `4 combined` to `5 combined` in the root. Predict the stack after **Compile** and after **Run**.
+
+### Trace the project
+
+1. Press **Compile** or **Ctrl/⌘ + Shift + Enter**. Look for `combined` and the revision number. Note the console stack.
+2. Open **Libraries · 3**, expand `base.kf` and select **Edit in editor**. Keep the existing declarations. Immediately below `module: Base` insert the following four lines.
+
+```forth
+: conflict ( -- )
+    "é" string &
+    swap & drop
+    drop ;
+```
+
+3. Compile again. Follow the first location, then **Loan**. Which value does each token act on? Can adding another `drop` fix it?
+4. Try replacing the last line with `swap drop drop ;`. Compile while viewing Base. Then press **Run** and use **← Root** to inspect your first edit.
+
+<details>
+<summary>Check the stack and the two locations</summary>
+
+In the [loan example](../../tests/fixtures/loan-error.kf), let `S` represent the owner and `a` and `b` represent shared references to it. On line 3 in Base, `&` creates `[ S, a ]`. Line 4 transforms that into `[ a, S ]`, `[ a, S, b ]`, then `[ a, S ]`. Dropping `S` on line 5 would leave `a` pointing to discarded storage. A second `drop` would come too late. The repair puts `a` on top and releases it first.
+
+The compiler checks every attached file, even a word that `combined` never calls. The error selects `base.kf:5:5`. The loan starts at `base.kf:3:16`. Both the failing and repaired builds leave 9 in the console. **Run** starts a fresh session with the edited root. Double contributes 10 and Triple contributes 15, leaving `[ 25 ]`.
+
+</details>
+
+### Exercise · Receive two replies
+
+A user compiles the project twice without editing. The second attempt fails first. The older attempt finishes successfully a moment later. Both concern the same revision. Should the editor show a usable module? What if the user changed only a library or pressed Reset while waiting?
+
+<details>
+<summary>Follow the result through the implementation</summary>
+
+The [editor](../../web/editor.js) copies the current root and ordered library strings into a request. The [compiler controller](../../web/compiler.js) distinguishes **which text** by revision and **which attempt** by request number. Starting a new request discards the previous result immediately. Only the latest attempt can publish. The error remains and there is no current module. A library edit changes the project revision. Reset retires the request and keeps the text.
+
+In [the offline test](../../tests/compile_editor.py), `check_compile_order` delays delivery of real results. A normal build still invokes the synchronous compiler on the page. Delaying the reply lets us test the ordering rule before moving that work to a worker.
+
+</details>
+
+### Exercise · Find the token after an emoji
+
+Paste this into an attachment or open it as the root. Compile and choose the location.
+
+```forth
+module: Bad
+: badword ( -- ) "🙂" drop missing ;
+;module
+```
+
+<details>
+<summary>Why the selection starts at 39</summary>
+
+The editor normalizes line endings before compiling. In this text `missing` starts at line 2, column 27. The prefix has 38 Unicode scalar values. The emoji uses four UTF-8 bytes and two UTF-16 code units. The Rust span is `[41, 48)` in bytes. The textarea needs `[39, 46)`. Decoding the byte prefixes and measuring their JavaScript lengths selects the seven intended characters.
+
+</details>
+
+Run `python3 tests/compile_editor.py` with the [browser dependencies](../development.md#test-all-three-hosts). Try T42, D42, R42 and W42 in the [practice set](practice.jsonl) before reading the [answers](checks.md).

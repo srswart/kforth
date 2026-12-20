@@ -346,6 +346,17 @@ Use the JavaScript console in [Lesson 83](phase-17.md) with a fresh engine.
 | R41 | `: session-only ( -- i32 ) 7 ; export : hidden ( -- i32 ) session-only ;` returns 7 from `hidden()`. | The REPL dictionary is private. Appending the definition changes the unknown word to a forbidden forward call. |
 | W41 | Attach `module: Rates pub : twice ( i32 -- i32 ) 2 * ; ;module` to `use: Rates export : cost ( i32 -- i32 ) twice ;`. | Expect −6, 0, 8. Using `2 +` gives −1, 2, 6. Both give 4 for input 2. |
 
+### Editor revisions and locations
+
+Use [Lesson 84](phase-17.md#84--which-edit-produced-this-module) and the **Compile** action.
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T42 | Compile preserves `[ 9 ]`. Run starts fresh and leaves `[ 49 ]`. Retain the newer attempt’s error and no artifact. | A revision check alone would accept a late success from the same revision. |
+| D42 | Select `[39,46)`. The emoji uses four UTF-8 bytes, two UTF-16 units and one source column. | Using `[41,48)` on the textarea selects `ssing ;`. The diagnostic still says line 2, column 27. |
+| R42 | `: conflict ( -- ) "é" string & swap & drop swap drop drop ; export : answer ( -- i32 ) 42 ;` | The bad step sees `[ shared-reference, owner ]`. A second drop cannot repair discarding the owner first. |
+| W42 | Attach `module: Rates pub : twice ( i32 -- i32 ) 2 * ; ;module` to `use: Rates export : price ( i32 -- i32 ) twice 3 + ; : main ( -- i32 ) 5 price ;`. | Expect −3, 3, 13. Changing `2 *` to `2 +` gives 2, 5, 10. Run while viewing the library to check the full project. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.
