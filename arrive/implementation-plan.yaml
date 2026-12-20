@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-20T17:51:21Z'
+  updated_at: '2026-12-20T18:22:25Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -988,3 +988,307 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-TOOLING-003, ADV-TOOLING-004]
             notes: "From a clean installation, fix a loan diagnostic, follow a library call, inspect both stacks at a breakpoint and finish with the same result as the CLI."
+  - id: pass-019
+    title: kforth specifications and word synthesis before Phase 21
+    order: 20
+    phases:
+      - id: phase-020a
+        title: Phase 20A · Named tests and isolated assertions
+        order: 28
+        items:
+          - id: ADV-SYNTAX-008
+            advance_id: ADV-SYNTAX-008
+            title: "Parse named tests and balanced assertions"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-TOOLING-005, ADV-HOSTS-011]
+            notes: "Continue after `T{ 7 square ->` at the prompt. Point at an unmatched opener at file EOF and reject a second arrow or trailing tokens after `trap`."
+          - id: ADV-CHECKER-017
+            advance_id: ADV-CHECKER-017
+            title: "Check assertion stacks in independent frames"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-SYNTAX-008]
+            notes: "Accept `T{ 1 2 -> 1 2 }T`. Reject an extra expected value, a leftover owner, a return-stack leak and `T{ drop -> trap }T` before execution."
+          - id: ADV-RUNTIME-010
+            advance_id: ADV-RUNTIME-010
+            title: "Run assertions without committing state"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CHECKER-017]
+            notes: "Write a cell, mutate a buffer and print in a passing case. A second case, a failing case and the next prompt must see the original state and no leaked output."
+          - id: ADV-BACKEND-016
+            advance_id: ADV-BACKEND-016
+            title: "Emit isolated test entry points through Rust"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-RUNTIME-010]
+            notes: "Run a division trap followed by a successful square. Report both results even when the first aborts its process. Compare a release export list with its pre-test baseline."
+          - id: ADV-BACKEND-017
+            advance_id: ADV-BACKEND-017
+            title: "Emit direct Wasm assertion probes"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-RUNTIME-010, ADV-HOSTS-012]
+            notes: "Observe `[1, 2]` distinctly from `[2, 1]`. Trap after a buffer write, then verify an unchanged read in a fresh case and a clean production module."
+          - id: ADV-CORE-013
+            advance_id: ADV-CORE-013
+            title: "Run one test file on five targets"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BACKEND-016, ADV-BACKEND-017]
+            notes: "Run a file without `main`. A mismatch exits unsuccessfully with the file, assertion span, expected and actual stacks. Unsupported targets and missing runners produce different errors."
+          - id: ADV-HOSTS-014
+            advance_id: ADV-HOSTS-014
+            title: "Verify assertion failures and recovery across hosts"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CORE-013]
+            notes: "Check `7 square -> 49`, its mutant `-> 48`, division by zero and a failed definition in the same corpus. Verify all five runner results and the preexisting terminal and browser stacks."
+      - id: phase-020b
+        title: Phase 20B · Contracts, invariants and reproducible laws
+        order: 29
+        items:
+          - id: ADV-SYNTAX-009
+            advance_id: ADV-SYNTAX-009
+            title: "Parse named effects, contract clauses and laws"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-HOSTS-014]
+            notes: "Parse an ordinary anonymous effect unchanged. Continue a multiline `ensures{` and reject an unclosed `assume{` or misplaced clause at the correct token."
+          - id: ADV-CHECKER-018
+            advance_id: ADV-CHECKER-018
+            title: "Resolve specification slots without changing word bodies"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-SYNTAX-009]
+            notes: "Reject an unused slot, `v` and `V` together, a result read in a precondition and an owned input read after consumption. Accept shared input inspection followed by a move in the body."
+          - id: ADV-CHECKER-019
+            advance_id: ADV-CHECKER-019
+            title: "Check clause purity through calls and token flow"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CHECKER-018, ADV-BINDINGS-004]
+            notes: "Accept a pure comparison through a helper. Reject hidden printing, mutation, mutable global reads, UI, task or channel work and an unresolved token call, even behind a branch."
+          - id: ADV-RUNTIME-011
+            advance_id: ADV-RUNTIME-011
+            title: "Enforce entry and exit contracts in the interpreter"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CHECKER-019]
+            notes: "Reject reversed bounds before any write. Force a false guarantee after writing and verify the original store, output and caller stack with both call and clause locations."
+          - id: ADV-BACKEND-018
+            advance_id: ADV-BACKEND-018
+            title: "Lower contract traps through Rust"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-RUNTIME-011]
+            notes: "Force the same failing guarantee on native, WASI and Rust-generated Wasm. Check a nested call, an exported word and an ordinary build with checks erased."
+          - id: ADV-BACKEND-019
+            advance_id: ADV-BACKEND-019
+            title: "Preserve contract checks and rollback in direct Wasm"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-RUNTIME-011]
+            notes: "Trigger a zero guarantee after writing output and a cell. A later call must observe no new text and the original value. Compare the reported clause with the interpreter."
+          - id: ADV-RUNTIME-012
+            advance_id: ADV-RUNTIME-012
+            title: "Generate, replay and shrink law cases"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-RUNTIME-011]
+            notes: "Replay the same 256 draws from a seed. Check signed boundaries and record fields. Flag 231 discards as vacuous, allow 230 and shrink a failure without breaking its assumption."
+          - id: ADV-CORE-014
+            advance_id: ADV-CORE-014
+            title: "Expose contract modes and seeded law runs"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-BACKEND-018, ADV-BACKEND-019, ADV-RUNTIME-012]
+            notes: "Reproduce the same tuple on five runners using the printed seed. Default release emission to off, force checks in tests and reject malformed flags or contradictory selections."
+          - id: ADV-WEB-020
+            advance_id: ADV-WEB-020
+            title: "Run tests and laws in the offline playground"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CORE-014, ADV-WEB-019]
+            notes: "Run a failing law offline, follow its span, copy the seed and reproduce its reduced tuple. Cancel a busy run and confirm the previous session remains usable."
+          - id: ADV-TOOLING-006
+            advance_id: ADV-TOOLING-006
+            title: "Show specification diagnostics for the current Zed revision"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CORE-014, ADV-TOOLING-005]
+            notes: "Map a failing clause and its related call across UTF-16 edits. A corrected revision clears the report. Opening or editing a file must never execute its laws."
+          - id: ADV-HOSTS-015
+            advance_id: ADV-HOSTS-015
+            title: "Verify contracts and law replay on all five paths"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-WEB-020, ADV-TOOLING-006]
+            notes: "A range violation must trap at the same clause on five paths. Verify an impure clause fails before execution, one seed yields the same minimized tuple and an erased build lacks test exports."
+      - id: phase-020c
+        title: Phase 20C · Goal words and offline synthesis
+        order: 30
+        items:
+          - id: ADV-SYNTAX-010
+            advance_id: ADV-SYNTAX-010
+            title: "Parse goal declarations and vocabulary restrictions"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-HOSTS-015]
+            notes: "Continue an unfinished goal at the prompt. Reject duplicate `using:` lists, malformed `loops: allow` and a body placed after the assertions."
+          - id: ADV-CHECKER-020
+            advance_id: ADV-CHECKER-020
+            title: "Resolve goals and confine candidate bodies"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-SYNTAX-010, ADV-STDLIB-005]
+            notes: "Accept `>r max r> min` under a matching restriction. Reject self-reference, another goal, a later definition, hidden staging, a private import, a disallowed loop and token 25."
+          - id: ADV-PACKAGES-004
+            advance_id: ADV-PACKAGES-004
+            title: "Share canonical lock handling without mixing trust"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-HOSTS-015, ADV-PACKAGES-002]
+            notes: "Round-trip the existing library lock byte for byte. Reject a solution header in its place and prove an interrupted publication leaves the dependency lock untouched."
+          - id: ADV-SYNTH-001
+            advance_id: ADV-SYNTH-001
+            title: "Identify specifications and encode solution locks"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CHECKER-020, ADV-PACKAGES-004]
+            notes: "Reordering unrelated declarations must preserve identity. Changing a law or limit reopens the goal. An effect change schedules revalidation. Reject a mismatched body hash or duplicate entry."
+          - id: ADV-SYNTH-002
+            advance_id: ADV-SYNTH-002
+            title: "Reject candidates at the first failed gate"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-SYNTH-001]
+            notes: "Inject one failure per stage. Reject a well-typed constant answer, a budget trap disguised as success and a divergent direct result. Report a known resource boundary as inconclusive."
+          - id: ADV-SYNTH-003
+            advance_id: ADV-SYNTH-003
+            title: "Replay bounded proposals and redact repair messages"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-SYNTH-002]
+            notes: "Replay eight failed rounds without changing the session. Confirm a distinctive withheld value never reaches requests or repairs. Rank passing bodies by word count and then original order."
+          - id: ADV-SYNTH-004
+            advance_id: ADV-SYNTH-004
+            title: "Enumerate short bodies by effect in a stable order"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-SYNTH-003]
+            notes: "Resolve the restricted ordered interval goal repeatably. Keep two equal-looking prefixes distinct when their return stacks differ. Report exhausted search without claiming impossibility."
+          - id: ADV-CORE-015
+            advance_id: ADV-CORE-015
+            title: "Revalidate locked goals during offline project reads"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-SYNTH-002, ADV-PACKAGES-004]
+            notes: "Fail `check`, `build` and `test` on a missing, corrupt or stale solution with a named solve hint. Change a helper without changing its effect and catch the wrong result on reread."
+          - id: ADV-CORE-016
+            advance_id: ADV-CORE-016
+            title: "Solve selected goals offline and publish changes atomically"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-SYNTH-004, ADV-CORE-015]
+            notes: "Solve one of two goals and preserve its sibling. Refuse no examples and no laws, warn below three examples without laws and leave the original file intact after failed search."
+          - id: ADV-REPL-006
+            advance_id: ADV-REPL-006
+            title: "Inspect and solve goals transactionally in the terminal"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CORE-016]
+            notes: "Inspect an open goal, accept a body and execute it. Exhaust another search and verify the stack, definitions, tokens and prior accepted word are unchanged."
+          - id: ADV-WEB-021
+            advance_id: ADV-WEB-021
+            title: "Enumerate goals locally in a cancellable browser worker"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-REPL-006, ADV-WEB-020]
+            notes: "With network blocked, solve the restricted goal, view its provenance and run the result. Cancel a second search, edit the source and discard any late answer."
+          - id: ADV-TOOLING-007
+            advance_id: ADV-TOOLING-007
+            title: "Navigate open goals and accepted body origins in Zed"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CORE-015, ADV-TOOLING-006]
+            notes: "Open a missing solution in Zed, locate the solve hint and reload an accepted lock. Invalidate it with an unsaved example edit without running search."
+          - id: ADV-HOSTS-016
+            advance_id: ADV-HOSTS-016
+            title: "Verify offline resolution, invalidation and isolation"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-WEB-021, ADV-TOOLING-007]
+            notes: "Resolve `limit` in two clean environments and compare selected source and hashes. Reopen after a law edit. Refuse a tampered lock, a hidden capability and a known direct limit without publishing."
+      - id: phase-020d
+        title: Phase 20D · Model proposals and independent evaluation
+        order: 31
+        items:
+          - id: ADV-SYNTH-005
+            advance_id: ADV-SYNTH-005
+            title: "Adapt two model protocols to body-only proposals"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-HOSTS-016]
+            notes: "Use local fixtures for both formats. Accept one bounded body line and reject prose, multiple definitions, malformed or oversized responses. Send the same permitted information in each format."
+          - id: ADV-CORE-017
+            advance_id: ADV-CORE-017
+            title: "Constrain native model access and repair costs"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-SYNTH-005]
+            notes: "Simulate a configured run with a local stub. Confirm enumeration precedes HTTP, an offline run sends nothing, a redirect cannot obtain credentials and cancellation leaves no changed lock."
+          - id: ADV-HOSTS-017
+            advance_id: ADV-HOSTS-017
+            title: "Freeze a private goal set and independent oracles"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-HOSTS-016, ADV-HOSTS-010]
+            notes: "Verify exactly 16 arithmetic, 16 ownership and 16 structure goals. Each oracle must accept a reviewed answer and reject a plausible faulty one. Verify no overlap with practice or training data."
+          - id: ADV-HOSTS-018
+            advance_id: ADV-HOSTS-018
+            title: "Replay matched trials and detect false acceptances"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CORE-017, ADV-HOSTS-017]
+            notes: "Reproduce an accepted but wrong answer, a rejected answer and a genuine solution. Detect a missing attempt, modified seed, incorrect tie break and deliberately leaked oracle canary."
+          - id: ADV-HOSTS-019
+            advance_id: ADV-HOSTS-019
+            title: "Measure synthesis quality and decide on host integration"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-HOSTS-018]
+            notes: "Recompute all condition and model counts offline. Verify 29 correct with one wrong among 30 accepted clears the proposed rule while two wrong among 31 does not."
+      - id: phase-020e
+        title: Phase 20E · Host integration and trusted delivery
+        order: 32
+        items:
+          - id: ADV-SYNTH-006
+            advance_id: ADV-SYNTH-006
+            title: "Revalidate shared bodies by content identity"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-HOSTS-019]
+            notes: "Only after a recorded 20D go decision. A second request avoids a proposer call while still running the full gate. Fail safely after corrupting cached bytes or changing a helper without altering its signature."
+          - id: ADV-CORE-018
+            advance_id: ADV-CORE-018
+            title: "Serve bounded JSON requests to a host coordinator"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-SYNTH-006]
+            notes: "Only after a recorded 20D go decision. Round-trip a request ID, qualified goal, checked body, hashes and origin. Return a structured error for malformed, excessive, cancelled or unsupported requests and keep stdout machine readable."
+          - id: ADV-SYNTH-007
+            advance_id: ADV-SYNTH-007
+            title: "Authenticate delivery to constrained devices"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-SYNTH-006]
+            notes: "Only after a recorded 20D go decision. Accept a known signed fixture with a trusted verifier. Reject altered source, wrong specification, stale policy, wrong target, expired or revoked credentials and an unknown signer."
+          - id: ADV-HOSTS-020
+            advance_id: ADV-HOSTS-020
+            title: "Verify host reuse and device refusal before training"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CORE-018, ADV-SYNTH-007]
+            notes: "Only after a recorded 20D go decision. Request a word twice and count one search and two full checks on a capable host. Verify a trusted delivery and explicit refusal of an altered or untrusted response on a constrained receiver."

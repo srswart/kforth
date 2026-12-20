@@ -6,6 +6,8 @@ Try [five experiments before Phases 16–20](roadmap-16-20.md) to explore the pl
 
 To explore where the Rust toolchain enters the picture, try [the installation exercise](installation.md).
 
+Try [five experiments before Phase 21](roadmap-20a-20e.md) to see how a checked word can still be wrong. Compare the stacks with the [worked answers](roadmap-20a-20e-answers.md) before reading the proposed syntax.
+
 ## 1. From source text to a checked word
 
 ```forth

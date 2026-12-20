@@ -1,5 +1,7 @@
 # kforth roadmap
 
+**Next is [Phase 20A](#phase-20a).** Start with [ADV-SYNTAX-008](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-008.md). The [design review](tech-direction/specifications-and-synthesis.md) maps five proposed stages to 20A–20E ahead of [Phase 21](#phase-21). Try the [five experiments](learning/roadmap-20a-20e.md) with the current compiler.
+
 **[Phase 17](#phase-17) is complete.** Both playground builds passed the [offline compiler checks](evaluations/phase-17.md) on desktop and emulated touch viewports. [Try the compiler](development.md#try-the-browser-compiler) or work through [Lesson 87](learning/phase-17.md#87--can-a-working-download-be-wrong).
 
 **[Phase 18](#phase-18) is complete.** Try the [collection algorithms](tech-direction/standard-library.md#collection-algorithms) in the terminal or the offline playground.
@@ -33,6 +35,12 @@
 | 18 | Expanded standard library and data structures | Complete |
 | 19 | Package management and reusable libraries | Complete |
 | 20 | Language server, debugger and editor integration | Complete |
+| [20A](#phase-20a) | Named tests and isolated assertions | Planned |
+| [20B](#phase-20b) | Contracts, invariants and reproducible laws | Planned |
+| [20C](#phase-20c) | Goal words and offline synthesis | Planned |
+| [20D](#phase-20d) | Model proposals and independent evaluation | Planned |
+| [20E](#phase-20e) | Host integration and trusted delivery | Conditional on 20D |
+| [21](#phase-21) | Small language model training and further evaluation | Future |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
 
@@ -228,3 +236,72 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 4. [ADV-RUNTIME-009](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-009.md) · Step through checked words and inspect both stacks · Complete
 5. [ADV-TOOLING-004](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-004.md) · Support source breakpoints through the Debug Adapter Protocol · Complete
 6. [ADV-TOOLING-005](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-005.md) · Ship and verify a first editor integration · Complete in Zed
+
+## Phase 20A
+
+**Named tests and isolated assertions.** Start with a test file that needs no model or goal. Compare integer stacks and traps under five runners and verify that even passing assertions leave the session intact. [Experiment A](learning/roadmap-20a-20e.md#experiment-a).
+
+1. [ADV-SYNTAX-008](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-008.md) · Parse named tests and balanced assertions
+2. [ADV-CHECKER-017](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-017.md) · Check assertion stacks in independent frames
+3. [ADV-RUNTIME-010](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-010.md) · Run assertions without committing state
+4. [ADV-BACKEND-016](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-016.md) · Emit isolated test entry points through Rust
+5. [ADV-BACKEND-017](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-017.md) · Emit direct Wasm assertion probes
+6. [ADV-CORE-013](../arrive/systems/081-freecast-core/advances/ADV-CORE-013.md) · Run one test file on five targets
+7. [ADV-HOSTS-014](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-014.md) · Verify assertion failures and recovery across hosts
+
+## Phase 20B
+
+**Contracts, invariants and reproducible laws.** Name values only in specifications. Check purity and ownership, enforce contracts on both compilers and reproduce reduced counterexamples in the terminal, playground and Zed. [Experiment B](learning/roadmap-20a-20e.md#experiment-b).
+
+1. [ADV-SYNTAX-009](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-009.md) · Parse named effects, contract clauses and laws
+2. [ADV-CHECKER-018](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-018.md) · Resolve specification slots without changing word bodies
+3. [ADV-CHECKER-019](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-019.md) · Check clause purity through calls and token flow
+4. [ADV-RUNTIME-011](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-011.md) · Enforce entry and exit contracts in the interpreter
+5. [ADV-BACKEND-018](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-018.md) · Lower contract traps through Rust
+6. [ADV-BACKEND-019](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-019.md) · Preserve contract checks and rollback in direct Wasm
+7. [ADV-RUNTIME-012](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-012.md) · Generate, replay and shrink law cases
+8. [ADV-CORE-014](../arrive/systems/081-freecast-core/advances/ADV-CORE-014.md) · Expose contract modes and seeded law runs
+9. [ADV-WEB-020](../arrive/systems/081-freecast-core/advances/ADV-WEB-020.md) · Run tests and laws in the offline playground
+10. [ADV-TOOLING-006](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-006.md) · Show specification diagnostics for the current Zed revision
+11. [ADV-HOSTS-015](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-015.md) · Verify contracts and law replay on all five paths
+
+## Phase 20C
+
+**Goal words and offline synthesis.** Constrain each proposed body to the declaration scope. Enumerate or replay offline and revalidate every locked word through the same seven stages. [Experiment C](learning/roadmap-20a-20e.md#experiment-c).
+
+1. [ADV-SYNTAX-010](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-010.md) · Parse goal declarations and vocabulary restrictions
+2. [ADV-CHECKER-020](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-020.md) · Resolve goals and confine candidate bodies
+3. [ADV-PACKAGES-004](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-004.md) · Share canonical lock handling without mixing trust
+4. [ADV-SYNTH-001](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-001.md) · Identify specifications and encode solution locks
+5. [ADV-SYNTH-002](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-002.md) · Reject candidates at the first failed gate
+6. [ADV-SYNTH-003](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-003.md) · Replay bounded proposals and redact repair messages
+7. [ADV-SYNTH-004](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-004.md) · Enumerate short bodies by effect in a stable order
+8. [ADV-CORE-015](../arrive/systems/081-freecast-core/advances/ADV-CORE-015.md) · Revalidate locked goals during offline project reads
+9. [ADV-CORE-016](../arrive/systems/081-freecast-core/advances/ADV-CORE-016.md) · Solve selected goals offline and publish changes atomically
+10. [ADV-REPL-006](../arrive/systems/081-freecast-core/advances/ADV-REPL-006.md) · Inspect and solve goals transactionally in the terminal
+11. [ADV-WEB-021](../arrive/systems/081-freecast-core/advances/ADV-WEB-021.md) · Enumerate goals locally in a cancellable browser worker
+12. [ADV-TOOLING-007](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-007.md) · Navigate open goals and accepted body origins in Zed
+13. [ADV-HOSTS-016](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-016.md) · Verify offline resolution, invalidation and isolation
+
+## Phase 20D
+
+**Model proposals and independent evaluation.** Opt in to model-backed repair only during explicit search. Run the [48-goal comparison](tech-direction/synthesis-evaluation.md) and decide from independent judgments and reproducible counts. [Experiment D](learning/roadmap-20a-20e.md#experiment-d).
+
+1. [ADV-SYNTH-005](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-005.md) · Adapt two model protocols to body-only proposals
+2. [ADV-CORE-017](../arrive/systems/081-freecast-core/advances/ADV-CORE-017.md) · Constrain native model access and repair costs
+3. [ADV-HOSTS-017](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-017.md) · Freeze a private goal set and independent oracles
+4. [ADV-HOSTS-018](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-018.md) · Replay matched trials and detect false acceptances
+5. [ADV-HOSTS-019](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-019.md) · Measure synthesis quality and decide on host integration
+
+## Phase 20E
+
+**Host integration and trusted delivery.** **Conditional on a recorded 20D go decision.** Exchange checked bodies with a coordinator, revalidate cache hits and authenticate delivery to constrained devices. A hold defers this work. [Experiment E](learning/roadmap-20a-20e.md#experiment-e).
+
+1. [ADV-SYNTH-006](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-006.md) · Revalidate shared bodies by content identity
+2. [ADV-CORE-018](../arrive/systems/081-freecast-core/advances/ADV-CORE-018.md) · Serve bounded JSON requests to a host coordinator
+3. [ADV-SYNTH-007](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-007.md) · Authenticate delivery to constrained devices
+4. [ADV-HOSTS-020](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-020.md) · Verify host reuse and device refusal before training
+
+## Phase 21
+
+**Small language model training and further evaluation.** Keep this phase number and objective. Plan the training advances after 20D has reported and 20E has shipped or been explicitly deferred. Carry forward the evaluation method and aggregate findings. Exclude the private goals, oracles, proposals and repairs from training and public practice.

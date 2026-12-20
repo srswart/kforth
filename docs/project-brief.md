@@ -104,9 +104,11 @@ Both Qwen3 sizes solved 1/32 tasks with the short reference and 3/32 with eleven
 
 The [direct Wasm experiment](evaluations/phase-15.md) compiled two small integer programs to smaller modules. For `math.kf`, the median cold build fell from 135.58 ms with Rust to 2.79 ms with direct emission. Repeated-call timings overlapped on both programs. Rust remains the default. [Lessons 67–70](learning/phase-15.md) show how to interpret these results.
 
-## Planned work through Phase 20
+## Before Phase 21
 
-The next question is whether direct Wasm can preserve the same ownership rules, output and recovery as Rust across the portable language. The [roadmap](roadmap.md#phase-16) then takes compilation into the browser, expands the standard library, adds reusable source packages and connects editors to the checker and interpreter. The [five preparatory exercises](learning/roadmap-16-20.md) run with the current compiler.
+[Phases 16–20](roadmap.md#phase-16) added direct Wasm coverage, the browser compiler, collections, locked packages and editor integration in Zed. The [next five stages](roadmap.md#phase-20a) ask whether a programmer can describe a word precisely enough to test a hand-written implementation and reject a plausible wrong answer from a search.
+
+Ship tests, contracts and reproducible laws as independent tools. Then try bounded offline synthesis and measure how often an accepted body fails an independent human oracle. Make host delivery conditional on that result. [Five experiments](learning/roadmap-20a-20e.md) illustrate the risks with today’s compiler. Keep Phase 21 for small language model training and further evaluation.
 
 ## Where to start
 

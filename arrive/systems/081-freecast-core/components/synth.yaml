@@ -1,0 +1,18 @@
+component:
+  id: synth
+  name: "Goal verification, search and replay"
+  type: library
+  owners:
+    - team: 081-freecast
+  stage: incubating
+
+selectors:
+  paths:
+    - "src/synth/**"
+  build_modules: []
+  tags: []
+  contracts: []
+
+interfaces: []
+
+invariants: []

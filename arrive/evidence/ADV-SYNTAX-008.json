@@ -1,0 +1,16 @@
+[
+  {
+    "file": "arrive/systems/081-freecast-core/advances/ADV-SYNTAX-008.md",
+    "quote": "- [ ] Parse delimiters only at assertion depth. Require a diagnostic at each old definition of `T{`, `->`, `}T` or `trap` in mixed case. Cover quoted arrows, comments and the existing rejection of `test:` in `src/syntax/tests.rs`.",
+    "kind": "reason",
+    "basis": "observed",
+    "topic": "change-safety",
+    "body": "I tried the entire assertion shape as one existing expression. It ran and left [ 2, 1, 4, 3 ]. Even a check for a balanced arrow and closing token would silently reinterpret this old program.",
+    "evidence": "At 884d013 I defined TrAp, t{, }T and -> in a fresh terminal as ordinary ( -- i32 ) words returning 1, 2, 3 and 4 respectively. I entered T{ TRAP -> }t and used see T{ to confirm the lookup reached t{.",
+    "advance": "ADV-SYNTAX-008",
+    "serves": {
+      "advance": "ADV-SYNTAX-008",
+      "question": 3
+    }
+  }
+]

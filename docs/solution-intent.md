@@ -166,7 +166,7 @@ The [direct emitter](../src/backend/direct.rs) takes checked instructions, maps 
 
 ## Delivery and review
 
-The [roadmap](roadmap.md) links the objectives through Phase 20 to individual advances and their acceptance checks. [Phase 12A](roadmap.md#phase-12a) places [safe concurrency](tech-direction/safe-concurrency.md) after modules so the checker can inspect worker access to state before browser events use tasks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
+The [roadmap](roadmap.md) links the objectives through Phase 20E to individual advances and their acceptance checks. [Phase 12A](roadmap.md#phase-12a) places [safe concurrency](tech-direction/safe-concurrency.md) after modules so the checker can inspect worker access to state before browser events use tasks. The [implementation plan](../arrive/implementation-plan.yaml) records dependencies and status. The [CFUNote workflow](development.md#cfunote) and [learning guide](learning/README.md) apply throughout.
 
 ### Implemented through Phase 15
 
@@ -194,7 +194,7 @@ The [roadmap](roadmap.md) links the objectives through Phase 20 to individual ad
 | Measure transfer from examples | [Model size and worked examples](roadmap.md#phase-14a) | Verify the lesson and measure paired changes on the same tasks for both model sizes. |
 | Measure direct Wasm | [Benchmark and experimental emitter](roadmap.md#phase-15) | Check independent integer and trap cases, then compare matched builds, sizes and calls. |
 
-### Phase 16 results and plans through Phase 20
+### Phase 16 results and implementation through Phase 20
 
 The first advance adds integer conditionals to the direct emitter. It uses an empty Wasm block signature and writes each selected result into a local assigned by `Body::conditional`. That gives the next instruction a single location for each changed value, including values on the return stack. [Lesson 71](learning/phase-16.md) walks through both paths.
 
@@ -273,6 +273,12 @@ The [interpreter debugger](tech-direction/repl-contract.md#interpreter-debugging
 The [debug adapter](tech-direction/debug-adapter.md) launches a fresh interpreter over standard streams. The editor chooses the files and decides when to run. A source breakpoint belongs to the loaded text. A frame or variable reference belongs to one stop. [Lesson 102](learning/phase-20.md#102--why-did-this-reference-expire) shows why continuing across a call invalidates the latter even when the file stays unchanged.
 
 [Zed](tech-direction/zed.md) is the first editor client. Its Wasm extension connects the worktree to the installed language server and launches the checked debugger on request. Tree-sitter supplies token boundaries and coloring. The existing checker decides whether an edit respects ownership. [Lesson 103](learning/phase-20.md#103--why-did-the-debugger-stay-on-line-5) follows a loan across both protocols.
+
+### Phases 20A–20E · Proposed specifications and synthesis
+
+The [design review](tech-direction/specifications-and-synthesis.md) adds independently useful tests, private contract checks and reproducible laws before any proposal mechanism. A goal supplies one word’s specification. The checker still decides what the body may do. The new [synth component](../arrive/systems/081-freecast-core/components/synth.yaml) proposes and verifies candidates. Ordinary commands revalidate locked bodies offline, without invoking a proposer. Keep filesystem and model access outside the parser and checker.
+
+The [evaluation protocol](tech-direction/synthesis-evaluation.md) separates cases shown to search, withheld gate cases and a human oracle. Measure accepted mistakes before deciding on coordinator and device support. Reserve Phase 21 for training on separate material.
 
 ### Design tradeoffs
 

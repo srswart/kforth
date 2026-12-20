@@ -1,0 +1,16 @@
+[
+  {
+    "file": "arrive/systems/081-freecast-core/advances/ADV-REPL-006.md",
+    "quote": "- [ ] Check existing `solve` and `goals` definitions for collisions and document the dispatch rule. Never silently redirect a valid expression to search. Keep incomplete goal state separate from the executable dictionary. Reuse the submission transaction for final publication and display proposer, attempts and origin.",
+    "kind": "reason",
+    "basis": "observed",
+    "topic": "change-safety",
+    "body": "I tried treating the position of solve as enough to distinguish a prompt command. Both operand orders already work when a value is on the stack. In the command-shaped case the first token consumed the old top value before the next literal was pushed.",
+    "evidence": "At 884d013 in a fresh REPL, I defined : goals ( -- i32 ) 77 ; and ran goals. After : solve ( i32 -- i32 ) 2* ; the input 21 solve gave [ 77, 42 ]. The next line solve 8 gave [ 77, 84, 8 ].",
+    "advance": "ADV-REPL-006",
+    "serves": {
+      "advance": "ADV-REPL-006",
+      "question": 4
+    }
+  }
+]
