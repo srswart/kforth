@@ -491,6 +491,17 @@ Use [Lesson 96](phase-19.md#96--which-project-changed) and the [project tests](.
 | R54 | `[ 7 ]`, then restore the exact original bytes and enter `.reload` to get a fresh `[ ]`. | `clear` changes the stack alone. Another reload still fails while the file differs. An update would accept the modified dependency. |
 | W54 | `kforth project bundle b b.kfb` then `kforth repl --bundle b.kfb --lock b/kforth.lock`. Enter `main`. | A mixed `--lib` selection is a usage error. Substituting the bundle itself for the trusted lock also fails. |
 
+### Offline playground projects
+
+Use [Lesson 97](phase-19.md#97--what-survives-a-failed-open) and the [browser checks](../../tests/browser_bundles.py).
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T55 | `[ 20, 8 ]`, `[ 20, 8 ]`, `[ 4 ]`. | A failed open preserves the token. Successful verification changes the editor. Run commits a new session. |
+| D55 | The artifact was built from earlier bytes. The altered dependency no longer matches the lock. | A caller edit also retires the artifact. The original dependencies still match, so a valid edited caller can run and travel. |
+| R55 | **Libraries → Restore libraries → Done**, then Run gives `[ 35 ]`. | `14 21 +` gives 35. Reopening the original sample instead would discard the caller edit and return 20. |
+| W55 | `kforth project inspect --bundle returned.kfb --lock trusted.lock` then `kforth repl --bundle returned.kfb --lock trusted.lock`. Enter `main`. | Expect 4 for Difference and 20 for Combined. Inspection alone prints the same dependency lock for both. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

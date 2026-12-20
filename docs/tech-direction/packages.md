@@ -121,7 +121,7 @@ Use the manifest's normalized relative path for `PATH`. A shared dependency appe
 
 **Trust comes from outside the bundle.** Supply a lock from a reviewed revision or another trusted channel. Anyone able to replace the contents can recompute every internal checksum. The dependency lock excludes `main.kf` so that different callers can share it. Review the caller or verify an independently authenticated digest of the entire bundle before execution. Successful inspection alone makes no claim about the publisher, type correctness or runtime behavior.
 
-The [bundle tests](../../tests/bundles.rs) exercise this API. The CLI can open these files directly. The playground still uses explicit library attachments.
+The [bundle tests](../../tests/bundles.rs) exercise this API. The CLI and [offline playground](repl-contract.md#locked-browser-projects) both open these files. The playground applies a further 64 KiB combined source limit and checks the caller as a program before replacing the editor files.
 
 ## Locked projects in the CLI
 

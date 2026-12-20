@@ -316,3 +316,77 @@ Run `cp saved.kf shared/base.kf` in the second shell and enter `.reload` in kfor
 </details>
 
 Try [T54 through W54](practice.jsonl), then compare with the [answer key](checks.md#locked-terminal-projects). The [CLI reference](../tech-direction/packages.md#locked-projects-in-the-cli) also explains how to reopen a portable bundle.
+
+## 97 · What survives a failed open?
+
+**Predict before running.** You have a compiled project and an execution token on the stack. You try to open another project with a damaged Base. Which files will the editor show? Will the token still call the original word? Can you still download the previous build?
+
+### Keep a reference to the old word
+
+Open `kforth.html` from the current binary kit, or run `python3 web/build.py` and open `target/kforth.html`. This works offline once the page is built. Select **Libraries → Combined → Done**. Read the caller, press **Run**, then enter this line in the console.
+
+```forth
+4 ' Double::scale
+```
+
+Press **Compile**. Call `combined` with argument `4` in the build panel. Predict the stack after the compiled call.
+
+<details>
+<summary>Trace the two calculations</summary>
+
+| Step | Live stack | Compiled call |
+| --- | --- | --- |
+| Run Combined | `[ 20 ]` | No build yet |
+| Push `4` | `[ 20, 4 ]` | Unchanged |
+| Quote `Double::scale` | `[ 20, 4, token ]` | Unchanged |
+| Compile and call `combined(4)` | `[ 20, 4, token ]` | Returns 20 |
+
+The caller adds `4 × 2` to `4 × 3`. The quoted word on the stack represents only the first scale operation. Like a Forth execution token, it defers the call until `execute`. Here the token also carries the checked effect `( i32 -- i32 )`. The generated module runs separately from that dictionary.
+
+</details>
+
+### Damage one byte
+
+Open **Libraries** and choose **Save bundle** and **Save lock**. For this exercise both files come from a known built-in sample. In the download directory, run this Python 3 command. Use fresh filenames so you keep the original.
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+data = Path("project.kfb").read_bytes()
+assert data.count(b"Factor.n *") == 1
+Path("damaged.kfb").write_bytes(data.replace(b"Factor.n *", b"Factor.n +"))
+PY
+```
+
+Choose `damaged.kfb` and `kforth.lock` under **Locked project**, then press **Verify and open**. Close the dialog with **Done**. Look for the previous Wasm download and enter `execute` in the console.
+
+<details>
+<summary>Check the failure and the old token</summary>
+
+The error identifies the checksum mismatch in `sources/scale-base/base.kf`. The editor still holds Combined, and the previous compiled download is available. The original token consumes 4 and leaves `[ 20, 8 ]`. Replacing only some files could have redirected a saved token or changed the meaning of later calls. The reader stages the entire project first.
+
+On a phone you can exercise the same rollback without Python. Choose the downloaded bundle in both pickers if your file manager permits it. The expected lock header check fails earlier, with the same state preserved.
+
+</details>
+
+### Move the project back to the terminal
+
+Select **Libraries → Difference → Done**. Try `.s` before pressing **Run**. Then run Difference, change `4 difference` to `5 difference` and run again. In **Libraries** choose **Save bundle**. Use the new filename and your original example lock with the installed CLI.
+
+```sh
+kforth project inspect --bundle project.kfb --lock kforth.lock
+kforth repl --bundle project.kfb --lock kforth.lock
+```
+
+Enter `main`. What if you edit `base.kf` instead of the caller?
+
+<details>
+<summary>Explain what changed</summary>
+
+Opening Difference invalidates the old build but leaves `[ 20, 8 ]` in the console. Run replaces that stack with `[ 4 ]` because `12 8 -` gives 4. With input 5 the result is `15 10 -`, or 5. The terminal starts empty and `main` produces `[ 5 ]`. The original lock still works because both callers use the same locked sources.
+
+An edit to Base invalidates the downloaded build option and blocks Run, Compile and Save bundle. Choose **Restore libraries** to recover the original dependency bytes while keeping the caller edit. For a deliberate library change, review and update the local project and reopen the new bundle with its trusted lock.
+
+</details>
+
+The [offline checks](../../tests/browser_bundles.py) compare files and execute the downloaded modules with the network disabled. Try [T55 through W55](practice.jsonl) before reading the [answers](checks.md#offline-playground-projects).

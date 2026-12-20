@@ -32,6 +32,12 @@ exit
 
 The second line leaves `[ 49 ]`. The rightmost value is the top of the stack.
 
+## Try a locked project offline
+
+Open `kforth.html`. Select **Libraries → Combined → Done**, review the caller and press **Run** for `[ 20 ]`. Choose **Difference** the same way for `[ 4 ]`. Both samples share one verified set of libraries. Press **Compile** to call the exported word with your own input or download its Wasm module.
+
+To open a local project, select **Libraries**, choose a `.kfb` bundle and an independently trusted `kforth.lock`, then press **Verify and open**. Review the caller before execution. **Save bundle** includes caller edits. Use the [CLI](#run-a-locked-project) to update dependencies. [Lesson 97](docs/learning/phase-19.md#97--what-survives-a-failed-open) tests a round trip and recovery from a damaged file.
+
 ## Try the Numeric library
 
 Open `kforth.html` and choose **Examples → Numeric helpers**. **Run** leaves 10 on the stack. **Compile** lets you call `clamp` and `inside` with your own values.

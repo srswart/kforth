@@ -139,6 +139,24 @@ The [terminal](../development.md#try-modules-and-libraries) accepts repeated `--
 
 The Rust API `Session::run_with_libraries(source, &[lib_a, lib_b])` and JavaScript `engine.run(source, [libA, libB])` accept source strings. Omitting the JavaScript list preserves single-file behavior. An invalid header, dependency failure, checker error or runtime failure leaves the previous dictionary, tokens, stack and storage available. A successful run starts a fresh session. An edit to library attachments affects the next Run.
 
+### Locked browser projects
+
+In **Libraries**, select **Combined** or **Difference** for the built-in samples. The [build script](../../web/build.py) embeds two canonical CLI bundles and the checked-in example lock. Both the hosted page and standalone HTML use the same controls. All reads are local.
+
+To load another project, choose a [bundle](packages.md#portable-offline-bundles) and an independently trusted lock. Press **Verify and open**, inspect the package names, versions and modules, then choose **Done** to review the caller. The lock protects dependencies. Verify the caller separately before execution. A lock downloaded from the same untrusted sender cannot authenticate the bundle.
+
+| Action | Editor and build | Console |
+| --- | --- | --- |
+| Verify and open | Stage both files. On success replace the entire project and discard the old build. A stale read or a failure leaves both intact. | Keep the current session and saved tokens. |
+| Run | Use the edited caller and verified sources. | Replace the session on success, including the direct import rules. A definition-only caller with `main` runs it once. |
+| Compile | Check project visibility and send the exact editor texts to the isolated compiler worker. Offer the latest successful Wasm download. | Keep the current session. |
+| Edit a library | Invalidate the artifact. Block Run, Compile and Save bundle while any locked source differs. **Restore libraries** keeps the caller and restores all locked dependencies. | Keep the current session. |
+| Save bundle | Check the caller as a program and export it with the same canonical lock and dependency bytes. **Save lock** copies the trusted input separately. | Keep the current session. |
+
+**Remove libraries and lock** returns to the ordinary attachment workflow. To accept new dependency bytes, review them in the local project, update its lock explicitly and export a fresh bundle. See [Lesson 97](../learning/phase-19.md#97--what-survives-a-failed-open).
+
+The [engine](../../web/engine.js) passes raw byte arrays to the [Rust adapter](../../src/web/bundle.rs) before any textarea sees the source. Limits are 8 MiB for a bundle, 4 MiB for the lock and 64 KiB for combined editor source including one separator per library. The adapter also checks the initial caller without executing it. The loaded graph stays separate from the dictionary. Run uses the graph in Wasm. Compile compares the attachments to the original verified strings and checks the caller's imports against that graph before starting a worker. The [offline tests](../../tests/browser_bundles.py) compare both the returned bundle and the generated Wasm with the CLI.
+
 ### Locked terminal projects
 
 Run `kforth repl --project examples/library` or pass `--bundle FILE --lock TRUSTED`. The [project loader](packages.md#locked-projects-in-the-cli) checks the selected caller and dependencies. The terminal starts with the caller’s definitions and imports, an empty stack and no implicit call to `main`. Enter `main` or `4 combined` for 20. A later `use: Base` fails because the caller has no direct dependency on Base. The rule applies inside new inline modules too.
