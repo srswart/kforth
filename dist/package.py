@@ -58,7 +58,8 @@ def package(out):
         shutil.copy2(Path(prefix) / "bin" / NAME, out / NAME)
     subprocess.run([sys.executable, ROOT / "web/build.py"], check=True)
     for file in ["install.py", "README.md", "target/kforth.html", "examples/math.kf",
-                 "examples/numbers.kf", "examples/clamp.kf", "stdlib/numeric.kf"]:
+                 "examples/numbers.kf", "examples/clamp.kf", "examples/ranges.kf",
+                 "stdlib/numeric.kf", "stdlib/text.kf", "stdlib/bytes.kf"]:
         shutil.copy2(ROOT / file, out)
     comparison(out)
     (out / "THIRD-PARTY.txt").write_text("\n\n".join(notices()), encoding="utf-8")

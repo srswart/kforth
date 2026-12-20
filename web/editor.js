@@ -14,6 +14,7 @@ const samples = {
   "Click counter": demo["counter.kf"],
   "Moving marker": ["marker.kf", "grid.kf"],
   "Modules and libraries": ["combined.kf", "base.kf", "double.kf", "triple.kf"],
+  "Text and bytes": ["ranges.kf", "text.kf", "bytes.kf"],
   "Numeric helpers": ["clamp.kf", "numeric.kf"],
   "Worker isolation": `0 variable count
 

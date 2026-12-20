@@ -49,8 +49,9 @@ def build():
     files = {name: (project / name).read_text(encoding="utf-8")
              for name in ("combined.kf", "base.kf", "double.kf", "triple.kf")}
     files["tasks.kf"] = (project.parent / "tasks.kf").read_text(encoding="utf-8") + "\nmain\n"
-    files["numeric.kf"] = (WEB.parent / "stdlib/numeric.kf").read_text(encoding="utf-8")
-    for name in ("counter.kf", "grid.kf", "marker.kf", "clamp.kf"):
+    for name in ("numeric.kf", "text.kf", "bytes.kf"):
+        files[name] = (WEB.parent / "stdlib" / name).read_text(encoding="utf-8")
+    for name in ("counter.kf", "grid.kf", "marker.kf", "clamp.kf", "ranges.kf"):
         files[name] = (project.parent / name).read_text(encoding="utf-8")
     index = OUT / "index.html"
     payload = json.dumps(files).replace("<", r"\u003c")
