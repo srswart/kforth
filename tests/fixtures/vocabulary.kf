@@ -1,0 +1,12 @@
+export : plus-pair ( i32 -- i32 ) 2+ ;
+export : minus-pair ( i32 -- i32 ) 2- ;
+export : scaled ( i32 i32 i32 -- i32 ) */ ;
+export : same ( i32 i32 -- i32 ) = ;
+export : different ( i32 i32 -- i32 ) <> ;
+export : set ( i32 -- i32 ) 0<> ;
+export : above ( i32 i32 -- i32 ) > ;
+export : at-most ( i32 i32 -- i32 ) <= ;
+export : at-least ( i32 i32 -- i32 ) >= ;
+export : nonnegative ( i32 -- i32 ) 0>= ;
+export : flags ( -- i32 ) true 2* false + ;
+: main ( -- i32 ) 50000 50000 100000 scaled ;

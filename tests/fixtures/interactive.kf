@@ -1,0 +1,7 @@
+: tick ( i32 -- ) ui-label text! ;
+: place ( i32 i32 -- ) ui-canvas marker! ;
+export : interact ( -- i32 )
+    ui-button ' tick on-click
+    ui-canvas ' place on-point
+    7 tick 2 3 place 42 ;
+: main ( -- i32 ) interact ;

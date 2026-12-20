@@ -1,0 +1,32 @@
+{
+  "libraries": {
+    "examples/position.kf": ["examples/grid.kf"],
+    "examples/library/combined.kf": ["examples/library/triple.kf", "examples/library/double.kf", "examples/library/base.kf"],
+    "examples/library/difference.kf": ["examples/library/triple.kf", "examples/library/double.kf", "examples/library/base.kf"],
+    "tests/fixtures/direct-fields.kf": ["tests/fixtures/direct-types.kf"]
+  },
+  "sessions": ["examples/counter.kf", "examples/marker.kf"],
+  "interactive": "tests/fixtures/interactive.kf",
+  "rejected": {
+    "bad-buffer": "2:10: error at `&mut`: cannot borrow a Buffer exclusively",
+    "bad-cell": "1:39: error at `!`: expected Cell<i32>",
+    "bad-crc": "1:31: error at `crc32`: expected &String",
+    "bad-generic": "1:27: error at `dup`: in generic `twice`: cannot dup an owned String",
+    "bad-join": "1:40: error at `THEN`: IF arms leave different live loans",
+    "bad-library": "2:5: error at `SPaCes`: standard library word cannot be redefined",
+    "bad-loop": "1:50: error at `REPEAT`: loop entry and repeat: return stack height mismatch",
+    "bad-private": "5:21: error at `Box::hidden`: private word or type",
+    "bad-record": "1:55: error at `dup`: cannot dup an owned Note",
+    "bad-splice": "1:82: error at `}`: stack effect mismatch in `{ quotation }`",
+    "bad-stage": "1:46: error at `/`: compile-time division by zero",
+    "bad-token": "1:16: error at `execute`: execute requires an execution token",
+    "bad-worker": "1:72: error at `spawn`: cannot move a borrowed String",
+    "duplicate-owner": "2:16: error at `dup`: cannot dup an owned String",
+    "image-loan-error": "3:5: error at `drop`: cannot drop a borrowed Image",
+    "loan-error": "4:5: error at `drop`: cannot drop a borrowed String",
+    "number-type": "1:28: error at `0=`: expected i32, found &Image",
+    "stack-loan-error": "3:10: error at `2DROP`: cannot drop a borrowed Image",
+    "syntax-error": "2:12: error at `)`: unexpected delimiter in word body",
+    "underflow": "2:9: error at `*`: stack underflow"
+  }
+}

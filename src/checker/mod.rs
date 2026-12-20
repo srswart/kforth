@@ -1,5 +1,7 @@
 //! Check each definition with a fresh virtual stack and resolve calls to earlier words.
 
+#[cfg(test)]
+mod coverage;
 mod dictionary;
 mod generic;
 mod loans;
