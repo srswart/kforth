@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -33,9 +33,11 @@ Describe a reusable local kforth library with a version, source files, public mo
 
 A project can name the library it needs and receive a located error for an invalid manifest or ambiguous module.
 
+Proposed format 1 uses a short line per declaration. The manifest names owned source files and the public modules expected from each exact dependency. An inspection example checks explicitly supplied manifests. Selection and locking follow in ADV-PACKAGES-002.
+
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Write a versioned manifest specification and minimal examples for `Base`, `Double` and `Triple`. Separate package identity from the names used by `use:`.
 - [ ] Parse manifests as data under `src/packages/`. Validate file ownership, normalized relative paths, compatible language versions and ASCII-folded module identities with `src/libraries.rs`.
 
