@@ -1,4 +1,5 @@
 //! Execute the same checked value IDs that the Rust backend lowers to locals.
+pub mod assertions;
 mod channel;
 pub mod debug;
 mod division;

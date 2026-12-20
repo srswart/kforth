@@ -725,6 +725,31 @@ impl Session {
                     e.render_input("input", &source, prefix)
                 }
             })?;
+        // A submitted suite is a probe of the current session. Keep even
+        // successful definitions in this submission out of the saved dictionary.
+        if project.is_none()
+            && checked
+                .module
+                .cases()
+                .iter()
+                .any(|c| c.span.start >= prefix)
+        {
+            if !checked.instructions.is_empty() {
+                return Err("submit test declarations separately from prompt expressions".into());
+            }
+            let report = checked.module.test_snapshot(&self.storage, &self.view)?;
+            let summary = report.summary();
+            if report.failures.is_empty() {
+                return Ok(summary);
+            }
+            let mut lines = report
+                .failures
+                .into_iter()
+                .map(|e| e.render_input("input", &source, prefix))
+                .collect::<Vec<_>>();
+            lines.push(summary);
+            return Err(lines.join("\n"));
+        }
         let end = checked.end;
         if end >= MAX_INPUT {
             return Err("dictionary exceeds 64 KiB".into());

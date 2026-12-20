@@ -350,14 +350,36 @@ fn assertion_transactions_always_discard_effects() {
     let mut session = crate::repl::Session::default();
     session.submit("3 variable n 1 buffer: data 42").unwrap();
     session.submit("9 n !").unwrap();
-    assert_eq!(session.feed("test: writes T{ 1 n ! 65 emit n @ ->").unwrap(),None);
+    assert_eq!(
+        session
+            .feed("test: writes T{ 1 n ! 65 emit n @ ->")
+            .unwrap(),
+        None
+    );
     let summary = session.feed("1 }T T{ n @ -> 9 }T T{ data take-buffer &mut 0 7 b! data ! -> }T T{ data take-buffer & 0 b@ nip -> 0 }T ;").unwrap().unwrap();
     assert_eq!(summary, "4 passed, 0 failed");
     assert!(session.take_output().is_empty());
-    let msg = session.submit("test: bad T{ 4 n ! 1 2 -> 2 1 }T ;").unwrap_err();
+    let msg = session
+        .submit("test: bad T{ 4 n ! 1 2 -> 2 1 }T ;")
+        .unwrap_err();
     assert!(msg.contains("expected [2, 1], actual [1, 2]"), "{msg}");
-    assert_eq!(session.submit("n @").unwrap(),"[ 42, 9 ]");
-    assert!(session.submit("test: wrong T{ 2 -> 1 0 / }T ;").unwrap_err().contains("expected expression trapped"));
-    assert_eq!(session.submit("test: budget T{ BEGIN 0 UNTIL -> trap }T T{ 1 0 / -> trap }T ;").unwrap(),"2 passed, 0 failed");
-    assert!(session.submit("test: false T{ 1 -> trap }T ;").unwrap_err().contains("expected trap, actual [1]"));
+    assert_eq!(session.submit("n @").unwrap(), "[ 42, 9 ]");
+    assert!(
+        session
+            .submit("test: wrong T{ 2 -> 1 0 / }T ;")
+            .unwrap_err()
+            .contains("expected expression trapped")
+    );
+    assert_eq!(
+        session
+            .submit("test: budget T{ BEGIN 0 UNTIL -> trap }T T{ 1 0 / -> trap }T ;")
+            .unwrap(),
+        "2 passed, 0 failed"
+    );
+    assert!(
+        session
+            .submit("test: false T{ 1 -> trap }T ;")
+            .unwrap_err()
+            .contains("expected trap, actual [1]")
+    );
 }

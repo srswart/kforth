@@ -128,3 +128,11 @@ pub fn execute(source: &str) -> Option<Json> {
     let answer = worker::run(words, target, input).ok()?;
     Some(json!([target, tasks::usage(), encode(&answer)]))
 }
+
+/// Run scoped test tasks inline without using the browser's retry protocol.
+pub(super) fn local<T>(run: impl FnOnce() -> T) -> T {
+    let batch = BATCH.take();
+    let result = run();
+    BATCH.set(batch);
+    result
+}
