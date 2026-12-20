@@ -6,7 +6,12 @@ const HEADER: usize = 8192;
 const BODY: usize = 8 << 20;
 
 pub(super) fn read(input: &mut impl BufRead) -> io::Result<Option<Vec<u8>>> {
-    let invalid = || io::Error::new(io::ErrorKind::InvalidData, "invalid or oversized LSP frame");
+    let invalid = || {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid or oversized protocol frame",
+        )
+    };
     let mut length = None;
     let mut left = HEADER;
     let mut line = String::new();

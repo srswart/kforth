@@ -114,7 +114,7 @@ print(len(body), len(body.decode()))
 <details>
 <summary>Find three different uses of length</summary>
 
-The body has 224 UTF-8 bytes and 221 Unicode scalars. The emoji occupies four bytes, one scalar and two UTF-16 units. The [frame reader](../../src/tooling/lsp/wire.rs) uses the byte count. The editor uses the negotiated units to select the first `&` at `(1, 16)`. The workspace converts that position back to byte 37 in the source text inside the message.
+The body has 224 UTF-8 bytes and 221 Unicode scalars. The emoji occupies four bytes, one scalar and two UTF-16 units. The [frame reader](../../src/tooling/wire.rs) uses the byte count. The editor uses the negotiated units to select the first `&` at `(1, 16)`. The workspace converts that position back to byte 37 in the source text inside the message.
 
 Using 221 in the header cuts off the last three bytes of the JSON body. Those bytes now appear before the next header. A debug print on the server’s stdout can damage the connection in the same way. The Python client prints a trace on its own terminal after reading complete frames.
 

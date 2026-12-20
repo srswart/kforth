@@ -1,8 +1,7 @@
 //! Language Server Protocol over local standard input and output.
 mod documents;
-mod wire;
 
-use super::{Report, Snapshot};
+use super::{Report, Snapshot, wire};
 use documents::{Documents, Query, Update};
 use serde_json::{Value, json};
 use std::{

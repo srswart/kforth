@@ -2,6 +2,8 @@
 #[cfg(not(target_arch = "wasm32"))]
 pub mod lsp;
 mod navigation;
+#[cfg(not(target_arch = "wasm32"))]
+mod wire;
 pub use navigation::{Completion, Hover};
 mod position;
 pub use position::{Encoding, Position};
