@@ -272,6 +272,8 @@ The [interpreter debugger](tech-direction/repl-contract.md#interpreter-debugging
 
 The [debug adapter](tech-direction/debug-adapter.md) launches a fresh interpreter over standard streams. The editor chooses the files and decides when to run. A source breakpoint belongs to the loaded text. A frame or variable reference belongs to one stop. [Lesson 102](learning/phase-20.md#102--why-did-this-reference-expire) shows why continuing across a call invalidates the latter even when the file stays unchanged.
 
+[Zed](tech-direction/zed.md) is the first editor client. Its Wasm extension connects the worktree to the installed language server and launches the checked debugger on request. Tree-sitter supplies token boundaries and coloring. The existing checker decides whether an edit respects ownership. [Lesson 103](learning/phase-20.md#103--why-did-the-debugger-stay-on-line-5) follows a loan across both protocols.
+
 ### Design tradeoffs
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.

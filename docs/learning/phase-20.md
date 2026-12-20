@@ -331,3 +331,57 @@ A stop can show an uncommitted write. In `65 emit 100 0 /` the letter A is pendi
 </details>
 
 Run `cargo test --locked --test dap` to exercise real pipes and cancellation. Try T60, D60, R60 and W60 in the [practice file](practice.jsonl) before reading the [answers](checks.md#source-breakpoints). See the [protocol guide](../tech-direction/debug-adapter.md) for the message order.
+
+## 103 · Why did the debugger stay on line 5?
+
+Predict what a single **Step Over** will do when execution stops at `len` in [loan.kf](../../examples/zed/loan.kf). Which value disappears? What will the next highlighted line be?
+
+```forth
+\ Try replacing "len nip" with "swap drop len", then undo.
+: main ( -- i32 )
+    4 >r
+    "café" string &
+    len nip
+    r> + ;
+```
+
+Follow the [Zed guide](../tech-direction/zed.md). Try the invalid replacement first. Undo, save and set a breakpoint on line 5. Launch **kforth · Loan and return stack**, continue past entry, then inspect **Variables**. You can repeat the same run from the checkout without an editor.
+
+```sh
+cargo run --locked --example debug -- --file examples/zed/loan.kf
+cargo test --locked --test dap zed_loan
+```
+
+<details><summary>Compare the stacks before and after the step</summary>
+
+Here the top is on the right. Zed lists the top item first.
+
+| Before | Data | Return |
+| --- | --- | --- |
+| `&` | `["café"]` | `[4]` |
+| `len` | `["café", &String]` | `[4]` |
+| `nip` | `["café", 5]` | `[4]` |
+| `r>` | `[5]` | `[4]` |
+| `+` | `[5, 4]` | `[]` |
+
+`len` consumes the shared reference and counts five UTF-8 bytes. The owner survives. The next instruction is `nip` on **the same line** at column 9. The scope has new values even if the line highlight looks identical. `nip` discards the owner. Continuing restores 4 and adds it to 5, leaving 9.
+
+</details>
+
+<details><summary>Explain the red underline before running anything</summary>
+
+The grammar can color `swap drop len`. It has no loan information. After `swap` the reference is below the string. The checker rejects `drop` because the reference still needs its owner. Replacing the sequence with `len nip` ends the loan first. Merely using `len drop` discards the length and leaves the string for an integer addition.
+
+On the [recorded connection](../tech-direction/zed.md#recorded-session), the language server published the error for edit 13 and an empty list for edit 14. Opening the file did not launch the debugger. Saving the repair makes it available to the separate process that reads the program on launch.
+
+</details>
+
+<details><summary>Follow a name into a library</summary>
+
+Open [combined.kf](../../examples/library/combined.kf) and jump from `Triple::scale` to its definition. The [extension](../../editors/zed/src/lib.rs) translates the [worktree map](../../.zed/kforth.json) into library text and file URIs. The server can find `triple.kf` before that file has an open tab. A space in the folder name becomes `%20` in an LSP URI. The debug adapter takes a filesystem path with the actual space.
+
+A second experiment exposed a timing problem. A client can process an old resume reply after a newer stop. The adapter's log then shows a breakpoint while the editor still says running. The Zed test checks the visible values as well as the order of the frames on the wire.
+
+</details>
+
+Try T61, D61, R61 and W61 in the [practice file](practice.jsonl) before opening the [worked answers](checks.md#debugging-in-zed).

@@ -74,3 +74,41 @@ For debugging, add a matching entry to `.zed/debug.json`. Use the same library s
 Merge [these tasks](../../examples/zed/tasks.json) into `.zed/tasks.json`. In **task: spawn** search for `kforth`. Check a saved file or start the REPL. From the repository root the library REPL also supports `main` for `[ 20 ]`, and the Cargo task opens the terminal stepper. Tasks run shell commands, so use them only in trusted projects.
 
 See [Zed's development setup](https://zed.dev/docs/extensions/developing-extensions), [language extensions](https://zed.dev/docs/extensions/languages), [debugger extensions](https://zed.dev/docs/extensions/debugger-extensions) and [debug scenarios](https://zed.dev/docs/debugger).
+
+## Recorded session
+
+These are selected fields from two local stdio traces captured in Zed 1.33.0 on Linux. A test relay forwarded the frames to the installed command. Directory prefixes, unrelated fields, repeated scope queries and intermediate keystrokes are omitted. The protocol paths in this run included a directory named `demo project`. The final walkthrough also ran with both services connected directly.
+
+```text
+Zed      initialize                   libraries[file:///…/demo%20project/examples/library/combined.kf]
+Zed      textDocument/didChange       loan.kf, version 13
+kforth   publishDiagnostics            version 13, cannot drop a borrowed String
+Zed      textDocument/didChange       loan.kf, version 14
+kforth   publishDiagnostics            version 14, []
+Zed      textDocument/definition      combined.kf, line 6, character 16
+kforth   result                       triple.kf, line 3, characters 8 through 12
+Zed      textDocument/didOpen         triple.kf
+```
+
+```text
+Zed      initialize                   clientID zed, adapterID kforth
+Zed      launch                       …/demo project/examples/zed/loan.kf, stopOnEntry true
+kforth   initialized
+Zed      setBreakpoints               line 5
+kforth   response                     verified true, line 5, column 5
+Zed      configurationDone
+kforth   stopped                      entry, main, line 3
+Zed      continue
+kforth   stopped                      breakpoint
+Zed      stackTrace, scopes, variables
+kforth   data and return              &String → slot 2, "café"     / 4
+Zed      next
+kforth   stopped                      step, line 5, column 9
+Zed      stackTrace, scopes, variables
+kforth   data and return              5, "café"                   / 4
+Zed      continue
+kforth   output, exited, terminated   [ 9 ], exit code 0
+Zed      disconnect
+```
+
+LSP uses zero-based lines. This DAP client requests one-based lines. In a separate run, `terminate` at the breakpoint produced a response and `terminated` with no result. A late `threads` refresh can arrive between termination and disconnect. The adapter now returns an empty list. The [pipe test](../../tests/dap.rs) exercises that ordering.

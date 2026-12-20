@@ -555,6 +555,15 @@ Use the [debug example](../../examples/debug.rs) as in [Lesson 101](phase-20.md#
 | R60 | Division by zero discards the pending A. Use `: safe ( i32 -- i32 ) dup 0= IF drop 0 ELSE 100 swap / THEN ;`. | `65 emit 0 safe` publishes A then 0. Test 4 and −5 for 25 and −20. The original fails at column 15 before any stdout event. Returning zero unconditionally fails both nonzero probes. |
 | W60 | Write `: raise-scale ( i32 i32 -- i32 ) >r 2 +` then `r> * ;` on the next line. Before `r>` the data and return stacks are `[11]` and `[4]`, then `[0]` and `[3]` on the other run. Results are 44 and 0. | Insert `swap` before `>r`. This still passes checking but shows `[6]` and `[9]` on the first run. Results become 54 and −10. |
 
+### Debugging in Zed
+
+| ID | Worked answer | Evidence and counterexample |
+| --- | --- | --- |
+| T61 | Before `len` the data stack holds the owner and its loan, and the return stack holds 4. The data stack then holds the owner and 5. The saved 4 stays put. `nip` is at line 5, column 9. The result is 9. | With `🦀` the count is 4 and the result is 8. Counting characters would incorrectly predict 8 for café and 5 for the crab. |
+| D61 | `textDocument/publishDiagnostics` for version 14 with `diagnostics: []` clears version 13. Debug launches use disk. Check the same saved path with `kforth check` before and after saving the repair. | In [the trace](../tech-direction/zed.md#recorded-session), version 13 had an error and 14 cleared it. Keeping the older file on disk still fails checking. Reopening the debug panel cannot save a buffer. |
+| R61 | `4 >r "café" string & len nip r> +` leaves 9. `len` consumes the loan before `nip` discards its owner. | The original destroys a borrowed string. `len drop` discards the byte count, so `+` encounters a String. |
+| W61 | Write `: sized ( String i32 -- i32 ) >r &` then `len nip r> + ;`. Before `len` the owner and reference are on the data stack and −2 is on the return stack. | Café, crab and empty text give 3, 2 and −2. Replacing `+` with `-` passes checking but gives 7, 6 and 2. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.
