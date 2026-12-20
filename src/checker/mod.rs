@@ -1,7 +1,9 @@
 //! Check each definition with a fresh virtual stack and resolve calls to earlier words.
 
+mod assertions;
 #[cfg(test)]
 mod coverage;
+pub use assertions::{Assertion, Case};
 mod dictionary;
 mod generic;
 mod loans;
@@ -40,6 +42,7 @@ use crate::{Diagnostic, Span};
 #[derive(Debug)]
 pub struct CheckedModule<'a> {
     user_count: usize,
+    pub(crate) suite: assertions::Suite<'a>,
     words: Vec<Word<'a>>,
 }
 
@@ -864,13 +867,6 @@ pub(crate) fn check_submission<'a>(
     let mut module = lower_with(input.definitions, captures, &mut budget, &mut names)?;
     budget.base = module.words.len();
     budget.tokens.extend_from_slice(tokens);
-    names.ids = module
-        .words
-        .iter()
-        .enumerate()
-        .filter(|(_, w)| !matches!(w.origin, Origin::Quotation | Origin::Instance))
-        .map(|(i, w)| (w.path.to_ascii_lowercase(), i))
-        .collect();
     let inputs: Vec<_> = types
         .iter()
         .enumerate()
@@ -891,6 +887,7 @@ pub(crate) fn check_submission<'a>(
         }),
     )?;
     module.words.append(&mut budget.instances);
+    module.check_tests(input.tests, &names)?;
     Ok(Submission {
         #[cfg(target_arch = "wasm32")]
         dictionary: &source[..input.end],
@@ -952,15 +949,18 @@ pub(crate) fn library_words() -> impl Iterator<Item = (&'static Word<'static>, &
 }
 
 pub(crate) fn lower(input: crate::syntax::Input<'_>) -> Result<CheckedModule<'_>, Diagnostic> {
-    lower_with(
+    let mut names = Names {
+        scopes: input.names,
+        ..Names::default()
+    };
+    let mut module = lower_with(
         input.definitions,
         &mut Captures::default(),
         &mut dictionary::Budget::default(),
-        &mut Names {
-            scopes: input.names,
-            ..Names::default()
-        },
-    )
+        &mut names,
+    )?;
+    module.check_tests(input.tests, &names)?;
+    Ok(module)
 }
 
 fn lower_with<'a>(
@@ -1004,7 +1004,20 @@ fn lower_with<'a>(
             }
         }
     }
-    Ok(CheckedModule { words, user_count })
+    let module = CheckedModule {
+        words,
+        user_count,
+        suite: assertions::Suite::default(),
+    };
+    // Prompt expressions and tests resolve names after private helpers move.
+    names.ids = module
+        .words
+        .iter()
+        .enumerate()
+        .filter(|(_, w)| !matches!(w.origin, Origin::Quotation | Origin::Instance))
+        .map(|(i, w)| (w.path.to_ascii_lowercase(), i))
+        .collect();
+    Ok(module)
 }
 
 // The editor may still have declarations when checking a body fails.
