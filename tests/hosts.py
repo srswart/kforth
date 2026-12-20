@@ -602,7 +602,7 @@ def main():
                 ("tickets", [1], "trap", ""), ("tickets", [0], 1, ""),
                 *[call for name, limit, result in [
                     ("collected", 64, 0), ("sends", 64, 0), ("direct", 32, 16384),
-                    ("workers", 16, 16384), ("send-bytes", 31, 16384),
+                    ("workers", 16, 16384), ("queued", 16, 16384), ("send-bytes", 31, 16384),
                 ] for call in [(name, [limit + 1], "trap", ""), (name, [limit], result, "")]],
                 ("good", [9], 9, "A"), ("current", [], 9, ""),
             ]),

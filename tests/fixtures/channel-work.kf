@@ -53,4 +53,10 @@ export : send-bytes ( i32 -- i32 )
     BEGIN r@ 0> WHILE
         >r recv swap r> rot send join r> 1- >r
     REPEAT r> drop close recv swap close mail-size ;
+export : queued ( i32 -- i32 )
+    >r 512 build clone Note Mail
+    BEGIN r@ 0> WHILE
+        ' echo spawn >r "" string "" string Note Mail channel r> send >r
+        recv drop r> join close recv swap close r> 1- >r
+    REPEAT r> drop mail-size ;
 : main ( -- i32 ) 0 tickets ;
