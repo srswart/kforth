@@ -195,6 +195,26 @@ def check_compile_editor(page, touch=False):
     select("Getting started")
     print("PASS sequence attachment, pop, length and nested string", "touch" if touch else "desktop")
 
+    press("#libraries")
+    assert page.locator("#add-maps").count(), "missing Maps module"
+    press("#add-maps")
+    assert page.is_disabled("#add-maps")
+    assert page.locator("#library-list pre").text_content() == (ROOT / "stdlib/maps.kf").read_text()
+    press("#close-libs")
+    editor.fill('use: Maps "A" string 0 one-entry & "A" string IntMap.has? nip')
+    press("#run")
+    assert page.locator("#stack .value").all_text_contents() == ["-1"]
+    select("Ordered maps")
+    assert editor.input_value() == (ROOT / "examples/map-demo.kf").read_text()
+    press("#compile")
+    state("ready")
+    for name, n in [("score", 7), ("count", 2), ("first-score", 7), ("has-zero", -1), ("missing", 0)]:
+        press(f"#build [data-export={name}]")
+        assert f"{name} returned {n}" in state("called")
+    press("#reset")
+    select("Getting started")
+    print("PASS Maps attachment, replacement order and stored zero", "touch" if touch else "desktop")
+
 
 def check_compile_order(browser):
     page = browser.new_page(offline=True)

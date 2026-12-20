@@ -198,3 +198,31 @@ fn byte_scan_boundary_and_recovery_match_the_hosts() {
     );
     assert_eq!(s.submit("rescued").unwrap(), "[ 0, 24 ]");
 }
+
+#[test]
+fn retained_text_counts_both_halves_of_each_entry() {
+    let mut s = Session::default();
+    s.submit("sequence: Names String ; map: Messages String ;")
+        .unwrap();
+    s.submit(&format!(
+        ": page ( -- String ) \"{}\" string ;",
+        "x".repeat(4096)
+    ))
+    .unwrap();
+    s.submit(&format!(
+        "255 Names {}",
+        "&mut page Names.push ".repeat(255)
+    ))
+    .unwrap();
+    s.submit("1 Messages").unwrap();
+    let err = s
+        .submit(r#"&mut "a" string page Messages.put"#)
+        .unwrap_err();
+    assert!(err.contains("stack text exceeds 1 MiB"), "{err}");
+    s.submit(r#"&mut "" string page Messages.put"#).unwrap();
+    assert_eq!(
+        s.submit(r#"&mut "" string Messages.remove & len nip nip nip"#)
+            .unwrap(),
+        "[ 4096 ]"
+    );
+}
