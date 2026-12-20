@@ -1,7 +1,7 @@
 [
   {
     "file": "arrive/systems/081-freecast-core/advances/ADV-PACKAGES-002.md",
-    "quote": "- [ ] Specify version constraints, tie breaking, transitive visibility and conflict messages. Resolve the diamond in `examples/library` with both consumer orders.",
+    "quote": "- [x] Specify version constraints, tie breaking, transitive visibility and conflict messages. Resolve the diamond in `examples/library` with both consumer orders.",
     "advance": "ADV-PACKAGES-002",
     "serves": {
       "advance": "ADV-PACKAGES-002",
