@@ -67,6 +67,8 @@ def main():
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--offline", action="store_true", help="use only cached Cargo dependencies")
     options.add_argument("--uninstall", action="store_true", help="remove this managed installation")
+    parser.add_argument("--zed", action="store_true",
+                        help="check editor support and show the local Zed extension directory")
     args = parser.parse_args()
     folder = args.prefix.expanduser().absolute() / "bin"
     dest, receipt = folder / NAME, folder / ".kforth.sha256"
@@ -80,6 +82,9 @@ def main():
             print(f"No installation at {dest}")
         return
 
+    extension = ROOT / "editors" / "zed"
+    if args.zed and not (extension / "extension.toml").is_file():
+        raise RuntimeError("--zed needs a source checkout with editors/zed.")
     source = executable(args.offline)
     folder.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=folder) as temp:
@@ -87,6 +92,12 @@ def main():
         shutil.copyfile(source, staged)
         staged.chmod(0o755)
         version = verify(staged)
+        if args.zed:
+            # Earlier releases of 0.12.0 have the same version but lack one or both servers.
+            help_text = subprocess.check_output([staged, "--help"], text=True, timeout=10)
+            for tool in ("lsp", "dap"):
+                if f"kforth {tool} [--stdio]" not in help_text:
+                    raise RuntimeError(f"{version} lacks {tool} support. Rebuild from the current checkout.")
         stamp = Path(temp) / receipt.name
         stamp.write_bytes(digest(staged).encode("ascii"))
         check_destination(dest, receipt)
@@ -100,6 +111,9 @@ def main():
             print(f"Add {folder} to the front of your user Path, then reopen your terminal.")
         else:
             print(f'For this shell, run  export PATH={shlex.quote(str(folder))}:"$PATH"')
+    if args.zed:
+        print(f"Zed: run 'zed: install dev extension' and select {extension}")
+        print("Reopen the worktree after changing PATH. See docs/tech-direction/zed.md.")
     print("Start with  kforth repl")
 
 
