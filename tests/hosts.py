@@ -877,7 +877,12 @@ def check_assertions(compiler, work):
                              "expected [48], actual [49]", "expected [1, 2], actual [2, 1]",
                              "expected expression trapped", "12 passed, 3 failed"]:
                     assert term in result.stderr, (term, result)
-        print(f"PASS assertions {target or 'interpreter'}: 15 cases, 3 mutations and recovery")
+        for bad in ["test: rejected T{ drop -> trap }T ;", ": broken ( -- ) drop ;"]:
+            source.write_text(original + bad, encoding="utf-8")
+            result = subprocess.run(args, cwd=work, capture_output=True, text=True, timeout=10)
+            assert result.returncode != 0 and "underflow" in result.stderr, result
+            assert not result.stdout and "passed" not in result.stderr, result
+        print(f"PASS assertions {target or 'interpreter'}: 15 cases, 3 mutations, recovery, 2 rejections")
 
 
 def main():

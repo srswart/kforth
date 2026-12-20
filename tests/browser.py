@@ -43,6 +43,13 @@ def check_assertions(page):
     assert rows[3]["error"] and "expected [0], actual [1]" in rows[3]["text"], rows
     assert rows[4]["error"] and "underflow" in rows[4]["text"], rows
     assert rows[5]["text"] == "[ 42, 7 ]", rows
+    runs = page.evaluate("""async () => {
+        const engine = await (await import("./engine.js")).connect();
+        const loaded = engine.run(": sq ( i32 -- i32 ) dup * ; test: parked T{ 4 sq -> 0 }T ;");
+        const current = engine.submit("test: current T{ 4 ' sq spawn join -> 16 }T ;");
+        return [loaded.error, current.text];
+    }""")
+    assert runs == [False, "1 passed, 0 failed"], runs
     print("PASS browser assertions, continuation, rollback and recovery")
 
 
