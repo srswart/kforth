@@ -1,0 +1,14 @@
+module: Numeric
+  \ x low high -- result, with low <= high
+  : ordered-clamp ( i32 i32 i32 -- i32 )
+    >r max r> min ;
+
+  \ x a b -- result, accepting the bounds in either order
+  pub : clamp ( i32 i32 i32 -- i32 )
+    2dup > IF swap THEN
+    ordered-clamp ;
+
+  \ The closed interval contains x precisely when clamping leaves x unchanged.
+  pub : in-range? ( i32 i32 i32 -- i32 )
+    rot dup >r -rot clamp r> = ;
+;module

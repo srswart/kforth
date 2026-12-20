@@ -14,6 +14,7 @@ const samples = {
   "Click counter": demo["counter.kf"],
   "Moving marker": ["marker.kf", "grid.kf"],
   "Modules and libraries": ["combined.kf", "base.kf", "double.kf", "triple.kf"],
+  "Numeric helpers": ["clamp.kf", "numeric.kf"],
   "Worker isolation": `0 variable count
 
 export : spin ( -- )
@@ -372,6 +373,8 @@ function download(name, text) {
 function listLibraries(files) {
   document.querySelector("#libraries").textContent = files.length ? "Libraries · " + files.length : "Libraries";
   document.querySelector("#clear-libs").disabled = !files.length;
+  document.querySelector("#add-numeric").disabled =
+    files.some(([name]) => name.toLowerCase() === "numeric.kf");
   document.querySelector("#choose-libs").textContent = files.length ? "Replace files" : "Choose files";
   document.querySelector("#library-error").textContent = "";
   const list = document.querySelector("#library-list");
@@ -406,6 +409,9 @@ function setupLibraries(setLibraries) {
     dialog.showModal();
   };
   document.querySelector("#clear-libs").onclick = () => setLibraries([]);
+  document.querySelector("#add-numeric").onclick = () => {
+    setLibraries([...projectFiles.slice(1), ["numeric.kf", demo["numeric.kf"]]]);
+  };
   document.querySelector("#choose-libs").onclick = () => picker.click();
   picker.onchange = async () => {
     const files = Array.from(picker.files);

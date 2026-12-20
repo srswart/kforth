@@ -7,14 +7,15 @@ use std::{ffi::OsString, fs, path::Path};
 
 const HELP: &str = "Usage:
   kforth --version
-  kforth repl [--lib module.kf]...
-  kforth check <file.kf> [--lib module.kf]...
-  kforth build <file.kf> [--target native|wasm|wasi|wasm-direct] [--lib module.kf]...
+  kforth repl [--lib module.kf | --stdlib NAME]...
+  kforth check <file.kf> [--lib module.kf | --stdlib NAME]...
+  kforth build <file.kf> [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
 
 Print the resulting path on success. Native, wasm and wasi build through Cargo.
 Experimental wasm-direct builds integer programs with branches, loops, modules,
 generated words, typed tokens, UTF-8 output, cells, buffers, strings, records and\nconcrete generic words without Cargo. It supports crc32, image words and\nscoped tasks with capacity-one channels.
-Supply each library explicitly. The default build target is native.";
+Use --stdlib numeric to supply the bundled Numeric module. Import it with
+use: Numeric in your program. The default build target is native.";
 
 fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
@@ -37,11 +38,13 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
         }
         _ => return Err(HELP.into()),
     };
-    let mut paths = Vec::new();
+    let mut libraries = Vec::new();
     let mut target = None;
     for pair in options.chunks(2) {
         match pair {
-            [flag, file] if flag == "--lib" && valid(file) => paths.push(Path::new(file)),
+            [flag, name] if (flag == "--lib" || flag == "--stdlib") && valid(name) => {
+                libraries.push((flag, name));
+            }
             [flag, t] if verb == "build" && flag == "--target" && target.is_none() => {
                 target = Some(match t.to_str() {
                     Some("native") => Backend::Rust(Target::Native),
@@ -59,7 +62,18 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
             _ => return Err(HELP.into()),
         }
     }
-    let files = paths.into_iter().map(read).collect::<Result<Vec<_>, _>>()?;
+    let files = libraries
+        .into_iter()
+        .map(|(flag, name)| {
+            if flag == "--lib" {
+                return read(Path::new(name));
+            }
+            name.to_str()
+                .and_then(libraries::standard_module)
+                .map(str::to_owned)
+                .ok_or_else(|| format!("unknown standard module: {}", name.to_string_lossy()))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let libs = files.iter().map(String::as_str).collect::<Vec<_>>();
     let Some(path) = file else {
         let mut session = Session::default();

@@ -9,6 +9,16 @@ use std::{
     ops::Deref,
 };
 
+/// Get an opt-in module from this kforth build. Pass it alongside other library
+/// sources to `assemble` or `Session::run_with_libraries`. Selection never imports it.
+pub fn standard_module(name: &str) -> Option<&'static str> {
+    if name.eq_ignore_ascii_case("numeric") {
+        Some(include_str!("../stdlib/numeric.kf"))
+    } else {
+        None
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub struct Source<'a> {
     text: Cow<'a, str>,

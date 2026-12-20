@@ -234,6 +234,13 @@ h3:first-child { margin-top: 0; }
 #libraries { font-size: 12px; white-space: nowrap; flex: none; height: 26px; padding: 0 8px; color: var(--accent); background: #242135; }
 #library-dialog article { padding: 18px; }
 #library-list { margin: 16px 0; }
+.standard-module {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
+  margin-top: 14px; padding: 10px; background: var(--bar); border-radius: 8px;
+}
+.standard-module p { flex: 1 1 185px; font-size: 13px; }
+#add-numeric { color: #d3c4ff; background: #2a253f; }
+#add-numeric:hover:enabled { background: #403559; }
 #library-list details { border-top: 1px solid var(--line); }
 #library-list summary { justify-content: space-between; overflow-wrap: anywhere; color: var(--accent); }
 #library-list pre { background: var(--bg); padding: 12px; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }

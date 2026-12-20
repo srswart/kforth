@@ -135,6 +135,7 @@
       <h3>Compile a project</h3>
       <p>Try <b>Examples → Arithmetic</b>, then <b>Compile</b> or <kbd>Ctrl / ⌘ + Shift + Enter</kbd>. This checks the current files and builds Wasm without running the program or changing your console. The project needs an exported word. The starter includes interactive expressions meant for <b>Run</b>.</p>
       <p>Follow a diagnostic to select the affected text. <b>Libraries → Edit in editor</b> opens an attachment. Use <b>← Root</b> to return. Both actions keep unsaved edits. Compile again after a change. The download icon saves the visible source file.</p>
+      <p>Try <b>Examples → Numeric helpers</b> or choose <b>Libraries → Add Numeric</b> and put <code>use: Numeric</code> before the definitions in your project. Compile and call <code>clamp</code> with 11, 0 and 10 for 10.</p>
       <h3>Call an export</h3>
       <p>Compile <b>Arithmetic</b>. Choose <code>calculate</code>, enter 3 then 4, and press <b>Call</b> for 49. Fill the inputs from left to right in stack order. Each i32 accepts a decimal integer from −2147483648 to 2147483647.</p>
       <p>Compile <b>Console output</b> and call <code>report</code> to see its text and the return value 7. <b>Download Wasm</b> saves the compiled project. Editing a file requires a new build before you can call or download it again.</p>
@@ -200,6 +201,10 @@
     </form>
     <article>
       <p>Choose one .kf file per module. Run and Compile use the root and all attachments, up to 64 KiB. Download edits before replacing files.</p>
+      <div class="standard-module">
+        <button id="add-numeric">Add Numeric</button>
+        <p>Use <code>use: Numeric</code> to import <code>clamp</code> and <code>in-range?</code>.</p>
+      </div>
       <div id="library-list"></div>
       <p id="library-error" role="alert"></p>
       <button id="choose-libs">Choose files</button>
