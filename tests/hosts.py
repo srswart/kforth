@@ -356,6 +356,11 @@ async def browser(path, calls, direct_source):
                         if (exports.recycle(4000) || exports.memory.buffer.byteLength !== size)
                             throw Error("closed channels leaked slots or nested strings");
                     }
+                    if (directSource === "tests/fixtures/map-work.kf") {
+                        const size = exports.memory.buffer.byteLength;
+                        if (exports.churn(21843) !== 1 || exports.memory.buffer.byteLength !== size)
+                            throw Error("map replacement leaked empty key or value handles");
+                    }
                     if (directSource === "tests/fixtures/direct-fields.kf") {
                         const size = exports.memory.buffer.byteLength;
                         if (exports["discard-fields"](100000) || exports.memory.buffer.byteLength !== size)
@@ -692,6 +697,7 @@ def portable_cases():
             ("capacity", [1], 1), ("capacity", [0], "trap"), ("capacity", [-1], "trap"),
             ("capacity", [1025], "trap"), ("current", [], 1), ("rescued", [], 24),
             ("shifted", [], signed_crc(b"next")), ("recycle", [1872], 0), ("recycle", [1873], "trap"),
+            ("churn", [21843], 1), ("churn", [21844], "trap"),
             ("key-size", [64], 1024), ("key-size", [65], "trap"), ("edit-key", [], 7),
             ("shift-many", [], 234), ("scans", [2978], 0), ("scans", [2979], "trap"), ("rescued", [], 24),
         ]),

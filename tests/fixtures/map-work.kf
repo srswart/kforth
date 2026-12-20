@@ -58,4 +58,10 @@ export : scans ( i32 -- i32 )
         & "01234567890123456789012345678901234567890123456789012345678901234" string Counts.has?
         2drop 1- repeat ;
 
+map: Names String ;
+export : churn ( i32 -- i32 )
+    >r 1 Names &mut "" string "" string Names.put r>
+    begin dup 0> while >r &mut "" string "" string Names.put r> 1- repeat
+    drop & len nip ;
+
 : main ( -- i32 ) point ;
