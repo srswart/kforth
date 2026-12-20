@@ -108,6 +108,10 @@ impl Project<'_> {
     }
 }
 
+pub(crate) fn module_key(name: &str) -> String {
+    name.to_ascii_lowercase()
+}
+
 struct Module<'a> {
     file: usize,
     name: &'a str,
@@ -145,7 +149,7 @@ pub fn assemble_project<'a>(
             source,
             imports: header.imports,
         };
-        if let Some(previous) = modules.insert(name.to_ascii_lowercase(), module) {
+        if let Some(previous) = modules.insert(module_key(name), module) {
             return Err(ProjectError {
                 site: Site::new(file, source, header.name.span),
                 message: format!("duplicate module: {} and {name}", previous.name),
@@ -179,7 +183,7 @@ pub fn assemble_project<'a>(
                         message: format!("{reason}: {path}"),
                     }
                 };
-                let Some(child) = modules.get(&name.to_ascii_lowercase()) else {
+                let Some(child) = modules.get(&module_key(name)) else {
                     return Err(error("missing module", name));
                 };
                 if done.contains(child.name) {

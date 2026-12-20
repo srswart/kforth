@@ -31,6 +31,14 @@ fn path(module: &str, name: &str) -> String {
     }
 }
 
+impl<'a> Parser<'a> {
+    pub(super) fn module_name(&mut self) -> Result<Spanned<&'a str>, Diagnostic> {
+        let name = self.name()?;
+        label(&name)?;
+        Ok(name)
+    }
+}
+
 impl Namespaces {
     pub(super) fn resume(&self) -> Self {
         let mut next = self.clone();
@@ -179,8 +187,7 @@ impl Namespaces {
                         "nested modules are not supported",
                     ));
                 }
-                let module = parser.name()?;
-                label(&module)?;
+                let module = parser.module_name()?;
                 let key = module.value.to_ascii_lowercase();
                 if self.modules.insert(key, Scope::default()).is_some() {
                     return Err(Diagnostic::new(
@@ -198,8 +205,7 @@ impl Namespaces {
                 self.sections.insert(parser.offset, String::new());
             }
             "use:" => {
-                let module = parser.name()?;
-                label(&module)?;
+                let module = parser.module_name()?;
                 let key = module.value.to_ascii_lowercase();
                 let owner = self.owner(first.span.start);
                 if owner.eq_ignore_ascii_case(&key) {
@@ -243,8 +249,7 @@ pub(crate) fn library_header(source: &str) -> Result<LibraryHeader<'_>, Diagnost
             "a library must start with module:",
         ));
     }
-    let module = parser.name()?;
-    label(&module)?;
+    let module = parser.module_name()?;
     let mut imports = Vec::new();
     let mut header = true;
     loop {
@@ -276,8 +281,7 @@ pub(crate) fn library_header(source: &str) -> Result<LibraryHeader<'_>, Diagnost
                         "put library imports before its definitions",
                     ));
                 }
-                let target = parser.name()?;
-                label(&target)?;
+                let target = parser.module_name()?;
                 imports.push(target);
             }
             _ => header = false,
