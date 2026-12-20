@@ -1,0 +1,72 @@
+[
+  {
+    "file": "tests/compiler_offline.py",
+    "quote": "        bad = \"x\" * 1000",
+    "advance": "ADV-HOSTS-013",
+    "serves": {
+      "advance": "ADV-HOSTS-013",
+      "question": 3
+    },
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "measured",
+    "body": "I first put a very long unknown word in the root. Chromium selected all 4,000 characters, but the entire displayed diagnostic still fit on a single line. Increasing the token length alone never exercised scrolling.",
+    "evidence": "In a 320 × 640 offline page, I tried 128, 600 and 4,000 repeated letters instead of gap. In every case the message was the 12 characters “unknown word” and the panel was 92 px high. A malformed library header took the linker path and included the token itself."
+  },
+  {
+    "file": "tests/compiler_offline.py",
+    "quote": "                    const pos = e.compareDocumentPosition(document.activeElement);",
+    "advance": "ADV-HOSTS-013",
+    "serves": {
+      "advance": "ADV-HOSTS-013",
+      "question": 4
+    },
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "My first navigation check declared Compile unreachable even though the button was available. Closing the library dialog returned focus past the editor toolbar. A fixed budget of forward Tab presses took the test toward the dictionary instead of back to Compile.",
+    "evidence": "The first hosted 1280 × 820 run exhausted 24 forward Tabs immediately after Done, before launching any worker. Using Shift+Tab for earlier elements passed on the same build with the shorter 16-step bound."
+  },
+  {
+    "file": "tests/compiler_offline.py",
+    "quote": "        page.locator(\"#compile\").evaluate(\"e => e.tabIndex = -1\")",
+    "advance": "ADV-HOSTS-013",
+    "serves": {
+      "advance": "ADV-HOSTS-013",
+      "question": 4
+    },
+    "kind": "keep",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "I could compile successfully with the button removed from sequential focus. Playwright’s locator.press moved focus directly onto the skipped button, making the broken keyboard path look usable.",
+    "evidence": "On a fresh offline copy I set Compile to tabIndex −1 and called locator.press with Enter. Chromium launched the worker and published a valid module. Walking the actual Tab sequence caught the skipped control."
+  },
+  {
+    "file": "tests/compiler_offline.py",
+    "quote": "    workers = set(record[\"workers\"])",
+    "advance": "ADV-HOSTS-013",
+    "serves": {
+      "advance": "ADV-HOSTS-013",
+      "question": 2
+    },
+    "kind": "reason",
+    "topic": "observability",
+    "basis": "measured",
+    "body": "The same compilation gave two different request counts in Chromium. Installing a route dropped the reported worker script request from one to zero without stopping the worker. A request count cannot establish whether compilation used a worker.",
+    "evidence": "I compiled the same adjust export on two offline pages in Chromium 156. With no route I saw one blob request and one worker. With a route aborting every intercepted URL I saw zero requests and one worker. Both compilations succeeded."
+  },
+  {
+    "file": "tests/compiler_offline.py",
+    "quote": "    assert data == expected, \"obsolete module\"",
+    "advance": "ADV-HOSTS-013",
+    "serves": {
+      "advance": "ADV-HOSTS-013",
+      "question": 5
+    },
+    "kind": "reason",
+    "topic": "data",
+    "basis": "observed",
+    "body": "The byte comparison establishes the emitted program, but it cannot identify the exact source spelling. I compiled the shorter one-line definitions from the lesson and got exactly the same modules as the multiline browser fixtures, for both operators.",
+    "evidence": "I extracted the two Forth blocks from Lesson 87 and built them with --lib and --target wasm-direct. Their bytes matched the corresponding offline downloads. Across the two operators only byte 507 differed, changing from 0x6a to 0x6b."
+  }
+]
