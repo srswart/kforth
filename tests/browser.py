@@ -13,6 +13,7 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 from compiler_browser import check_compiler
+from browser_bundles import check_bundles
 from compiler_offline import check_compiler_offline
 from compiler_workers import check_compiler_workers
 from compiler_exports import check_compiler_exports
@@ -995,6 +996,7 @@ def main():
                 return WebAssembly.Module.imports(await WebAssembly.compile(bytes));
             }""")
             assert imports == [], imports
+            check_bundles(browser)
             check_compiler(browser)
             check_compile_order(browser)
             check_compiler_workers(browser)

@@ -317,3 +317,27 @@ fn format_one_fixes_entry_order_and_detects_a_bit_flip_at_every_offset() {
         bytes[i] ^= 1;
     }
 }
+
+#[test]
+fn locked_editor_runs_check_new_imports_and_keep_live_tokens_on_failure() {
+    let project = bundle::import(encoded().as_bytes(), LOCK).unwrap();
+    let mut session = Session::default();
+    let graph = project.resolution();
+    assert_eq!(session.run_locked(graph, COMBINED).unwrap(), "[ 20 ]");
+    assert!(session.submit("use: Base").unwrap_err().contains("direct"));
+    session.submit("4 ' Double::scale").unwrap();
+    let hidden = "use: Base : main ( -- i32 ) 1 ;";
+    assert!(
+        session
+            .run_locked(graph, hidden)
+            .unwrap_err()
+            .contains("direct")
+    );
+    assert!(
+        session
+            .run_locked(graph, ": main ( -- i32 ) 1 0 / ;")
+            .is_err()
+    );
+    assert_eq!(session.submit("execute").unwrap(), "[ 20, 8 ]");
+    assert_eq!(session.run_locked(graph, DIFFERENCE).unwrap(), "[ 4 ]");
+}
