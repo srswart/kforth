@@ -3,3 +3,6 @@ examples/library/*.kf text eol=lf
 examples/library/*.kfp text eol=lf
 examples/library/kforth.lock text eol=lf
 examples/library/kforth.project text eol=lf
+
+# Lesson 98 converts this LF baseline into an unsaved CRLF buffer.
+tests/fixtures/loan-error.kf text eol=lf
