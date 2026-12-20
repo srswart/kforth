@@ -1,6 +1,8 @@
 # kforth roadmap
 
-**[Phase 17](#phase-17) is underway.** Four of five advances are complete. [Call typed exports and download Wasm](development.md#try-the-browser-compiler) from the playground. Next, verify the full workflow offline and on narrow screens.
+**[Phase 17](#phase-17) is complete.** Both playground builds passed the [offline compiler checks](evaluations/phase-17.md) on desktop and emulated touch viewports. [Try the compiler](development.md#try-the-browser-compiler) or work through [Lesson 87](learning/phase-17.md#87--can-a-working-download-be-wrong).
+
+[Phase 18](#phase-18) starts with [ADV-STDLIB-001](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-001.md), opt-in standard modules and numeric helpers.
 
 **[Phase 16](#phase-16) is complete.** Both Wasm routes pass the [portable host suite](evaluations/phase-16.md). The [matched comparison](evaluations/phase-16-performance.md) supports using direct emission for the [Phase 17 browser compiler](#phase-17). The CLI targets stay the same. Try [five experiments with the current CLI](learning/roadmap-16-20.md).
 
@@ -23,7 +25,7 @@
 | 14A | Model size and structured kforth teaching | Complete |
 | 15 | Performance and direct Wasm generation experiments | Complete |
 | 16 | Full direct Wasm backend | Complete |
-| 17 | Interactive browser-based compiler | In progress |
+| 17 | Interactive browser-based compiler | Complete |
 | 18 | Expanded standard library and data structures | Planned |
 | 19 | Package management and reusable libraries | Planned |
 | 20 | Language server, debugger and editor integration | Planned |
@@ -190,7 +192,7 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 2. [ADV-WEB-016](../arrive/systems/081-freecast-core/advances/ADV-WEB-016.md) · Connect editor revisions to compile diagnostics **(complete)** · [Lesson 84](learning/phase-17.md#84--which-edit-produced-this-module)
 3. [ADV-WEB-017](../arrive/systems/081-freecast-core/advances/ADV-WEB-017.md) · Isolate compilation and exported calls in cancellable workers **(complete)** · [Lesson 85](learning/phase-17.md#85--who-can-stop-a-loop)
 4. [ADV-WEB-018](../arrive/systems/081-freecast-core/advances/ADV-WEB-018.md) · Run typed exports and download the current module **(complete)** · [Lesson 86](learning/phase-17.md#86--which-program-did-you-download)
-5. [ADV-HOSTS-013](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-013.md) · Exercise the browser compiler offline and on narrow screens
+5. [ADV-HOSTS-013](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-013.md) · Exercise the browser compiler offline and on narrow screens **(complete)** · [Lesson 87](learning/phase-17.md#87--can-a-working-download-be-wrong)
 
 ## Phase 18
 

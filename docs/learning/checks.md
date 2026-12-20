@@ -379,6 +379,17 @@ Use [Lesson 86](phase-17.md#86--which-program-did-you-download). Check text incl
 | R44 | `export : risky ( i32 -- i32 ) dup 0= IF drop 0 ELSE 88 emit 8 swap / THEN ;` | Zero returns 0 with no text. −2 returns −4 and prints X. Moving `88 emit` before the guard prints X even on zero. The original traps on zero and publishes neither channel. |
 | W44 | `export : diff ( i32 i32 -- i32 ) - dup . cr ;` | Expect 5 and `"5 \n"`, −5 and `"-5 \n"`, then 0 and `"0 \n"`. A leading `swap` still passes the equal-input probe. |
 
+### Testing an offline compiler
+
+Use [Lesson 87](phase-17.md#87--can-a-working-download-be-wrong) and the [browser checks](../../tests/compiler_offline.py).
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T45 | The console holds 9 before the interrupt, 10 after `1 +`, 10 after Stop, `report` and Reset build, then 30 after `triple`. Run leaves 7 in a new session. | The compiled call shows `"A   B\nAB\n7 \n"` and 7 in the build panel. Run puts the same text in the console. Reset session would have discarded `triple`. |
+| D45 | Fail on the attempted request. Observe from the start in fresh profiles. Allow hosted assets from the local server until ready. Block networking before supplying the standalone HTML. | A failed fetch can leave a correct answer on screen. Check the attempted URL even if no bytes arrive. Match any local worker script request against an observed worker. |
+| R45 | `diff(-17, 5)` gives −12 and `"-12 \n"` with addition, −22 and `"-22 \n"` with subtraction. Both operations consume two i32s and leave one. | Both versions return −17 with second input 0. `report` does not use the edited helper. |
+| W45 | `export : adjust ( i32 i32 -- i32 ) 2 * - dup . cr ;` | Expect −27, 39 and −10. Each prints its decimal representation, a space and a newline. `- 2 * dup . cr` yields −44, 44 and −10. The final probe alone misses the error. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

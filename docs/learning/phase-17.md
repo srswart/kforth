@@ -238,3 +238,68 @@ console.log(value, JSON.stringify(new TextDecoder("utf-8", {fatal: true, ignoreB
 </details>
 
 Run `python3 tests/compiler_exports.py` with the [browser dependencies](../development.md#test-all-three-hosts). The [test](../../tests/compiler_exports.py) also changes a library while its editor is open and checks the resulting root module in an independent host. Try T44, D44, R44 and W44 in the [practice set](practice.jsonl) before opening the [answers](checks.md).
+
+## 87 · Can a working download be wrong?
+
+You changed one word in a library, compiled again and saved the program. The file opens offline. Its size looks right. The exported `report` prints the expected text and returns 7. What evidence would show that the new library made it into the file?
+
+### Try a library edit offline
+
+Open the [playground](../development.md#browser-playground). For the hosted version, disconnect after **Wasm ready**. For the single file, try opening it while already offline. Keep the workings of the console and the editor separate.
+
+1. Enter `: triple ( i32 -- i32 ) 3 * ; 9` at the **console**. Check that 9 remains on the stack.
+2. Put the following in the **editor**, or open the lesson kit's `main.kf`. This example extends [format.kf](../../examples/format.kf).
+
+```forth
+use: Calc
+export : diff ( i32 i32 -- i32 ) Calc::delta ;
+export : spin ( -- ) BEGIN 0 UNTIL ;
+export : gap ( i32 -- ) 65 emit spaces 66 emit cr ;
+export : report ( -- i32 ) 3 gap 0 gap 7 dup . cr ;
+: main ( -- i32 ) report ;
+```
+
+3. Save the following library as `calc.kf` and attach it with **Libraries → Choose files**. Alternatively, attach `before.kf` from the kit. Compile and call `diff` with `-17` and `5`.
+
+```forth
+module: Calc
+  pub : delta ( i32 i32 -- i32 ) + dup . cr ;
+;module
+```
+
+4. In **Libraries**, expand the attachment and select **Edit in editor**. Replace `+` with `-`. Compile again. Try `diff(-17, 0)` and `diff(-17, 5)`. Use **Download Wasm** while the library is open.
+5. Call `spin`. While it runs, enter `1 +` in the console and press **Stop** in the build panel. Call `report`. Press **Reset build**, enter `triple` in the console and finally press **Run**.
+
+<details>
+<summary>Trace the calls and the console</summary>
+
+| Action | Compiled result and text | Console stack |
+| --- | --- | --- |
+| Call the first `diff(-17, 5)` | −12 and `"-12 \n"` | `[ 9 ]` |
+| Change the library and compile | The old controls disappear until this build succeeds | `[ 9 ]` |
+| Call the new `diff(-17, 5)` | −22 and `"-22 \n"` | `[ 9 ]` |
+| Submit `1 +` during `spin` and stop it | Stopped with no result | `[ 10 ]` |
+| Call `report()` | 7 and `"A   B\nAB\n7 \n"` | `[ 10 ]` |
+| Reset the build and submit `triple` | The compiled module is gone | `[ 30 ]` |
+| Press **Run** | The interpreter starts a fresh session and runs `main` | `[ 7 ]` |
+
+Both versions satisfy the compiler's `( i32 i32 -- i32 )` stack effect. In the new version `[ −17 5 ]` becomes `[ −22 ]`, then `[ −22 −22 ]`. The dot consumes one copy and prints it with a space. `cr` prints a newline. The remaining copy is the result.
+
+A familiar interactive Forth can keep a dictionary across commands. Here `triple` lives in the console's dictionary. The file compiler sees the root and its attachments. A fresh compiled call cannot consume the console's 9. The downloaded module contains the whole compiled project even when the library is visible.
+
+</details>
+
+### Exercise · Make the test fail on purpose
+
+Imagine an old build arrives after the edit. The test checks only `report()` and `diff(-17, 0)`. Predict the results, then replace one input so the check must reject the old build. How would you also catch a failed network request that the application silently ignores?
+
+<details>
+<summary>Check the counterexamples</summary>
+
+`report` never calls `delta`. Adding or subtracting zero leaves −17. Changing the second argument to 5 separates −12 from −22. The [browser test](../../tests/compiler_offline.py) also compares every byte against a fresh CLI build from the intended files. It deliberately substitutes the previous successful reply to prove the comparison fails.
+
+An offline browser can still attempt a fetch. Record requests before loading, mark the point where the hosted client goes offline and fail on unexpected attempts even if the app catches the error. The [verification report](../evaluations/phase-17.md) shows how the test distinguishes those attempts from local workers.
+
+</details>
+
+Run `python3 tests/browser.py --compiler-offline` with the [browser dependencies](../development.md#test-all-three-hosts). Try T45, D45, R45 and W45 in the [practice set](practice.jsonl) before opening the [answers](checks.md).

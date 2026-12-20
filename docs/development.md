@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [86 lessons and 176 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [87 lessons and 180 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -78,6 +78,12 @@ For [Lesson 86](learning/phase-17.md#86--which-program-did-you-download), compil
 The [worker protocol](tech-direction/repl-contract.md#isolated-compilation-and-calls) requires permission to start local blob workers. Build and call deadlines are 10 and 5 seconds respectively. Use `python3 tests/compiler_workers.py` to check cancellation, traps, stale replies, limits and worker startup failure. Run `python3 tests/compile_editor.py` to exercise the editor offline, including reverse delivery of two builds.
 
 With the browser test dependencies installed, run `python3 tests/compiler_browser.py` to compare both the synchronous and worker paths of the embedded offline compiler with `kforth build --target wasm-direct` on every portable case. This check is also part of `python3 tests/browser.py`.
+
+### Verify the offline compiler
+
+Use `python3 tests/browser.py --compiler-offline` after [installing the host test dependencies](#test-all-three-hosts). It builds both distributions, starts a temporary loopback server and runs four workflows plus five deliberately broken cases. The full `python3 tests/browser.py` run includes the same checks. Each run prints a folder under `target/compiler-offline/` containing the request logs, console traces, compiled results and download hashes. On failure, look for the last step in the case JSON and a screenshot.
+
+[Lesson 87](learning/phase-17.md#87--can-a-working-download-be-wrong) walks through the library repair and console recovery. The [Phase 17 report](evaluations/phase-17.md) explains what the emulated touch run covers and what still requires a device.
 
 ### Try the browser controls
 
