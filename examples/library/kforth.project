@@ -1,0 +1,7 @@
+format 1
+caller combined.kf
+root scale-double
+root scale-triple
+manifest double.kfp
+manifest triple.kfp
+manifest base.kfp

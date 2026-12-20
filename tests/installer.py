@@ -61,6 +61,11 @@ class Installer(unittest.TestCase):
         self.install(source=kit)
         self.install(source=kit)
         self.assertEqual(self.run_tool(self.exe, "-V"), version)
+        project = ROOT / "examples/library"
+        self.run_tool(self.exe, "check", "--project", project)
+        self.run_tool(self.exe, "project", "bundle", project, "offline.kfb")
+        self.assertEqual(self.run_tool(self.exe, "repl", "--bundle", "offline.kfb",
+                                       "--lock", project / "kforth.lock", stdin="main\n"), "[ 20 ]")
         self.assertTrue(self.run_tool(self.exe, "repl", "--stdlib", "numeric",
                                       stdin="use: Numeric\n11 0 10 clamp\n").endswith("[ 10 ]"))
         self.assertTrue(self.run_tool(self.exe, "repl", "--stdlib", "text", "--stdlib", "bytes",

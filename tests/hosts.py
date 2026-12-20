@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -489,11 +490,12 @@ def build_env(host, work):
     return None
 
 
-def check_host(compiler, host, work, source, answer, calls, *, caller=None):
+def check_host(compiler, host, work, source, answer, calls, *, caller=None, project=None):
     if host in BROWSERS:
         work = Path(tempfile.mkdtemp(dir=work))
-    raw = run([compiler, "build", caller or ROOT / source, "--target", host, *library_args(source)], work, "build", timeout=120,
-              env=build_env(host, work))
+    inputs = ["--project", project] if project else [caller or ROOT / source, *library_args(source)]
+    raw = run([compiler, "build", *inputs, "--target", host], work, "build",
+              timeout=120, env=build_env(host, work))
     path = Path(raw.decode().rstrip("\r\n"))
     if not path.is_file() or not path.resolve().is_relative_to(work / "target" / "kforth"):
         raise RuntimeError(f"build: unexpected artifact path {path}")
@@ -551,6 +553,24 @@ def browser_calls(source, host, calls):
         ]
     # Even a single-call example must survive a second invocation on the same instance.
     return calls * 2 if len(calls) == 1 else calls
+
+
+def check_projects(compiler, work):
+    library = work / "shared library"
+    shutil.copytree(ROOT / "examples/library", library)
+    for name, answer in [("combined", 20), ("difference", 4)]:
+        project = library / name
+        for args in [["init", project, f"../{name}.kf"],
+                     ["add", project, "../double.kfp", "../triple.kfp"],
+                     ["add", project, "--dependency", "../base.kfp"],
+                     ["lock", project]]:
+            run([compiler, "project", *args], work, "project")
+        if (project / "kforth.lock").read_bytes() != (library / "kforth.lock").read_bytes():
+            raise RuntimeError(f"unexpected pins for {name}")
+        for host in ("native", "wasi", *BROWSERS):
+            result = check_host(compiler, host, work, f"examples/library/{name}.kf",
+                                answer, [(name, [4], answer)], project=project)
+            print(f"PASS locked {host} {name} = {answer}, {result}")
 
 
 def check_checksum(compiler, work):
@@ -852,6 +872,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="kforth-hosts-") as tmp:
         work = Path(tmp).resolve()
         check_rejections(compiler, work, rejected, completed)
+        check_projects(compiler, work)
         check_checksum(compiler, work)
         check_task_order(compiler, work)
         # Also exercise the non-main exports on command-only hosts.

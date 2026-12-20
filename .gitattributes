@@ -2,3 +2,4 @@
 examples/library/*.kf text eol=lf
 examples/library/*.kfp text eol=lf
 examples/library/kforth.lock text eol=lf
+examples/library/kforth.project text eol=lf

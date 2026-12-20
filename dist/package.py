@@ -65,11 +65,18 @@ def package(out):
                  "examples/sequence-demo.kf", "examples/map-demo.kf", "stdlib/numeric.kf",
                  "stdlib/text.kf", "stdlib/bytes.kf", "stdlib/sequences.kf", "stdlib/maps.kf"]:
         shutil.copy2(ROOT / file, out)
+    library = out / "examples/library"
+    library.mkdir(parents=True)
+    for name in ["kforth.project", "kforth.lock", "combined.kf", "difference.kf",
+                 "base.kfp", "double.kfp", "triple.kfp", "base.kf", "double.kf", "triple.kf"]:
+        shutil.copy2(ROOT / "examples/library" / name, library)
     comparison(out)
     (out / "THIRD-PARTY.txt").write_text("\n\n".join(notices()), encoding="utf-8")
 
     with tempfile.TemporaryDirectory() as prefix:
         subprocess.run([sys.executable, out / "install.py", "--prefix", prefix],
+                       env=dict(os.environ, PATH=""), check=True)
+        subprocess.run([Path(prefix) / "bin" / NAME, "check", "--project", library],
                        env=dict(os.environ, PATH=""), check=True)
         subprocess.run([Path(prefix) / "bin" / NAME, "check", out / "math.kf"], check=True)
 
