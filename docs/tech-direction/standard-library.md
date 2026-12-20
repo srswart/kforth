@@ -95,7 +95,7 @@ For `sequence: S E ;` use `i32`, `String` or an earlier record for `E`. Each dec
 | `S.pop` | `&mut S -- E` | Remove the last element and move it to the stack. Fail if empty. |
 | `S.at` | `&S i32 -- E` | Copy an integer or wholly copyable record. The index must satisfy `0 ≤ index < len`. |
 
-Each operation ends its input loan. A loan saved on the return stack still blocks conflicting access. Even `Ints` has one owner. Neither `dup` nor `clone` is available on a sequence. Move it through a private word or a generic such as `generic: keep ( T -- T ) ;`. Sequences cannot be record fields, elements of another sequence, task arguments or results, channel messages or host parameters or results. Pop a transferable element before sending it.
+Each operation ends its input loan. A loan saved on the return stack still blocks conflicting access. Even `Ints` has one owner. Neither `dup` nor `clone` is available on a sequence. Move it through a private word or a generic such as `generic: keep ( T -- T ) ;`. Sequences cannot be record fields, elements of another sequence, task arguments or results, channel messages or host parameters or results. Worker bodies cannot use sequence operations. Pop a transferable element before sending it.
 
 For failure recovery and nested payload costs see [bounded sequences](storage.md#bounded-sequences). [Lesson 90](../learning/phase-18.md#90--who-owns-the-last-label) traces the owner through a failed read.
 

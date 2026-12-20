@@ -75,10 +75,10 @@ User signatures permit `i32`, `String`, `Image`, `Buffer` and earlier [record](#
 | `string` | `str → String` | Allocate an owned UTF-8 string. |
 | `clone` | `R → R R` | Keep the unborrowed original and produce an independent copy. |
 | `append` | `String str → String` | Move the owner in, append the literal and return ownership. |
-| `&` | `R → R &R` | Retain the owner and add a shared loan unless exclusively borrowed. Records also support this operation. |
-| `&mut` | `R → R &mut R` | Retain the owner and add a loan only if no other loan exists. |
+| `&` | `R → R &R` | Retain the owner and add a shared loan unless exclusively borrowed. Records and sequences also support this operation. |
+| `&mut` | `R → R &mut R` | Retain the owner and add a loan only if no other loan exists. Sequences also support this operation. |
 | `push` | `&mut String str →` | Append through the exclusive reference and end the loan. |
-| `len` | `&String → i32` | Return UTF-8 byte length and end the loan. Trap if it exceeds i32 range. |
+| `len` | `&String → i32` | Return UTF-8 byte length and end the loan. Trap if it exceeds i32 range. On a shared buffer loan count bytes, and on a [sequence loan](standard-library.md#sequences) count live elements. |
 | `utf8-prefix` | `&String i32 → String` | Copy a prefix ending at a valid UTF-8 boundary. End the loan. |
 | `bcopy` | `&Buffer &mut Buffer i32 i32 i32 →` | Copy a [checked range](storage.md#checked-ranges) of bytes and end both loans. |
 
