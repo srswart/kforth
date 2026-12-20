@@ -215,3 +215,104 @@ One more trap remains. Changing the caller to `5 combined` and refreshing its ch
 </details>
 
 Read the [format](../tech-direction/packages.md#portable-offline-bundles) and [reader](../../src/packages/bundle.rs). Try [T53 through W53](practice.jsonl) before opening the [answer key](checks.md#offline-bundles).
+
+## 96 · Which project changed?
+
+**Predict before running.** Two projects share Double, Triple and Base. A new Double uses a factor of five. You add it to both projects and update only the first. Does either running program change immediately? What will the next two terminals compute?
+
+### Build two projects
+
+Use a POSIX shell from the checkout root. Start with `cargo build --locked` and use the executable below. If you have installed this version of kforth, start from the extracted kit and replace the first line below with `kf=kforth`.
+
+```sh
+kf="$PWD/target/debug/kforth"
+lab=$(mktemp -d)
+cp -R examples/library "$lab/shared"
+printf 'Lab directory %s\n' "$lab"
+cd "$lab"
+"$kf" project init a ../shared/combined.kf
+"$kf" project init b ../shared/difference.kf
+for app in a b
+do
+  "$kf" project add "$app" ../shared/double.kfp ../shared/triple.kfp
+  "$kf" project add "$app" --dependency ../shared/base.kfp
+  "$kf" project lock "$app"
+  "$kf" check --project "$app"
+  printf '.s\nmain\n' | "$kf" repl --project "$app"
+done
+```
+
+<details>
+<summary>Trace the original two stacks</summary>
+
+Each new session starts at `[ ]`. It loads the caller’s definitions and imports. You decide when to call `main`.
+
+| Step | Combined in a | Difference in b |
+| --- | --- | --- |
+| `4 dup` | `[ 4 4 ]` | `[ 4 4 ]` |
+| First scale | `[ 4 8 ]` | `[ 4 12 ]` |
+| `swap` | `[ 8 4 ]` | `[ 12 4 ]` |
+| Second scale | `[ 8 12 ]` | `[ 12 8 ]` |
+| `+` or `-` | `[ 20 ]` | `[ 4 ]` |
+
+The driver resolves and verifies the files first. The checker sees the same modules and stack effects as before. At runtime a call uses the definition in the loaded dictionary. Like an ordinary Forth session, it keeps that definition until you change the session.
+
+</details>
+
+### Offer a new version
+
+Stay in the same shell. The version and the factor change in copies of two files. The name Double stays the same.
+
+```sh
+mkdir newer
+sed 's/version 1.0.0/version 1.1.0/' shared/double.kfp > newer/double.kfp
+sed 's/2 Base::Factor/5 Base::Factor/' shared/double.kf > newer/double.kf
+"$kf" project add a ../newer/double.kfp
+"$kf" project add b ../newer/double.kfp
+"$kf" project inspect a | grep '^package scale-double '
+"$kf" project update a
+for app in a b
+do
+  "$kf" project inspect "$app" | grep '^package scale-double '
+  printf 'main\n' | "$kf" repl --project "$app"
+done
+```
+
+<details>
+<summary>Compare the version, the lock and the answer</summary>
+
+Adding a candidate leaves both locks at 1.0.0. Updating a selects 1.1.0. Its new session computes `4 × 5 + 4 × 3 = 32`. Project b still uses 1.0.0 and returns `12 − 8 = 4`. Updating b too would give `12 − 20 = −8`. An already open terminal keeps its original definitions until a successful `.reload`.
+
+The projects can even point at the same caller. The compiler uses the project directory to separate their build outputs. Run `cargo test --locked --test projects` from the checkout to see that case.
+
+</details>
+
+### Make a reload fail
+
+Open `"$kf" repl --project b`. Enter `7`. In a second shell, change to the lab directory printed earlier. Keep the original and append a blank line to your lab copy.
+
+```sh
+cp shared/base.kf saved.kf
+printf '\n' >> shared/base.kf
+```
+
+In the open kforth terminal, try the following lines.
+
+```forth
+.reload
+.s
+4 difference
+use: Base
+.s
+```
+
+<details>
+<summary>Diagnose the two errors independently</summary>
+
+The reload sees a stale dependency lock and keeps the previous project. The first `.s` still shows `[ 7 ]`. The earlier definition of `difference` gives `[ 7, 4 ]`. Importing Base directly fails because `--dependency` supplied it only to the two roots. The final stack stays `[ 7, 4 ]`.
+
+Run `cp saved.kf shared/base.kf` in the second shell and enter `.reload` in kforth. Success replaces the dictionary and clears the stack. Only use `project update` if you intend to accept new dependency bytes. For a scripted reproduction, run `cargo test --locked --test projects a_stale_lock`.
+
+</details>
+
+Try [T54 through W54](practice.jsonl), then compare with the [answer key](checks.md#locked-terminal-projects). The [CLI reference](../tech-direction/packages.md#locked-projects-in-the-cli) also explains how to reopen a portable bundle.

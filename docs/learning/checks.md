@@ -480,6 +480,17 @@ Use [Lesson 95](phase-19.md#95--what-travels-with-a-locked-project) and the [bun
 | R53 | Restore the reviewed `4 combined` caller and repack with the unchanged trusted lock. | `5 combined` gives 25 under the same lock. Verify the caller independently. A dependency update cannot restore caller bytes. |
 | W53 | `./bundle inspect kforth.lock difference.kfb` prints scale-base, scale-double and scale-triple in that order, each at 1.0.0. | Supplying `difference.kfb` twice fails the expected lock header check. The result 4 appears only on execution. |
 
+### Locked terminal projects
+
+Use [Lesson 96](phase-19.md#96--which-project-changed) and the [project tests](../../tests/projects.rs).
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T54 | 32, 4, then −8. | `20 12 +` gives 32. The old difference is `12 8 -`. After its own update it becomes `12 20 -`. A new candidate alone changes neither result. |
+| D54 | Base supplies the direct packages. The caller needs `root scale-base` for direct access. | Compare the two locks. Adding a manifest as a dependency alone gives no extra import permission. |
+| R54 | `[ 7 ]`, then restore the exact original bytes and enter `.reload` to get a fresh `[ ]`. | `clear` changes the stack alone. Another reload still fails while the file differs. An update would accept the modified dependency. |
+| W54 | `kforth project bundle b b.kfb` then `kforth repl --bundle b.kfb --lock b/kforth.lock`. Enter `main`. | A mixed `--lib` selection is a usage error. Substituting the bundle itself for the trusted lock also fails. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.
