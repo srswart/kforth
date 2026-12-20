@@ -115,6 +115,28 @@ kforth build math.kf --target wasm
 kforth build math.kf --target wasi
 ```
 
+## Run a locked project
+
+From a source checkout or the extracted binary kit, use the installed `kforth` command. From a checkout you can also substitute `cargo run --quiet --locked --` for `kforth`.
+
+```sh
+kforth project inspect examples/library
+kforth check --project examples/library
+kforth build --project examples/library --target wasm-direct
+kforth repl --project examples/library
+```
+
+Enter `main` to get `[ 20 ]`. Try `clear` and then `4 combined`. Use `.reload` to reopen the project from disk and `exit` to leave. The direct Wasm build, terminal and checker work offline with the installed binary.
+
+To move this project, choose a fresh output name and keep a separate trusted copy of the lock. Review the caller before running it.
+
+```sh
+kforth project bundle examples/library combined.kfb
+kforth check --bundle combined.kfb --lock examples/library/kforth.lock
+```
+
+[Lesson 96](docs/learning/phase-19.md#96--which-project-changed) builds a second consumer. The [command guide](docs/tech-direction/packages.md#locked-projects-in-the-cli) covers initialization, adding dependencies, locking and updating.
+
 ## Inspect a source package
 
 From a source checkout, inspect the three [library manifests](docs/tech-direction/packages.md) together.
@@ -133,7 +155,7 @@ From a checkout, check the [example lock](examples/library/kforth.lock) against 
 cargo run --locked --example lock_packages -- locked examples/library/kforth.lock scale-double,scale-triple examples/library/base.kfp examples/library/double.kfp examples/library/triple.kfp
 ```
 
-Expect one `package scale-base` and two `requires scale-base` lines. Both consumers use the same version. [Lesson 94](docs/learning/phase-19.md#94--can-the-right-answer-hide-a-stale-lock) shows how to detect a source edit even when the answer stays 20. These package commands are Rust examples. The installed compiler continues to take `--lib` files.
+Expect one `package scale-base` and two `requires scale-base` lines. Both consumers use the same version. [Lesson 94](docs/learning/phase-19.md#94--can-the-right-answer-hide-a-stale-lock) shows how to detect a source edit even when the answer stays 20. The installed compiler also accepts explicit `--lib` files outside project mode.
 
 ### Take the project offline
 

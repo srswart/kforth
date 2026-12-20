@@ -4,7 +4,7 @@
 
 **[Phase 18](#phase-18) is complete.** Try the [collection algorithms](tech-direction/standard-library.md#collection-algorithms) in the terminal or the offline playground.
 
-**[Phase 19](#phase-19) is in progress.** Inspect a [local source package](tech-direction/packages.md) and verify its [lock](tech-direction/packages.md#dependency-resolution-and-locking). Move it with a [portable bundle](tech-direction/packages.md#portable-offline-bundles). Next is [ADV-CORE-012](../arrive/systems/081-freecast-core/advances/ADV-CORE-012.md) for the CLI and terminal.
+**[Phase 19](#phase-19) is in progress.** Inspect a [local source package](tech-direction/packages.md) and verify its [lock](tech-direction/packages.md#dependency-resolution-and-locking). Move it with a [portable bundle](tech-direction/packages.md#portable-offline-bundles). Use a [locked project](tech-direction/packages.md#locked-projects-in-the-cli) in the CLI and terminal. Next is [ADV-WEB-019](../arrive/systems/081-freecast-core/advances/ADV-WEB-019.md) for the offline playground.
 
 **[Phase 16](#phase-16) is complete.** Both Wasm routes pass the [portable host suite](evaluations/phase-16.md). The [matched comparison](evaluations/phase-16-performance.md) supports using direct emission for the [Phase 17 browser compiler](#phase-17). The CLI targets stay the same. Try [five experiments with the current CLI](learning/roadmap-16-20.md).
 
@@ -213,7 +213,7 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 1. [ADV-PACKAGES-001](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-001.md) · Define source package manifests and module ownership **(complete)** · [Lesson 93](learning/phase-19.md)
 2. [ADV-PACKAGES-002](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-002.md) · Resolve shared dependencies and lock exact sources **(complete)** · [Lesson 94](learning/phase-19.md#94--can-the-right-answer-hide-a-stale-lock)
 3. [ADV-PACKAGES-003](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-003.md) · Bundle and verify portable offline dependencies **(complete)** · [Lesson 95](learning/phase-19.md#95--what-travels-with-a-locked-project)
-4. [ADV-CORE-012](../arrive/systems/081-freecast-core/advances/ADV-CORE-012.md) · Integrate locked projects into the CLI and terminal
+4. [ADV-CORE-012](../arrive/systems/081-freecast-core/advances/ADV-CORE-012.md) · Integrate locked projects into the CLI and terminal **(complete)** · [Lesson 96](learning/phase-19.md#96--which-project-changed)
 5. [ADV-WEB-019](../arrive/systems/081-freecast-core/advances/ADV-WEB-019.md) · Reopen locked libraries in the offline playground
 
 ## Phase 20

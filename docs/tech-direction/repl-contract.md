@@ -139,6 +139,12 @@ The [terminal](../development.md#try-modules-and-libraries) accepts repeated `--
 
 The Rust API `Session::run_with_libraries(source, &[lib_a, lib_b])` and JavaScript `engine.run(source, [libA, libB])` accept source strings. Omitting the JavaScript list preserves single-file behavior. An invalid header, dependency failure, checker error or runtime failure leaves the previous dictionary, tokens, stack and storage available. A successful run starts a fresh session. An edit to library attachments affects the next Run.
 
+### Locked terminal projects
+
+Run `kforth repl --project examples/library` or pass `--bundle FILE --lock TRUSTED`. The [project loader](packages.md#locked-projects-in-the-cli) checks the selected caller and dependencies. The terminal starts with the caller’s definitions and imports, an empty stack and no implicit call to `main`. Enter `main` or `4 combined` for 20. A later `use: Base` fails because the caller has no direct dependency on Base. The rule applies inside new inline modules too.
+
+Between submissions, `.reload` opens the same selection into a fresh session. A successful reload discards prompt edits, stack and storage. A failed reload writes a diagnostic to stderr and leaves them available. `clear` only empties the stack. `reset` returns to a blank session. Use `.reload` to restore the project. The editor’s Run action retains its existing behavior.
+
 ## Tasks in an interactive session
 
 A quoted word may survive between prompts. A [task handle or channel endpoint](prototype-contract.md#phase-12a-tasks-and-channels) must be consumed before the submitting frame ends. Enter `: sq ( i32 -- i32 ) dup * ; 10 ' sq spawn 20 ' sq spawn join swap join +` in one submission. The answer is 500. The worker sees only its input, with an empty return stack. A failed job, exhausted budget, closed peer or deadlock discards tentative output, changes and definitions.

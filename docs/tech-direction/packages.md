@@ -121,4 +121,35 @@ Use the manifest's normalized relative path for `PATH`. A shared dependency appe
 
 **Trust comes from outside the bundle.** Supply a lock from a reviewed revision or another trusted channel. Anyone able to replace the contents can recompute every internal checksum. The dependency lock excludes `main.kf` so that different callers can share it. Review the caller or verify an independently authenticated digest of the entire bundle before execution. Successful inspection alone makes no claim about the publisher, type correctness or runtime behavior.
 
-The [bundle tests](../../tests/bundles.rs) exercise this API. The installed CLI and playground still accept the existing project inputs.
+The [bundle tests](../../tests/bundles.rs) exercise this API. The CLI can open these files directly. The playground still uses explicit library attachments.
+
+## Locked projects in the CLI
+
+Use `kforth check --project DIR`, `kforth build --project DIR [--target TARGET]` or `kforth repl --project DIR`. A [local project](../../examples/library/kforth.project) groups a caller, direct packages and candidate manifests. The compiler never searches parent directories. Existing file commands and `--lib` or `--stdlib` attachments remain available. A project or bundle selection takes the place of the file and all attachments. Combining them is a usage error before any files are opened.
+
+### Project file
+
+`DIR/kforth.project` is a trusted local UTF-8 file up to 64 KiB. Place one field and one value per line separated by a single space. Blank lines and whole lines beginning with `#` are ignored. Values can contain interior spaces. Use `format 1` and one `caller PATH`. Each `root NAME` authorizes the public modules of a direct package. Each `manifest PATH` supplies one candidate to the resolver. The file permits up to 128 distinct roots and 128 distinct paths. Locking requires at least one root. Unknown fields and duplicate declarations are errors.
+
+**Resolve recorded paths from DIR.** This includes the caller and manifest arguments to `init` and `add`. They must be relative. A local project may name shared packages via `../`. Review a project file before opening it. The more restrictive [package source paths](#source-boundaries) still resolve inside each manifest's own directory. A portable bundle never uses these local project paths.
+
+| Command after `kforth project` | Effect |
+| --- | --- |
+| `init DIR CALLER` | Create a project around an existing caller. Create the directory if needed. Refuse an existing project file. |
+| `add DIR FILE...` | Validate the manifests and append their relative paths and any new direct root names in one edit. |
+| `add DIR --dependency FILE...` | Add candidates without granting the caller direct visibility. |
+| `lock DIR` | Resolve the roots and create `DIR/kforth.lock` once. |
+| `inspect DIR` | Verify and print the canonical dependency lock. Use `check` to check the caller too. |
+| `update DIR` | Resolve afresh and replace the existing lock on success. Review the diff. |
+| `bundle DIR OUT.kfb` | Verify the lock, assemble the caller and export a new file at the specified output path. |
+| `inspect --bundle FILE --lock TRUSTED` | Verify the portable project and print the dependency lock without running the caller. |
+
+The project file and lock are separate. Adding a newer release preserves the current pin. Adding a new root requires an explicit update of an existing lock. Coordinate edits to the same project externally. The [loader](../../src/packages/project.rs) limits the caller to 64 KiB. The [terminal](repl-contract.md#locked-terminal-projects) also applies its 64 KiB limit to the combined input.
+
+### Using a verified snapshot
+
+Substitute `--bundle FILE --lock TRUSTED` for `--project DIR` on check, build or repl to reopen a bundle with an independent lock. Both selectors require the exact locked graph and preserve the [caller trust boundary](#opening-a-project). File arguments for the bundle, external lock and output follow the shell's working directory. The CLI never runs an install script.
+
+The [driver](../../src/driver/project.rs) verifies the sources before checking the program or opening a build output. Builds use the selected directory or bundle path as the build key. Failed builds exit unsuccessfully and print no path. An artifact from an earlier successful build may still exist. Always check the exit status. A running terminal keeps its snapshot until you explicitly reload it.
+
+See [Lesson 96](../learning/phase-19.md#96--which-project-changed) and the [command tests](../../tests/projects.rs).
