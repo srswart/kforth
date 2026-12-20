@@ -216,6 +216,12 @@ def check_compile_editor(page, touch=False):
                    [("score", 7), ("count", 2), ("first-score", 7), ("has-zero", -1), ("missing", 0)])
     print("PASS Maps attachment, replacement order and stored zero", "touch" if touch else "desktop")
 
+    compile_sample("Sequence sum", "sequence-sum.kf",
+                   [("total", 8), ("empty", 0), ("order", 368)])
+    compile_sample("Word frequency", "word-frequency.kf",
+                   [("coffee", 2), ("tea", 1), ("first-count", 2)])
+    print("PASS fold and word frequency examples", "touch" if touch else "desktop")
+
 
 def check_compile_order(browser):
     page = browser.new_page(offline=True)

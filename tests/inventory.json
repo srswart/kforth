@@ -1,5 +1,8 @@
 {
   "libraries": {
+    "examples/sequence-sum.kf": ["stdlib/sequences.kf"],
+    "examples/word-frequency.kf": ["stdlib/sequences.kf", "stdlib/maps.kf"],
+    "tests/fixtures/algorithm-work.kf": ["stdlib/sequences.kf"],
     "examples/map-demo.kf": ["stdlib/maps.kf"],
     "examples/sequence-demo.kf": ["stdlib/sequences.kf"],
     "examples/ranges.kf": ["stdlib/text.kf", "stdlib/bytes.kf"],

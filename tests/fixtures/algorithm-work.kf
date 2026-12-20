@@ -1,0 +1,14 @@
+use: Sequences
+
+0 variable saved
+: visit ( i32 -- ) dup . dup saved ! 100 swap / drop ;
+[ { visit } ] make each-int visit-all
+[ { / } ] make fold-ints divide-all
+
+export : traverse ( i32 -- i32 ) 3 swap int-pair visit-all sum ;
+export : current ( -- i32 ) saved @ ;
+export : divide ( i32 -- i32 ) 3 swap int-pair 60 divide-all ;
+export : seeded ( -- i32 ) 0 Ints 42 divide-all ;
+export : no-visits ( -- i32 ) 0 Ints visit-all & len nip ;
+
+: main ( -- i32 ) 0 Ints sum ;

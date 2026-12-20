@@ -71,6 +71,10 @@ class Installer(unittest.TestCase):
         self.assertTrue(self.run_tool(self.exe, "repl", "--stdlib", "maps",
                                       stdin='use: Maps\n"A" string 0 one-entry & "A" string IntMap.has? nip\n'
                                       ).endswith("[ -1 ]"))
+        self.assertTrue(self.run_tool(self.exe, "repl", "--stdlib", "sequences", "--stdlib", "maps",
+                                      stdin='use: Sequences use: Maps\n3 7 int-pair sum\n'
+                                            '1 IntMap "x" string tally & "x" string IntMap.get nip\n'
+                                      ).endswith("[ 10, 1 ]"))
         (self.work / "double.kf").write_text("export : twice ( i32 -- i32 ) 2 * ;\n")
         wasm = self.run_tool(self.exe, "build", "double.kf", "--target", "wasm-direct")
         self.assertTrue(Path(wasm).read_bytes().startswith(b"\x00asm"))

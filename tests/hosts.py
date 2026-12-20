@@ -85,6 +85,12 @@ CASES = [
         ("total", [], 500), ("difference", [], -300), ("ordered", [], -300),
         ("sizes", [], 34), ("total", [], 500),
     ]),
+    ("examples/sequence-sum.kf", 8, [
+        ("total", [], 8), ("empty", [], 0), ("order", [], 368),
+    ]),
+    ("examples/word-frequency.kf", 2, [
+        ("coffee", [], 2), ("tea", [], 1), ("first-count", [], 2),
+    ]),
     ("examples/map-demo.kf", 7, [
         ("score", [], 7), ("count", [], 2), ("first-score", [], 7),
         ("has-zero", [], -1), ("missing", [], 0),
@@ -483,10 +489,10 @@ def build_env(host, work):
     return None
 
 
-def check_host(compiler, host, work, source, answer, calls):
+def check_host(compiler, host, work, source, answer, calls, *, caller=None):
     if host in BROWSERS:
         work = Path(tempfile.mkdtemp(dir=work))
-    raw = run([compiler, "build", ROOT / source, "--target", host, *library_args(source)], work, "build", timeout=120,
+    raw = run([compiler, "build", caller or ROOT / source, "--target", host, *library_args(source)], work, "build", timeout=120,
               env=build_env(host, work))
     path = Path(raw.decode().rstrip("\r\n"))
     if not path.is_file() or not path.resolve().is_relative_to(work / "target" / "kforth"):
@@ -611,6 +617,13 @@ def check_task_order(compiler, work):
 
 def portable_cases():
     output = [
+        ("tests/fixtures/algorithm-work.kf", 0, [
+            ("traverse", [7], 10, "3 7 "), ("current", [], 7, ""),
+            ("traverse", [0], "trap", ""), ("current", [], 7, ""),
+            ("divide", [0], "trap", ""), ("divide", [4], 5, ""),
+            ("seeded", [], 42, ""), ("no-visits", [], 0, ""),
+            ("traverse", [-2], 1, "3 -2 "), ("current", [], -2, ""),
+        ]),
         ("tests/fixtures/binding-work.kf", ("A", 0), [
             ("read-pixel", [128, 127], 255, "A"),
             ("read-pixel", [-1, 0], "trap", ""), ("read-pixel", [256, 0], "trap", ""),
@@ -841,6 +854,20 @@ def main():
         check_rejections(compiler, work, rejected, completed)
         check_checksum(compiler, work)
         check_task_order(compiler, work)
+        # Also exercise the non-main exports on command-only hosts.
+        for source, entry, expected in [
+            ("examples/sequence-sum.kf", "empty", 0),
+            ("examples/sequence-sum.kf", "order", 368),
+            ("examples/word-frequency.kf", "tea", 1),
+            ("examples/word-frequency.kf", "first-count", 2),
+        ]:
+            body, marker, _ = (ROOT / source).read_text(encoding="utf-8").rpartition(": main ")
+            assert marker, source
+            probe = work / "entry.kf"
+            probe.write_text(body + f": main ( -- i32 ) {entry} ;\n", encoding="utf-8")
+            for host in ("native", "wasi"):
+                result = check_host(compiler, host, work, source, expected, [], caller=probe)
+                print(f"PASS {host} {source} {entry}: {result}")
         source = (ROOT / "examples/dispatch.kf").read_text()
         alternate = work / "zero.kf"
         alternate.write_text(source.replace("1 dispatch ;", "0 dispatch ;"))

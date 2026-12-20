@@ -1,0 +1,14 @@
+use: Sequences
+
+: readings ( -- Ints )
+    3 Ints &mut 3 Ints.push &mut 7 Ints.push &mut -2 Ints.push ;
+
+export : total ( -- i32 ) readings sum ;
+export : empty ( -- i32 ) 0 Ints sum ;
+
+\ Unlike addition, this step exposes the order of the readings.
+: step ( i32 i32 -- i32 ) swap 10 * + ;
+[ { ' step execute } ] make fold-ints encode
+export : order ( -- i32 ) readings 0 encode ;
+
+: main ( -- i32 ) total ;

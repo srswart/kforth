@@ -1,0 +1,21 @@
+use: Sequences
+use: Maps
+
+: tokens ( -- Strings )
+    3 Strings &mut "café" string Strings.push
+              &mut "café" string Strings.push
+              &mut "茶" string Strings.push ;
+
+\ Pop the earliest token first so the map keeps first-seen order.
+: frequencies ( Strings -- IntMap )
+    reverse-strings & len IntMap swap
+    begin & len while
+        &mut Strings.pop swap >r tally r>
+    repeat drop ;
+
+export : coffee ( -- i32 ) tokens frequencies & "café" string IntMap.get nip ;
+export : tea ( -- i32 ) tokens frequencies & "茶" string IntMap.get nip ;
+export : first-count ( -- i32 )
+    tokens frequencies & 0 IntMap.key-at >r & r> IntMap.get nip ;
+
+: main ( -- i32 ) coffee ;
