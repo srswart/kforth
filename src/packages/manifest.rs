@@ -40,7 +40,7 @@ pub struct Requirement {
     pub(super) version_span: Span,
 }
 
-fn package_name(name: &str) -> bool {
+pub(super) fn package_name(name: &str) -> bool {
     name.starts_with(|c: char| c.is_ascii_lowercase())
         && name.split('-').all(|part| {
             !part.is_empty()

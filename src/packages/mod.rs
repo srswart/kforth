@@ -1,4 +1,5 @@
 //! Explicitly supplied local source packages.
+pub mod bundle;
 mod lockfile;
 mod manifest;
 mod resolution;

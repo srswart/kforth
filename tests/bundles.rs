@@ -204,3 +204,59 @@ fn visibility_survives_transit_and_a_caller_never_runs_on_import() {
             .contains("division by zero")
     );
 }
+
+#[test]
+fn package_prefixes_distinguish_nested_files_and_preserve_private_modules() {
+    let tree = Tree::new("nested");
+    let mut paths = Vec::new();
+    for name in ["left", "right"] {
+        let dir = tree.0.join(name);
+        fs::create_dir_all(dir.join("src")).unwrap();
+        let path = dir.join("manifest.kfp");
+        fs::write(&path, format!(
+            "format 1\npackage {name}\nversion 1.0.0\nlanguage 0.12\npublic {name} src/main.kf\nprivate {name}Inner src/helper.kf\n"
+        )).unwrap();
+        fs::write(
+            dir.join("src/main.kf"),
+            format!("module: {name} use: {name}Inner pub : get ( -- i32 ) five ; ;module"),
+        )
+        .unwrap();
+        fs::write(
+            dir.join("src/helper.kf"),
+            format!("module: {name}Inner pub : five ( -- i32 ) 5 ; ;module"),
+        )
+        .unwrap();
+        paths.push(path);
+    }
+    let r = kforth::packages::resolve(&["left", "right"], &paths).unwrap();
+    drop(tree);
+    let caller = "use: left use: right : main ( -- i32 ) left::get right::get + ;";
+    let data = bundle::export(&r, caller).unwrap();
+    let imported = bundle::import(&data, r.lock_text()).unwrap();
+    assert_eq!(run(&imported), "[ 10 ]");
+    assert!(imported.resolution().assemble("use: leftInner").is_err());
+    let text = String::from_utf8(data).unwrap();
+    for name in ["left", "right"] {
+        let path = format!("sources/{name}/src/helper.kf");
+        assert!(text.contains(&path));
+        let bad = text.replace(&path, "sources/helper.kf");
+        assert!(bundle::import(bad.as_bytes(), r.lock_text()).is_err());
+    }
+}
+
+#[test]
+fn a_manifest_cannot_redirect_its_own_entry_or_escape_the_package() {
+    let original = encoded();
+    let path = "manifests/scale-base.kfp";
+    let text = include_str!("../examples/library/base.kfp");
+    for (changed, hint) in [
+        (text.replace("base.kf", "../base.kf"), "relative"),
+        (text.replace("scale-base", "other"), "pinned"),
+        (text.replace("1.0.0", "1.0.1"), "pinned"),
+        (text.replace('\n', "\r\n"), "stale lock"),
+    ] {
+        let bad = original.replace(&file(path, text), &file(path, &changed));
+        let err = bundle::import(bad.as_bytes(), LOCK).unwrap_err();
+        assert!(err.contains(hint), "{err}");
+    }
+}
