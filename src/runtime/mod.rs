@@ -349,9 +349,7 @@ impl Machine<'_, '_, '_> {
         let mut carried = Vec::new();
         let mut pc = 0;
         while let Some(inst) = code.get(pc) {
-            if let Some(debug) = trace.as_deref_mut()
-                && self.steps != 0
-            {
+            if let Some(debug) = trace.as_deref_mut() {
                 debug.before(self, slots, pc, inst)?;
             }
             pc += 1;

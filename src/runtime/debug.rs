@@ -140,7 +140,13 @@ impl<'a> Trace<'a> {
         }
     }
 
-    fn snapshot(&self, machine: &Machine<'_, '_, '_>, slots: &Slots, at: Location) -> Snapshot {
+    fn snapshot(
+        &self,
+        machine: &Machine<'_, '_, '_>,
+        slots: &Slots,
+        at: Location,
+        remaining: usize,
+    ) -> Snapshot {
         let mut frames: Vec<_> = self
             .callers
             .iter()
@@ -164,7 +170,7 @@ impl<'a> Trace<'a> {
             storage,
             storage_total,
             output: machine.output.pending().into(),
-            remaining: tasks::remaining(),
+            remaining,
         }
     }
 
@@ -175,6 +181,12 @@ impl<'a> Trace<'a> {
         pc: usize,
         inst: &Instruction<'_>,
     ) -> Result<(), &'static str> {
+        // A joined worker can have spent the last available charge. Leave
+        // reporting exhaustion to the ordinary interpreter, without a phantom stop.
+        let remaining = tasks::remaining();
+        if remaining == 0 {
+            return Ok(());
+        }
         // Consecutive instructions of an inlined recipe share a source site.
         // Re-entering a loop at the same site must still allow another stop.
         let repeated = self
@@ -189,7 +201,7 @@ impl<'a> Trace<'a> {
             if self.stop_depth.is_some_and(|d| depth <= d)
                 || tasks::with_budget_saved(|| self.client.pause_requested(&at))
             {
-                let state = self.snapshot(machine, slots, at);
+                let state = self.snapshot(machine, slots, at, remaining);
                 self.stop_depth = match tasks::with_budget_saved(|| self.client.stopped(&state)) {
                     Action::Into => Some(usize::MAX),
                     Action::Over => Some(depth),
