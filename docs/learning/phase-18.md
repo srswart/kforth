@@ -171,3 +171,58 @@ The [direct Wasm emitter](../../src/backend/direct/sequences.rs) shortens the li
 Run `cargo test --locked --test sequences`. For the browser version, compile **Typed sequences** and call `label-size`. It returns 6. Finish [T48 through W48](practice.jsonl) before reading the [checks](checks.md#typed-sequences).
 
 </details>
+
+## 91 · Is zero a missing key?
+
+**Predict.** A frequency table contains A and B. B has never been counted. C has never been registered. What should a membership test say about each? After updating A in a full map, which key comes first?
+
+Start `kforth repl --stdlib maps`. In the playground you can attach **Libraries → Add Maps**, run `use: Maps` in the editor, then enter the remaining lines at the prompt.
+
+```forth
+use: Maps
+99 2 IntMap &mut "A" string 3 IntMap.put &mut "B" string 0 IntMap.put
+&mut "A" string 7 IntMap.put
+& 0 IntMap.key-at >r & r> IntMap.get
+swap & "B" string IntMap.has?
+swap & "C" string IntMap.has? nip
+```
+
+<details>
+<summary>Trace the map and the two flags</summary>
+
+The rightmost item is on top. Here `m` stands for one map owner. The terminal shows `Maps::IntMap(2/2)`.
+
+| After | Stack | What happened |
+| --- | --- | --- |
+| First two puts | `99 m` | A holds 3 and B holds 0. |
+| Replacement | `99 m` | A still precedes B and now holds 7. |
+| `key-at` | `99 m "A"` | An independent copy of the first key leaves the map. |
+| `>r & r> IntMap.get` | `99 m 7` | Save the query, borrow the map, restore and consume the query. |
+| B membership | `99 7 m -1` | The key exists. Its stored zero has no bearing on the flag. |
+| C membership and `nip` | `99 7 -1 0` | The key is absent. Drop the map and keep both flags. |
+
+A familiar Forth table might store one key address and one integer per entry. Using zero as an empty marker would lose B. Here the [search](../../src/runtime/storage.rs) returns an optional position. The flag comes from finding that position. The index alone does not tell us the stored value.
+
+</details>
+
+**Try it.** Enter each line separately in the same session. Predict what fails and what `.s` prints. Recover the text and leave its byte length followed by the new entry count.
+
+```forth
+clear
+1 StringMap &mut "id" string "é🙂" string StringMap.put
+& "id" string StringMap.get
+.s
+```
+
+<details>
+<summary>Repair, implementation and evidence</summary>
+
+The [checker](../../src/checker/records.rs) rejects `StringMap.get`. A shared read would copy an owner. No lookup runs and `.s` prints `[ Maps::StringMap(1/1) ]`. Use `&mut "id" string StringMap.remove & len nip swap & len nip`. The result is `[ 6, 0 ]`. The text moves out once, its two characters occupy six bytes, and the map is now empty.
+
+Try a second removal on a fresh empty map with `0 StringMap &mut "id" string StringMap.remove`. Its effect checks. The runtime now reports a missing key. The stack still holds 6 and 0.
+
+The [direct Wasm emitter](../../src/backend/direct/sequences/maps.rs) shifts later entries left after a removal. Trace removing A from [A, B, C, D]. Starting at the left lets B move before C overwrites its old slot. The [fixture](../../tests/fixtures/map-work.kf) reads back the three remaining values as 234.
+
+Run `cargo test --locked --test maps`. In the playground compile **Examples → Ordered maps** and call `first-score`, `has-zero` and `missing`. Expect 7, −1 and 0. Try [T49 through W49](practice.jsonl) before checking the [answers](checks.md#ordered-maps).
+
+</details>

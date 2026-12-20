@@ -423,6 +423,17 @@ Use [Lesson 90](phase-18.md#90--who-owns-the-last-label) and the [sequence tests
 | R48 | `record: Label ( s String ) ; sequence: Labels Label ; export : take ( -- i32 ) 1 Labels &mut "é🙂" string Label Labels.push &mut Labels.pop nip Label.s & len nip ;` | Expect 6. `& 0 Labels.at` fails the copyability check. An empty pop passes checking but traps at runtime. |
 | W48 | `use: Sequences export : pair-code ( i32 i32 -- i32 ) int-pair &mut Ints.pop swap &mut Ints.pop nip 10 * + ;` | Expect 37, 73 and 44. Adding `swap` before `int-pair` gives 73, 37 and 44. The equal pair hides the mistake. |
 
+### Ordered maps
+
+Use [Lesson 91](phase-18.md#91--is-zero-a-missing-key), [the map tests](../../tests/maps.rs) and `--stdlib maps`.
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T49 | `[ 99, 7, -1, 0 ]` | Index 1 gives `[ 99, 0, -1, 0 ]`. Updating a key keeps its original position. |
+| D49 | `use: Maps 1 StringMap &mut "id" string "é🙂" string StringMap.put &mut "id" string StringMap.remove & len nip swap & len nip` | Expect `[ 6, 0 ]`. The checker rejects copying an owned string with `get`. Removing from an empty map instead fails at runtime. |
+| R49 | `use: Maps export : known ( i32 -- i32 ) >r "k" string r> one-entry & "k" string IntMap.has? nip ;` | Expect −1 on all three calls. Testing the value for nonzero gives 0, −1 and −1. |
+| W49 | `use: Maps export : first-after ( i32 i32 -- i32 ) >r >r 2 IntMap &mut "A" string r> IntMap.put &mut "B" string r> IntMap.put &mut "A" string IntMap.remove >r &mut "A" string r> IntMap.put & 0 IntMap.key-at >r & r> IntMap.get nip ;` | Expect 7, 3 and 4. Index 1 gives 3, 7 and 4. Reinserted A now follows B. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.
