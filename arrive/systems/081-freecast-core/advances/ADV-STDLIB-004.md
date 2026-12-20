@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -33,9 +33,11 @@ Support bounded lookup, insertion, replacement and removal while preserving one 
 
 Programs can distinguish a missing key from a stored zero and observe a documented order when iterating.
 
+Proposed `map: Scores i32 ;` declares a bounded, insertion-ordered sequence of private entries. `Scores.put` consumes an owned key and value, replaces in place or appends. `has?` distinguishes a miss from zero. `get` can only copy a copyable value. `remove` moves any supported value out. Missing reads or removals fail. `key-at` copies a key for iteration. Shared and exclusive operations end their input loans.
+
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Specify exact UTF-8 key equality, insertion order, replacement policy and missing-key effects. Start with a sequence of checked entries and measure its work bound.
 - [ ] Implement the public words and any required resource accounting on all targets. Trace replacement and removal for values that contain owners.
 

@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-20T10:45:09Z'
+  updated_at: '2026-12-20T11:18:33Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -884,7 +884,7 @@ passes:
           - id: ADV-STDLIB-004
             advance_id: ADV-STDLIB-004
             title: "Provide deterministic string-keyed maps"
-            status: planned
+            status: in_progress
             owner: 081-freecast
             dependencies: [ADV-STDLIB-003, ADV-STDLIB-002]
             notes: "Insert two keys, replace the first and verify count, iteration order and new value. Remove a record and use its string once."
