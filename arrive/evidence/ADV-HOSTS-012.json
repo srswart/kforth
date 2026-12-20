@@ -1,0 +1,72 @@
+[
+  {
+    "file": "tests/perf/workloads.mjs",
+    "quote": "            trap(() => fn(7, 0));",
+    "advance": "ADV-HOSTS-012",
+    "serves": {
+      "advance": "ADV-HOSTS-012",
+      "question": 1
+    },
+    "kind": "keep",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "I wrapped both real signed-pair exports to return zero on division by zero. Each wrapper still passed the complete 256-pair table. Even increasing the batch length would keep exercising those same nonzero divisors.",
+    "evidence": "With the modules matching 223ffab, pass checkExports a signed-pair wrapper returning b ? original(a,b) : 0. Both routes reached Missing expected exception (RuntimeError)."
+  },
+  {
+    "file": "tests/perf/workloads.mjs",
+    "quote": "    batch(settings.warmup, 1);",
+    "advance": "ADV-HOSTS-012",
+    "serves": {
+      "advance": "ADV-HOSTS-012",
+      "question": 2
+    },
+    "kind": "tried",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I checked the actual four-call trace as though starting a fresh batch also reset both cells. The very first value looked wrong on both backends. The earlier cold call had already changed A even though it was outside the warmup timer.",
+    "evidence": "On each 223ffab cells module, call alias(1), then feed 1, 0, −1, 0. Passing prior 0 to checkBatch failed with got −1, want −2. Passing 1 accepted all four values and the final packed 11."
+  },
+  {
+    "file": "tests/perf/workloads.mjs",
+    "quote": "    assert.ok(length ? ptr > 0 : ptr === 0, 'invalid output pointer');",
+    "advance": "ADV-HOSTS-012",
+    "serves": {
+      "advance": "ADV-HOSTS-012",
+      "question": 3
+    },
+    "kind": "keep",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I made the output getter fall back to the last nonzero pointer. Every valid scalar still matched the host encoder. The first failing scalar exposed the stale pointer, although a reader copying only the advertised length would get exactly the expected empty byte sequence.",
+    "evidence": "In checkExports on each 223ffab output module, substitute a function returning the current pointer or the previous nonzero one. Both reached invalid output pointer after the surrogate trap."
+  },
+  {
+    "file": "tests/perf/protocol.mjs",
+    "quote": "    const startup = build.compile + build.instantiate + build.firstCall;",
+    "advance": "ADV-HOSTS-012",
+    "serves": {
+      "advance": "ADV-HOSTS-012",
+      "question": 4
+    },
+    "kind": "rejected",
+    "topic": "performance",
+    "basis": "observed",
+    "body": "I tried combining the four independently computed medians for the direct buffer program. The resulting 5,868,993 ns lay between two observations and was never a measured round. The actual middle round was 678,643 ns higher.",
+    "evidence": "For the seven direct buffer builds in phase-16-comparison.json, the fourth ordered coldResult is 6,547,636 ns. Sum the medians of cold, compile, instantiate and firstCall separately to reproduce the difference."
+  },
+  {
+    "file": "tests/perf/run.mjs",
+    "quote": "            const clear = sets.length === 2 && (!full || key !== 'bytes') && compare(...sets).clear;",
+    "advance": "ADV-HOSTS-012",
+    "serves": {
+      "advance": "ADV-HOSTS-012",
+      "question": 5
+    },
+    "kind": "tried",
+    "topic": "performance",
+    "basis": "observed",
+    "body": "I tried applying the comparison to whole microseconds. It reversed the classification for math instantiation even though the percentage change barely moved. Both endpoints rounded to 90 and the two ranges appeared to touch.",
+    "evidence": "On phase-16-comparison.json math instantiate samples, compare returned clear for the original nanoseconds. Applying Math.round(n / 1000) to each observation first returned false."
+  }
+]
