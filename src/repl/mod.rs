@@ -616,6 +616,20 @@ impl Session {
         self.run_linked(&linked)
     }
 
+    /// Run an edited caller with the original locked libraries. Do not change
+    /// prompt visibility until the new dictionary and main have succeeded.
+    pub fn run_locked(
+        &mut self,
+        resolution: &crate::packages::Resolution,
+        caller: &str,
+    ) -> Result<String, String> {
+        self.output.clear();
+        let linked = resolution.assemble(caller)?;
+        let result = self.run_linked(&linked)?;
+        self.hidden_modules = resolution.hidden.clone();
+        Ok(result)
+    }
+
     fn run_linked(&mut self, linked: &crate::libraries::Source<'_>) -> Result<String, String> {
         let mut fresh = self.fresh();
         let result = fresh.evaluate(linked, Some(linked))?;

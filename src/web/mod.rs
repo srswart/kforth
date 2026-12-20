@@ -1,9 +1,9 @@
 //! One session per WebAssembly instance. The host writes only to the input buffer.
+mod bundle;
 mod compiler;
 
 use kforth::bindings::ui::{Controls, Event, GRID, Handler};
 use kforth::repl::{MAX_INPUT, Session};
-#[cfg(target_arch = "wasm32")]
 use serde_json::Value as Json;
 use serde_json::json;
 use std::cell::RefCell;
@@ -74,6 +74,7 @@ fn apply(session: &mut Session, mode: u32, input: &str) -> Result<Option<String>
                 session.run_with_libraries(&root, &files)
             })
             .map(Some),
+        7 => bundle::run(session, input).map(Some),
         6 => match input {
             "click" => session.deliver(Event::Click).map(Some),
             _ => serde_json::from_str::<[i32; 2]>(input)
@@ -124,7 +125,6 @@ pub extern "C" fn evaluate(mode: u32, size: usize) -> *const u8 {
 }
 
 impl Engine {
-    #[cfg(target_arch = "wasm32")]
     fn json(&mut self, value: &Json) -> *const u8 {
         self.reply = serde_json::to_vec(value).unwrap();
         self.reply.as_ptr()
