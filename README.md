@@ -215,7 +215,7 @@ cargo run --locked --example debug -- --step --file examples/guard.kf
 
 To try an editor connection, run `cargo build --locked` and `python3 -B examples/dap.py target/debug/kforth`. The [example client](examples/dap.py) launches `kforth dap`, stops at `share` three times and checks the result. See [Lesson 102](docs/learning/phase-20.md#102--why-did-this-reference-expire) and the [debug adapter guide](docs/tech-direction/debug-adapter.md).
 
-**Using Zed?** Add [these tasks](examples/zed/tasks.json) to `.zed/tasks.json` to check a saved file or start the REPL. The [Zed guide](docs/tech-direction/zed.md) covers terminal stepping and the extension still needed for in-editor diagnostics and breakpoints.
+**Using Zed?** Run `python3 install.py --zed` from a source checkout. In Zed, choose **Install Dev Extension** and select `editors/zed`. Open the repository root, try [loan.kf](examples/zed/loan.kf) and follow the [walkthrough](docs/tech-direction/zed.md) to repair a borrow, jump to a definition and inspect both stacks.
 
 ## Learn more
 
