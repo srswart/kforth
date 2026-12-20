@@ -318,10 +318,14 @@ impl Index {
             Some(concrete) => format!("{} {concrete}", sym.path),
             None => format!("{} · declared", sym.signature()),
         };
-        let description = format!("{signature}\n{} {}", sym.kind, sym.help);
+        let mut description = format!("{signature}\n{}", sym.kind);
+        if !sym.help.is_empty() {
+            description.push_str(" · ");
+            description.push_str(&sym.help);
+        }
         Some(Info {
             span,
-            description: description.trim_end().into(),
+            description,
             origins: sym.origins.clone(),
         })
     }
@@ -360,10 +364,13 @@ impl Index {
 fn checked_effect(args: &[Value], outputs: &[Value]) -> String {
     let signature = effect(args.iter().map(|v| v.ty), outputs.iter().map(|v| v.ty));
     let mut text = format!("( {signature} )");
-    for value in args {
+    for (i, value) in args.iter().enumerate() {
+        if args[..i].iter().any(|v| v.ty == value.ty) {
+            continue;
+        }
         let action = match value.ty {
-            Type::Shared(_) => "shared borrow",
-            Type::Exclusive(_) => "exclusive borrow",
+            Type::Shared(_) => "a shared borrow",
+            Type::Exclusive(_) => "an exclusive borrow",
             ty if ty.is_copy() => "copyable",
             _ => "move-only",
         };
