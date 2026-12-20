@@ -1,0 +1,72 @@
+[
+  {
+    "file": "src/checker/records.rs",
+    "quote": "    let Some(record) = names.get(prefix, span)? else {",
+    "advance": "ADV-STDLIB-003",
+    "serves": {
+      "advance": "ADV-STDLIB-003",
+      "question": 2
+    },
+    "kind": "keep",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "Resolving the constructor first distinguishes two errors that looked identical in my two-library experiment. Qualifying just the method fixed the ambiguity, but a word expecting the other library’s collection still rejected it even with the same element type and layout.",
+    "evidence": "I imported Left and Right, each declaring pub sequence: Items i32. Items.push was ambiguous. Passing a populated Right::Items to choose ( Left::Items -- i32 ) gave “expected Left::Items, found Right::Items”. Using Left throughout and passing through a generic identity returned 42 in direct Wasm."
+  },
+  {
+    "file": "src/runtime/mod.rs",
+    "quote": "                        Int(seq.items.len() as i32)",
+    "advance": "ADV-STDLIB-003",
+    "serves": {
+      "advance": "ADV-STDLIB-003",
+      "question": 3
+    },
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "I first wrote the length straight into the result slot. Rust rejected this even though the kforth loan was valid. Preparing the destination borrowed the entire frame again while the length expression still needed the sequence inside it.",
+    "evidence": "The first implementation used store(slots, inst.outputs[0].id, Int(seq.items.len() as i32)). Rust reported E0499. Producing the integer in the match and leaving the write to the common result path compiled."
+  },
+  {
+    "file": "src/runtime/storage.rs",
+    "quote": "    pub capacity: usize,",
+    "advance": "ADV-STDLIB-003",
+    "serves": {
+      "advance": "ADV-STDLIB-003",
+      "question": 4
+    },
+    "kind": "rejected",
+    "topic": "data",
+    "basis": "measured",
+    "body": "Using Vec capacity as the language limit would make a prompt boundary observable. My two-element vector had room for eight before cloning and only two afterwards. A snapshot could then turn a valid third push into a full-sequence error.",
+    "evidence": "On rustc 1.100.1 I extended Vec::with_capacity(8) with [3i32, 7] and measured capacities of 8 and 2 on the original and its clone. In the terminal, the corresponding Ints still reported 8 on the next line and accepted 11 on a third line."
+  },
+  {
+    "file": "src/backend/direct/sequences.rs",
+    "quote": "            slot(out, h, ty, None);",
+    "advance": "ADV-STDLIB-003",
+    "serves": {
+      "advance": "ADV-STDLIB-003",
+      "question": 5
+    },
+    "kind": "keep",
+    "topic": "data",
+    "basis": "measured",
+    "body": "A memory dump after a successful pop showed a plausible string handle outside the live prefix. Testing the old slot for a nonzero pointer would pick it up again. These addresses illustrate one build and are private to the instance.",
+    "evidence": "In a standalone direct export I pushed “abc” into a capacity-one Names, popped, dropped the collection and returned the length 3. Reading little-endian cells at bytes 8215, 8219 and 8223 gave 0, 1 and 8227. The old descriptor still pointed to the three bytes at 8239."
+  },
+  {
+    "file": "tests/fixtures/sequence-work.kf",
+    "quote": "export : leaves ( i32 -- i32 )",
+    "advance": "ADV-STDLIB-003",
+    "serves": {
+      "advance": "ADV-STDLIB-003",
+      "question": 6
+    },
+    "kind": "reason",
+    "topic": "performance",
+    "basis": "measured",
+    "body": "I checked whether the first failure was caused by memory growth. The direct instance grew from one to three Wasm pages during the successful run. The failed call and the recovery call both fit in those same three pages. Page count is a poor proxy for charged work here.",
+    "evidence": "Using Node on the direct build, memory.buffer.byteLength was 65536 before leaves(3120) and 196608 on success. It was 196608 after leaves(3121) trapped and after popped() returned 24. The interpreter identified the failure as “sequence work exceeded”."
+  }
+]
