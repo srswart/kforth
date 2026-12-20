@@ -788,9 +788,9 @@ def main():
         for host in ["native", "wasi"]:
             result = check_host(compiler, host, work, alternate, 3, [])
             print(f"PASS {host} dispatch with flag zero: {result}")
-        rejected = work / "duplicate.kf"
-        rejected.write_text(source + "\n9 make adder ADD-42\n")
-        error = subprocess.run([compiler, "check", rejected], cwd=work, capture_output=True)
+        duplicate = work / "duplicate.kf"
+        duplicate.write_text(source + "\n9 make adder ADD-42\n")
+        error = subprocess.run([compiler, "check", duplicate], cwd=work, capture_output=True)
         assert error.returncode == 1 and b"duplicate" in error.stderr
         print("PASS compiled dictionary rejects case-folded redefinition")
         tasks = (ROOT / "tests/fixtures/task-failure.kf").read_text()
