@@ -14,6 +14,8 @@ const samples = {
   "Click counter": demo["counter.kf"],
   "Moving marker": ["marker.kf", "grid.kf"],
   "Modules and libraries": ["combined.kf", "base.kf", "double.kf", "triple.kf"],
+  "Sequence sum": ["sequence-sum.kf", "sequences.kf"],
+  "Word frequency": ["word-frequency.kf", "sequences.kf", "maps.kf"],
   "Ordered maps": ["map-demo.kf", "maps.kf"],
   "Typed sequences": ["sequence-demo.kf", "sequences.kf"],
   "Text and bytes": ["ranges.kf", "text.kf", "bytes.kf"],

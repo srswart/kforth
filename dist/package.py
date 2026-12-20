@@ -59,6 +59,7 @@ def package(out):
     subprocess.run([sys.executable, ROOT / "web/build.py"], check=True)
     for file in ["install.py", "README.md", "target/kforth.html", "examples/math.kf",
                  "examples/numbers.kf", "examples/clamp.kf", "examples/ranges.kf",
+                 "examples/sequence-sum.kf", "examples/word-frequency.kf",
                  "examples/sequence-demo.kf", "examples/map-demo.kf", "stdlib/numeric.kf",
                  "stdlib/text.kf", "stdlib/bytes.kf", "stdlib/sequences.kf", "stdlib/maps.kf"]:
         shutil.copy2(ROOT / file, out)
