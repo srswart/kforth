@@ -23,6 +23,21 @@ def check_compile_editor(page, touch=False):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         return page.locator("#build").inner_text()
 
+    def compile_sample(title, filename, results):
+        select(title)
+        assert editor.input_value() == (ROOT / "examples" / filename).read_text()
+        press("#compile")
+        state("ready")
+        for name, n in results:
+            if len(results) > 3:
+                page.select_option("#export-name", name)
+                press("#call-export")
+            else:
+                press(f"#build [data-export={name}]")
+            assert f"{name} returned {n}" in state("called")
+        press("#reset")
+        select("Getting started")
+
     def selected():
         return editor.evaluate("e => document.activeElement === e && e.value.slice(e.selectionStart, e.selectionEnd)")
 
@@ -184,15 +199,8 @@ def check_compile_editor(page, touch=False):
     editor.fill("use: Sequences 3 7 int-pair &mut Ints.pop swap & len nip")
     press("#run")
     assert page.locator("#stack .value").all_text_contents() == ["1", "7"]  # The browser displays the top first.
-    select("Typed sequences")
-    assert editor.input_value() == (ROOT / "examples/sequence-demo.kf").read_text()
-    press("#compile")
-    state("ready")
-    for name, n in [("last", 7), ("remaining", 1), ("label-size", 6)]:
-        press(f"#build [data-export={name}]")
-        assert f"{name} returned {n}" in state("called")
-    press("#reset")
-    select("Getting started")
+    compile_sample("Typed sequences", "sequence-demo.kf",
+                   [("last", 7), ("remaining", 1), ("label-size", 6)])
     print("PASS sequence attachment, pop, length and nested string", "touch" if touch else "desktop")
 
     press("#libraries")
@@ -204,16 +212,8 @@ def check_compile_editor(page, touch=False):
     editor.fill('use: Maps "A" string 0 one-entry & "A" string IntMap.has? nip')
     press("#run")
     assert page.locator("#stack .value").all_text_contents() == ["-1"]
-    select("Ordered maps")
-    assert editor.input_value() == (ROOT / "examples/map-demo.kf").read_text()
-    press("#compile")
-    state("ready")
-    for name, n in [("score", 7), ("count", 2), ("first-score", 7), ("has-zero", -1), ("missing", 0)]:
-        page.select_option("#export-name", name)
-        press("#call-export")
-        assert f"{name} returned {n}" in state("called")
-    press("#reset")
-    select("Getting started")
+    compile_sample("Ordered maps", "map-demo.kf",
+                   [("score", 7), ("count", 2), ("first-score", 7), ("has-zero", -1), ("missing", 0)])
     print("PASS Maps attachment, replacement order and stored zero", "touch" if touch else "desktop")
 
 
