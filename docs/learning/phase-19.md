@@ -75,3 +75,64 @@ The inspector points to `Factor` at line 6, column 27. Factor is a public record
 Run `cargo test --locked --test packages`. The tests compare package sources with the explicit assembly, then run [combined](../../examples/library/combined.kf) and [difference](../../examples/library/difference.kf) to get 20 and 4. Try [T51 through W51](practice.jsonl) before opening the [answers](checks.md#source-packages).
 
 </details>
+
+## 94 · Can the right answer hide a stale lock?
+
+**Predict.** Double and Triple both request Base 1.0.0. The caller imports Double and Triple. How many copies of Base does it need? May the caller also write `use: Base`? What happens if you reverse the order of the three files?
+
+Check the [published lock](../../examples/library/kforth.lock) from the repository root. This command only reads it.
+
+```sh
+cargo run --quiet --locked --example lock_packages -- locked examples/library/kforth.lock scale-triple,scale-double examples/library/triple.kfp examples/library/double.kfp examples/library/base.kfp
+```
+
+<details>
+<summary>Trace the diamond</summary>
+
+Both roots point to one package. Find two `requires scale-base 1.0.0 Base` lines and one `package scale-base` line. The [resolver](../../src/packages/resolution.rs) makes the same selection in either order. The caller can import Base only if scale-base is also a direct root. Adding that root changes the lock.
+
+| During resolution or execution | Result |
+| --- | --- |
+| Inspect Double and Triple | Both request one public module, Base |
+| Intersect their version demands | One choice, scale-base 1.0.0 |
+| Assemble [combined](../../examples/library/combined.kf) | One shared definition of `Base::apply` |
+| `4 dup Double::scale` | `4 8` |
+| `swap Triple::scale +` | `20` |
+
+The graph decides whose code is available before the first integer reaches the data stack. The original Forth words run unchanged.
+
+</details>
+
+**Try a harmless edit.** Copy `examples/library` into a new `lock-lab` directory at the checkout root. Leave the originals alone. In the copy append a blank line to `base.kf`. Predict the result of each command.
+
+```sh
+cargo run --quiet --locked --example lock_packages -- locked lock-lab/kforth.lock scale-double,scale-triple lock-lab/base.kfp lock-lab/double.kfp lock-lab/triple.kfp
+cargo run --quiet --locked -- repl --lib lock-lab/base.kf --lib lock-lab/double.kf --lib lock-lab/triple.kf
+```
+
+Enter `use: Double use: Triple 4 dup Double::scale swap Triple::scale +` in the REPL.
+
+<details>
+<summary>Compare the two checks</summary>
+
+The locked check reports a stale source for scale-base. Adding a blank line changes the SHA-256 digest of the raw bytes. The explicit REPL still returns `[ 20 ]`. Restore the original file to keep the old lock. To accept the change deliberately in your copy, run these commands and compare the lock with the original. Only the digest on the `public Base` line should differ.
+
+```sh
+cargo run --quiet --locked --example lock_packages -- update lock-lab/kforth.lock scale-double,scale-triple lock-lab/base.kfp lock-lab/double.kfp lock-lab/triple.kfp
+cargo run --quiet --locked --example lock_packages -- locked lock-lab/kforth.lock scale-double,scale-triple lock-lab/base.kfp lock-lab/double.kfp lock-lab/triple.kfp
+```
+
+Cargo's `--locked` protects Rust dependencies. The operation after `--` controls the kforth lock.
+
+</details>
+
+**Force a conflict.** In `lock-lab/triple.kfp` change only `requires scale-base 1.0.0 Base` to `requires scale-base 2.0.0 Base`. Save a copy of the current lock elsewhere, repeat the update command and compare the two files. Which two paths explain the failure?
+
+<details>
+<summary>Diagnose and repair</summary>
+
+`scale-double → scale-base` asks for 1.0.0. `scale-triple → scale-base` asks for 2.0.0. Adding another version of Base alone cannot satisfy those exact demands simultaneously. Both consumers must agree on one compatible provider. Restore Triple's original requirement and retry the locked check. The failed update left the previous lock intact.
+
+Run `cargo test --locked --test resolution`. In the [update test](../../tests/resolution.rs) both consumers accept `^1.0.0`. Adding 1.10.0 leaves an existing 1.2.0 pin alone. An explicit update prefers 1.10.0 because version components compare numerically. Try [T52 through W52](practice.jsonl) before reading the [answers](checks.md#package-locks).
+
+</details>

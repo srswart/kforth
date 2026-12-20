@@ -458,6 +458,17 @@ Use [Lesson 93](phase-19.md), the [library fixtures](../../examples/library) and
 | R51 | `public Double double.kf` | The requested `base` matches `Base` under ASCII case folding. Both `./double.kf` and `src/../double.kf` fail path validation. |
 | W51 | `use: Double use: Triple export : spread ( i32 -- i32 ) dup Triple::scale swap Double::scale - ;` | Expect −3, 0 and 7. Swapping the qualified calls gives 3, 0 and −7. Zero alone accepts both. |
 
+### Package locks
+
+Use [Lesson 94](phase-19.md#94--can-the-right-answer-hide-a-stale-lock) and the [lock example](../../examples/lock_packages.rs).
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T52 | `1.2.0, 1.10.0, 1.2.0` | The locked pin survives discovery. The update compares numeric components. Exact 1.2.0 then narrows the intersection. Choosing 2.0.0 would cross a major version. |
+| D52 | Restore the exact locked bytes of `base.kf`. | Line endings affect the source digest. The raw REPL skips the lock. Updating would accept different bytes. |
+| R52 | `requires scale-base 1.0.0 Base` | The two exact requirements now agree. `^2.0.0` still excludes 1.0.0. A failed update leaves the old lock intact. |
+| W52 | `cargo run --quiet --locked --example lock_packages -- create lab.lock scale-double examples/library/base.kfp examples/library/double.kfp` | Replace `create` with `locked` to verify. Double is visible. Base is transitive. Omitting Base's manifest fails even though the caller cannot import it. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.
