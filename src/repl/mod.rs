@@ -194,24 +194,35 @@ impl StorageInfo {
     }
 }
 
+pub(crate) fn storage_entries<'a>(
+    storage: &'a runtime::Store,
+    declarations: impl Iterator<Item = (&'a str, Declaration)> + 'a,
+) -> impl Iterator<Item = StorageInfo> + 'a {
+    let mut cells = storage.cells.iter();
+    let mut buffers = storage.buffers.iter();
+    declarations.map(move |(name, decl)| {
+        let name = name.to_owned();
+        match decl {
+            Declaration::Constant(n) => StorageInfo::integer(name, "constant i32", n),
+            Declaration::Variable(_) => {
+                StorageInfo::integer(name, "Cell<i32>", *cells.next().unwrap())
+            }
+            Declaration::Buffer(_) => {
+                StorageInfo::buffer(name, "Cell<Buffer>", buffers.next().unwrap().as_ref())
+            }
+        }
+    })
+}
+
 impl Session {
     /// Only committed values are visible. No handles or addresses leave the session.
     pub fn storage(&self) -> Vec<StorageInfo> {
-        let mut cells = self.storage.cells.iter();
-        let mut buffers = self.storage.buffers.iter();
-        let declarations = self.words.iter().filter_map(|word| {
-            let decl = word.declaration?;
-            let name = word.name.clone();
-            Some(match decl {
-                Declaration::Constant(n) => StorageInfo::integer(name, "constant i32", n),
-                Declaration::Variable(_) => {
-                    StorageInfo::integer(name, "Cell<i32>", *cells.next().unwrap())
-                }
-                Declaration::Buffer(_) => {
-                    StorageInfo::buffer(name, "Cell<Buffer>", buffers.next().unwrap().as_ref())
-                }
-            })
-        });
+        let declarations = storage_entries(
+            &self.storage,
+            self.words
+                .iter()
+                .filter_map(|word| Some((word.name.as_str(), word.declaration?))),
+        );
         let owners = self.stack.iter().enumerate().filter_map(|(i, v)| match v {
             Value::Buffer(b) => Some(StorageInfo::buffer(
                 format!("Stack {}", i + 1),
@@ -512,13 +523,18 @@ impl Session {
         self.dispatch(input, parsed)
     }
 
-    fn dispatch(&mut self, input: &str, parsed: syntax::Input<'_>) -> Result<String, String> {
+    fn check_imports(&self, input: &str, names: &syntax::Namespaces) -> Result<(), String> {
         // Resumed imports have offset zero. Check only the new input, including
         // any declarations inside an inline module, before committing changes.
         if !self.hidden_modules.is_empty() {
-            crate::packages::check_imports(&self.hidden_modules, &parsed.names, 0)
+            crate::packages::check_imports(&self.hidden_modules, names, 0)
                 .map_err(|e| e.render("input", input))?;
         }
+        Ok(())
+    }
+
+    fn dispatch(&mut self, input: &str, parsed: syntax::Input<'_>) -> Result<String, String> {
+        self.check_imports(input, &parsed.names)?;
         if parsed.end > 0 {
             return self.evaluate(input, None);
         }
