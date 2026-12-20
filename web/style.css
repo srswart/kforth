@@ -239,8 +239,8 @@ h3:first-child { margin-top: 0; }
   margin-top: 14px; padding: 10px; background: var(--bar); border-radius: 8px;
 }
 .standard-module p { flex: 1 1 185px; font-size: 13px; }
-#add-numeric { color: #d3c4ff; background: #2a253f; }
-#add-numeric:hover:enabled { background: #403559; }
+.standard-module button { color: #d3c4ff; background: #2a253f; }
+.standard-module button:hover:enabled { background: #403559; }
 #library-list details { border-top: 1px solid var(--line); }
 #library-list summary { justify-content: space-between; overflow-wrap: anywhere; color: var(--accent); }
 #library-list pre { background: var(--bg); padding: 12px; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }

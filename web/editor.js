@@ -370,11 +370,14 @@ function download(name, text) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
+const standardModules = document.querySelectorAll("button[data-standard]");
+
 function listLibraries(files) {
   document.querySelector("#libraries").textContent = files.length ? "Libraries · " + files.length : "Libraries";
   document.querySelector("#clear-libs").disabled = !files.length;
-  document.querySelector("#add-numeric").disabled =
-    files.some(([name]) => name.toLowerCase() === "numeric.kf");
+  for (const button of standardModules) {
+    button.disabled = files.some(([name]) => name.toLowerCase() === button.dataset.standard);
+  }
   document.querySelector("#choose-libs").textContent = files.length ? "Replace files" : "Choose files";
   document.querySelector("#library-error").textContent = "";
   const list = document.querySelector("#library-list");
@@ -409,9 +412,10 @@ function setupLibraries(setLibraries) {
     dialog.showModal();
   };
   document.querySelector("#clear-libs").onclick = () => setLibraries([]);
-  document.querySelector("#add-numeric").onclick = () => {
-    setLibraries([...projectFiles.slice(1), ["numeric.kf", demo["numeric.kf"]]]);
-  };
+  for (const button of standardModules) {
+    const name = button.dataset.standard;
+    button.onclick = () => setLibraries([...projectFiles.slice(1), [name, demo[name]]]);
+  }
   document.querySelector("#choose-libs").onclick = () => picker.click();
   picker.onchange = async () => {
     const files = Array.from(picker.files);
