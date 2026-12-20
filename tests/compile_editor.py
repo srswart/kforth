@@ -111,6 +111,40 @@ def check_compile_editor(page, touch=False):
     select("Getting started")
     print("PASS unsaved project, navigable root, loan and expansion, recovery", "touch" if touch else "desktop")
 
+    # Attach the bundled source to an existing project without replacing its root.
+    editor.fill("use: Numeric export : limit ( -- i32 ) 11 0 10 clamp ; : main ( -- i32 ) limit ;")
+    press("#compile")
+    assert "missing module" in state("error")
+    press("#libraries")
+    assert page.locator("#add-numeric").count(), "missing Numeric attachment"
+    press("#add-numeric")
+    assert page.is_disabled("#add-numeric")
+    assert page.locator("#library-list pre").text_content() == (ROOT / "stdlib/numeric.kf").read_text()
+    press("#close-libs")
+    press("#run")
+    assert page.locator("#stack .value").all_text_contents() == ["10"]
+    press("#compile")
+    state("ready")
+    press("#build [data-export=limit]")
+    assert "limit returned 10" in state("called")
+    press("#libraries")
+    press("#clear-libs")
+    press("#close-libs")
+    state("changed")
+    assert not page.locator("#download-wasm").count()
+    select("Numeric helpers")
+    assert editor.input_value() == (ROOT / "examples/clamp.kf").read_text()
+    press("#compile")
+    state("ready")
+    page.select_option("#export-name", "clamp")
+    for field, n in zip(page.locator("#arguments input").all(), ["5", "10", "0"], strict=True):
+        field.fill(n)
+    press("#call-export")
+    assert "clamp returned 5" in state("called")
+    press("#reset")
+    select("Getting started")
+    print("PASS Numeric attachment, interpreter, removal and compiled example", "touch" if touch else "desktop")
+
 
 def check_compile_order(browser):
     page = browser.new_page(offline=True)

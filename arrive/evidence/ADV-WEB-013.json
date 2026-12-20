@@ -28,7 +28,7 @@
   },
   {
     "file": "web/editor.js",
-    "quote": "        : name === markerExample ? [\"marker.kf\", \"grid.kf\"] : [\"main.kf\"];",
+    "quote": "  \"Moving marker\": [\"marker.kf\", \"grid.kf\"],",
     "advance": "ADV-WEB-013",
     "serves": {
       "advance": "ADV-WEB-013",

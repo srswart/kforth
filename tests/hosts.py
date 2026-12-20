@@ -85,6 +85,13 @@ CASES = [
         ("total", [], 500), ("difference", [], -300), ("ordered", [], -300),
         ("sizes", [], 34), ("total", [], 500),
     ]),
+    ("examples/clamp.kf", 10, [
+        ("clamp", [-2, 0, 10], 0), ("clamp", [0, 0, 10], 0), ("clamp", [5, 0, 10], 5),
+        ("clamp", [10, 0, 10], 10), ("clamp", [11, 0, 10], 10), ("clamp", [5, 10, 0], 5),
+        ("clamp", [100, -3, -3], -3), ("clamp", [-2147483648, 2147483647, -2147483648], -2147483648),
+        ("clamp", [2147483647, -2147483648, -1], -1),
+        ("inside", [10, 0, 10], -1), ("inside", [11, 10, 0], 0), ("inside", [-3, -3, -3], -1),
+    ]),
     ("examples/library/combined.kf", 20, [("combined", [4], 20), ("combined", [-3], -15)]),
     ("examples/library/difference.kf", 4, [("difference", [4], 4), ("difference", [-3], -3)]),
     ("examples/modules.kf", 20, [("twice", [4], 8), ("thrice", [4], 12), ("twice", [-3], -6)]),
@@ -726,7 +733,7 @@ def inventory(cases):
     classified = [*roots, *rejected, *libraries, *INVENTORY["sessions"], ui]
     if len(set(classified)) != len(classified) or not graphs.keys() <= roots:
         raise RuntimeError("overlapping fixture roles or unused library graph")
-    files = {p.relative_to(ROOT).as_posix() for d in ("examples", "tests/fixtures")
+    files = {p.relative_to(ROOT).as_posix() for d in ("examples", "tests/fixtures", "stdlib")
              for p in (ROOT / d).rglob("*.kf")}
     require_exact("fixture inventory", files, set(classified))
     expected = {(source, host) for source in roots | rejected.keys() | {ui} for host in ("wasm", "wasm-direct")}

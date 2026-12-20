@@ -1,5 +1,6 @@
 {
   "libraries": {
+    "examples/clamp.kf": ["stdlib/numeric.kf"],
     "examples/position.kf": ["examples/grid.kf"],
     "examples/library/combined.kf": ["examples/library/triple.kf", "examples/library/double.kf", "examples/library/base.kf"],
     "examples/library/difference.kf": ["examples/library/triple.kf", "examples/library/double.kf", "examples/library/base.kf"],

@@ -177,3 +177,15 @@ fn inspect_library_and_run_it_again_after_reset() {
         "{out:?}"
     );
 }
+
+#[test]
+fn numeric_is_loaded_separately_from_import_and_preserves_the_console() {
+    let out = terminal_with(
+        &["--stdlib", "Numeric"],
+        "9\n11 0 10 clamp\nuse: numeric\n11 0 10 clamp\n5 10 0 in-range?\n.s\n",
+    );
+    assert!(out.status.success(), "{out:?}");
+    let errors = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(errors.matches("unknown word").count(), 1, "{errors}");
+    assert!(out.stdout.ends_with(b"[ 9, 10, -1 ]\n"), "{:?}", out.stdout);
+}

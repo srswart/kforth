@@ -130,3 +130,71 @@ fn project_graph_errors_point_to_the_offending_header_token() {
         assert_eq!(assemble("", &files).unwrap_err(), error.message);
     }
 }
+
+#[test]
+fn numeric_helpers_are_scoped_and_leave_local_and_default_words_alone() {
+    let numeric = std::fs::read_to_string("stdlib/numeric.kf").unwrap();
+    let mut s = Session::default();
+    let local = ": clamp ( -- i32 ) 42 ;";
+    assert_eq!(s.run(&format!("{local} clamp")).unwrap(), "[ 42 ]");
+    s.run_with_libraries(local, &[&numeric]).unwrap();
+    assert!(
+        s.submit("11 0 10 Numeric::clamp")
+            .unwrap_err()
+            .contains("use:")
+    );
+    s.submit("use: numeric use: NUMERIC").unwrap();
+    assert_eq!(
+        s.submit("clamp 11 0 10 Numeric::clamp 2 spaces space")
+            .unwrap(),
+        "[ 42, 10 ]"
+    );
+    assert_eq!(s.take_output(), "   ");
+    assert!(
+        s.submit("see numeric::clamp")
+            .unwrap()
+            .contains("ordered-clamp")
+    );
+    assert!(!s.submit("words").unwrap().contains("ordered-clamp"));
+    for line in ["0 1 2 Numeric::ordered-clamp", "' Numeric::ordered-clamp"] {
+        assert!(s.submit(line).unwrap_err().contains("private"));
+        assert_eq!(s.submit(".s").unwrap(), "[ 42, 10 ]");
+    }
+    s.submit("reset").unwrap();
+    assert!(
+        s.submit("use: Numeric")
+            .unwrap_err()
+            .contains("missing module")
+    );
+    assert_eq!(
+        s.run(include_str!("../examples/format.kf")).unwrap(),
+        "[ 7 ]"
+    );
+    assert_eq!(s.take_output(), "A   B\nAB\n7 \n");
+}
+
+#[test]
+fn numeric_clamp_and_membership_agree_for_ordered_reversed_and_equal_limits() {
+    let numeric = std::fs::read_to_string("stdlib/numeric.kf").unwrap();
+    let mut session = Session::default();
+    session
+        .run_with_libraries("use: Numeric", &[&numeric])
+        .unwrap();
+    for a in [i32::MIN, -10, 0, 10, i32::MAX] {
+        for b in [i32::MIN, -10, 0, 10, i32::MAX] {
+            for x in [i32::MIN, -11, -10, -2, 0, 5, 10, 11, i32::MAX] {
+                let lo = a.min(b);
+                let hi = a.max(b);
+                let value = x.clamp(lo, hi);
+                let flag = if (lo..=hi).contains(&x) { -1 } else { 0 };
+                let call = format!("99 {x} {a} {b} clamp {x} {a} {b} in-range?");
+                assert_eq!(
+                    session.submit(&call).unwrap(),
+                    format!("[ 99, {value}, {flag} ]"),
+                    "{call}"
+                );
+                session.submit("clear").unwrap();
+            }
+        }
+    }
+}

@@ -219,3 +219,36 @@ fn cli_requires_explicit_libraries_in_any_order() {
     ]);
     assert!(ok.status.success(), "{ok:?}");
 }
+
+#[test]
+fn numeric_is_an_explicit_bundled_module() {
+    let root = "examples/clamp.kf";
+    let ok = run(&["check", root, "--stdlib", "nUmErIc"]);
+    assert!(ok.status.success(), "{ok:?}");
+    fails(&["check", root], "root -> Numeric");
+    fails(&["check", MATH, "--stdlib"], "Usage");
+    fails(
+        &["check", MATH, "--stdlib", "other"],
+        "unknown standard module",
+    );
+    fails(
+        &[
+            "check",
+            root,
+            "--stdlib",
+            "numeric",
+            "--lib",
+            "stdlib/numeric.kf",
+        ],
+        "duplicate module",
+    );
+    let mixed = run(&[
+        "check",
+        root,
+        "--lib",
+        "examples/library/base.kf",
+        "--stdlib",
+        "numeric",
+    ]);
+    assert!(mixed.status.success(), "{mixed:?}");
+}

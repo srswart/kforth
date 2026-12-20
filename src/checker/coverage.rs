@@ -34,7 +34,7 @@ fn portable_vocabulary() {
         serde_json::from_str(include_str!("../../tests/inventory.json")).unwrap();
     let graphs = inventory["libraries"].as_object().unwrap();
     let mut roots = BTreeSet::new();
-    for dir in ["examples", "tests/fixtures"] {
+    for dir in ["examples", "tests/fixtures", "stdlib"] {
         sources(Path::new(dir), &mut roots);
     }
     for key in inventory["rejected"].as_object().unwrap().keys() {

@@ -61,6 +61,8 @@ class Installer(unittest.TestCase):
         self.install(source=kit)
         self.install(source=kit)
         self.assertEqual(self.run_tool(self.exe, "-V"), version)
+        self.assertTrue(self.run_tool(self.exe, "repl", "--stdlib", "numeric",
+                                      stdin="use: Numeric\n11 0 10 clamp\n").endswith("[ 10 ]"))
         (self.work / "double.kf").write_text("export : twice ( i32 -- i32 ) 2 * ;\n")
         wasm = self.run_tool(self.exe, "build", "double.kf", "--target", "wasm-direct")
         self.assertTrue(Path(wasm).read_bytes().startswith(b"\x00asm"))
