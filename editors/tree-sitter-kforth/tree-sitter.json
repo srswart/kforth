@@ -1,0 +1,4 @@
+{
+  "grammars": [{"name":"kforth","scope":"source.kforth","path":".","file-types":["kf"]}],
+  "metadata": {"version":"0.1.0"}
+}

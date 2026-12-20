@@ -1,0 +1,20 @@
+// The editor needs stable token boundaries even while a body is incomplete.
+// The checker owns control flow, name resolution and stack effects.
+module.exports = grammar({
+  name: "kforth",
+  extras: $ => [/\s/, $.line_comment],
+  rules: {
+    source_file: $ => repeat(choice(
+      $.definition, $.comment, $.number, $.string, $.word,
+    )),
+    // Parse just the header. Keep the following words visible during an edit.
+    definition: $ => seq(":", field("name", $.word), $.effect),
+    effect: _ => /\([^)]*\)/,
+    comment: _ => /\([^)]*\)/,
+    line_comment: _ => /\\[^\n\r]*/,
+    string: _ => /"[^"\n\r]*"/,
+    number: _ => /[+-]?[0-9]+/,
+    // Match 0= as a single word while letting an exact integer win a tie.
+    word: _ => /[^\s("\\][^\s]*/,
+  },
+});
