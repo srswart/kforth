@@ -1,0 +1,72 @@
+[
+  {
+    "file": "src/packages/bundle.rs",
+    "quote": "        let (body, rest) = self.rest[end + 1..]",
+    "advance": "ADV-PACKAGES-003",
+    "serves": {
+      "advance": "ADV-PACKAGES-003",
+      "question": 2
+    },
+    "kind": "tried",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I tried counting files by scanning for header lines. One legal kforth comment inflated the count from eight to nine. Even a reader interested only in the list of files has to step past the payload by byte length.",
+    "evidence": "I prefixed combined.kf with a multiline parenthesis comment containing the line file phantom.kf 0 bogus, closed it with CRLF and removed the final newline. A Python line scan counted nine. The offline inspector accepted three packages and the Wasm session still gave 20."
+  },
+  {
+    "file": "src/packages/bundle.rs",
+    "quote": "        if checksum != format!(\"{:x}\", Sha256::digest(body)) {",
+    "advance": "ADV-PACKAGES-003",
+    "serves": {
+      "advance": "ADV-PACKAGES-003",
+      "question": 3
+    },
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "observed",
+    "body": "The first reader rebuilt each full header and compared it in one step. That gave the very same advice for two different repairs, finding a missing file and restoring a damaged one.",
+    "evidence": "In a release build at 708fbf0 I removed the Base frame in one copy and substituted addition for multiplication in a second. Both errors at the manifest pointed to the expected file entry. The second case failed the new diagnostic test until b2ae7aa."
+  },
+  {
+    "file": "src/packages/bundle.rs",
+    "quote": "        if bytes.len() + line.len() + data.len() + 2 > MAX_BYTES {",
+    "advance": "ADV-PACKAGES-003",
+    "serves": {
+      "advance": "ADV-PACKAGES-003",
+      "question": 4
+    },
+    "kind": "keep",
+    "topic": "performance",
+    "basis": "measured",
+    "body": "The sum of the per-package allowances makes an overly optimistic estimate of what fits. Sixty-four packages at their individual limits fit exactly into eight MiB on paper and still cannot travel together.",
+    "evidence": "I padded one valid manifest and one valid module per root to 65,536 bytes apiece. Sixty-three roots produced 8,281,258 bytes. With a sixty-fourth, lock creation still succeeded but packing failed before creating the destination."
+  },
+  {
+    "file": "src/packages/bundle.rs",
+    "quote": "    let resolution = resolution::select_inputs(&roots, inputs, Some(&pins), |input| {",
+    "advance": "ADV-PACKAGES-003",
+    "serves": {
+      "advance": "ADV-PACKAGES-003",
+      "question": 5
+    },
+    "kind": "keep",
+    "topic": "change-safety",
+    "basis": "observed",
+    "body": "I checked whether the shared resolver pulled a host filesystem dependency into Wasm. The bundle reader and the REPL linked together with an empty import table. A fallback to opening a local candidate would make that empty-host test especially important.",
+    "evidence": "I built a temporary wasm32-unknown-unknown cdylib with the two bundles and trusted lock embedded. WebAssembly.Module.imports returned an empty array. Node instantiated it with an empty object and the two sessions returned 20 and 4. A one-byte Base edit failed before session creation."
+  },
+  {
+    "file": "examples/bundle.rs",
+    "quote": "                let _ = fs::remove_file(output);",
+    "advance": "ADV-PACKAGES-003",
+    "serves": {
+      "advance": "ADV-PACKAGES-003",
+      "question": 6
+    },
+    "kind": "keep",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "An otherwise valid project can fail after the destination has been created. I forced a short write so that this cleanup ran after some of the bytes had already reached disk.",
+    "evidence": "I set a Linux child process file-size limit of 500 bytes, ignored SIGXFSZ and tried to pack the 2,291-byte example. The process exited with File too large. The new destination was absent afterwards and the original library files compared equal."
+  }
+]
