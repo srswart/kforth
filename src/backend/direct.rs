@@ -42,12 +42,6 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         output::helpers(&mut types, &mut funcs, &mut code, &mut exports)
     });
 
-    if words
-        .iter()
-        .any(|w| w.output.is_some_and(|v| v.ty.is_map()))
-    {
-        return Err("wasm-direct: unsupported map".into());
-    }
     let records = records::Records::new(words);
     let store = storage::Storage::build(
         words,
@@ -128,8 +122,11 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
             public.push((callee.function, word));
         }
         let frame = records.frame(word, &mut globals, scratch);
-        let has_sequences = store.as_ref().is_some_and(|s| s.sequences.is_some());
-        let locals = frame.end - word.inputs.len() as u32 + u32::from(has_sequences);
+        let temps = store
+            .as_ref()
+            .and_then(|s| s.sequences.as_ref())
+            .map_or(0, sequences::Pool::temps);
+        let locals = frame.end - word.inputs.len() as u32 + temps;
         let mut body = Function::new([(locals, ValType::I32)]);
         lower(
             word,
@@ -317,7 +314,13 @@ fn lower(
         };
         match inst.op {
             Op::NewSequence | Op::Sequence { .. } => {
-                sequences().lower(out, inst, frame, temp);
+                sequences().lower(
+                    out,
+                    inst,
+                    frame,
+                    temp,
+                    store.and_then(|s| s.strings.as_ref()),
+                );
                 continue;
             }
             Op::Pack => {

@@ -1,5 +1,6 @@
 //! A handle points to (length, capacity) followed by fixed-stride slots.
 //! The checker fixes the stride and element type. No references point inside.
+mod maps;
 use super::records::Frame;
 use super::storage::{Storage, mem, trap_if};
 use super::{Op, Type, Word, byte_charge, declare, global, strings::Strings};
@@ -12,6 +13,7 @@ use wasm_encoder::{
 };
 
 pub(super) struct Pool {
+    find: Option<u32>,
     remaining: u32,
     charge: u32,
     reserve: u32,
@@ -34,23 +36,38 @@ impl Pool {
         code.function(&byte_charge(remaining));
         let reserve = store.reserve(types, funcs, code);
         let mut strings = HashMap::new();
+        let mut find = None;
         for word in words {
             if let Origin::Sequence(item) = word.origin {
-                let offsets = records
-                    .leaves(&item)
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(i, ty)| (*ty == Type::String).then_some(4 * i as u64))
-                    .collect();
+                let mut offsets = vec![];
+                if word.output.unwrap().ty.is_map() {
+                    offsets.push(0);
+                    find.get_or_insert_with(|| {
+                        let id = declare(types, funcs, 4, true);
+                        code.function(&maps::find(charge));
+                        id
+                    });
+                }
+                let base = offsets.len();
+                for (i, ty) in records.leaves(&item).iter().enumerate() {
+                    if *ty == Type::String {
+                        offsets.push(4 * (base + i) as u64);
+                    }
+                }
                 strings.insert(word.path.clone(), offsets);
             }
         }
         Self {
+            find,
             remaining,
             charge,
             reserve,
             strings,
         }
+    }
+
+    pub fn temps(&self) -> u32 {
+        if self.find.is_some() { 3 } else { 1 }
     }
 
     pub fn start(&self, out: &mut InstructionSink<'_>) {
@@ -64,6 +81,7 @@ impl Pool {
         inst: &Instruction<'_>,
         frame: &Frame<'_>,
         tmp: u32,
+        strings: Option<&Strings<'_>>,
     ) {
         let arg = |i: usize| inst.inputs[i].id as u32;
         let h = arg(0);
@@ -107,6 +125,16 @@ impl Pool {
             out.local_get(h)
                 .i32_load(mem(4))
                 .local_set(inst.outputs[0].id as u32);
+            return;
+        }
+        if ty.keyed {
+            maps::Access {
+                pool: self,
+                strings: strings.expect("map key"),
+                pos: tmp,
+                ty,
+            }
+            .lower(out, inst, frame, method);
             return;
         }
         match method {
