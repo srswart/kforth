@@ -383,3 +383,10 @@ fn assertion_transactions_always_discard_effects() {
             .contains("expected trap, actual [1]")
     );
 }
+
+#[test]
+fn prompt_test_does_not_run_cases_loaded_from_an_editor_file() {
+    let mut s=crate::repl::Session::default();
+    s.run(": answer ( -- i32 ) 42 ; test: parked T{ answer -> 0 }T ;").unwrap();
+    assert_eq!(s.submit("test: current T{ answer -> 42 }T ;").unwrap(),"1 passed, 0 failed");
+}
