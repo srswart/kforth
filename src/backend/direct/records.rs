@@ -21,11 +21,10 @@ struct Layout {
 
 pub(super) struct Records<'a> {
     layouts: HashMap<&'a str, Layout>,
-    scratch: u32,
 }
 
 impl<'a> Records<'a> {
-    pub fn new(words: &'a [Word<'_>], scratch: u32) -> Self {
+    pub fn new(words: &'a [Word<'_>]) -> Self {
         let mut layouts = HashMap::<&str, Layout>::new();
         // A constructor can mention only earlier records. Use the canonical,
         // qualified type from the checker, including for fields in libraries.
@@ -45,7 +44,7 @@ impl<'a> Records<'a> {
             }
             layouts.insert(&word.path, Layout { fields, leaves });
         }
-        Self { layouts, scratch }
+        Self { layouts }
     }
 
     fn layout(&self, value: Value) -> Option<&Layout> {
@@ -55,10 +54,18 @@ impl<'a> Records<'a> {
         }
     }
 
-    pub fn frame(&self, word: &Word<'_>, globals: &mut GlobalSection) -> Frame<'_> {
+    pub fn leaves<'b>(&'b self, ty: &'b Type) -> &'b [Type] {
+        match ty {
+            Type::Record(r) => &self.layouts[r.name()].leaves,
+            _ => std::slice::from_ref(ty),
+        }
+    }
+
+    pub fn frame(&self, word: &Word<'_>, globals: &mut GlobalSection, scratch: u32) -> Frame<'_> {
         let slots = values(word).map(|v| v.id + 1).max().unwrap_or(0);
         let mut frame = Frame {
             records: self,
+            scratch,
             extra: vec![0..0; slots],
             end: slots as u32,
         };
@@ -77,7 +84,7 @@ impl<'a> Records<'a> {
             .tails(&word.inputs)
             .count()
             .max(frame.tails(word.output.as_slice()).count());
-        while globals.len() < self.scratch + count as u32 {
+        while globals.len() < scratch + count as u32 {
             global(globals, 0);
         }
         frame
@@ -87,7 +94,8 @@ impl<'a> Records<'a> {
 // The first leaf stays at the checked local ID, even for one-field records.
 // A logical value always counts once for depth and the private function ABI.
 pub(super) struct Frame<'a> {
-    records: &'a Records<'a>,
+    pub records: &'a Records<'a>,
+    scratch: u32,
     extra: Vec<Range<u32>>,
     pub end: u32,
 }
@@ -104,13 +112,13 @@ impl Frame<'_> {
     // Wasm MVP permits just one result. Send the other leaves immediately
     // before call/return, and receive them before any other call can run.
     pub fn send(&self, out: &mut InstructionSink<'_>, values: &[Value]) {
-        for (global, local) in (self.records.scratch..).zip(self.tails(values)) {
+        for (global, local) in (self.scratch..).zip(self.tails(values)) {
             out.local_get(local).global_set(global);
         }
     }
 
     pub fn receive(&self, out: &mut InstructionSink<'_>, values: &[Value]) {
-        for (global, local) in (self.records.scratch..).zip(self.tails(values)) {
+        for (global, local) in (self.scratch..).zip(self.tails(values)) {
             out.global_get(global).local_set(local);
         }
     }
@@ -151,14 +159,8 @@ impl Frame<'_> {
     }
 
     pub fn visit_strings(&self, source: Value, mut visit: impl FnMut(u32)) {
-        if payload(source) == Type::String {
-            visit(source.id as u32);
-            return;
-        }
-        let Some(layout) = self.records.layout(source) else {
-            return;
-        };
-        for (ty, local) in layout.leaves.iter().zip(self.locals(source)) {
+        let ty = payload(source);
+        for (ty, local) in self.records.leaves(&ty).iter().zip(self.locals(source)) {
             if *ty == Type::String {
                 visit(local);
             }

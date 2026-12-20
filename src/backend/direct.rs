@@ -40,6 +40,7 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         output::helpers(&mut types, &mut funcs, &mut code, &mut exports)
     });
 
+    let records = records::Records::new(words);
     let store = storage::Storage::build(
         words,
         &mut types,
@@ -75,7 +76,7 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
         }
     }
 
-    let records = records::Records::new(words, globals.len());
+    let scratch = globals.len();
     for (word, callee) in module.linked_words().iter().zip(&callees) {
         let Some(callee) = callee else { continue };
         let error = |reason: &str| format!("wasm-direct: unsupported {reason} in `{}`", word.path);
@@ -104,7 +105,7 @@ pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
             check_export_name(word.name)?;
             public.push((callee.function, word));
         }
-        let frame = records.frame(word, &mut globals);
+        let frame = records.frame(word, &mut globals, scratch);
         let locals = frame.end - word.inputs.len() as u32;
         let mut body = Function::new([(locals, ValType::I32)]);
         lower(

@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-20T02:30:16Z'
+  updated_at: '2026-12-20T02:49:20Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -791,7 +791,7 @@ passes:
           - id: ADV-BACKEND-015
             advance_id: ADV-BACKEND-015
             title: "Transfer owned messages across bounded Wasm channels"
-            status: planned
+            status: in_progress
             owner: 081-freecast
             dependencies: [ADV-BACKEND-014]
             notes: "Run the complete `examples/tasks.kf` on both Wasm targets. Require `ordered() = -300` and `sizes() = 41` with the other two exports unchanged."
