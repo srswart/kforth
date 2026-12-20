@@ -31,6 +31,15 @@ def check_bundles(browser):
             cli("project", "add", name, "--dependency", "../checkout/base.kfp")
             assert cli("project", "lock", name) == lock.read_bytes()
             cli("project", "bundle", name, name + ".kfb")
+        # A textarea normalizes CRLF. Unedited source downloads must preserve it.
+        base = source / "base.kf"
+        lf = base.read_bytes()
+        crlf = lf.replace(b"\n", b"\r\n")
+        base.write_bytes(crlf)
+        cli("project", "update", source)
+        cli("project", "bundle", source, "windows.kfb")
+        shutil.copyfile(source / "kforth.lock", lab / "windows.lock")
+        base.write_bytes(lf)
         # A valid CLI bundle can exceed the smaller combined editor limit.
         (source / "combined.kf").write_bytes((source / "combined.kf").read_bytes().ljust(65536))
         cli("project", "bundle", "combined", "large.kfb")
@@ -158,5 +167,12 @@ def check_bundles(browser):
                 assert enter(".s") == f"[ {answer}, 8 ]"
                 press("#run")
                 assert page.locator("#stack .value").all_inner_texts() == [str(24 - answer)]
+                press("#libraries")
+                upload(lab / "windows.kfb", lab / "windows.lock")
+                page.wait_for_function("document.querySelector('#bundle-file').files.length === 0")
+                assert download("#save-bundle") == (lab / "windows.kfb").read_bytes()
+                press("#library-list details:first-child summary")
+                press("#library-list .edit-library >> nth=0")
+                assert download("#save") == crlf
                 assert not requests, requests
                 print(f"PASS offline {width}px {name}(4) = {answer}, CLI round trip, saved token and edits")

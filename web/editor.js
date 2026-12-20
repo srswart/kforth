@@ -310,7 +310,7 @@ export function setupEditor(run, onError, changed, openBundle) {
   source.addEventListener("input", () => {
     selection++;
     projectFiles[active][1] = source.value;
-    if (locked) showBundle();
+    if (locked && active !== 0) showIntegrity();
     changed();
     highlight();
   });
@@ -369,7 +369,7 @@ export function setupEditor(run, onError, changed, openBundle) {
       if (selection === request) onError(error.message);
     }
   };
-  document.querySelector("#save").onclick = () => download(filename.textContent, source.value);
+  document.querySelector("#save").onclick = () => download(...projectFiles[active]);
   setupLibraries(libraries => replace(projectFiles[0], libraries));
   setupBundles(openBundle, replace);
 }
@@ -384,16 +384,21 @@ function download(name, text) {
 
 const byId = id => document.getElementById(id);
 
-function showBundle() {
+function showIntegrity() {
   const dirty = locked?.changed(project().libraries);
-  byId("bundle-info").hidden = !locked;
-  byId("loose-libraries").hidden = !!locked;
-  byId("choose-libs").hidden = !!locked;
   byId("save-bundle").disabled = !!dirty;
   byId("restore-bundle").hidden = !dirty;
   byId("libraries").dataset.locked = locked ? (dirty ? "edited" : "verified") : "";
-  byId("clear-libs").textContent = locked ? "Remove libraries and lock" : "Remove all";
   byId("bundle-state").textContent = dirty ? "Dependency changed" : "Verified dependencies";
+  if (locked) byId("libraries").textContent = dirty ? "Libraries · edited" : "Libraries · locked";
+}
+
+function showBundle() {
+  showIntegrity();
+  byId("bundle-info").hidden = !locked;
+  byId("loose-libraries").hidden = !!locked;
+  byId("choose-libs").hidden = !!locked;
+  byId("clear-libs").textContent = locked ? "Remove libraries and lock" : "Remove all";
   byId("bundle-error").textContent = "";
   byId("package-list").replaceChildren(...(locked?.packages ?? []).map(pkg => {
     const row = document.createElement("li");
@@ -413,7 +418,6 @@ function setupBundles(openBundle, replace) {
     open.disabled = !(archive.files.length && lock.files.length);
   }
   archive.onchange = lock.onchange = update;
-  dialog.addEventListener("close", () => { selection++; });
   function activate(bytes, expected) {
     const bundle = openBundle(bytes, expected);
     replace(["main.kf", bundle.root], bundle.files(), bundle);
@@ -432,7 +436,7 @@ function setupBundles(openBundle, replace) {
       const [bytes, expected] = await Promise.all([file.arrayBuffer(), trusted.arrayBuffer()]);
       if (selection === request && dialog.open) activate(new Uint8Array(bytes), new Uint8Array(expected));
     } catch (e) {
-      if (selection === request) error.textContent = e.message;
+      if (selection === request && dialog.open) error.textContent = e.message;
     }
   };
   for (const button of dialog.querySelectorAll("[data-bundle]")) {
@@ -496,6 +500,9 @@ function setupLibraries(setLibraries) {
   const picker = document.querySelector("#library-input");
   const dialog = document.querySelector("#library-dialog");
   document.querySelector("#libraries").onclick = () => {
+    // A queued close event can arrive after a subsequent root file pick.
+    // Retire previous reads synchronously when opening this dialog instead.
+    selection++;
     dialog.querySelectorAll("pre").forEach((pre, i) => { pre.textContent = projectFiles[i + 1][1]; });
     dialog.showModal();
   };
