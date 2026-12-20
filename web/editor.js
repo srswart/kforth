@@ -14,6 +14,7 @@ const samples = {
   "Click counter": demo["counter.kf"],
   "Moving marker": ["marker.kf", "grid.kf"],
   "Modules and libraries": ["combined.kf", "base.kf", "double.kf", "triple.kf"],
+  "Typed sequences": ["sequence-demo.kf", "sequences.kf"],
   "Text and bytes": ["ranges.kf", "text.kf", "bytes.kf"],
   "Numeric helpers": ["clamp.kf", "numeric.kf"],
   "Worker isolation": `0 variable count
@@ -172,7 +173,7 @@ function cursor() {
 }
 
 const declarations = new Set(["constant", "variable", "buffer:"]);
-const keywords = new Set(["module:", ";module", "pub", "use:", "record:", "generic:", "compiler:", "literal", "postpone", "captures(", "code(", "{", "}", ":", ";", "export", "define:", "[", "]", "make", "'", ...declarations]);
+const keywords = new Set(["module:", ";module", "pub", "use:", "sequence:", "record:", "generic:", "compiler:", "literal", "postpone", "captures(", "code(", "{", "}", ":", ";", "export", "define:", "[", "]", "make", "'", ...declarations]);
 
 export function setBuiltins(words) {
   for (const {name, user} of words) {
@@ -231,7 +232,7 @@ function highlight() {
         }
         if (captures && lower === "code(") signature = true;
         if (name === "make") name = "generated";
-        else name = ["module:", "use:", ":", "record:", "generic:", "define:", "compiler:", "make", "'"].includes(lower) || declarations.has(lower) ? lower : false;
+        else name = ["module:", "use:", ":", "sequence:", "record:", "generic:", "define:", "compiler:", "make", "'"].includes(lower) || declarations.has(lower) ? lower : false;
       }
       span.textContent = text.slice(start, tokens.lastIndex);
       line.append(span);

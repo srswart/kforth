@@ -41,7 +41,7 @@ function renderWords() {
     entry.open = expanded.has(name);
     const summary = document.createElement("summary");
     summary.append(element("b", name, user ? "user" : ""), element("span", `( ${effect} )`));
-    if (["generated", "template", "compiler", "constant", "record", "generic"].includes(kind)) {
+    if (["generated", "template", "compiler", "constant", "record", "sequence", "generic"].includes(kind)) {
       summary.append(element("small", kind[0].toUpperCase() + kind.slice(1), "origin"));
     }
     entry.append(summary, element(user || library ? "pre" : "p", detail));

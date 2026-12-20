@@ -85,7 +85,7 @@ CASES = [
         ("total", [], 500), ("difference", [], -300), ("ordered", [], -300),
         ("sizes", [], 34), ("total", [], 500),
     ]),
-    ("examples/sequences.kf", 7, [
+    ("examples/sequence-demo.kf", 7, [
         ("last", [], 7), ("remaining", [], 1), ("label-size", [], 6),
     ]),
     ("examples/ranges.kf", 2, [

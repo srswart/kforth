@@ -183,7 +183,7 @@ def check_compile_editor(page, touch=False):
     press("#close-libs")
     editor.fill("use: Sequences 3 7 int-pair &mut Ints.pop swap & len nip")
     press("#run")
-    assert page.locator("#stack .value").all_text_contents() == ["7", "1"]
+    assert page.locator("#stack .value").all_text_contents() == ["1", "7"]  # The browser displays the top first.
     select("Typed sequences")
     assert editor.input_value() == (ROOT / "examples/sequence-demo.kf").read_text()
     press("#compile")
