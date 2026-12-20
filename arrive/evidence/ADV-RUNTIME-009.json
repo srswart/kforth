@@ -1,0 +1,72 @@
+[
+  {
+    "file": "src/runtime/debug.rs",
+    "quote": "    pub(super) fn transfer(&mut self, from: &[Slot], to: &[Slot]) {",
+    "advance": "ADV-RUNTIME-009",
+    "serves": {
+      "advance": "ADV-RUNTIME-009",
+      "question": 2
+    },
+    "kind": "tried",
+    "topic": "data",
+    "basis": "observed",
+    "body": "I tried a nested loop that rewrote all occurrences of each source ID before moving on to the next pair. The first displayed pair was correct, the second collapsed to two tens, then both entries became twenties. The saved counter and final answer both survived.",
+    "evidence": "I changed only Trace::transfer in a scratch copy of 0397406. The loop test passed the result assertion and failed on the intermediate pairs. The saved counts still read 3, 2, 1."
+  },
+  {
+    "file": "src/runtime/debug/view.rs",
+    "quote": "                let value = slots[slot.id].as_ref().expect(\"live checked slot\");",
+    "advance": "ADV-RUNTIME-009",
+    "serves": {
+      "advance": "ADV-RUNTIME-009",
+      "question": 3
+    },
+    "kind": "keep",
+    "topic": "resilience",
+    "basis": "measured",
+    "body": "Even a short-lived copy of the interpreter slots changed which programs could finish. Retaining a clone only across each instruction forced the 48 KiB string to detach on every push. A program returning 49242 ran out of text budget after 755 stops.",
+    "evidence": "At 0397406 I held slots.clone() in the interpreter loop only during traced execution. With 90 one-byte appends the ordinary run succeeded. Removing the slot copy let me keep all 820 display snapshots and get 49242 again."
+  },
+  {
+    "file": "src/runtime/debug.rs",
+    "quote": "        let storage_total = entries.clone().count();",
+    "advance": "ADV-RUNTIME-009",
+    "serves": {
+      "advance": "ADV-RUNTIME-009",
+      "question": 4
+    },
+    "kind": "reason",
+    "topic": "performance",
+    "basis": "measured",
+    "body": "Capping the output at 32 rows left the full dictionary count on the hot path. With 3000 declarations the median time for my 20005-stop submission went from about 108 ms to 29 ms after preparing the window once.",
+    "evidence": "Local release builds at 0397406 and 02e8a3f. I preloaded constants, timed 4000 BEGIN dup 0> WHILE 1- REPEAT with a callback reading storage on every stop and took six samples per size. With 32 declarations the medians were 44 and 27 ms. These timings include prompt rechecking."
+  },
+  {
+    "file": "src/runtime/tasks.rs",
+    "quote": "pub fn with_budget_saved<T>(callback: impl FnOnce() -> T) -> T {",
+    "advance": "ADV-RUNTIME-009",
+    "serves": {
+      "advance": "ADV-RUNTIME-009",
+      "question": 5
+    },
+    "kind": "keep",
+    "topic": "resilience",
+    "basis": "observed",
+    "body": "I disabled restoration and submitted five, four and three zeros in a separate session from successive callbacks. The suspended addition still returned 10, but its allowance started climbing after the second stop.",
+    "evidence": "On 0397406 with only CURRENT.set(saved) removed, the first four readings for 1 2 3 4 + + + were 100000, 99994, 99995, 99996. With restoration they were 100000, 99999, 99998, 99997."
+  },
+  {
+    "file": "src/runtime/debug.rs",
+    "quote": "        let remaining = tasks::remaining();",
+    "advance": "ADV-RUNTIME-009",
+    "serves": {
+      "advance": "ADV-RUNTIME-009",
+      "question": 6
+    },
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "observed",
+    "body": "I made the client abort when offered a stop with zero work remaining. Using the parent counter to decide whether to stop let that callback replace a real instruction-limit failure with a user abort, even with no worker threads.",
+    "evidence": "I used the worker_charges fixture with KFORTH_WORKERS=0. On 0397406 the 99999th stop was before WHILE and returned debug session aborted. On 02e8a3f the same client got 99998 stops and instruction budget exceeded."
+  }
+]
