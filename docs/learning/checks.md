@@ -390,6 +390,17 @@ Use [Lesson 87](phase-17.md#87--can-a-working-download-be-wrong) and the [browse
 | R45 | `diff(-17, 5)` gives −12 and `"-12 \n"` with addition, −22 and `"-22 \n"` with subtraction. Both operations consume two i32s and leave one. | Both versions return −17 with second input 0. `report` does not use the edited helper. |
 | W45 | `export : adjust ( i32 i32 -- i32 ) 2 * - dup . cr ;` | Expect −27, 39 and −10. Each prints its decimal representation, a space and a newline. `- 2 * dup . cr` yields −44, 44 and −10. The final probe alone misses the error. |
 
+## Phase 18 · Standard library
+
+Use [Lesson 88](phase-18.md), the [source](../../stdlib/numeric.kf) and the [example](../../examples/clamp.kf).
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T46 | `[ 99, 10, -1 ]`. At `max` the return stack holds the saved candidate 10 below the upper bound 10. | Repeat the second call with `5 0 10` to distinguish the copies. The return stack then holds 5 below 10. |
+| D46 | Supply `--stdlib numeric` to `check`. In the terminal enter `use: Numeric` before the call. | The qualified call still requires an import. With both steps it gives 5. |
+| R46 | `use: Numeric export : clamp ( i32 i32 i32 -- i32 ) Numeric::clamp ;` | The short call resolves to the root word itself and recursion is rejected. Expect 5 and 10. A body of `>r max r> min` gives 0 and 10. |
+| W46 | `use: Numeric export : valid? ( i32 -- i32 ) 0 100 in-range? ;` | Expect 0, −1, −1, −1, 0. Inserting `rot` gives −1, −1, 0, 0, 0. Testing only 0 and 101 misses it. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

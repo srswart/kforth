@@ -2,7 +2,7 @@
 
 **[Phase 17](#phase-17) is complete.** Both playground builds passed the [offline compiler checks](evaluations/phase-17.md) on desktop and emulated touch viewports. [Try the compiler](development.md#try-the-browser-compiler) or work through [Lesson 87](learning/phase-17.md#87--can-a-working-download-be-wrong).
 
-[Phase 18](#phase-18) starts with [ADV-STDLIB-001](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-001.md), opt-in standard modules and numeric helpers.
+**[Phase 18](#phase-18) is in progress.** [Numeric](tech-direction/standard-library.md) is available in the CLI, REPL and offline playground. Next is [ADV-STDLIB-002](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-002.md) for UTF-8 text and checked byte-buffer helpers.
 
 **[Phase 16](#phase-16) is complete.** Both Wasm routes pass the [portable host suite](evaluations/phase-16.md). The [matched comparison](evaluations/phase-16-performance.md) supports using direct emission for the [Phase 17 browser compiler](#phase-17). The CLI targets stay the same. Try [five experiments with the current CLI](learning/roadmap-16-20.md).
 
@@ -26,7 +26,7 @@
 | 15 | Performance and direct Wasm generation experiments | Complete |
 | 16 | Full direct Wasm backend | Complete |
 | 17 | Interactive browser-based compiler | Complete |
-| 18 | Expanded standard library and data structures | Planned |
+| 18 | Expanded standard library and data structures | In progress |
 | 19 | Package management and reusable libraries | Planned |
 | 20 | Language server, debugger and editor integration | Planned |
 
@@ -198,7 +198,7 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 **Expanded standard library and data structures.** Ship reusable kforth words and ownership-aware collections. Test values, bounds, moves and recovery through the interpreter and both compilers. [Learning exercise](learning/roadmap-16-20.md#standard-library).
 
-1. [ADV-STDLIB-001](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-001.md) · Establish opt-in standard modules and numeric helpers
+1. [ADV-STDLIB-001](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-001.md) · Establish opt-in standard modules and numeric helpers **(complete)** · [Lesson 88](learning/phase-18.md)
 2. [ADV-STDLIB-002](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-002.md) · Add UTF-8 text and checked byte-buffer helpers
 3. [ADV-STDLIB-003](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-003.md) · Introduce bounded typed sequences with move semantics
 4. [ADV-STDLIB-004](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-004.md) · Provide deterministic string-keyed maps

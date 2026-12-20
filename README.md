@@ -32,6 +32,20 @@ exit
 
 The second line leaves `[ 49 ]`. The rightmost value is the top of the stack.
 
+## Try the Numeric library
+
+Open `kforth.html` and choose **Examples → Numeric helpers**. **Run** leaves 10 on the stack. **Compile** lets you call `clamp` and `inside` with your own values.
+
+For the terminal, start `kforth repl --stdlib numeric` and enter these lines.
+
+```forth
+use: Numeric
+11 0 10 clamp
+5 10 0 in-range?
+```
+
+Expect `[ 10, -1 ]`. Both endpoints count, and either order of bounds works. The kit includes `clamp.kf` and `numeric.kf`. Try `kforth check clamp.kf --stdlib numeric` or select your edited copy with `kforth check clamp.kf --lib numeric.kf`.
+
 ## Use a file
 
 In the binary kit, try `kforth check math.kf`. In a source checkout use `kforth check examples/math.kf`. Replace `math.kf` with the path to your own program as needed.

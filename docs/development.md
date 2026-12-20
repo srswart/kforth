@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [87 lessons and 180 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [88 lessons and 184 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -180,6 +180,16 @@ python3 tests/task_browser.py
 Run the binary at the path printed by `build`. Set `KFORTH_WORKERS` when running the binary or the terminal REPL. The default and maximum are two native workers per execution. With zero, the parent runs each job inline. The gated Rust test explicitly provisions two slots. The [offline test](../tests/task_browser.py) uses the same Playwright setup as the [host tests](#test-all-three-hosts). See [the executor matrix](tech-direction/safe-concurrency.md#execution-paths) for the limits of the evidence.
 
 ## Try modules and libraries
+
+[Lesson 88](learning/phase-18.md) uses the [Numeric standard module](tech-direction/standard-library.md). From the repository root, compare the bundled module with the editable source.
+
+```sh
+cargo run --locked -- check examples/clamp.kf --stdlib numeric
+cargo run --locked -- build examples/clamp.kf --lib stdlib/numeric.kf --target wasm-direct
+cargo test --locked --test libraries numeric_
+```
+
+In the playground choose **Examples → Numeric helpers**. Press **Run** for 10, then **Compile** and call `inside(10, 10, 0)` for −1. To check the word inventory, compare `words` in a fresh terminal with `cargo test --locked --lib portable_vocabulary -- --nocapture`.
 
 Open **Examples → Modules and libraries**, inspect **Libraries · 3** and press **Run** for 20. Enter `4 Double::scale 4 Triple::scale` in the console. The two results should be 8 and 12 above the earlier 20. Try the [walkthrough](learning/phase-12.md) and the [language contract](tech-direction/prototype-contract.md#phase-12-modules-and-libraries).
 
