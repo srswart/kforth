@@ -59,6 +59,17 @@ use: Text use: Bytes
 
 The stack holds the original `"é!"` and its prefix `"é"`. The binary kit includes `ranges.kf`, `text.kf` and `bytes.kf`.
 
+### Move a value out of a sequence
+
+Start `kforth repl --stdlib sequences`. The [Sequences module](stdlib/sequences.kf) supplies integer and string collections with a fixed capacity.
+
+```forth
+use: Sequences
+3 7 int-pair &mut Ints.pop swap & len nip
+```
+
+The terminal prints `[ 7, 1 ]`. You removed 7 and one item remains before `nip` drops the sequence. In the playground, choose **Examples → Typed sequences**. **Run** returns 7. **Compile** also lets you call `remaining` and `label-size`. The kit includes `sequence-demo.kf` and `sequences.kf`. See the [word effects and limits](docs/tech-direction/standard-library.md#sequences).
+
 ## Use a file
 
 In the binary kit, try `kforth check math.kf`. In a source checkout use `kforth check examples/math.kf`. Replace `math.kf` with the path to your own program as needed.

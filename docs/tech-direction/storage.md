@@ -114,3 +114,21 @@ This prototype trades memory and copying for a simple commit rule. A named four-
 - Dropping a loan ends access. Dropping an owner via `drop`, `nip` or `2drop` links its descriptor onto a free list. Reuse starts at length zero and may retain capacity. Old payloads stay in scratch space. At each export entry the wrapper resets the cursor, free list and text budget together. Strings cannot escape through a cell or the integer host interface.
 - Every executed literal costs its UTF-8 length. `string` and `clone` each charge the source length again. `append` and `push` charge the suffix. `utf8-prefix` charges the copied prefix. Moving an owner, borrowing, reading and copying during growth cost no additional text work. Dropping gives no refund. The 4 MiB limit measures work, so it does not cap total allocated memory. The allocator checks each reservation with room for buffer work and page rounding. A failed reservation or charge traps before commit.
 - The interpreter and task runtime use the same text allowance. Ordinary Rust-backed exports have no equivalent meter. The [boundary fixture](../../tests/fixtures/text-work.kf) exercises this difference and verifies that a failed direct call leaves the previous cell intact and output unpublished. See [lesson 76](../learning/phase-16.md#76--what-moves-when-a-string-grows).
+
+## Bounded sequences
+
+A [sequence](standard-library.md#sequences) has a logical capacity and a live prefix of length `len`. [Rust storage](../../src/runtime/storage.rs) keeps that capacity beside the vector. [Direct Wasm](../../src/backend/direct/sequences.rs) stores length and capacity in two 32-bit cells, then fixed-width slots. Each element's leaves occupy cells in declaration order. A record can have padding at the end of its slot.
+
+The checker fixes an element weight `w` of one for an integer or a string handle. A record adds one to the sum of its field weights, recursively, up to 64. Buffer and image handles in records each weigh one. Payloads keep their own resource limits.
+
+| Operation | Sequence work units |
+| --- | ---: |
+| Construct with capacity `c` in 0 through 1,024 | `1 + c × w` |
+| Successful push, pop or indexed read | `w` |
+| Read length or capacity | 0 |
+
+A submission or compiled call has 65,536 units. Dropping an owner does not restore spent work. An empty sequence with `c = 1024` and `w = 64` already costs 65,537, so even a legal capacity can exceed the budget. The [REPL](../../src/repl/mod.rs) also limits retained reservations to 16,384 units across the stack. The retained text, buffer and image checks visit every live element, including nested fields. Popping into a separate stack position still counts that payload.
+
+Push checks space before writing. Pop checks length, shortens the live prefix and transfers the last value. No word exposes a slot address. In direct Wasm the old bits may remain. Cleanup visits only live slots when releasing string handles. Touching the old last slot could release a string now held by the caller. The call arena resets on the next export.
+
+A rejected submission preserves the previous stack and owners. A trapped Wasm call leaves saved state uncommitted and a subsequent call gets a fresh budget. The [sequence fixture](../../tests/fixtures/sequence-work.kf) tests recovery, including two strings embedded in one nested record.

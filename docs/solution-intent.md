@@ -248,6 +248,8 @@ Keep `space` and `spaces` in the default vocabulary. Distribute [optional module
 
 [Text and Bytes](tech-direction/standard-library.md#text-and-bytes) use a record to return the original and the result together. kforth handles stack rearrangement, allocation of a slice and packaging of owners. The two primitives check UTF-8 boundaries and validate a bulk copy before changing the destination. This keeps binary operations independent of Unicode and leaves conflict detection with the loan checker.
 
+[Sequences](tech-direction/standard-library.md#sequences) combine a declaration for a single element type with ordinary library words. An exclusive loan leaves the collection on the caller's stack so a single-result `pop` can move the element out. Fixed capacity bounds the reservation. A separate work limit bounds repeated construction and removal. No element reference escapes a slot.
+
 ### Design tradeoffs
 
 Generating Rust gives us Cargo and a second type check at the cost of build latency. For [text.kf](../examples/text.kf), median build times were 221 ms for native, 219 ms for browser Wasm and 206 ms for WASI. Each measurement covered five invocations of the release `kforth build` command with fresh output directories on x86-64 Linux with rustc 1.100.1. These local figures exclude compiler installation and host execution.

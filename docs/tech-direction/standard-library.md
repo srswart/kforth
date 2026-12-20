@@ -60,6 +60,45 @@ Both offsets and counts are nonnegative. A zero-length range is valid through th
 
 **Compatibility.** The new checked primitives `utf8-prefix` and `bcopy` are globally reserved. Rename any existing definitions with those spellings. The public helper names and records stay in their modules.
 
+## Sequences
+
+Use `kforth repl --stdlib sequences` or **Libraries → Add Sequences**. The [bundled source](../../stdlib/sequences.kf) declares `Ints` for integers and `Strings` for owned strings. Its `int-pair ( i32 i32 -- Ints )` pushes the left argument first into a sequence of capacity two.
+
+```forth
+use: Sequences
+3 7 int-pair &mut Ints.pop swap & len nip
+```
+
+The terminal prints `[ 7, 1 ]`. To compile [the example](../../examples/sequence-demo.kf), use `kforth build examples/sequence-demo.kf --stdlib sequences --target wasm-direct`. In **Examples → Typed sequences**, compile and call `last`, `remaining` and `label-size` for 7, 1 and 6.
+
+### Declaring a collection
+
+Declare a new type directly in a caller or library. Only the bundled names require the Sequences module.
+
+```forth
+record: Label ( id i32 text String ) ;
+sequence: Labels Label ;
+1 Labels &mut 42 "é🙂" string Label Labels.push
+&mut Labels.pop nip Label.text & len nip
+```
+
+Here `Labels` owns a single `Label` until `pop` transfers it back. `nip` drops the empty collection. The remaining operations move out the text and count its six UTF-8 bytes. The checker rejects `& 0 Labels.at` because it would copy the owner.
+
+For `sequence: S E ;` use `i32`, `String` or an earlier record for `E`. Each declaration has its own identity, including its module path. Type names follow record spelling rules and reserve the prefix `S.`. The effects below show just the arguments consumed. Both `&` and `&mut` leave the owner below the temporary loan.
+
+| Word | Stack effect | Behavior |
+| --- | --- | --- |
+| `S` | `i32 -- S` | Make an empty sequence with capacity 0 through 1,024 inclusive. |
+| `len` | `&S -- i32` | Count live elements. |
+| `S.capacity` | `&S -- i32` | Read the original slot limit. |
+| `S.push` | `&mut S E --` | Move the value to the end. Fail if full. |
+| `S.pop` | `&mut S -- E` | Remove the last element and move it to the stack. Fail if empty. |
+| `S.at` | `&S i32 -- E` | Copy an integer or wholly copyable record. The index must satisfy `0 ≤ index < len`. |
+
+Each operation ends its input loan. A loan saved on the return stack still blocks conflicting access. Even `Ints` has one owner. Neither `dup` nor `clone` is available on a sequence. Move it through a private word or a generic such as `generic: keep ( T -- T ) ;`. Sequences cannot be record fields, elements of another sequence, task arguments or results, channel messages or host parameters or results. Pop a transferable element before sending it.
+
+For failure recovery and nested payload costs see [bounded sequences](storage.md#bounded-sequences). [Lesson 90](../learning/phase-18.md#90--who-owns-the-last-label) traces the owner through a failed read.
+
 ## Name inventory
 
 Before adding a public word, check `words` in a fresh terminal, [the checker](../../src/checker/mod.rs) and [bindings](../../src/bindings/mod.rs). The following 90 builtins and seven binding names are reserved in this revision. `invert` also selects integer bit inversion for an i32.
@@ -79,7 +118,7 @@ Before adding a public word, check `words` in a fresh terminal, [the checker](..
 | Ownership and strings | `string clone append & &mut push utf8-prefix len` |
 | Bindings | `sample grayscale invert width height red crc32` |
 
-- [Local names](../../src/syntax/mod.rs) consist of printable non-space ASCII excluding `: ; ( ) " \`. Signed and unsigned decimal literals and `--` are unavailable. This excludes spellings such as `module: use: generic: record: compiler: captures( code( define:`.
-- Control words `if else then begin while repeat until` and checker names `export image str i32 variable constant buffer: make ' [ ] { }` are reserved. The two default words already occupy `space spaces`. The program entry `main` must be private with effect `( -- i32 )`. Record types also exclude `buffer string i32 image str`.
+- [Local names](../../src/syntax/mod.rs) consist of printable non-space ASCII excluding `: ; ( ) " \`. Signed and unsigned decimal literals and `--` are unavailable. This excludes spellings such as `module: use: generic: record: sequence: compiler: captures( code( define:`.
+- Control words `if else then begin while repeat until` and checker names `export image str i32 variable constant buffer: make ' [ ] { }` are reserved. The two default words already occupy `space spaces`. The program entry `main` must be private with effect `( -- i32 )`. Record and sequence types also exclude `buffer string i32 image str`.
 - The console interprets commands such as `.s help words clear reset see exit quit` in command position. Keep new names distinct from these commands.
 - For portable exports avoid the `__` prefix and the [linker names](../../src/backend/mod.rs) `memory _start _initialize memcpy memset memmove memcmp abort malloc free realloc calloc rust_eh_personality`.
