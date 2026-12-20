@@ -198,7 +198,9 @@ The command prints the path to an import-free Wasm module. This experimental rou
 
 From a source checkout, run `cargo run --locked --example workspace`. The [example](examples/workspace.rs) checks an unsaved borrow error, repairs it and discards a late report. [Lesson 98](docs/learning/phase-20.md) explains why the terminal and editor can show different columns for the same `&`.
 
-For live diagnostics, configure a Language Server Protocol client to start `kforth lsp` over standard input and output. Run `python3 examples/lsp.py target/debug/kforth` after `cargo build --locked` to try the [recorded repair](docs/learning/phase-20.md#99--what-clears-an-editor-error). The [server guide](docs/tech-direction/language-server.md) covers document versions, dependencies and cancellation.
+For live diagnostics, hover, completion and go-to-definition, configure a Language Server Protocol client to start `kforth lsp` over standard input and output. Run `python3 examples/lsp.py target/debug/kforth` after `cargo build --locked` to try the [recorded repair](docs/learning/phase-20.md#99--what-clears-an-editor-error). The [server guide](docs/tech-direction/language-server.md) covers document versions, dependencies and cancellation.
+
+Try `python3 -B examples/navigation.py target/debug/kforth` to follow two calls named `scale` to different files, compare ownership at two uses of `keep` and complete an unsaved name. [Lesson 100](docs/learning/phase-20.md#100--which-word-did-i-call) walks through the replies.
 
 ## Learn more
 

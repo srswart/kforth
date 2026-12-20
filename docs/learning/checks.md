@@ -524,6 +524,17 @@ Replay [Lesson 99](phase-20.md#99--what-clears-an-editor-error) with the [sample
 | R57 | Send a higher-version change with no range and text `: conflict ( -- ) "🦀" string & swap & drop swap drop drop ;`. | A further ranged edit cannot repair the missing base. Empty text produces `expected a word definition`. |
 | W57 | `: twice-len ( String -- i32 ) & len swap & len swap drop + ;`. The results are 8 and 4. | Each `len` consumes its loan. Omitting the first `swap` tries to borrow an i32. |
 
+### Call sites and ownership
+
+Try [Lesson 100](phase-20.md#100--which-word-did-i-call) with the [client](../../examples/navigation.py). Use the library project for T58 and R58. Start a fresh REPL for W58.
+
+| ID | One solution | Probes and controls |
+| --- | --- | --- |
+| T58 | `[ 4, 4 ]` → `[ 4, 8 ]` → `[ 8, 4 ]` → `[ 8, 12 ]` → `[ 20 ]`. Two calls to Double return a sum of 16. | Compare the target URIs. Both land at line 3, character 8, in different files. Bare `scale` is ambiguous and `Double::factor` is private. |
+| D58 | The editor reused the first specialization. The second call takes and returns a move-only `Label`. Look up its checked operands. `dup` would copy an owner. | A single target is right for both calls. While the root fails to check, show `T -- T` as declared if the declaration is available. Guessing `i32` would wrongly permit a copy. |
+| R58 | Replace `[23, 33)` with `Double::scale`. Finish with `: app ( -- ) "🦀" drop 4 Double::scale drop ;`. | The UTF-8 interval is `[25, 35)`. Replacing only `sc` repeats the qualifier. Adding only the terminator after completion leaves the call short of an integer. |
+| W58 | `: label-size ( Label -- i32 ) keep Label.text & len nip ;`. At `len` the effect is `&String -- i32`. | Try `"café" string Label label-size`, then repeat for `"🦀"` and `""`. Expect 5, 4 and 0. Omitting `&` supplies an owner. Omitting `nip` leaves an extra value. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

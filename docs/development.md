@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [99 lessons and 228 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [100 lessons and 232 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -182,6 +182,8 @@ Run the binary at the path printed by `build`. Set `KFORTH_WORKERS` when running
 ## Try the language server
 
 [Lesson 99](learning/phase-20.md#99--what-clears-an-editor-error) replays an editor repair. Run `cargo build --locked` and `python3 examples/lsp.py target/debug/kforth`. The [server guide](tech-direction/language-server.md) covers initialization options. Run `cargo test --locked --test lsp` for subprocess checks and `cargo test --locked --lib tooling::lsp` for controlled cancellation and framing tests.
+
+[Lesson 100](learning/phase-20.md#100--which-word-did-i-call) uses `python3 -B examples/navigation.py target/debug/kforth` to inspect checked calls and a partial edit over the same connection. Run `cargo test --locked --test navigation` for source-level lookup, visibility, ownership and range checks.
 
 [Lesson 98](learning/phase-20.md) follows an unsaved edit through the [workspace](tech-direction/prototype-contract.md#editor-workspace-revisions). Run `cargo run --locked --example workspace` and `cargo test --locked --test tooling`. The workspace API is available in Rust.
 

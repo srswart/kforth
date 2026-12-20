@@ -1,6 +1,6 @@
 # Local language server
 
-Launch `kforth lsp` or `kforth lsp --stdio` as a subprocess for kforth documents. Use `kforth` as the language ID. The native executable speaks JSON-RPC 2.0 over standard input and output. It opens no socket, never reads a file named by a URI and never calls a program entry point. The normal checker still evaluates bounded compile-time expressions. Hover, completion and definitions belong to [ADV-TOOLING-003](../../arrive/systems/081-freecast-core/advances/ADV-TOOLING-003.md).
+Launch `kforth lsp` or `kforth lsp --stdio` as a subprocess for kforth documents. Use `kforth` as the language ID. The native executable speaks JSON-RPC 2.0 over standard input and output. It opens no socket, never reads a file named by a URI and never calls a program entry point. The normal checker still evaluates bounded compile-time expressions. Diagnostics and navigation share one checked snapshot.
 
 ## Try a session
 
@@ -9,9 +9,12 @@ From a checkout with Rust and Python 3, run the [sample client](../../examples/l
 ```sh
 cargo build --locked
 python3 examples/lsp.py target/debug/kforth
+python3 -B examples/navigation.py target/debug/kforth
 ```
 
 With an installed command on PATH, use `python3 examples/lsp.py`. The [recording](../../tests/fixtures/lsp-loan.jsonl) contains client messages, one JSON object per line. The client adds the headers, flushes each frame, waits for the expected responses and verifies a clean exit. See [Lesson 99](../learning/phase-20.md#99--what-clears-an-editor-error) for a walkthrough.
+
+The [navigation client](../../examples/navigation.py) opens two callers, follows qualified words and compares the checked effects of a generic word. See [Lesson 100](../learning/phase-20.md#100--which-word-did-i-call) to predict its replies.
 
 ## Connection
 
@@ -39,6 +42,26 @@ Standalone files require no configuration. To share sources, supply kforth-speci
 Open each caller with `use: Math : main ( -- i32 ) 4 twice ;`. Removing `pub` in an open `math.kf` makes both calls invalid. Closing the library discards that overlay and restores the supplied source. Include every transitive attachment in a caller’s list, as for `--lib`. Supply the same URI string in every message referring to the same file. An attached library is checked in its caller’s graph while that caller is open. List a library as a caller too if it has its own independent graph.
 
 These options describe ordinary attachments. The client supplies the sources. No project discovery, lock update or package resolution occurs. Use the [locked project CLI](packages.md#locked-projects-in-the-cli) to verify pinned dependencies. The default synchronization mode accepts incremental and full changes. Set `initializationOptions.fullSync` to `true` to advertise and require only full replacements.
+
+## Inspect an open document
+
+All three requests work in push and pull sessions. Supply an open URI and a position in the negotiated encoding. For example, after opening `combined.kf` with the sources in the navigation client, send the following request body.
+
+```json
+{"jsonrpc":"2.0","id":7,"method":"textDocument/definition","params":{"textDocument":{"uri":"file:///combined.kf"},"position":{"line":5,"character":15}}}
+```
+
+The result identifies `file:///double.kf`, line 3, characters `[8, 13)`. Change the request line to 6 and the result identifies `file:///triple.kf` at the same range.
+
+| Request | Result |
+| --- | --- |
+| `textDocument/hover` | Plain text and the range of the word. Checked operands distinguish copies, moves and borrows. An ambiguous spelling lists its qualified candidates. No information returns `null`. |
+| `textDocument/definition` | One source location, an array for a generated name (invocation first, template second), or `null`. Built-ins and bundled helpers have no workspace file. |
+| `textDocument/completion` | An array of visible words with their declared effects. Each edit replaces the entire token, including its qualifier. Trigger characters are `:` and `.`. |
+
+Lookup observes the imports and earlier definitions at the use site. In the example, a bare `scale` is ambiguous, both qualified names are available and neither private `factor` is offered. Completion filters names by scope and prefix. The checker still verifies the stack after the edit. Attached sources and closed dependency targets use the identities supplied at initialization.
+
+If checking a body fails, a hover can fall back to the declaration, marked `declared`. For a missing final `;` the server can retry parsing for declarations while preserving the original diagnostic. An unusable dictionary or an unresolved name has no jump target. A bad position, a closed document or a buffer awaiting a full replacement yields `-32602` for navigation. Requests can be cancelled or superseded just like pull diagnostics.
 
 ## Reporting and cancellation
 

@@ -138,3 +138,69 @@ Now try `[ 1 0 / ] constant answer` in a source file. The bracketed expression m
 </details>
 
 Run `cargo test --locked --test lsp` to replay the protocol checks. Try T57, D57, R57 and W57 in the [practice file](practice.jsonl) before reading the [answers](checks.md#live-diagnostics). The [server guide](../tech-direction/language-server.md) includes a two-caller example.
+
+## 100 · Which word did I call?
+
+Predict the result of `4 dup Double::scale swap Triple::scale +`. Both modules export a word called `scale`. If the two hovers show the same stack effect, can you safely swap one call for the other?
+
+Run the [navigation client](../../examples/navigation.py) from a checkout. It starts a local server and asks about real examples. The final command starts a separate terminal where you can run `main`, then `exit`.
+
+```sh
+cargo build --locked
+python3 -B examples/navigation.py target/debug/kforth
+cargo run --locked -- repl --project examples/library
+```
+
+<details><summary>Trace the two calls</summary>
+
+The rightmost entry is on top. Both definitions accept one integer and return one integer.
+
+| After | Data stack | What changed |
+| --- | --- | --- |
+| `4 dup` | `[ 4, 4 ]` | Keep an input for each call. |
+| `Double::scale` | `[ 4, 8 ]` | The private factor in `double.kf` is 2. |
+| `swap` | `[ 8, 4 ]` | Bring the original input to the top. |
+| `Triple::scale` | `[ 8, 12 ]` | The factor in `triple.kf` is 3. |
+| `+` | `[ 20 ]` | Add the results. |
+
+The [caller](../../examples/library/combined.kf) reaches two different files at exactly the same line and column. Replacing the second call with the first still checks and yields 16. In the project terminal, compare `4 Double::scale`, `4 Triple::scale` and `4 scale` on separate lines. The last is ambiguous. Try `Double::factor` too. Even a qualified name must be public to cross that boundary.
+
+</details>
+
+Now reverse the puzzle. In [generics.kf](../../examples/generics.kf) both calls reach one declaration. What should each hover say?
+
+```forth
+record: Label ( text String ) ;
+generic: keep ( T -- T ) ;
+: measure ( i32 -- i32 )
+    keep
+    "café" string Label keep
+    Label.text & len nip + ;
+```
+
+<details><summary>Follow the owner through the second call</summary>
+
+Try these definitions in a fresh REPL, entering each definition on one line. Run `37 measure`. The first `keep` passes through a copyable `i32`. The second moves a `Label` and returns ownership of that same label. Its text prevents copying. The stack now holds `[ 37, Label ]`.
+
+`Label.text` consumes the label. The string remains on the stack when `&` lends it to `len`. That built-in consumes the shared borrow, leaving `[ 37, String, 5 ]`. The final `é` occupies two UTF-8 bytes. `nip` discards the owner and `+` gives 42. Removing `&` makes `len` fail during checking, before execution.
+
+The [checker index](../../src/checker/navigation.rs) looks up the spelling at the original source position. After a successful check it can also inspect the operands at that call. The declaration still says `T -- T`, even though the two calls have different concrete effects. The editor never runs `measure` to discover a type.
+
+</details>
+
+The sample client finishes with an unsaved file. The cursor is just after `sc`. Predict the replacement, then try to finish the word so that the checker accepts it.
+
+```forth
+use: Double
+: app ( -- ) "🦀" drop Double::sc
+```
+
+<details><summary>Apply the edit and repair the stack</summary>
+
+On zero-based line 1, replace UTF-16 characters 23 through 32 with `Double::scale`. The exclusive end is 33. Replacing just `sc` would repeat the module qualifier. The crab occupies two UTF-16 units and four UTF-8 bytes.
+
+Adding `;` now exposes a stack underflow. Completion tells us which names are visible. We still owe the call an input and must consume its result. In the library project terminal try `: app ( -- ) "🦀" drop 4 Double::scale drop ;` and then `app`. It leaves the stack unchanged.
+
+While the final terminator is missing, the [workspace](../../src/tooling/mod.rs) can recover declarations for navigation. It keeps the real error and never checks the temporary repair as program text. An incomplete generic call may therefore show only a declared signature. See the [navigation tests](../../tests/navigation.rs) for the case where two callers even disagree about which file a definition belongs to.
+
+</details>
