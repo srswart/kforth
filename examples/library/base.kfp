@@ -1,0 +1,5 @@
+format 1
+package scale-base
+version 1.0.0
+language 0.12
+public Base base.kf

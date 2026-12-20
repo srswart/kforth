@@ -1,0 +1,6 @@
+format 1
+package scale-double
+version 1.0.0
+language 0.12
+public Double double.kf
+requires scale-base 1.0.0 Base
