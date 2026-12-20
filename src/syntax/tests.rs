@@ -228,3 +228,19 @@ fn integer_declarations_keep_the_name_and_initializer_spans() {
     assert!(parse("7 constant 88").is_err());
     assert!(parse("7 constant").is_err());
 }
+
+#[test]
+fn test_blocks_preserve_boundaries_and_prompt_continuation() {
+    let source = "test: A T{ 0 IF 1 ELSE 2 THEN -> 2 }T ( }T ) T{ \"->\" drop -> }T ; : x ( -- i32 ) 1 ;";
+    assert_eq!(parse(source).unwrap().len(), 1);
+    assert!(parse("TEST: square t{ 1 0 / -> TRAP }t ;").is_ok());
+    let open = "test: x T{ 1 ->";
+    assert_eq!(parse_input(open, true).err().unwrap().span.start,open.len());
+    assert_eq!(&open[parse(open).unwrap_err().span],"T{");
+    for bad in ["T{ 1 -> 2 -> 3 }T","T{ -> trap 1 }T","T{ trap -> 3 }T","T{ 0 IF -> THEN -> }T","T{ 1 }T","T{ -> ;", ""] {
+        assert!(parse(&format!("test: x {bad} ;")).is_err(),"{bad}");
+    }
+    for name in ["T{","}t","->","TrAp","test:"] {
+        assert!(parse(&format!(": {name} ( -- i32 ) 0 ;")).is_err());
+    }
+}
