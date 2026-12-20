@@ -85,6 +85,8 @@ impl Loans {
                 );
             }
             Op::Field { .. }
+            | Op::Sequence { .. }
+            | Op::SequenceLen
             | Op::ReadByte
             | Op::WriteByte
             | Op::BufferLen

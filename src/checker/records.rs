@@ -3,8 +3,10 @@
 use super::*;
 
 pub(super) fn constructor<'a>(def: Definition<'a>, names: &super::Names) -> Word<'a> {
-    let Form::Record(fields) = def.form else {
-        unreachable!()
+    let (origin, op) = match def.form {
+        Form::Record(fields) => (Origin::Record(fields), Op::Pack),
+        Form::Sequence(item) => (Origin::Sequence(item), Op::NewSequence),
+        _ => unreachable!(),
     };
     let inputs: Vec<_> = def
         .inputs
@@ -17,14 +19,14 @@ pub(super) fn constructor<'a>(def: Definition<'a>, names: &super::Names) -> Word
         ty: def.output.unwrap().value,
     };
     let instruction = Instruction {
-        op: Op::Pack,
+        op,
         inputs: inputs.clone(),
         outputs: vec![output],
         span: def.name.span.clone(),
         prefix_len: 0,
     };
     Word {
-        origin: Origin::Record(fields),
+        origin,
         name: def.name.value,
         path: names.scopes.path(&def.name),
         inputs,
@@ -48,6 +50,34 @@ pub(super) fn projection<'a>(
     let Some(record) = names.get(prefix, span)? else {
         return Ok(None);
     };
+    if let Some(Word {
+        origin: Origin::Sequence(item),
+        ..
+    }) = words.get(record)
+    {
+        let method = match field.to_ascii_lowercase().as_str() {
+            "push" => SequenceOp::Push,
+            "pop" => SequenceOp::Pop,
+            "capacity" => SequenceOp::Capacity,
+            "at" if item.is_copy() => SequenceOp::At,
+            "at" => {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    "indexed reads require a copyable element, use pop to move it out",
+                ));
+            }
+            _ => {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    format!("unknown sequence operation {field}"),
+                ));
+            }
+        };
+        return Ok(Some(Op::Sequence {
+            constructor: record,
+            method,
+        }));
+    }
     let Some(Word {
         origin: Origin::Record(fields),
         ..

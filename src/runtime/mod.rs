@@ -26,6 +26,7 @@ pub(crate) enum Value {
     Handle(Element),
     Task(usize),
     Port(usize),
+    Sequence(crate::syntax::SequenceType, storage::Sequence<Value>),
     Record(crate::syntax::RecordType, Rc<Vec<Value>>),
     Token { target: usize, effect: usize },
     Cell(usize),
@@ -48,6 +49,7 @@ impl Value {
         match self {
             Self::Handle(element) => Type::Element(*element),
             Self::Int(_) => Type::I32,
+            Self::Sequence(ty, _) => Type::Sequence(*ty),
             Self::Record(ty, _) => Type::Record(*ty),
             Self::Token { effect, .. } => Type::Xt(*effect),
             Self::Cell(_) => Type::Cell,
@@ -66,6 +68,7 @@ impl Value {
         match self {
             Self::Text(s) => s.len(),
             Self::Owned(s) => s.len(),
+            Self::Sequence(_, seq) => seq.items.iter().map(Value::text_bytes).sum(),
             Self::Record(_, fields) => fields.iter().map(Value::text_bytes).sum(),
             _ => 0,
         }
@@ -78,6 +81,7 @@ pub(crate) fn leaves(stack: &[Value]) -> impl Iterator<Item = &Value> {
     std::iter::from_fn(move || {
         loop {
             match pending.pop()? {
+                Value::Sequence(_, seq) => pending.extend(seq.items.iter().rev()),
                 Value::Record(_, fields) => pending.extend(fields.iter().rev()),
                 other => return Some(other),
             }
@@ -503,6 +507,41 @@ impl Machine<'_, '_, '_> {
                     let Text(s) = get(0) else { unreachable!() };
                     self.charge(s.len())?;
                     Owned(Rc::new(s.to_string()))
+                }
+                Op::NewSequence => {
+                    let Type::Sequence(ty) = inst.outputs[0].ty else {
+                        unreachable!()
+                    };
+                    Sequence(
+                        ty,
+                        self.storage
+                            .sequence(get(0).integer(), ty.weight as usize)?,
+                    )
+                }
+                Op::SequenceLen | Op::Sequence { .. } => {
+                    use crate::checker::SequenceOp;
+                    let Reference(owner) = *get(0) else {
+                        unreachable!()
+                    };
+                    let operand = inst.inputs.get(1).map(|v| slots[v.id].take().unwrap());
+                    let Some(Sequence(_, seq)) = &mut slots[owner] else {
+                        unreachable!()
+                    };
+                    if let Op::Sequence { method, .. } = inst.op {
+                        match method {
+                            SequenceOp::Capacity => Int(seq.capacity as i32),
+                            SequenceOp::Push => {
+                                seq.push(self.storage, operand.unwrap())?;
+                                continue;
+                            }
+                            SequenceOp::Pop => seq.pop(self.storage)?,
+                            SequenceOp::At => {
+                                seq.at(self.storage, operand.unwrap().integer())?.clone()
+                            }
+                        }
+                    } else {
+                        Int(seq.items.len() as i32)
+                    }
                 }
                 Op::Buffer => Buffer(self.storage.allocate(get(0).integer())?),
                 Op::ReadByte | Op::BufferLen => {

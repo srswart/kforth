@@ -1,0 +1,7 @@
+module: Sequences
+    pub sequence: Ints i32 ;
+    pub sequence: Strings String ;
+
+    pub : int-pair ( i32 i32 -- Ints )
+        >r >r 2 Ints &mut r> Ints.push &mut r> Ints.push ;
+;module

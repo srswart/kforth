@@ -121,7 +121,21 @@ pub struct Instruction<'a> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SequenceOp {
+    Push,
+    Pop,
+    At,
+    Capacity,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Op<'a> {
+    NewSequence,
+    SequenceLen,
+    Sequence {
+        constructor: usize,
+        method: SequenceOp,
+    },
     Pack,
     Field {
         record: usize,
@@ -775,7 +789,7 @@ pub(crate) const BUILTINS: &[Builtin] = &[
     ),
     (
         "len",
-        "&String -- i32 | &Buffer -- i32",
+        "&String -- i32 | &Buffer -- i32 | &Sequence -- i32",
         "Read the byte length and end this borrow.",
         Op::Len,
     ),
@@ -955,7 +969,13 @@ fn lower_with<'a>(
     words.sort_by_key(group);
     let relocate = |id: usize| positions[id];
     for inst in words.iter_mut().flat_map(|word| &mut word.instructions) {
-        if let Op::Call(id) | Op::Quote(id) | Op::Field { record: id, .. } = &mut inst.op {
+        if let Op::Call(id)
+        | Op::Quote(id)
+        | Op::Field { record: id, .. }
+        | Op::Sequence {
+            constructor: id, ..
+        } = &mut inst.op
+        {
             *id = relocate(*id);
         }
         for v in inst.inputs.iter_mut().chain(&mut inst.outputs) {
@@ -1021,7 +1041,7 @@ fn check_definitions<'a>(
 
     let records: HashSet<_> = definitions
         .iter()
-        .filter(|d| matches!(d.form, Form::Record(_)))
+        .filter(|d| matches!(d.form, Form::Record(_) | Form::Sequence(_)))
         .map(|d| names.scopes.path(&d.name).to_ascii_lowercase())
         .collect();
     for def in &definitions {
@@ -1050,7 +1070,7 @@ fn check_definitions<'a>(
             words.push(generic::declare(def, names, &words)?);
             continue;
         }
-        if matches!(def.form, Form::Record(_)) {
+        if matches!(def.form, Form::Record(_) | Form::Sequence(_)) {
             words.push(records::constructor(def, names));
             continue;
         }
@@ -1194,6 +1214,40 @@ fn take_inputs(
     };
     let expected: &[Type] = match op {
         Op::Pack => unreachable!("record constructor"),
+        Op::NewSequence => unreachable!("sequence constructor"),
+        Op::SequenceLen => {
+            let args = take(1)?;
+            if !matches!(args[0].ty, Type::Shared(Resource::Sequence(_))) {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    "len requires a shared sequence loan",
+                ));
+            }
+            return Ok(args);
+        }
+        Op::Sequence {
+            constructor,
+            method,
+        } => {
+            let word = &earlier[constructor];
+            let Origin::Sequence(item) = word.origin else {
+                unreachable!()
+            };
+            let seq = word.output.unwrap().ty.resource().unwrap();
+            let shared = Type::Shared(seq);
+            let exclusive = Type::Exclusive(seq);
+            let expected: &[Type] = match method {
+                SequenceOp::Push => &[exclusive, item],
+                SequenceOp::Pop => &[exclusive],
+                SequenceOp::At => &[shared, Type::I32],
+                SequenceOp::Capacity => &[shared],
+            };
+            let args = take(expected.len())?;
+            for (&v, &ty) in args.iter().zip(expected) {
+                require_type(v, ty, span)?;
+            }
+            return Ok(args);
+        }
         Op::Field { record, field } => {
             let args = take(1)?;
             records::check_field(&earlier[record], args[0], field, span)?;
@@ -1273,6 +1327,12 @@ fn take_inputs(
         Op::Binding(binding) => binding.inputs,
         Op::Clone | Op::Borrow | Op::BorrowMut => {
             let args = take(1)?;
+            if matches!(args[0].ty, Type::Sequence(_)) && op == Op::Clone {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    "cannot clone a sequence, move it instead",
+                ));
+            }
             if matches!(args[0].ty, Type::Record(_)) && op != Op::Borrow {
                 return Err(Diagnostic::new(
                     span.clone(),
@@ -1513,6 +1573,11 @@ fn check_copy(value: Value, action: &str, span: &Span) -> Result<(), Diagnostic>
     }
     let reason = if value.ty.linear() {
         "cannot copy a task or endpoint".to_string()
+    } else if matches!(value.ty, Type::Sequence(_)) {
+        format!(
+            "cannot {action} an owned {}, move it or borrow it",
+            value.ty
+        )
     } else if matches!(value.ty, Type::Record(_)) {
         format!(
             "cannot {action} an owned {}, move it or read a copyable field with &",
@@ -1989,6 +2054,21 @@ impl<'a> Body<'a, '_> {
             | Op::LoopTest { .. }
             | Op::Repeat { .. } => unreachable!("handled as a block"),
             Op::Pack => unreachable!("record constructor"),
+            Op::NewSequence => unreachable!("sequence constructor"),
+            Op::SequenceLen => vec![fresh(Type::I32)],
+            Op::Sequence {
+                constructor,
+                method,
+            } => {
+                let Origin::Sequence(item) = self.earlier[constructor].origin else {
+                    unreachable!()
+                };
+                match method {
+                    SequenceOp::Push => vec![],
+                    SequenceOp::Pop | SequenceOp::At => vec![fresh(item)],
+                    SequenceOp::Capacity => vec![fresh(Type::I32)],
+                }
+            }
             Op::Field { record, field } => {
                 let fields = &self.earlier[record].inputs;
                 if let Some(i) = field {
@@ -2145,6 +2225,14 @@ fn resolve<'a>(
     if let Some(op) = builtin(name) {
         if op == Op::Store && top == Some(Type::BufferCell) {
             return Ok(Op::PutBuffer);
+        }
+        if op == Op::Len
+            && matches!(
+                top,
+                Some(Type::Shared(Resource::Sequence(_)) | Type::Exclusive(Resource::Sequence(_)))
+            )
+        {
+            return Ok(Op::SequenceLen);
         }
         if op == Op::Len
             && matches!(

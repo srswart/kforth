@@ -82,6 +82,9 @@ fn portable_vocabulary() {
     let ops = || words().flat_map(|w| w.instructions.iter().map(|i| i.op));
     let kinds = require_variants!(
         ops().chain(controls()),
+        Op::NewSequence,
+        Op::SequenceLen,
+        Op::Sequence { .. },
         Op::Pack,
         Op::Field { .. },
         Op::Cell(_),
@@ -146,6 +149,7 @@ fn portable_vocabulary() {
         words().map(|w| &w.origin),
         Origin::Generic(_),
         Origin::Instance,
+        Origin::Sequence(_),
         Origin::Record(_),
         Origin::Source,
         Origin::Computed(_),

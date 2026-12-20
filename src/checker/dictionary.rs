@@ -17,6 +17,7 @@ pub enum Captured {
 pub enum Origin<'a> {
     Generic(Box<crate::syntax::Definition<'a>>),
     Instance,
+    Sequence(crate::syntax::Type),
     Record(Vec<&'a str>),
     Source,
     Computed(i32),

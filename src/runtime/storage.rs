@@ -51,11 +51,13 @@ pub struct Store {
     pub cells: Vec<i32>,
     pub buffers: Vec<Option<Buffer>>,
     work: usize,
+    sequence_work: usize,
 }
 
 impl Store {
     pub fn begin(&mut self) {
         self.work = 0;
+        self.sequence_work = 0;
     }
 
     fn charge(&mut self, bytes: usize) -> Result<(), &'static str> {
@@ -142,6 +144,74 @@ impl Store {
             self.charge(buffer.0.len())?;
         }
         Ok(Rc::make_mut(&mut buffer.0).as_mut_slice())
+    }
+}
+
+// Shared by the interpreter and generated Rust. The logical capacity is
+// independent of the Vec allocator and survives a session snapshot.
+pub const SEQUENCE_CAPACITY: usize = 1024;
+pub const SEQUENCE_WORK: usize = 65536;
+pub const SEQUENCE_RETAINED: usize = 16384;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Sequence<T> {
+    pub items: Vec<T>,
+    pub capacity: usize,
+    pub weight: usize,
+}
+
+impl Store {
+    fn sequence_charge(&mut self, units: usize) -> Result<(), &'static str> {
+        if units > SEQUENCE_WORK - self.sequence_work {
+            return Err("sequence work exceeded");
+        }
+        self.sequence_work += units;
+        Ok(())
+    }
+
+    pub fn sequence<T>(
+        &mut self,
+        capacity: i32,
+        weight: usize,
+    ) -> Result<Sequence<T>, &'static str> {
+        if !(0..=SEQUENCE_CAPACITY as i32).contains(&capacity) {
+            return Err("sequence capacity must be in 0..1024");
+        }
+        let capacity = capacity as usize;
+        self.sequence_charge(1 + capacity * weight)?;
+        Ok(Sequence {
+            items: Vec::with_capacity(capacity),
+            capacity,
+            weight,
+        })
+    }
+}
+
+impl<T> Sequence<T> {
+    pub fn push(&mut self, state: &mut Store, value: T) -> Result<(), &'static str> {
+        if self.items.len() == self.capacity {
+            return Err("sequence is full");
+        }
+        state.sequence_charge(self.weight)?;
+        self.items.push(value);
+        Ok(())
+    }
+
+    pub fn pop(&mut self, state: &mut Store) -> Result<T, &'static str> {
+        if self.items.is_empty() {
+            return Err("sequence is empty");
+        }
+        state.sequence_charge(self.weight)?;
+        Ok(self.items.pop().unwrap())
+    }
+
+    pub fn at(&self, state: &mut Store, index: i32) -> Result<&T, &'static str> {
+        let item = self
+            .items
+            .get(index as usize)
+            .ok_or("sequence index out of bounds")?;
+        state.sequence_charge(self.weight)?;
+        Ok(item)
     }
 }
 

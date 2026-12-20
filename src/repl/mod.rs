@@ -72,6 +72,13 @@ impl WordInfo {
                 "compiler",
                 format!("Compiler word at expansion depth {depth}\n{definition}"),
             ),
+            Origin::Sequence(item) => (
+                "sequence",
+                format!(
+                    "Sequence {} of {item} ( {effect} )\n{definition}",
+                    word.path
+                ),
+            ),
             Origin::Record(_) => (
                 "record",
                 format!("Record {} ( {effect} )\n{definition}", word.path),
@@ -264,6 +271,9 @@ impl Session {
 
     fn describe(&self, v: &Value) -> String {
         match v {
+            Value::Sequence(ty, seq) => {
+                format!("{}({}/{})", ty.name(), seq.items.len(), seq.capacity)
+            }
             Value::Record(r, fields) => format!(
                 "{}({})",
                 r.name(),
@@ -324,6 +334,7 @@ impl Session {
                     ("module:", "syntax", "Start a namespace. End it with ;module and mark public definitions with pub."),
                     ("use:", "syntax", "Import a module. Call a particular word as Module::word."),
                     ("generic:", "syntax", "Use T, U and V in a signature. Each call checks the body for its concrete input types."),
+                    ("sequence:", "syntax", "Declare sequence: Labels Label ; then use Labels, Labels.push, Labels.pop and Labels.capacity."),
                     ("record:", "syntax", "Define named fields with record: Point ( x i32 y i32 ) ; then use Point, Point.x or Point.*."),
                     ("compiler:", "syntax", "Build a checked compiler word. Use literal N and postpone NAME to insert instructions in a definition."),
                     ("captures(", "syntax", "Bind named integers or code in declaration order. End the list with ) before the effect."),
@@ -623,6 +634,16 @@ impl Session {
         let mut view = self.view.clone();
         let (stack, output) = runtime::evaluate(&checked, &self.stack, &mut storage, &mut view)?;
         check_pixels(&stack, 0)?;
+        let reserved: usize = stack
+            .iter()
+            .map(|v| match v {
+                Value::Sequence(_, seq) => 1 + seq.capacity * seq.weight,
+                _ => 0,
+            })
+            .sum();
+        if reserved > runtime::storage::SEQUENCE_RETAINED {
+            return Err("retained sequence capacity exceeds 16384 units".into());
+        }
         storage.check_retained(runtime::leaves(&stack).filter_map(|v| match v {
             Value::Buffer(b) => Some(b),
             _ => None,
@@ -641,6 +662,31 @@ impl Session {
         {
             let definition = source[start..stop].trim();
             let info = WordInfo::definition(word, definition, &source);
+            if let checker::Origin::Sequence(item) = word.origin {
+                self.named_types
+                    .push((word.path.to_ascii_lowercase(), word.output.unwrap().ty));
+                let seq = &word.path;
+                for (method, effect) in [
+                    ("push", format!("&mut {seq} {item} --")),
+                    ("pop", format!("&mut {seq} -- {item}")),
+                    ("capacity", format!("&{seq} -- i32")),
+                    ("at", format!("&{seq} i32 -- {item}")),
+                ] {
+                    if method == "at" && !item.is_copy() {
+                        continue;
+                    }
+                    let name = format!("{seq}.{method}");
+                    self.fields.push(WordInfo {
+                        detail: format!("{name} ( {effect} )\n{definition}"),
+                        name,
+                        effect,
+                        user: true,
+                        library: false,
+                        kind: "sequence",
+                        declaration: None,
+                    });
+                }
+            }
             if let checker::Origin::Record(names) = &word.origin {
                 self.named_types
                     .push((word.path.to_ascii_lowercase(), word.output.unwrap().ty));

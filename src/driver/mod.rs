@@ -14,7 +14,7 @@ const HELP: &str = "Usage:
 Print the resulting path on success. Native, wasm and wasi build through Cargo.
 Experimental wasm-direct builds integer programs with branches, loops, modules,
 generated words, typed tokens, UTF-8 output, cells, buffers, strings, records and\nconcrete generic words without Cargo. It supports crc32, image words and\nscoped tasks with capacity-one channels.
-Use --stdlib numeric, --stdlib text or --stdlib bytes to supply bundled modules.
+Use --stdlib numeric, --stdlib text, --stdlib bytes or --stdlib sequences to supply bundled modules.
 Import each in your program, e.g. use: Text. The default build target is native.";
 
 fn read(path: &Path) -> Result<String, String> {

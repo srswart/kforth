@@ -58,6 +58,12 @@ fn uses_tasks(words: &[Word<'_>]) -> bool {
     })
 }
 
+fn uses_sequences(words: &[Word<'_>]) -> bool {
+    words
+        .iter()
+        .any(|w| matches!(w.origin, crate::checker::Origin::Sequence(_)))
+}
+
 fn uses_buffers(words: &[Word<'_>]) -> bool {
     words.iter().filter(|w| w.emitted()).any(|w| {
         w.inputs.iter().any(|v| v.ty == Type::Buffer)
@@ -125,8 +131,12 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         .iter()
         .filter(|w| w.emitted())
         .any(|w| w.instructions.iter().any(|i| i.op == Op::Utf8Prefix));
-    let managed =
-        concurrent || !cells.is_empty() || !lengths.is_empty() || uses_buffers(words) || prefixes;
+    let managed = concurrent
+        || !cells.is_empty()
+        || !lengths.is_empty()
+        || uses_buffers(words)
+        || uses_sequences(words)
+        || prefixes;
     if managed {
         source.push_str(include_str!("../runtime/storage.rs"));
         writeln!(
@@ -153,6 +163,15 @@ pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, Strin
         source.push_str("\n}\n");
     }
     for (index, word) in words.iter().enumerate() {
+        if let crate::checker::Origin::Sequence(item) = word.origin {
+            writeln!(
+                source,
+                "type {} = Sequence<{}>;",
+                rust_type(word.output.unwrap().ty),
+                rust_type(item)
+            )
+            .unwrap();
+        }
         if matches!(word.origin, crate::checker::Origin::Record(_)) {
             let ty = word.output.unwrap().ty;
             if ty.is_copy() {
@@ -251,6 +270,11 @@ fn record_ident(name: &str) -> String {
 
 fn rust_type(ty: Type) -> String {
     match ty {
+        Type::Sequence(s) => return record_ident(s.name()),
+        Type::Shared(Resource::Sequence(s)) => return format!("&{}", record_ident(s.name())),
+        Type::Exclusive(Resource::Sequence(s)) => {
+            return format!("&mut {}", record_ident(s.name()));
+        }
         Type::Record(r) => return record_ident(r.name()),
         Type::Shared(Resource::Record(r)) => return format!("&{}", record_ident(r.name())),
         Type::Exclusive(Resource::Record(r)) => return format!("&mut {}", record_ident(r.name())),
@@ -591,6 +615,23 @@ fn emit_word(
             Op::PutBuffer => format!("state.put(v{}, v{})", args[1].id, args[0].id),
             Op::Fetch => format!("state.cells[v{}]", args[0].id),
             Op::Store => format!("state.cells[v{}] = v{}", args[1].id, args[0].id),
+            Op::NewSequence => {
+                let Type::Sequence(ty) = inst.outputs[0].ty else {
+                    unreachable!()
+                };
+                format!("state.sequence(v{}, {})?", args[0].id, ty.weight)
+            }
+            Op::SequenceLen => format!("v{}.items.len() as i32", args[0].id),
+            Op::Sequence { method, .. } => {
+                use crate::checker::SequenceOp;
+                let seq = args[0].id;
+                match method {
+                    SequenceOp::Capacity => format!("v{seq}.capacity as i32"),
+                    SequenceOp::Push => format!("v{seq}.push(state, v{})?", args[1].id),
+                    SequenceOp::Pop => format!("v{seq}.pop(state)?"),
+                    SequenceOp::At => format!("*v{seq}.at(state, v{})?", args[1].id),
+                }
+            }
             Op::Buffer => format!("state.allocate(v{})?", args[0].id),
             Op::BufferLen => format!("v{}.len()", args[0].id),
             Op::ReadByte => format!("v{}.read(v{})?", args[0].id, args[1].id),

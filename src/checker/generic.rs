@@ -88,7 +88,12 @@ impl<'a> Budget<'a> {
         for (&arg, p) in args.iter().zip(&def.inputs) {
             if let Type::Parameter(i) = p.value {
                 match arg.ty {
-                    Type::I32 | Type::String | Type::Image | Type::Buffer | Type::Record(_) => {}
+                    Type::I32
+                    | Type::String
+                    | Type::Image
+                    | Type::Buffer
+                    | Type::Record(_)
+                    | Type::Sequence(_) => {}
                     Type::Shared(_) | Type::Exclusive(_) => {
                         return Err(Diagnostic::new(
                             site.clone(),

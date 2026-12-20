@@ -17,6 +17,23 @@ pub struct RecordType {
     pub(crate) transfer: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SequenceType {
+    name: [u8; 50],
+    pub(crate) weight: u8,
+}
+
+impl SequenceType {
+    pub fn name(&self) -> &str {
+        let n = self
+            .name
+            .iter()
+            .position(|&b| b == 0)
+            .unwrap_or(self.name.len());
+        std::str::from_utf8(&self.name[..n]).unwrap()
+    }
+}
+
 impl RecordType {
     pub fn name(&self) -> &str {
         let n = self
@@ -62,6 +79,45 @@ impl<'a> Parser<'a> {
         Ok((name, path))
     }
 
+    pub(super) fn sequence(&mut self, records: &mut Records) -> Result<Definition<'a>, Diagnostic> {
+        let (name, path) = self.type_name(records)?;
+        let item = self.next()?.ty(records)?;
+        let weight = match item.value {
+            Type::I32 | Type::String => 1,
+            Type::Record(r) => r.size,
+            _ => {
+                return Err(Diagnostic::new(
+                    item.span,
+                    "sequence element must be i32, String or a record",
+                ));
+            }
+        };
+        let stop = self.next()?;
+        let end = stop.span.clone();
+        stop.expect(";")?;
+        let mut seq = SequenceType {
+            name: [0; 50],
+            weight,
+        };
+        seq.name[..path.len()].copy_from_slice(path.as_bytes());
+        let ty = Type::Sequence(seq);
+        records.types.insert(path.to_ascii_lowercase(), ty);
+        let span = name.span.clone();
+        Ok(Definition {
+            form: Form::Sequence(item.value),
+            name,
+            inputs: vec![Spanned {
+                value: Type::I32,
+                span: span.clone(),
+            }],
+            output: Some(Spanned { value: ty, span }),
+            body: vec![],
+            end,
+            exported: false,
+            declaration: None,
+        })
+    }
+
     pub(super) fn record(&mut self, records: &mut Records) -> Result<Definition<'a>, Diagnostic> {
         let (name, path) = self.type_name(records)?;
         self.next_token(false)?.expect("(")?;
@@ -93,6 +149,12 @@ impl<'a> Parser<'a> {
             let ty = self.next()?.ty(records)?;
             // Count nested values too. Limiting only the immediate field count
             // allows a chain of binary records to double at each declaration.
+            if matches!(ty.value, Type::Sequence(_)) {
+                return Err(Diagnostic::new(
+                    ty.span,
+                    "sequence fields are not supported",
+                ));
+            }
             record.size += match ty.value {
                 Type::Record(r) => r.size,
                 _ => 1,

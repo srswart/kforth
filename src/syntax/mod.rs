@@ -4,8 +4,8 @@ mod modules;
 pub(crate) use modules::{Namespaces, library_header};
 mod records;
 use crate::{Diagnostic, Span};
-pub use records::RecordType;
 use records::Records;
+pub use records::{RecordType, SequenceType};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Spanned<T> {
@@ -15,6 +15,7 @@ pub struct Spanned<T> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Resource {
+    Sequence(SequenceType),
     Record(RecordType),
     String,
     Image,
@@ -30,6 +31,7 @@ pub enum Element {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Type {
+    Sequence(SequenceType),
     Element(Element),
     Parameter(u8),
     Record(RecordType),
@@ -94,6 +96,7 @@ impl Type {
 
     pub fn resource(self) -> Option<Resource> {
         match self {
+            Self::Sequence(s) => Some(Resource::Sequence(s)),
             Self::Record(r) => Some(Resource::Record(r)),
             Self::Image => Some(Resource::Image),
             Self::Buffer => Some(Resource::Buffer),
@@ -120,6 +123,9 @@ impl std::fmt::Display for Type {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::Parameter(i) => return write!(f, "{}", char::from(b'T' + i)),
+            Self::Sequence(s) => s.name(),
+            Self::Shared(Resource::Sequence(s)) => return write!(f, "&{}", s.name()),
+            Self::Exclusive(Resource::Sequence(s)) => return write!(f, "&mut {}", s.name()),
             Self::Record(r) => r.name(),
             Self::Shared(Resource::Record(r)) => return write!(f, "&{}", r.name()),
             Self::Exclusive(Resource::Record(r)) => return write!(f, "&mut {}", r.name()),
@@ -201,6 +207,7 @@ pub struct Effect {
 
 #[derive(Debug, Clone)]
 pub enum Form<'a> {
+    Sequence(Type),
     Record(Vec<&'a str>),
     Plain,
     Generic,
@@ -325,6 +332,9 @@ impl<'a> Parser<'a> {
     ) -> Result<Option<Definition<'a>>, Diagnostic> {
         if first.value.eq_ignore_ascii_case("generic:") {
             return Ok(Some(self.definition(false, Form::Generic, records)?));
+        }
+        if first.value.eq_ignore_ascii_case("sequence:") {
+            return Ok(Some(self.sequence(records)?));
         }
         if first.value.eq_ignore_ascii_case("record:") {
             return Ok(Some(self.record(records)?));
