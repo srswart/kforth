@@ -518,6 +518,111 @@ def check_task_order(compiler, work):
     print("PASS reversed subtraction rejected with observed +300")
 
 
+def portable_cases():
+    output = [
+        ("tests/fixtures/binding-work.kf", ("A", 0), [
+            ("read-pixel", [128, 127], 255, "A"),
+            ("read-pixel", [-1, 0], "trap", ""), ("read-pixel", [256, 0], "trap", ""),
+            ("read-pixel", [0, -1], "trap", ""), ("read-pixel", [0, 256], "trap", ""),
+            ("current", [], 127, ""), ("read-pixel", [0, 0], 0, "A"),
+        ]),
+        ("tests/fixtures/text-work.kf", ("A", 64), [
+            ("grow", [65536], 2097152, "A"), ("current", [], 65536, ""),
+            ("copy-size", [43690], 1398080, ""),
+        ]),
+        ("tests/fixtures/storage-work.kf", ("1 ", 101), [
+            ("status", [], 0, ""), ("budget", [0], 101, "1 "),
+            ("budget", [1], "trap", ""), ("status", [], 101, ""),
+            ("overflow", [], "trap", ""), ("status", [], 101, ""),
+            ("interrupted", [], "trap", ""), ("status", [], 101, ""),
+            ("fit", [], 201, "2 "), ("clear-spare", [], None, ""),
+            ("clear-spare", [], "trap", ""), ("budget", [0], 303, "3 "),
+        ]),
+        ("examples/format.kf", ("A   B\nAB\n7 \n", 7), [
+            ("report", [], 7, "A   B\nAB\n7 \n"),
+            ("gap", [-3], None, "AB\n"), ("gap", [0], None, "AB\n"),
+            ("gap", [1], None, "A B\n"), ("gap", [3], None, "A   B\n"),
+            ("gap", [8189], None, "A" + " " * 8189 + "B\n"),
+            ("gap", [8190], "trap", ""), ("gap", [2], None, "A  B\n"),
+        ]),
+        ("tests/fixtures/output.kf", ("A\n", 7), [
+            ("letter", [], 7, "A\n"), ("quiet", [], 9, ""),
+            ("number", [-2147483648], None, "-2147483648 \n"),
+            ("risky", [0], "trap", ""), ("quiet", [], 9, ""), ("risky", [2], 4, "X"),
+            ("scalar", [0], 0, "\0"), ("scalar", [55296], "trap", ""),
+            ("scalar", [65279], 65279, "\ufeff"), ("scalar", [128578], 128578, "🙂"),
+            ("repeat-emoji", [2048], 0, "🙂" * 2048), ("repeat-emoji", [2049], "trap", ""),
+            ("suffix", [128578, 8188], None, " " * 8188 + "🙂"),
+            ("suffix", [128578, 8189], "trap", ""), ("quiet", [], 9, ""),
+            ("padded", [-2147483648, 8180], None, " " * 8180 + "-2147483648 "),
+            ("padded", [-2147483648, 8181], "trap", ""),
+            ("number", [0], None, "0 \n"), ("number", [2147483647], None, "2147483647 \n"),
+            ("scalar", [233], 233, "é"), ("scalar", [8364], 8364, "€"),
+            ("scalar", [1114111], 1114111, chr(1114111)),
+            ("scalar", [1114112], "trap", ""), ("scalar", [-1], "trap", ""),
+            ("pair", [65, 66], 65, "BA"), ("pair", [57343, 67], "trap", ""),
+            ("quiet", [], 9, ""), ("letter", [], 7, "A\n"),
+        ]),
+        ("tests/fixtures/output-trap.kf", "division by zero", [
+            ("fail", [2], 4, "A"), ("fail", [0], "trap", ""), ("fail", [4], 2, "A"),
+        ]),
+    ]
+    failures = [
+        ("tests/fixtures/channel-work.kf", 1, [
+            ("good", [7], 7, "A"),
+            *[call for name in ("blocked", "cancelled", "empty", "drained", "gone", "abandoned")
+              for call in [(name, [], "trap", ""), ("current", [], 7, ""), ("good", [7], 7, "A")]],
+            ("tickets", [1], "trap", ""), ("tickets", [0], 1, ""),
+            *[call for name, limit, result in [
+                ("collected", 64, 0), ("sends", 64, 0), ("direct", 32, 16384),
+                ("workers", 16, 16384), ("queued", 16, 16384), ("send-bytes", 31, 16384),
+            ] for call in [(name, [limit + 1], "trap", ""), (name, [limit], result, "")]],
+            ("good", [9], 9, "A"), ("current", [], 9, ""),
+        ]),
+        ("tests/fixtures/task-work.kf", 0, [
+            ("risky", [0], "trap", ""), ("current", [], 3, ""),
+            ("live", [0], 0, ""), ("live", [1], "trap", ""), ("live", [0], 0, ""),
+            ("starts", [65], "trap", ""), ("starts", [64], 0, ""),
+            ("steps", [9999], 0, ""), ("one-more", [9999], "trap", ""),
+            ("steps", [10000], "trap", ""), ("steps", [9999], 0, ""),
+            ("text-work", [2047], "trap", ""), ("text-work", [2046], 2048, ""),
+            ("transfers", [17], "trap", ""), ("transfers", [16], 16384, ""),
+            ("result-bytes", [16], "trap", ""), ("result-bytes", [15], 2, ""),
+            ("input-bytes", [16], "trap", ""), ("input-bytes", [15], 2, ""),
+            ("risky", [4], 3, "A"), ("risky", [0], "trap", ""),
+            ("current", [], 4, ""), ("risky", [3], 4, "A"), ("current", [], 3, ""),
+        ]),
+        ("tests/fixtures/task-failure.kf", "division by zero", [
+            ("risky", [0], "trap"), ("current", [], 3),
+            ("excess", [], "trap"), ("blocked", [], "trap"), ("closed", [], "trap"),
+            ("limit", [65], "trap"), ("limit", [64], 0),
+            ("risky", [3], 4), ("current", [], 7),
+        ]),
+        ("tests/fixtures/direct-storage.kf", 77, [
+            ("alias", [1], -2), ("alias", [0], 10), ("value", [], -190),
+            ("move", [], "trap"), ("size", [], 2), ("remove", [], 0),
+            ("remove", [], "trap"), ("transfer", [], 4), ("peek", [], 77),
+            ("size", [], "trap"), ("replace", [1], None), ("swap-owners", [], None),
+            ("size", [], 2), ("remove", [], 1), ("reset-byte", [], 0),
+            ("replace", [-1], "trap"), ("replace", [1048577], "trap"), ("size", [], 2),
+            ("replace", [0], None), ("size", [], 0), ("copy-byte", [], 53),
+        ]),
+        ("tests/fixtures/retained.kf", 404, [
+            ("observe", [], 300), ("update", [0], 404), ("update", [4], "trap"),
+            ("observe", [], 404), ("exceed", [], "trap"), ("update", [1], 505),
+            ("read-large", [1048576], "trap"), ("read-large", [0], 0),
+        ]),
+        ("tests/fixtures/branch-trap.kf", "division by zero",
+         [("trap-if", [0], 42), ("trap-if", [2], "trap"), ("trap-if", [0], 42)]),
+        ("tests/fixtures/image-bounds.kf", "pixel coordinates out of bounds", [("bad_pixel", [], "trap")]),
+        ("tests/fixtures/divide-zero.kf", "division by zero",
+         [("divide-by", [3], 4), ("divide-by", [0], "trap"), ("divide-by", [-2], -6)]),
+        ("tests/fixtures/invalid-shift.kf", "shift count",
+         [("shift-by", [31], -2147483648), ("shift-by", [32], "trap"), ("shift-by", [-1], "trap")]),
+    ]
+    return [*output, *CASES, *failures]
+
+
 def main():
     print(run(["rustc", "-Vv"], ROOT, "startup").decode().strip())
     compiler = build_compiler()
@@ -546,108 +651,7 @@ def main():
                 result = check_host(compiler, host, work, probe, reason, [])
                 print(f"PASS {host} {case}: {result}")
         print("Native uses up to two threads by default. Compiled Wasm and WASI run cooperatively.")
-        output = [
-            ("tests/fixtures/binding-work.kf", ("A", 0), [
-                ("read-pixel", [128, 127], 255, "A"),
-                ("read-pixel", [-1, 0], "trap", ""), ("read-pixel", [256, 0], "trap", ""),
-                ("read-pixel", [0, -1], "trap", ""), ("read-pixel", [0, 256], "trap", ""),
-                ("current", [], 127, ""), ("read-pixel", [0, 0], 0, "A"),
-            ]),
-            ("tests/fixtures/text-work.kf", ("A", 64), [
-                ("grow", [65536], 2097152, "A"), ("current", [], 65536, ""),
-                ("copy-size", [43690], 1398080, ""),
-            ]),
-            ("tests/fixtures/storage-work.kf", ("1 ", 101), [
-                ("status", [], 0, ""), ("budget", [0], 101, "1 "),
-                ("budget", [1], "trap", ""), ("status", [], 101, ""),
-                ("overflow", [], "trap", ""), ("status", [], 101, ""),
-                ("interrupted", [], "trap", ""), ("status", [], 101, ""),
-                ("fit", [], 201, "2 "), ("clear-spare", [], None, ""),
-                ("clear-spare", [], "trap", ""), ("budget", [0], 303, "3 "),
-            ]),
-            ("examples/format.kf", ("A   B\nAB\n7 \n", 7), [
-                ("report", [], 7, "A   B\nAB\n7 \n"),
-                ("gap", [-3], None, "AB\n"), ("gap", [0], None, "AB\n"),
-                ("gap", [1], None, "A B\n"), ("gap", [3], None, "A   B\n"),
-                ("gap", [8189], None, "A" + " " * 8189 + "B\n"),
-                ("gap", [8190], "trap", ""), ("gap", [2], None, "A  B\n"),
-            ]),
-            ("tests/fixtures/output.kf", ("A\n", 7), [
-                ("letter", [], 7, "A\n"), ("quiet", [], 9, ""),
-                ("number", [-2147483648], None, "-2147483648 \n"),
-                ("risky", [0], "trap", ""), ("quiet", [], 9, ""), ("risky", [2], 4, "X"),
-                ("scalar", [0], 0, "\0"), ("scalar", [55296], "trap", ""),
-                ("scalar", [65279], 65279, "\ufeff"), ("scalar", [128578], 128578, "🙂"),
-                ("repeat-emoji", [2048], 0, "🙂" * 2048), ("repeat-emoji", [2049], "trap", ""),
-                ("suffix", [128578, 8188], None, " " * 8188 + "🙂"),
-                ("suffix", [128578, 8189], "trap", ""), ("quiet", [], 9, ""),
-                ("padded", [-2147483648, 8180], None, " " * 8180 + "-2147483648 "),
-                ("padded", [-2147483648, 8181], "trap", ""),
-                ("number", [0], None, "0 \n"), ("number", [2147483647], None, "2147483647 \n"),
-                ("scalar", [233], 233, "é"), ("scalar", [8364], 8364, "€"),
-                ("scalar", [1114111], 1114111, chr(1114111)),
-                ("scalar", [1114112], "trap", ""), ("scalar", [-1], "trap", ""),
-                ("pair", [65, 66], 65, "BA"), ("pair", [57343, 67], "trap", ""),
-                ("quiet", [], 9, ""), ("letter", [], 7, "A\n"),
-            ]),
-            ("tests/fixtures/output-trap.kf", "division by zero", [
-                ("fail", [2], 4, "A"), ("fail", [0], "trap", ""), ("fail", [4], 2, "A"),
-            ]),
-        ]
-        failures = [
-            ("tests/fixtures/channel-work.kf", 1, [
-                ("good", [7], 7, "A"),
-                *[call for name in ("blocked", "cancelled", "empty", "drained", "gone", "abandoned")
-                  for call in [(name, [], "trap", ""), ("current", [], 7, ""), ("good", [7], 7, "A")]],
-                ("tickets", [1], "trap", ""), ("tickets", [0], 1, ""),
-                *[call for name, limit, result in [
-                    ("collected", 64, 0), ("sends", 64, 0), ("direct", 32, 16384),
-                    ("workers", 16, 16384), ("queued", 16, 16384), ("send-bytes", 31, 16384),
-                ] for call in [(name, [limit + 1], "trap", ""), (name, [limit], result, "")]],
-                ("good", [9], 9, "A"), ("current", [], 9, ""),
-            ]),
-            ("tests/fixtures/task-work.kf", 0, [
-                ("risky", [0], "trap", ""), ("current", [], 3, ""),
-                ("live", [0], 0, ""), ("live", [1], "trap", ""), ("live", [0], 0, ""),
-                ("starts", [65], "trap", ""), ("starts", [64], 0, ""),
-                ("steps", [9999], 0, ""), ("one-more", [9999], "trap", ""),
-                ("steps", [10000], "trap", ""), ("steps", [9999], 0, ""),
-                ("text-work", [2047], "trap", ""), ("text-work", [2046], 2048, ""),
-                ("transfers", [17], "trap", ""), ("transfers", [16], 16384, ""),
-                ("result-bytes", [16], "trap", ""), ("result-bytes", [15], 2, ""),
-                ("input-bytes", [16], "trap", ""), ("input-bytes", [15], 2, ""),
-                ("risky", [4], 3, "A"), ("risky", [0], "trap", ""),
-                ("current", [], 4, ""), ("risky", [3], 4, "A"), ("current", [], 3, ""),
-            ]),
-            ("tests/fixtures/task-failure.kf", "division by zero", [
-                ("risky", [0], "trap"), ("current", [], 3),
-                ("excess", [], "trap"), ("blocked", [], "trap"), ("closed", [], "trap"),
-                ("limit", [65], "trap"), ("limit", [64], 0),
-                ("risky", [3], 4), ("current", [], 7),
-            ]),
-            ("tests/fixtures/direct-storage.kf", 77, [
-                ("alias", [1], -2), ("alias", [0], 10), ("value", [], -190),
-                ("move", [], "trap"), ("size", [], 2), ("remove", [], 0),
-                ("remove", [], "trap"), ("transfer", [], 4), ("peek", [], 77),
-                ("size", [], "trap"), ("replace", [1], None), ("swap-owners", [], None),
-                ("size", [], 2), ("remove", [], 1), ("reset-byte", [], 0),
-                ("replace", [-1], "trap"), ("replace", [1048577], "trap"), ("size", [], 2),
-                ("replace", [0], None), ("size", [], 0), ("copy-byte", [], 53),
-            ]),
-            ("tests/fixtures/retained.kf", 404, [
-                ("observe", [], 300), ("update", [0], 404), ("update", [4], "trap"),
-                ("observe", [], 404), ("exceed", [], "trap"), ("update", [1], 505),
-                ("read-large", [1048576], "trap"), ("read-large", [0], 0),
-            ]),
-            ("tests/fixtures/branch-trap.kf", "division by zero",
-             [("trap-if", [0], 42), ("trap-if", [2], "trap"), ("trap-if", [0], 42)]),
-            ("tests/fixtures/image-bounds.kf", "pixel coordinates out of bounds", [("bad_pixel", [], "trap")]),
-            ("tests/fixtures/divide-zero.kf", "division by zero",
-             [("divide-by", [3], 4), ("divide-by", [0], "trap"), ("divide-by", [-2], -6)]),
-            ("tests/fixtures/invalid-shift.kf", "shift count",
-             [("shift-by", [31], -2147483648), ("shift-by", [32], "trap"), ("shift-by", [-1], "trap")]),
-        ]
-        for source, answer, calls in [*output, *CASES, *failures]:
+        for source, answer, calls in portable_cases():
             # CASES is also the successful stack oracle for both REPLs.
             if source == "tests/fixtures/direct.kf":
                 calls = calls + [("quotient", [7, 0], "trap"), ("right", [-1, 32], "trap")]

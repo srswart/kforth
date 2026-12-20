@@ -7,7 +7,7 @@ advance:
   components: ["hosts", "backend", "web"]
   started_at: "2026-12-19T13:07:24Z"
   implementation_completed_at: ~
-  review_time_estimate_minutes: 0
+  review_time_estimate_minutes: 35
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
@@ -20,7 +20,7 @@ advance:
   mode: implementation
   facets: [quality]
   work_products: [test_automation]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -35,7 +35,7 @@ A contributor can see which exports, errors, outputs and state transitions agree
 
 ## Planned Implementation Tasks
 
-- [ ] Confirm the working branch and inspect the affected components with CFUNote.
+- [x] Confirm the working branch and inspect the affected components with CFUNote.
 - [ ] Expand `tests/hosts.py` and `tests/browser.py` beyond integer examples. Inventory checked operations, declarations, imports and generated origins against positive and negative fixtures.
 - [ ] Compare every portable case with independent expectations on both targets. Keep native, WASI and interactive checks. Fail on an uncovered case, silent fallback or stale artifact.
 
