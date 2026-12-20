@@ -613,8 +613,12 @@ impl Session {
             return Err("input exceeds 64 KiB".into());
         }
         let linked = crate::libraries::assemble(source, libraries)?;
+        self.run_linked(&linked)
+    }
+
+    fn run_linked(&mut self, linked: &crate::libraries::Source<'_>) -> Result<String, String> {
         let mut fresh = self.fresh();
-        let result = fresh.evaluate(&linked, Some(&linked))?;
+        let result = fresh.evaluate(linked, Some(linked))?;
         *self = fresh;
         Ok(result)
     }
