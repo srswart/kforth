@@ -343,7 +343,11 @@ Predict what a single **Step Over** will do when execution stops at `len` in [lo
     "café" string &
     len nip
     r> + ;
+
+export : loan ( -- i32 ) main ;
 ```
+
+The terminal calls the private `main`. A browser host calls the public `loan` word, which runs the same body. Both should give 9.
 
 Follow the [Zed guide](../tech-direction/zed.md). Try the invalid replacement first. Undo, save and set a breakpoint on line 5. Launch **kforth · Loan and return stack**, continue past entry, then inspect **Variables**. You can repeat the same run from the checkout without an editor.
 

@@ -4,3 +4,5 @@
     "café" string &
     len nip
     r> + ;
+
+export : loan ( -- i32 ) main ;
