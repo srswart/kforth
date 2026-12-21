@@ -2,6 +2,7 @@
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
+import os
 import copy
 import json
 import re
@@ -29,7 +30,8 @@ def require(ok, reason):
 class Runner:
     def __init__(self, driver=DRIVER):
         self.proc = subprocess.Popen([driver], text=True, stdin=subprocess.PIPE,
-                                     stdout=subprocess.PIPE, encoding='utf-8')
+                                     stdout=subprocess.PIPE, encoding='utf-8',
+                                     env={k:v for k,v in os.environ.items() if not k.endswith('_KEY')})
 
     def close(self):
         self.proc.stdin.close()
@@ -60,11 +62,33 @@ def normalized(text):
     return ' '.join(text.casefold().split())
 
 
+def reference_text(text):
+    # A serialized newline or quote can conceal a source match in JSON or JSONL.
+    yield normalized(text)
+    try:
+        records = [json.loads(text)]
+    except json.JSONDecodeError:
+        records = []
+        for line in text.splitlines():
+            try:
+                records.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    while records:
+        value = records.pop()
+        if isinstance(value, list):
+            records.extend(value)
+        elif isinstance(value, dict):
+            records.extend(value.values())
+        elif isinstance(value, str):
+            yield normalized(value)
+
+
 def validate(engine, tasks, exclusions, control=False):
     if not control:
         require(Counter(t['group'] for t in tasks) == {g: 16 for g in GROUPS}, 'bad strata')
     seen = set()
-    corpus = [normalized(x) for x in exclusions]
+    corpus = [part for text in exclusions for part in reference_text(text)]
     for task in tasks:
         name, source, oracle = task['id'], task['source'], task['oracle']
         require(name not in seen and re.fullmatch('[a-z0-9-]+', name), 'bad task id')
