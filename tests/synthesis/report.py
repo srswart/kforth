@@ -6,7 +6,8 @@ from math import ceil
 from pathlib import Path
 import statistics
 
-from experiment import PROTOCOL, plan, review, warm
+from experiment import plan, review, warm, settings, load
+from hosted import cost
 from trial import GROUPS, Runner, decide, digest, require
 
 
@@ -83,15 +84,34 @@ def publish(folder, expected, engine):
     warm(engine)
     review(folder, engine)
     conditions = {}
-    for condition,name in plan():
+    cfg = settings(folder,seal,load(folder)[0])
+    formal = cfg['scope']=='formal'
+    complete = formal
+    for condition,name in plan(formal):
         path=folder/f'{name}-{condition}.jsonl'
-        conditions[f'{name}-{condition}'] = summarize([json.loads(x) for x in path.read_text().splitlines()])
+        rows = [json.loads(x) for x in path.read_text().splitlines()]
+        summary = summarize(rows)
+        conditions[f'{name}-{condition}'] = summary
+        if name == cfg['primary']:
+            for call in (c for r in rows for c in r['calls']):
+                require(call['response'].get('model')==name,'model version changed')
+            for stats in [summary['all'],*summary['groups'].values(),*summary['goals']]:
+                stats['provider_fee_usd']=cost(cfg['hosted'],stats['prompt_tokens'],stats['completion_tokens'])/1e9
+        complete &= all(row['score'] not in ('unsupported','infrastructure','unscorable') for row in rows)
     # Never substitute the best observed local score for the primary condition.
-    return dict(protocol=PROTOCOL, freeze=seal, seal=expected, replay='exact for all local cells',
+    decision='indeterminate'
+    if formal:
+        primary=conditions[cfg['primary']+'-D']['all']
+        spend=sum(cost(cfg['hosted'],v['all']['prompt_tokens'],v['all']['completion_tokens'])
+                  for k,v in conditions.items() if k.startswith(cfg['primary']+'-'))
+        require(spend<=cfg['hosted']['max_usd']*10**9,'hosted cost exceeded')
+        decision=disposition(primary,complete)
+    return dict(protocol=cfg, freeze=seal, seal=expected,
+                replay='exact for all cells' if formal else 'exact for all local cells',
                 evidence_digest=digest((folder/'evidence.json').read_bytes()),
-                conditions=conditions, hosted={k:{'planned':48,'observed':0} for k in 'BCD'},
+                conditions=conditions, hosted={k:{'planned':48,'observed':48 if formal else 0} for k in 'BCD'},
                 planned=480, observed=sum(x['all']['n'] for x in conditions.values()),
-                decision='indeterminate', disposition='hold', human_reviewed=False)
+                decision=decision, disposition='go' if decision=='go' else 'hold', human_reviewed=formal)
 
 
 if __name__=='__main__':

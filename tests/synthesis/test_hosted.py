@@ -74,7 +74,10 @@ class Hosted(unittest.TestCase):
             (root/'approval.json').write_text(json.dumps(approval(tasks)))
             empty = root/'excluded'
             empty.write_text('')
-            experiment.freeze(root, runner, [empty]*3, formal=True)
+            with self.assertRaises(ValueError):
+                experiment.freeze(root, runner, [empty]*3, formal=True)
+            with patch('experiment.prior_digests',return_value={digest(b'')}):
+                experiment.freeze(root, runner, [empty]*3, formal=True)
             seal = digest(json.loads((root/'freeze.json').read_text()))
             pins = dict(small=digest(b''),large=digest(b''))
             with patch.object(experiment,'MODELS',pins), patch('experiment.provider',return_value=answer), \

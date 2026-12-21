@@ -1,4 +1,4 @@
-"""Offline pilot. Run from the checkout. Never print private programs or completions."""
+"""Offline pilot or separately authorized formal trial. Run from the checkout. Never print private programs or completions."""
 import argparse
 import datetime
 import importlib.metadata
@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 from trial import ROOT, DRIVER, Runner, digest, run, replay, validate, require
+from hosted import OpenAI, registration
 
 HERE = Path(__file__).resolve().parent
 PROTOCOL = json.loads((HERE/'protocol.json').read_text())
@@ -25,9 +26,12 @@ def warm(engine):
     require(engine.query('verify', src, body='1+'), 'bad warmup')
 
 
-def plan():
+def plan(formal=False):
     yield 'A', 'shared'
-    for name in MODELS:
+    models = list(MODELS)
+    if formal:
+        models.append(PROTOCOL['primary'])
+    for name in models:
         for condition in 'BCD':
             yield condition, name
 
@@ -37,7 +41,20 @@ def load(root):
     return json.loads(raw), digest(raw)
 
 
-def freeze(root, engine, previous):
+def settings(root, seal, tasks):
+    if 'approval' not in seal:
+        return PROTOCOL
+    policy=json.loads((root/'approval.json').read_text())
+    require(digest(policy)==seal['approval'], 'approval changed')
+    return registration(PROTOCOL, policy, tasks)
+
+
+def prior_digests():
+    pilot=json.loads((ROOT/'docs/evaluations/phase-20d.json').read_text())['freeze']
+    return {*pilot['exclusions'][-2:],pilot['corpus']}
+
+
+def freeze(root, engine, previous, formal=False):
     tasks, corpus = load(root)
     refs = [ROOT/'docs/learning/practice.jsonl', ROOT/'tests/evaluation/primer.json',
             HERE/'test_trial.py', *previous]
@@ -52,8 +69,16 @@ def freeze(root, engine, previous):
                   cpu=next((x.split(':')[-1].strip() for x in Path('/proc/cpuinfo').read_text().splitlines()
                             if 'model name' in x), 'unknown') if Path('/proc/cpuinfo').exists() else platform.processor(),
                   os=platform.platform(), rust=subprocess.check_output(['rustc','-V'],text=True).strip())
+    if formal:
+        prior=prior_digests()
+        require(prior.issubset(record['exclusions']) and corpus not in prior,
+                'exclude both previous trials and the original pilot corpus')
+        record['approval']=digest(json.loads((root/'approval.json').read_text()))
+        record['protocol']=digest(settings(root,record,tasks))
+        for path in (HERE/'hosted.py', HERE/'report.py'):
+            record['sources'][path.name]=digest(path.read_bytes())
     save(root/'freeze.json', record)
-    print('Frozen pilot',digest(record),'48 positives, 48 mutants')
+    print('Frozen comparison',digest(record),'48 positives, 48 mutants')
 
 
 def provider(name, path):
@@ -78,20 +103,32 @@ def provider(name, path):
     return answer
 
 
-def collect(root, engine, weights):
+def collect(root, engine, weights, authorize=None):
     tasks, corpus = load(root)
     seal = json.loads((root/'freeze.json').read_text())
-    require(corpus == seal['corpus'] and digest(PROTOCOL) == seal['protocol']
+    formal = 'approval' in seal
+    require(authorize == (digest(seal) if formal else None), 'explicit hosted authorization mismatch')
+    cfg = settings(root,seal,tasks)
+    require(corpus == seal['corpus'] and digest(cfg)==seal['protocol']
             and digest(DRIVER.read_bytes()) == seal['driver'], 'freeze mismatch')
     for p in [HERE/'trial.py', HERE/'driver.rs', HERE/'experiment.py', ROOT/'Cargo.lock']:
         require(seal['sources'][p.name] == digest(p.read_bytes()), 'source changed')
+    if formal:
+        for path in (HERE/'hosted.py', HERE/'report.py'):
+            require(seal['sources'][path.name]==digest(path.read_bytes()),'hosted code changed')
     require(len(weights)==len(MODELS), 'supply both weights in protocol order')
     for (name, sha),path in zip(MODELS.items(), weights):
         require(digest(path.read_bytes()) == sha, 'wrong weights for '+name)
     positions = dict(zip(MODELS,weights))
-    for condition, name in plan():
+    require(not any((root/f'{m}-{c}.jsonl').exists() for c,m in plan(formal)), 'partial trial exists')
+    remote = OpenAI(cfg['hosted'], os.environ.get('OPENAI_API_KEY')) if formal else None
+    for condition, name in plan(formal):
         file = root/f'{name}-{condition}.jsonl'
-        ask = provider(name,positions[name]) if condition!='A' else None
+        ask = None
+        if name == cfg['primary']:
+            ask = remote
+        elif condition != 'A':
+            ask = provider(name,positions[name])
         with file.open('x') as stream:
             for i, task in enumerate(tasks):
                 row = run(engine, task, condition, name, ask)
@@ -99,20 +136,21 @@ def collect(root, engine, weights):
                 if (i+1)%8==0:
                     print(datetime.datetime.now(datetime.UTC).isoformat(),name,condition,i+1,flush=True)
         del ask
-    save(root/'evidence.json', inventory(root))
+    save(root/'evidence.json', inventory(root,formal))
 
 
-def inventory(root):
+def inventory(root,formal):
     return {p.name:digest(p.read_bytes()) for p in [root/'freeze.json', root/'tasks.json',
-            *[root/f'{m}-{c}.jsonl' for c,m in plan()]]}
+            *[root/f'{m}-{c}.jsonl' for c,m in plan(formal)]]}
 
 
 def review(root, engine):
     tasks, corpus = load(root)
     seal = json.loads((root/'freeze.json').read_text())
-    require(corpus==seal['corpus'] and digest(PROTOCOL)==seal['protocol'], 'corpus or protocol drift')
-    require(inventory(root)==json.loads((root/'evidence.json').read_text()),'modified evidence')
-    for c,m in plan():
+    formal = 'approval' in seal
+    require(corpus==seal['corpus'] and digest(settings(root,seal,tasks))==seal['protocol'], 'corpus or protocol drift')
+    require(inventory(root,formal)==json.loads((root/'evidence.json').read_text()),'modified evidence')
+    for c,m in plan(formal):
         path=root/f'{m}-{c}.jsonl'
         rows=[json.loads(x) for x in path.read_text().splitlines()]
         require(len(tasks)==len(rows)==48, 'incomplete matrix')
@@ -128,7 +166,11 @@ if __name__=='__main__':
     parser.add_argument('mode',choices=['freeze','collect','review'])
     parser.add_argument('root',type=Path)
     parser.add_argument('inputs',nargs='*',type=Path)
+    parser.add_argument('--formal', action='store_true', help='freeze reviewed tasks for a new comparison')
+    parser.add_argument('--authorize-hosted',metavar='SEAL',help='collect with the externally approved formal seal')
     args=parser.parse_args()
+    require(not args.formal or args.mode=='freeze','--formal requires freeze')
+    require(not args.authorize_hosted or args.mode=='collect','--authorize-hosted requires collect')
     folder=args.root.resolve()
     require(not folder.is_relative_to(ROOT) and folder.stat().st_mode & 0o077 == 0,'need a private external directory')
     runner=Runner()
@@ -137,8 +179,8 @@ if __name__=='__main__':
         if args.mode=='review':
             review(folder,runner)
         elif args.mode=='freeze':
-            freeze(folder,runner,args.inputs)
+            freeze(folder,runner,args.inputs,args.formal)
         else:
-            collect(folder,runner,args.inputs)
+            collect(folder,runner,args.inputs,args.authorize_hosted)
     finally:
         runner.close()
