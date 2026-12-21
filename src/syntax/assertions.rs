@@ -1,13 +1,13 @@
 //! Test names live outside the executable dictionary.
 use super::*;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct Test<'a> {
     pub name: Spanned<&'a str>,
     pub cases: Vec<Assertion<'a>>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct Assertion<'a> {
     pub span: Span,
     pub arrow: Span,
@@ -48,44 +48,52 @@ impl<'a> Parser<'a> {
             if open.value == ";" && !cases.is_empty() {
                 return Ok(Test { name, cases });
             }
-            if !open.value.eq_ignore_ascii_case("T{") {
-                return Err(Diagnostic::new(
-                    open.span,
-                    "expected `T{` to start an assertion",
-                ));
-            }
-            let mut actual = Vec::new();
-            let arrow = loop {
-                let token = self.test_token(&open.span, interactive)?;
-                if token.value == "->" {
-                    break token.span;
-                }
-                actual.push(self.instruction(token, 0)?);
-            };
-            let mut expected = Some(Vec::new());
-            let end = loop {
-                let token = self.test_token(&open.span, interactive)?;
-                if token.value.eq_ignore_ascii_case("}T") {
-                    break token.span.end;
-                }
-                let Some(values) = &mut expected else {
-                    return Err(Diagnostic::new(
-                        token.span,
-                        "expected `}T` immediately after `trap`",
-                    ));
-                };
-                if token.value.eq_ignore_ascii_case("trap") && values.is_empty() {
-                    expected = None;
-                } else {
-                    values.push(self.instruction(token, 0)?);
-                }
-            };
-            cases.push(Assertion {
-                span: open.span.start..end,
-                arrow,
-                actual,
-                expected,
-            });
+            cases.push(self.assertion(open, interactive)?);
         }
+    }
+
+    pub(super) fn assertion(
+        &mut self,
+        open: Spanned<&'a str>,
+        interactive: bool,
+    ) -> Result<Assertion<'a>, Diagnostic> {
+        if !open.value.eq_ignore_ascii_case("T{") {
+            return Err(Diagnostic::new(
+                open.span,
+                "expected `T{` to start an assertion",
+            ));
+        }
+        let mut actual = Vec::new();
+        let arrow = loop {
+            let token = self.test_token(&open.span, interactive)?;
+            if token.value == "->" {
+                break token.span;
+            }
+            actual.push(self.instruction(token, 0)?);
+        };
+        let mut expected = Some(Vec::new());
+        let end = loop {
+            let token = self.test_token(&open.span, interactive)?;
+            if token.value.eq_ignore_ascii_case("}T") {
+                break token.span.end;
+            }
+            let Some(values) = &mut expected else {
+                return Err(Diagnostic::new(
+                    token.span,
+                    "expected `}T` immediately after `trap`",
+                ));
+            };
+            if token.value.eq_ignore_ascii_case("trap") && values.is_empty() {
+                expected = None;
+            } else {
+                values.push(self.instruction(token, 0)?);
+            }
+        };
+        Ok(Assertion {
+            span: open.span.start..end,
+            arrow,
+            actual,
+            expected,
+        })
     }
 }
