@@ -1,4 +1,5 @@
 import copy
+import json
 import unittest
 
 from trial import Runner, decide, validate, replay, run, digest
@@ -30,6 +31,11 @@ class Trial(unittest.TestCase):
             validate(self.engine,[dict(CONTROL,mutant='1+')],[],control=True)
         with self.assertRaises(ValueError):
             validate(self.engine,[CONTROL],[CONTROL['source']],control=True)
+    def test_embedded_overlap(self):
+        other = dict(CONTROL,source=CONTROL['source'].replace(' using:', '\n using:'))
+        with self.assertRaisesRegex(ValueError, 'overlap'):
+            validate(self.engine,[CONTROL],[json.dumps([{'source':other['source']}])],control=True)
+
     def test_oracle_and_integrity(self):
         bad=self.sample(['drop 1'])
         self.assertEqual(bad['score'],'false_accept')
