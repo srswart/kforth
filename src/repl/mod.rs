@@ -1,4 +1,5 @@
 //! Stateful interactive checking and execution for both the CLI and WebAssembly.
+mod goals;
 use crate::bindings::ui::{Controls, Event, Handler, View, check_point};
 use crate::{
     bindings::Image,
@@ -12,10 +13,13 @@ const STACK_LIMIT: usize = 1024;
 const IMAGE_LIMIT: usize = 8 * 1024 * 1024;
 
 pub const MAX_INPUT: usize = 64 * 1024;
-const HELP: &str = "Enter expressions or define a word with : square ( i32 -- i32 ) dup * ;\n.s   Show the stack\nwords   List words\nsee NAME   Inspect a word\nclear   Empty the stack\nreset   Start over\nhelp   Show commands";
+const HELP: &str = "Enter expressions or define a word with : square ( i32 -- i32 ) dup * ;\n.s   Show the stack\nwords   List words\nsee NAME   Inspect a word\nclear   Empty the stack\ngoals   List pending and accepted goals\nsolve NAME   Search offline\nreset   Start over\nhelp   Show commands";
 
 #[derive(Default, Clone)]
 pub struct Session {
+    drafts: std::collections::BTreeMap<String, goals::Draft>,
+    origins: std::collections::BTreeMap<String, String>,
+    solved_ranges: Vec<(crate::Span, String)>,
     definitions: String,
     words: Vec<WordInfo>,
     named_types: Vec<(String, Type)>,
@@ -536,6 +540,23 @@ impl Session {
 
     fn dispatch(&mut self, input: &str, parsed: syntax::Input<'_>) -> Result<String, String> {
         self.check_imports(input, &parsed.names)?;
+        if !parsed.goals.is_empty() {
+            return self.declare_goal(input, &parsed);
+        }
+        if parsed.laws.len() == 1
+            && parsed.definitions.is_empty()
+            && parsed.tests.is_empty()
+            && parsed.expression.is_empty()
+            && let Some(msg) = self.attach_law(input)
+        {
+            return Ok(msg);
+        }
+        if parsed.definitions.iter().any(|d| {
+            self.drafts
+                .contains_key(&parsed.names.path(&d.name).to_ascii_lowercase())
+        }) {
+            return Err("name reserved by an open goal".into());
+        }
         if parsed.end > 0 {
             return self.evaluate(input, None);
         }
@@ -546,6 +567,26 @@ impl Session {
             return self.evaluate(input, None);
         };
         match command.to_ascii_lowercase().as_str() {
+            "goals" if rest.is_empty() && !self.scopes.has_root("goals") => {
+                let all = self
+                    .drafts
+                    .keys()
+                    .map(|name| format!("{name} · open"))
+                    .chain(
+                        self.origins
+                            .iter()
+                            .map(|(name, origin)| format!("{name} · accepted · {origin}")),
+                    )
+                    .collect::<Vec<_>>();
+                Ok(if all.is_empty() {
+                    "No goals".into()
+                } else {
+                    all.join("\n")
+                })
+            }
+            "solve" if rest.len() == 1 && !self.scopes.has_root("solve") => {
+                self.goal_command(&input[rest[0].span.clone()].to_ascii_lowercase())
+            }
             "help" if rest.is_empty() => Ok(HELP.into()),
             ".s" if rest.is_empty() => Ok(self.display()),
             "clear" if rest.is_empty() => {
@@ -575,6 +616,12 @@ impl Session {
                     .scopes
                     .inspection_key(spelling)
                     .map_err(|e| e.message)?;
+                if let Some(draft) = self.drafts.get(&name) {
+                    return Ok(format!("open goal {name} · {} bytes", draft.size()));
+                }
+                if let Some(origin) = self.origins.get(&name) {
+                    return Ok(format!("{name} · accepted · {origin}"));
+                }
                 let word = self
                     .words()
                     .find(|w| w.name.eq_ignore_ascii_case(&name))
@@ -606,7 +653,7 @@ impl Session {
         let parsed = syntax::parse_with_types(input, true, &self.named_types, &self.scopes)
             .map_err(|e| e.render("input", input))?;
         self.check_imports(input, &parsed.names)?;
-        self.evaluate_with(input, None, Some(client), false)
+        self.evaluate_with(input, None, Some(client), false, false)
     }
 
     /// Step through a fresh editor program, including its implicit main if present.
@@ -621,7 +668,7 @@ impl Session {
         }
         let linked = crate::libraries::assemble(source, &[])?;
         let mut fresh = self.fresh();
-        let result = fresh.evaluate_with(&linked, Some(&linked), Some(client), false)?;
+        let result = fresh.evaluate_with(&linked, Some(&linked), Some(client), false, false)?;
         *self = fresh;
         Ok(result)
     }
@@ -629,13 +676,34 @@ impl Session {
     /// Load only definitions from a locked project. Start with an empty stack
     /// and leave execution of main to the person at the terminal.
     pub fn from_project(project: &crate::packages::bundle::Project) -> Result<Self, String> {
+        Self::from_solutions(project, &crate::synth::Solutions::default())
+    }
+    pub fn from_solutions(
+        project: &crate::packages::bundle::Project,
+        solutions: &crate::synth::Solutions,
+    ) -> Result<Self, String> {
         let source = project.assemble()?;
         if source.len() > MAX_INPUT {
             return Err("input exceeds 64 KiB".into());
         }
-        crate::check(&source).map_err(|e| source.render(e, "root"))?;
         let mut session = Self::default();
-        session.evaluate(&source, None)?;
+        if crate::synth::has_goals(&source).map_err(|e| source.render(e, "root"))? {
+            let text = solutions.materialize(&source)?;
+            session.evaluate_with(&text, None, None, false, true)?;
+            session.origins = solutions
+                .origins()
+                .filter(|(name, _)| {
+                    session
+                        .words
+                        .iter()
+                        .any(|w| w.name.eq_ignore_ascii_case(name))
+                })
+                .map(|(k, v)| (k.into(), v))
+                .collect();
+        } else {
+            crate::check(&source).map_err(|e| source.render(e, "root"))?;
+            session.evaluate_with(&source, None, None, false, true)?;
+        }
         session.hidden_modules = project.resolution().hidden.clone();
         Ok(session)
     }
@@ -686,7 +754,7 @@ impl Session {
         input: &str,
         project: Option<&crate::libraries::Source<'_>>,
     ) -> Result<String, String> {
-        self.evaluate_with(input, project, None, false)
+        self.evaluate_with(input, project, None, false, false)
     }
 
     fn evaluate_with(
@@ -695,6 +763,7 @@ impl Session {
         project: Option<&crate::libraries::Source<'_>>,
         mut client: Option<&mut dyn crate::debug::Debugger>,
         implicit_main: bool,
+        load_only: bool,
     ) -> Result<String, String> {
         if input.len() > MAX_INPUT {
             return Err("input exceeds 64 KiB".into());
@@ -727,7 +796,8 @@ impl Session {
             })?;
         // A submitted suite is a probe of the current session. Keep even
         // successful definitions in this submission out of the saved dictionary.
-        if project.is_none()
+        if !load_only
+            && project.is_none()
             && (checked.module.laws().iter().any(|l| l.span.start >= prefix)
                 || checked
                     .module
@@ -916,7 +986,7 @@ impl Session {
                     .iter()
                     .any(|w| w.name.eq_ignore_ascii_case("main"))
             {
-                return self.evaluate_with("main", None, client, true);
+                return self.evaluate_with("main", None, client, true, false);
             }
             return Ok("ok".into());
         }

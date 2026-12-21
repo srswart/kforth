@@ -42,7 +42,15 @@ impl<'a> Selection<'a> {
         if verb == "repl" {
             let load = || {
                 let (path, project) = self.open()?;
-                Session::from_project(&project).map_err(|e| format!("{}: {e}", path.display()))
+                let solutions = if let Self::Local(dir) = self {
+                    let source = project.assemble()?;
+                    kforth::synth::Solutions::load(&source, &dir.join(kforth::synth::FILE))
+                        .map_err(|e| source.render(e, "root"))?
+                } else {
+                    Default::default()
+                };
+                Session::from_solutions(&project, &solutions)
+                    .map_err(|e| format!("{}: {e}", path.display()))
             };
             return super::terminal::run(load()?, Some(&load)).map_err(|e| e.to_string());
         }

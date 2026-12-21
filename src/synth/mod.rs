@@ -226,3 +226,36 @@ pub fn publish(
     drop(current);
     result.map_err(|e| format!("{}: {e}", path.display()))
 }
+
+impl Solutions {
+    /// Produce ordinary definitions for a session after replaying the gate.
+    /// Keep test probes private. The file checker retains them on its own IR.
+    pub fn materialize(&self, source: &str) -> Result<String, String> {
+        self.verify(source).map_err(|e| e.render("input", source))?;
+        let input = syntax::parse_input(source, false).map_err(|e| e.message)?;
+        let mut out = source.to_string();
+        for g in input.goals.iter().rev() {
+            let def = &input.definitions[g.index];
+            let mut word = format!(": {} {} ", def.name.value, &source[g.signature.clone()]);
+            for clause in syntax::goals::Goal::clauses(def) {
+                word.push_str(&source[clause]);
+                word.push(' ');
+            }
+            word.push_str(&self.0[&g.path].body);
+            word.push_str(" ;");
+            out.replace_range(g.start.start..def.end.end, &word);
+        }
+        Ok(out)
+    }
+    pub fn origins(&self) -> impl Iterator<Item = (&str, String)> {
+        self.0.iter().map(|(name, e)| {
+            (
+                name.as_str(),
+                format!(
+                    "{} · {} attempts · {} · {}",
+                    e.origin.proposer, e.origin.attempts, e.hash, e.body
+                ),
+            )
+        })
+    }
+}

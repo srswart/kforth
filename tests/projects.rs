@@ -333,5 +333,10 @@ fn project_inspection_checks_both_locks() {
     lab.ok(&["solve", "--project", "project"]);
     lab.ok(&["project", "inspect", "project"]);
     lab.ok(&["check", "--project", "project"]);
+    let out = lab.repl(&["repl", "--project", "project"], "main\n");
+    assert!(
+        String::from_utf8_lossy(&out.stdout).contains("[ 10 ]"),
+        "{out:?}"
+    );
     lab.fails(&["project", "bundle", "project", "out.kfb"], "goal");
 }
