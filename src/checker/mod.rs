@@ -43,6 +43,7 @@ use crate::{Diagnostic, Span};
 #[derive(Debug)]
 pub struct CheckedModule<'a> {
     user_count: usize,
+    erased: Option<Box<CheckedModule<'a>>>,
     pub(crate) suite: assertions::Suite<'a>,
     words: Vec<Word<'a>>,
 }
@@ -56,6 +57,10 @@ impl<'a> CheckedModule<'a> {
     /// Call indices address this table, including the bundled definitions.
     pub fn linked_words(&self) -> &[Word<'a>] {
         &self.words
+    }
+
+    pub(crate) fn erased(&self) -> &Self {
+        self.erased.as_deref().unwrap_or(self)
     }
 
     /// Omit unused library code and its output ABI from standalone programs.
@@ -958,13 +963,33 @@ pub(crate) fn lower(input: crate::syntax::Input<'_>) -> Result<CheckedModule<'_>
         scopes: input.names,
         ..Names::default()
     };
+    // Erase before allocating IDs, private generic instances or loop targets.
+    // The complete source is checked first, in every build mode.
+    let erased = input
+        .definitions
+        .iter()
+        .any(|d| !d.spec.clauses.is_empty())
+        .then(|| input.definitions.clone());
+    let mut captures = Captures::default();
     let mut module = lower_with(
         input.definitions,
-        &mut Captures::default(),
+        &mut captures,
         &mut dictionary::Budget::default(),
         &mut names,
     )?;
     module.check_tests(input.tests, input.laws, &names)?;
+    if let Some(mut definitions) = erased {
+        for d in &mut definitions {
+            d.spec = Default::default();
+        }
+        names.ids.clear();
+        module.erased = Some(Box::new(lower_with(
+            definitions,
+            &mut captures,
+            &mut dictionary::Budget::default(),
+            &mut names,
+        )?));
+    }
     Ok(module)
 }
 
@@ -1012,6 +1037,7 @@ fn lower_with<'a>(
     let module = CheckedModule {
         words,
         user_count,
+        erased: None,
         suite: assertions::Suite::default(),
     };
     // Prompt expressions and tests resolve names after private helpers move.

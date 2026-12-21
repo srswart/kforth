@@ -271,11 +271,19 @@ fn direct_test_exports_include_ordered_result_slots_only_in_harnesses() {
 }
 
 #[test]
-fn rust_contracts_are_mandatory_for_probes_and_erased_for_release(){
+fn rust_contracts_are_mandatory_for_probes_and_erased_for_release() {
     let m=check("export : f ( x i32 -- r i32 ) ensures{ r x <> } ; : main ( -- i32 ) 1 f ; test: t T{ 2 f -> trap }T ;").unwrap();
-    let plain=check("export : f ( i32 -- i32 ) ; : main ( -- i32 ) 1 f ;").unwrap();
-    for target in [Target::Native,Target::Wasi,Target::Wasm] {
-        assert_eq!(emit(&m,target).unwrap().source,emit(&plain,target).unwrap().source);
-        assert!(emit_tests(&m,target).unwrap().source.contains("postcondition failed"));
+    let plain = check("export : f ( i32 -- i32 ) ; : main ( -- i32 ) 1 f ;").unwrap();
+    for target in [Target::Native, Target::Wasi, Target::Wasm] {
+        assert_eq!(
+            emit(&m, target).unwrap().source,
+            emit(&plain, target).unwrap().source
+        );
+        assert!(
+            emit_tests(&m, target)
+                .unwrap()
+                .source
+                .contains("postcondition failed")
+        );
     }
 }

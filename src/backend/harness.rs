@@ -47,7 +47,7 @@ impl<'a> Harness<'a> {
 
     pub fn rust_entry(&self, source: &mut String, target: Target) -> &'static str {
         source.push_str("thread_local! { static RESULTS: std::cell::RefCell<Vec<i32>> = Default::default(); }\n");
-        source.push_str("fn probe(id: usize) -> Result<(), &'static str> {\n    tasks::begin();\n    let mut state = initial();\n    match id {\n");
+        source.push_str("fn probe(id: usize) -> Result<(), &'static str> {\n    tasks::begin(); clear_failure();\n    let mut state = initial();\n    match id {\n");
         for id in 0..self.slots.len() {
             writeln!(
                 source,
@@ -85,6 +85,7 @@ fn main() {
     match probe(id) {
         Ok(()) => println!("{:?}", RESULTS.take()),
         Err(e @ ("worker startup failed" | "worker panicked" | "task cancelled")) => panic!("{e}"),
+        Err(_) if __kf_contract()!=0 => println!("trap contract {} {}",__kf_contract()-1,__kf_call().saturating_sub(1)),
         Err(e) => println!("trap {e}"),
     }
 }

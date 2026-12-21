@@ -91,7 +91,35 @@ fn storage_declarations(words: &[Word<'_>]) -> (Vec<i32>, Vec<i32>) {
 }
 
 pub fn emit(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
-    emit_package(module.compiled_words(), target, None)
+    emit_checked(module, target, Contracts::Off)
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Contracts {
+    #[default]
+    Off,
+    Trap,
+}
+impl Contracts {
+    fn select<'m, 'a>(self, module: &'m CheckedModule<'a>) -> &'m CheckedModule<'a> {
+        match self {
+            Self::Off => module.erased(),
+            Self::Trap => module,
+        }
+    }
+}
+fn has_contracts(words: &[Word<'_>]) -> bool {
+    words
+        .iter()
+        .flat_map(|w| &w.instructions)
+        .any(|i| matches!(i.op, Op::ContractCheck { .. }))
+}
+pub fn emit_checked(
+    module: &CheckedModule<'_>,
+    target: Target,
+    contracts: Contracts,
+) -> Result<Package, String> {
+    emit_package(contracts.select(module).compiled_words(), target, None)
 }
 
 /// Build the private, per-expression harness. Tests do not need a main or exports.
@@ -132,8 +160,9 @@ fn emit_package(
         }
     }
     let (cells, lengths) = storage_declarations(words);
-    let concurrent = tests.is_some() || uses_tasks(words);
+    let concurrent = tests.is_some() || uses_tasks(words) || has_contracts(words);
     if concurrent {
+        source.push_str(include_str!("contracts.rs"));
         source.push_str("mod tasks {\n");
         source.push_str(include_str!("../runtime/tasks.rs"));
         source.push_str("}\nmod channel {\n");
@@ -231,7 +260,7 @@ fn emit_package(
                 let base = if managed {
                     source.push_str("fn run() -> Result<i32, &'static str> {\n    let initial = initial();\n    let mut state = initial.clone();\n");
                     if concurrent {
-                        source.push_str("    tasks::begin();\n");
+                        source.push_str("    tasks::begin(); clear_failure();\n");
                     }
                     format!("&mut state, {base}")
                 } else {
@@ -821,7 +850,13 @@ fn emit_word(
                         .needs_depth
                         .then(|| format!("base + {}", inst.prefix_len));
                     let state = if managed { "state, " } else { "" };
-                    let propagate = if managed { "?" } else { "" };
+                    let propagate = if concurrent {
+                        format!(".inspect_err(|_| record_call({}))?", inst.span.start)
+                    } else if managed {
+                        "?".into()
+                    } else {
+                        String::new()
+                    };
                     format!("word_{id}({state}{}){propagate}", arguments(inputs, base))
                 };
                 if let Op::Call(id) = inst.op {
@@ -861,7 +896,19 @@ fn emit_word(
                 }
                 continue;
             }
-            Op::ContractCheck { .. } => unreachable!("contract checks need instrumented emission"),
+            Op::ContractCheck { post } => {
+                let kind = if post {
+                    "postcondition"
+                } else {
+                    "precondition"
+                };
+                format!(
+                    "if v{} == 0 {{ SITE.set({}); return Err(\"{kind} failed at byte {}\"); }}",
+                    args[0].id,
+                    inst.span.start + 1,
+                    inst.span.start
+                )
+            }
             Op::Dup | Op::PeekReturn => format!("v{}", args[0].id),
             Op::Swap | Op::Drop | Op::ToReturn | Op::FromReturn => continue,
         };
@@ -933,7 +980,7 @@ fn emit_export(
         out.push_str("    start_output();\n");
     }
     if concurrent {
-        out.push_str("    tasks::begin();\n");
+        out.push_str("    tasks::begin(); clear_failure();\n");
     }
     if managed {
         out.push_str("    let mut state = SAVED.with_borrow(Clone::clone);\n    state.begin();\n");
