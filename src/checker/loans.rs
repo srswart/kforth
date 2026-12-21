@@ -96,7 +96,7 @@ impl Loans {
             | Op::Len
             | Op::Push
             | Op::Drop => self.release(args[0].id),
-            Op::CopyBytes => {
+            Op::CopyBytes | Op::ByteSpan => {
                 self.release(args[0].id);
                 self.release(args[1].id);
             }

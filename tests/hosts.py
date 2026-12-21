@@ -99,6 +99,9 @@ CASES = [
     ("examples/sequence-demo.kf", 7, [
         ("last", [], 7), ("remaining", [], 1), ("label-size", [], 6),
     ]),
+    ("tests/fixtures/byte-span.kf", 2, [
+        ("from", [0], 2), ("from", [2], 2), ("from", [3], 4), ("from", [4], 4),
+    ]),
     ("examples/ranges.kf", 2, [
         ("prefix-size", [0], 0), ("prefix-size", [2], 2), ("prefix-size", [3], 3),
         ("text-octet", [1], 169), ("octet", [0], 195), ("octet", [1], 169), ("octet", [2], 33),

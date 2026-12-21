@@ -177,6 +177,7 @@ pub enum Op<'a> {
     ReadByte,
     WriteByte,
     CopyBytes,
+    ByteSpan,
     Utf8Prefix,
     Utf8Byte,
     Utf8Bytes,
@@ -479,6 +480,12 @@ pub(crate) const BUILTINS: &[Builtin] = &[
         "&mut Buffer i32 i32 --",
         "Write a byte at index, then end the loan.",
         Op::WriteByte,
+    ),
+    (
+        "bspan",
+        "&Buffer &Buffer i32 -- i32",
+        "Scan from an offset while the 256-byte class has a nonzero entry. Return the stopping offset.",
+        Op::ByteSpan,
     ),
     (
         "bcopy",
@@ -1361,6 +1368,11 @@ fn take_inputs(
         Op::Buffer => &[Type::I32],
         Op::BufferLen => &[Type::Shared(Resource::Buffer)],
         Op::ReadByte => &[Type::Shared(Resource::Buffer), Type::I32],
+        Op::ByteSpan => &[
+            Type::Shared(Resource::Buffer),
+            Type::Shared(Resource::Buffer),
+            Type::I32,
+        ],
         Op::CopyBytes => &[
             Type::Shared(Resource::Buffer),
             Type::Exclusive(Resource::Buffer),
@@ -2244,7 +2256,7 @@ impl<'a> Body<'a, '_> {
             Op::Cell(_) | Op::BufferCell(_) => unreachable!("generated cell declaration"),
             Op::Utf8Bytes | Op::Buffer | Op::TakeBuffer => vec![fresh(Type::Buffer)],
             Op::WriteByte | Op::CopyBytes => vec![],
-            Op::Utf8Byte | Op::BufferLen | Op::ReadByte | Op::Fetch | Op::Len => {
+            Op::Utf8Byte | Op::BufferLen | Op::ReadByte | Op::ByteSpan | Op::Fetch | Op::Len => {
                 vec![fresh(Type::I32)]
             }
             Op::Store | Op::PutBuffer => vec![],

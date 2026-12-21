@@ -56,6 +56,7 @@ pub(super) struct Storage<'a> {
     pub(super) cursor: u32,
     pub(super) remaining: u32,
     pub(super) copy: u32,
+    span: Option<u32>,
     reserve: Option<u32>,
     pub(super) allocate: u32,
     write: u32,
@@ -141,6 +142,7 @@ impl<'a> Storage<'a> {
             cursor: global(globals, 0),
             remaining: global(globals, 0),
             copy: declare(types, funcs, 3, false),
+            span: None,
             reserve: None,
             allocate: declare(types, funcs, 2, true),
             write: declare(types, funcs, 3, false),
@@ -150,6 +152,13 @@ impl<'a> Storage<'a> {
         code.function(&store.allocator());
         code.function(&store.writer());
         code.function(&store.committer(first as i32, second as i32));
+        if words
+            .iter()
+            .any(|word| word.instructions.iter().any(|inst| inst.op == Op::ByteSpan))
+        {
+            store.span = Some(declare(types, funcs, 3, true));
+            code.function(&byte_span(store.remaining));
+        }
         if super::super::uses_sequences(words) {
             store.sequences = Some(sequences::Pool::build(
                 words, records, &mut store, types, funcs, code, globals,
@@ -416,6 +425,12 @@ impl<'a> Storage<'a> {
                     .i32_add()
                     .i32_load8_u(mem(0));
             }
+            Op::ByteSpan => {
+                out.local_get(arg(0))
+                    .local_get(arg(1))
+                    .local_get(arg(2))
+                    .call(self.span.expect("checked bspan"));
+            }
             Op::CopyBytes => {
                 let (src, dst, from, to, count) = (arg(0), arg(1), arg(2), arg(3), arg(4));
                 range(out, src, from, count);
@@ -471,6 +486,49 @@ fn bounds(out: &mut InstructionSink<'_>, handle: u32, index: u32) {
         .i32_load(mem(0))
         .i32_ge_u();
     trap_if(out);
+}
+
+fn byte_span(remaining: u32) -> Function {
+    const DATA: u32 = 0;
+    const CLASS: u32 = 1;
+    const INDEX: u32 = 2;
+    const LEN: u32 = 3;
+    let mut f = Function::new([(1, ValType::I32)]);
+    let out = &mut f.instructions();
+    out.local_get(CLASS)
+        .i32_load(mem(0))
+        .i32_const(256)
+        .i32_ne();
+    trap_if(out);
+    out.local_get(INDEX)
+        .local_get(DATA)
+        .i32_load(mem(0))
+        .local_tee(LEN)
+        .i32_gt_u();
+    trap_if(out);
+    out.local_get(DATA).i32_load(mem(4)).local_set(DATA);
+    out.local_get(CLASS).i32_load(mem(4)).local_set(CLASS);
+    out.block(BlockType::Empty).loop_(BlockType::Empty);
+    out.local_get(INDEX).local_get(LEN).i32_eq().br_if(1);
+    out.global_get(remaining).i32_eqz();
+    trap_if(out);
+    out.global_get(remaining)
+        .i32_const(1)
+        .i32_sub()
+        .global_set(remaining);
+    out.local_get(CLASS)
+        .local_get(DATA)
+        .local_get(INDEX)
+        .i32_add()
+        .i32_load8_u(mem(0));
+    out.i32_add().i32_load8_u(mem(0)).i32_eqz().br_if(1);
+    out.local_get(INDEX)
+        .i32_const(1)
+        .i32_add()
+        .local_set(INDEX)
+        .br(0);
+    out.end().end().local_get(INDEX).end();
+    f
 }
 
 // MVP has no memory.copy or memory.fill. Source zero means zero-fill.

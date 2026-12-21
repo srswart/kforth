@@ -1,0 +1,27 @@
+\ Skip NUL and 255 in the byte sequence [0, 255, 42, 0].
+: span-data ( -- Buffer ) 4 buffer &mut 1 255 b! &mut 2 42 b! ;
+: class ( -- Buffer ) 256 buffer &mut 0 1 b! &mut 255 7 b! ;
+: scan ( Buffer Buffer i32 -- i32 )
+    >r & >r swap & r> r> bspan nip nip ;
+
+export : from ( i32 -- i32 ) >r span-data class r> scan ;
+: main ( -- i32 ) 0 from ;
+
+\ span-data and class use 260 bytes. Leave exactly three for two matches
+\ and the nonmatching byte, or two to exercise the work limit.
+: tight ( i32 -- i32 )
+    1048576 buffer drop 1048576 buffer drop 1048576 buffer drop
+    buffer drop 0 from ;
+
+test: byte-spans
+    T{ 0 from -> 2 }T
+    T{ 1 from -> 2 }T
+    T{ 2 from -> 2 }T
+    T{ 3 from -> 4 }T
+    T{ 4 from -> 4 }T
+    T{ 0 buffer class 0 scan -> 0 }T
+    T{ -1 from -> trap }T
+    T{ 5 from -> trap }T
+    T{ span-data 255 buffer 4 scan -> trap }T
+    T{ 1048313 tight -> 2 }T
+    T{ 1048314 tight -> trap }T ;

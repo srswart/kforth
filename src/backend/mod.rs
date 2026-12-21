@@ -755,6 +755,7 @@ fn emit_word(
             Op::Buffer => format!("state.allocate(v{})?", args[0].id),
             Op::BufferLen => format!("v{}.len()", args[0].id),
             Op::ReadByte => format!("v{}.read(v{})?", args[0].id, args[1].id),
+            Op::ByteSpan => format!("state.byte_span({})?", arguments(args, None)),
             Op::CopyBytes => format!("state.copy_range({})?", arguments(args, None)),
             Op::WriteByte => format!(
                 "state.write(v{}, v{}, v{})?",

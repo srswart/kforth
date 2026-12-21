@@ -118,6 +118,14 @@ fn primitives_require_distinct_owners_and_correct_loan_modes() {
             "1 buffer &mut 1 buffer &mut rot swap 0 0 1 bcopy",
             "expected &Buffer",
         ),
+        (
+            "1 buffer &mut 256 buffer & rot swap 0 bspan",
+            "expected &Buffer",
+        ),
+        (
+            "1 buffer & 256 buffer &mut rot swap 0 bspan",
+            "expected &Buffer",
+        ),
         ("\"é\" string &mut 2 utf8-prefix", "expected &String"),
     ] {
         let e = Session::default().submit(op).unwrap_err();

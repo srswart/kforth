@@ -73,6 +73,27 @@ impl Store {
         Ok(())
     }
 
+    pub fn byte_span(
+        &mut self,
+        data: &Buffer,
+        class: &Buffer,
+        start: i32,
+    ) -> Result<i32, &'static str> {
+        if class.len() != 256 {
+            return Err("bspan requires a 256-byte class table");
+        }
+        let mut index = data.range(start, 0)?.start;
+        while index < data.0.len() {
+            self.charge(1)?;
+            let byte = data.0[index];
+            if class.0[usize::from(byte)] == 0 {
+                break;
+            }
+            index += 1;
+        }
+        Ok(index as i32)
+    }
+
     pub fn copy_utf8(&mut self, text: &str) -> Result<Buffer, &'static str> {
         if text.len() > MAX_BUFFER {
             return Err("UTF-8 bytes exceed buffer limit");

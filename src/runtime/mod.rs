@@ -662,6 +662,16 @@ impl Machine<'_, '_, '_> {
                         Int(b.read(get(1).integer())?)
                     }
                 }
+                Op::ByteSpan => {
+                    let (Reference(data), Reference(class)) = (get(0), get(1)) else {
+                        unreachable!()
+                    };
+                    let (Some(Buffer(data)), Some(Buffer(class))) = (&slots[*data], &slots[*class])
+                    else {
+                        unreachable!()
+                    };
+                    Int(self.storage.byte_span(data, class, get(2).integer())?)
+                }
                 Op::CopyBytes => {
                     let (Reference(source), Reference(dest)) = (get(0), get(1)) else {
                         unreachable!()

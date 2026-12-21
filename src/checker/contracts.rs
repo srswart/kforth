@@ -429,6 +429,7 @@ pub(super) fn reviewed(op: Op<'_>) -> bool {
         | Op::Field { .. }
         | Op::SequenceLen
         | Op::BufferLen
+        | Op::ByteSpan
         | Op::ReadByte
         | Op::Utf8Bytes
         | Op::Utf8Byte
