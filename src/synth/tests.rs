@@ -110,21 +110,29 @@ fn replay_redacts_and_ranks() {
     assert!(search(&inspect(ID).unwrap(), 0, &mut huge, 0, || false).is_err());
 }
 
-const LIMIT:&str=include_str!("../../examples/goal.kf");
+const LIMIT: &str = include_str!("../../examples/goal.kf");
 #[test]
-fn enumerate_balanced_bodies_in_order(){
- use enumerate::Enumeration;
- use propose::search;
- let p=inspect(LIMIT).unwrap();
- for _ in 0..2{
- let answer=search(&p,0,&mut Enumeration::new(&p,0),0,||false).unwrap();
- assert_eq!(answer.entry.body,">r max r> min");
- assert_eq!(answer.entry.passed,[2,1,1]);
- }
- let p=inspect("goal: id ( i32 -- i32 ) using: >r r> drop T{ 1 id -> 2 }T ;").unwrap();
- let bodies=Enumeration::new(&p,0).collect::<Vec<_>>();
- assert!(bodies.contains(&">r r> >r r> >r r>".into()));
- assert!(bodies.contains(&">r r>".into()));
- assert!(bodies.windows(2).all(|w|w[0].split_whitespace().count()<=w[1].split_whitespace().count()));
- assert!(search(&p,0,&mut Enumeration::new(&p,0),0,||false).unwrap_err().contains("exhausted"));
+fn enumerate_balanced_bodies_in_order() {
+    use enumerate::Enumeration;
+    use propose::search;
+    let p = inspect(LIMIT).unwrap();
+    for _ in 0..2 {
+        let answer = search(&p, 0, &mut Enumeration::new(&p, 0), 0, || false).unwrap();
+        assert_eq!(answer.entry.body, ">r max r> min");
+        assert_eq!(answer.entry.passed, [2, 1, 1]);
+    }
+    let p = inspect("goal: id ( i32 -- i32 ) using: >r r> drop T{ 1 id -> 2 }T ;").unwrap();
+    let bodies = Enumeration::new(&p, 0).collect::<Vec<_>>();
+    assert!(bodies.contains(&">r r> >r r> >r r>".into()));
+    assert!(bodies.contains(&">r r>".into()));
+    assert!(
+        bodies
+            .windows(2)
+            .all(|w| w[0].split_whitespace().count() <= w[1].split_whitespace().count())
+    );
+    assert!(
+        search(&p, 0, &mut Enumeration::new(&p, 0), 0, || false)
+            .unwrap_err()
+            .contains("exhausted")
+    );
 }
