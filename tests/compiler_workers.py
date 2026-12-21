@@ -161,6 +161,39 @@ def check_compiler_workers(browser):
       check(sent.length === before && active === 0 && urls.size === 0);
     }""")
     print("PASS worker source, module and output limits, public dispatch, void and zero")
+    assert page.locator("#test").count() == 1, "Test action missing"
+    submit("12")
+    editor = page.locator("#source")
+    editor.fill("law: bad ( v i32 -- i32 ) assume{ v 0> } v 1 < ;")
+    page.locator("#test").press("Enter")
+    assert "reduced [1]" in state("failed")
+    page.locator("#build [data-site=location]").press("Enter")
+    assert editor.evaluate("e => e.value.slice(e.selectionStart,e.selectionEnd)") == "bad"
+    page.fill("#seed", "18446744073709551615")
+    page.click("#replay")
+    assert "18446744073709551615" in state("failed")
+    page.click("#copy-seed")
+    assert page.locator("#copy-seed").inner_text() in ("Copied", "Seed selected")
+    editor.fill(": guard ( x i32 -- r i32 ) ensures{ r x <> } ; test: t T{ 4 guard -> 4 }T ;")
+    page.tap("#test")
+    assert "postcondition failed" in state("failed")
+    for key, token in [("location", "ensures{"), ("call", "guard")]:
+        page.tap(f"#build [data-site={key}]")
+        assert editor.evaluate("e => e.value.slice(e.selectionStart,e.selectionEnd)") == token
+    page.evaluate("hold = true")
+    page.click("#test")
+    page.wait_for_function("delayed.length === 1")
+    editor.fill("law: always ( v i32 -- i32 ) v v = ;")
+    page.evaluate("delayed.pop()(); hold = false")
+    state("changed")
+    page.click("#test")
+    assert "1 passed, 0 failed" in state("passed")
+    editor.fill("law: busy ( v i32 -- i32 ) begin 0 until v ;")
+    page.evaluate("() => {document.querySelector('#test').click(); document.querySelector('#stop-build').click()}")
+    state("stopped")
+    assert stack.inner_text() == "12"
+    page.click("#reset")
+    print("PASS offline tests, seed replay, linked clause and call, edit, cancellation and session isolation")
     # Fail closed. The REPL can still run even on a host that blocks workers.
     page.evaluate("window.Worker = undefined")
     page.click("#compile")
