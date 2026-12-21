@@ -646,3 +646,18 @@ fn contract_slots_are_private_affine_and_total() {
         assert!(e.message.contains(reason), "{src}: {e:?}");
     }
 }
+
+#[test]
+fn contract_purity_follows_helpers_and_token_flow() {
+    check(": ok ( i32 -- i32 ) 0> ; : f ( x i32 -- i32 ) requires{ x ' ok execute } ;").unwrap();
+    for src in [
+        ": loud ( -- i32 ) 65 emit 1 ; : f ( -- ) requires{ loud } ;",
+        "0 variable a : read ( -- i32 ) a @ ; : f ( -- ) ensures{ 1 if 1 else read then } ;",
+        "0 variable a law: p ( x i32 -- i32 ) assume{ x a ! 1 } x ;",
+        ": loud ( -- i32 ) cr 1 ; : ok ( -- i32 ) 1 ; : f ( -- ) requires{ 1 if ' ok else ' loud then execute } ;",
+        ": run ( i32 -- i32 ) ; : f ( -- ) requires{ 1 ' run spawn join } ;",
+    ] {
+        let e=check(src).unwrap_err();
+        assert!(e.message.contains("impure"),"{src}: {e:?}");
+    }
+}
