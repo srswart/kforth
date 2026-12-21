@@ -1,6 +1,6 @@
 //! Explicitly supplied local source packages.
 pub mod bundle;
-mod lockfile;
+pub(crate) mod lockfile;
 mod manifest;
 pub mod project;
 mod resolution;

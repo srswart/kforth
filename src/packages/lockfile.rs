@@ -11,7 +11,7 @@ use std::{
 };
 
 pub(super) const HEADER: &str = "kforth-lock 1 sha256\n";
-pub(super) const MAX_LOCK: u64 = 4 * 1024 * 1024;
+pub(crate) const MAX_LOCK: u64 = 4 * 1024 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LockMode {
@@ -36,20 +36,20 @@ pub(super) fn render(roots: &BTreeSet<&str>, packages: &[Package]) -> Result<Str
         let m = &package.manifest;
         writeln!(
             out,
-            "package {} {} {:x}",
+            "package {} {} {}",
             m.name,
             m.version,
-            Sha256::digest(&package.manifest_text)
+            digest(&package.manifest_text)
         )
         .unwrap();
         for (module, text) in m.modules.iter().zip(&package.sources) {
             let access = if module.public { "public" } else { "private" };
             writeln!(
                 out,
-                "  {access} {} {} {:x}",
+                "  {access} {} {} {}",
                 module.name,
                 module.path,
-                Sha256::digest(text)
+                digest(text)
             )
             .unwrap();
         }
@@ -123,8 +123,8 @@ pub fn lock<P: AsRef<Path>>(
             return Err(format!("{} already exists", path.display()));
         }
     } else {
-        let saved = read_bounded(path, MAX_LOCK, "lock exceeds 4 MiB").map_err(error)?;
-        if !saved.starts_with(HEADER) {
+        let saved = read_lock(path).map_err(error)?;
+        if lines(&saved, HEADER).is_err() {
             return Err(format!(
                 "{}: expected a format 1 kforth lock",
                 path.display()
@@ -141,6 +141,36 @@ pub fn lock<P: AsRef<Path>>(
 }
 
 pub(super) fn publish(path: &Path, mode: LockMode, bytes: &[u8]) -> io::Result<()> {
+    commit(path, mode, bytes, || Ok(()))
+}
+
+pub(crate) fn read_lock(path: &Path) -> io::Result<String> {
+    read_bounded(path, MAX_LOCK, "lock exceeds 4 MiB")
+}
+
+pub(crate) fn lines<'a>(
+    text: &'a str,
+    header: &str,
+) -> Result<impl Iterator<Item = &'a str>, String> {
+    if text.len() as u64 > MAX_LOCK || text.contains('\r') || !text.ends_with('\n') {
+        return Err("invalid lock size or line endings".into());
+    }
+    Ok(text
+        .strip_prefix(header)
+        .ok_or("unexpected lock header")?
+        .lines())
+}
+
+pub(crate) fn digest(bytes: impl AsRef<[u8]>) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+pub(crate) fn commit(
+    path: &Path,
+    mode: LockMode,
+    bytes: &[u8],
+    before: impl FnOnce() -> io::Result<()>,
+) -> io::Result<()> {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let tmp = path.with_file_name(format!(".kforth-{}-{id}.tmp", std::process::id()));
@@ -149,6 +179,7 @@ pub(super) fn publish(path: &Path, mode: LockMode, bytes: &[u8]) -> io::Result<(
         file.write_all(bytes)?;
         file.sync_all()?;
         drop(file);
+        before()?;
         if mode == LockMode::Create {
             // Publish without clobbering a concurrent creator.
             fs::hard_link(&tmp, path)
@@ -163,19 +194,35 @@ pub(super) fn publish(path: &Path, mode: LockMode, bytes: &[u8]) -> io::Result<(
 }
 
 #[cfg(test)]
-mod tests{
- use super::*;
- #[test]
- fn separate_headers_and_interrupted_publication(){
- let lib=format!("{HEADER}root demo\n");
- assert_eq!(lines(&lib,HEADER).unwrap().collect::<Vec<_>>(),["root demo"]);
- for bad in ["kforth-solve 1 sha256\n","kforth-lock 1 sha256\r\n","kforth-lock 1 sha256\nroot demo"]{assert!(lines(bad,HEADER).is_err());}
- let dir=std::env::temp_dir().join(format!("kf-atomic-{}",std::process::id()));fs::create_dir(&dir).unwrap();
- let path=dir.join("kforth.lock");
- publish(&path,LockMode::Create,lib.as_bytes()).unwrap();
- assert!(commit(&path,LockMode::Update,b"new",||Err(io::Error::other("cancelled"))).is_err());
- assert_eq!(read_lock(&path).unwrap(),lib);
- assert_eq!(fs::read_dir(&dir).unwrap().count(),1);
- fs::remove_file(&path).unwrap();fs::remove_dir(dir).unwrap();
- }
+mod tests {
+    use super::*;
+    #[test]
+    fn separate_headers_and_interrupted_publication() {
+        let lib = format!("{HEADER}root demo\n");
+        assert_eq!(
+            lines(&lib, HEADER).unwrap().collect::<Vec<_>>(),
+            ["root demo"]
+        );
+        for bad in [
+            "kforth-solve 1 sha256\n",
+            "kforth-lock 1 sha256\r\n",
+            "kforth-lock 1 sha256\nroot demo",
+        ] {
+            assert!(lines(bad, HEADER).is_err());
+        }
+        let dir = std::env::temp_dir().join(format!("kf-atomic-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let path = dir.join("kforth.lock");
+        publish(&path, LockMode::Create, lib.as_bytes()).unwrap();
+        assert!(
+            commit(&path, LockMode::Update, b"new", || Err(io::Error::other(
+                "cancelled"
+            )))
+            .is_err()
+        );
+        assert_eq!(read_lock(&path).unwrap(), lib);
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+        fs::remove_file(&path).unwrap();
+        fs::remove_dir(dir).unwrap();
+    }
 }
