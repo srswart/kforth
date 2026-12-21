@@ -266,3 +266,21 @@ fn replay_can_locate_a_conflicting_candidate_loan_in_a_module() {
         "{failed}"
     );
 }
+
+#[test]
+fn frozen_record_selectors_have_their_own_effects() {
+    let src = "record: Pair ( left i32 right i32 ) ; goal: sum ( Pair -- i32 ) using: Pair.* + Pair.left T{ 2 5 Pair sum -> 7 }T ;";
+    let update = solve(src, None, None, None, 0, || false).unwrap();
+    assert!(update.report.contains("+ pair.* +"));
+    assert!(
+        solve(
+            &src.replace("Pair.left", "Pair.missing"),
+            None,
+            None,
+            None,
+            0,
+            || false
+        )
+        .is_err()
+    );
+}
