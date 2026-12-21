@@ -299,7 +299,7 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 - [ADV-SYNTH-008](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-008.md) · Discover provider capabilities and check compatibility.
 - [ADV-HOSTS-021](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-021.md) · Freeze model profiles and prepare comparative evaluation.
 
-The three extension advances are implemented. See the [OpenAI preparation record](evaluations/phase-20d-openai-preparation.md) and [Lessons 140–142](learning/model-profiles.md). The published pilot remains the baseline. The formal primary is `gpt-4.1-2025-04-14`. Stronger models can be studied separately after approval.
+The three extension advances are implemented. The [model review](evaluations/phase-20d-model-review.md) summarizes the local pilot, public GPT-4.1 and GPT-5.5 results, spending and formal decision criteria. The formal primary remains `gpt-4.1-2025-04-14`. [OpenAI preparation record](evaluations/phase-20d-openai-preparation.md) · [Lessons 140–142](learning/model-profiles.md)
 
 ## Phase 20E
 
