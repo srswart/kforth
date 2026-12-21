@@ -12,7 +12,7 @@ Both profiles replayed the same public correct body and false acceptance with sy
 ## Formal collection prerequisites
 
 1. Assemble a new restricted corpus with 16 goals in each of the three strata. Obtain independently human-written oracle cases and human validation of the intended answer and a plausible mutant for each goal. Verify exclusions against both earlier private trials, the original pilot, and the [published harder goals and oracles](phase-20d-harder-public-plan.json).
-2. The user approved a **$5 USD total ceiling** for the Phase 20D OpenAI evaluation on 2026-12-21. Use the remaining budget when registering a run. After the harder public controls below, $4.603566 is available conservatively, so the current whole-dollar collector can register up to $4. Review the [formal profile](../../tests/synthesis/openai-profiles.json), exact snapshot, disclosure terms and current token prices before freezing. The ledger needs approved integer nanodollars per input and output token and reserves worst-case cost before each dispatch. The ceiling may stop collection early.
+2. The user approved a **$5 USD total ceiling** for the Phase 20D OpenAI evaluation on 2026-12-21. Use the remaining budget when registering a run. After the cap-matched public rerun below, $4.587998 is available conservatively, so the current whole-dollar collector can register up to $4. Review the [formal profile](../../tests/synthesis/openai-profiles.json), exact snapshot, disclosure terms and current token prices before freezing. The ledger needs approved integer nanodollars per input and output token and reserves worst-case cost before each dispatch. The ceiling may stop collection early.
 3. Freeze the fresh formal corpus, approval and settings using the [collector commands](../../tests/synthesis/README.md#register-a-separate-formal-comparison). Retain the new seal externally and authorize that seal only after review. Credentials stay in the runtime. A replacement primary requires separate preregistration before sampling.
 4. Collect the shared A baseline and matched B–D conditions on both pinned local models and the hosted primary. Replay all 480 cells, verify the separate oracle verdicts, and apply the existing rule to primary D alone. A go requires at least 29/48 solved, at most 5% wrong among accepted bodies, complete evidence and exact replay.
 
@@ -74,5 +74,18 @@ The flag-selected task illustrates a limit of behavioral scoring. GPT-5.5 return
 | GPT-5.5 | 12 | 4,041 / 3,200 | 2,918 | $0.116205 |
 
 This comparison added **$0.131703** in estimated fees and a **$0.146440** reserve for the unreported call. Cumulative estimated fees are **$0.163554**. Reservations for the two calls without usage total **$0.232880**, leaving **$4.603566** under the shared $5 ceiling. These six assistant-authored public goals describe the behavior of the tested profiles on a small workload. They are excluded from formal scoring.
+
+### Both snapshots at 2,048 output tokens
+
+GPT-4.1 solved 0/6 single-attempt controls and 0/6 with repair at the higher cap, matching its scores at 48 tokens. The six goals, scorer, request messages, temperature zero and standard service tier were held fixed. Offline preflight reproduced the earlier initial request digests when the cap was set back to 48. GPT-5.5 results below come from the preceding harder-control trial with low reasoning effort. [Frozen GPT-4.1 rerun](phase-20d-harder-gpt41-2048-plan.json) · [Rerun outcomes, usage and ledger](phase-20d-harder-gpt41-2048-results.json)
+
+| Snapshot | Single attempt | Repair enabled | Reported input / output tokens | Estimated fee from reported usage |
+| --- | --- | --- | ---: | ---: |
+| GPT-4.1 | 0/6 | 0/6 | 6,720 / 266 | $0.015568 |
+| GPT-5.5 | 6/6 | 5 solved, 1 transport failure | 4,041 / 3,200 | $0.116205 |
+
+All 18 GPT-4.1 responses finished normally and the longest used 29 output tokens. The checker rejected a buffer read without a borrow and a nested-record operation expecting an integer. Each repair-enabled run repeated its rejected body on the second call. Ten of the 12 runs produced exactly the same sequence of bodies as at 48 tokens. All 12 rerun outcomes replayed exactly offline.
+
+On this public set the higher output allowance did not improve GPT-4.1's behavioral score. GPT-5.5's single-attempt dispatch answer still bypasses the requested execution-token technique, as detailed above. The GPT-4.1 rerun added **$0.015568** in estimated charges. Cumulative reported usage amounts to **$0.179122**, with **$0.232880** held for earlier calls of unknown cost and **$4.587998** available.
 
 The formal comparison remains at 0/480 pending independently human-reviewed oracles, the remaining registration inputs and the authorized freeze. Phase 20E stays on hold. The [offline exercise](../learning/model-profiles.md#142--which-experiment-owns-the-answer) reproduces the public selection and scoring controls without spending.
