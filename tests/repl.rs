@@ -639,3 +639,23 @@ fn formatting_example_prints_exact_lines_and_keeps_its_result() {
         assert_eq!(s.take_output(), expected);
     }
 }
+
+#[test]
+fn pending_goals_are_transactional_and_commands_respect_words(){
+ let mut s=Session::default();
+ s.submit(": inc ( i32 -- i32 ) 1+ ; 6 ' inc").unwrap();
+ assert!(s.feed("goal: g ( i32 -- i32 ) using: inc").unwrap().is_none());
+ s.feed("T{ 3 g -> 4 }T ;").unwrap().unwrap();
+ assert!(s.submit("goals").unwrap().contains("open"));
+ assert!(s.submit("g").is_err());
+ assert!(s.submit("solve g").unwrap().contains("+ inc"));
+ assert!(s.submit("see g").unwrap().contains("enumerate"));
+ s.submit("goal: h ( i32 -- i32 ) using: dup T{ 1 h -> 4 }T ;").unwrap();
+ let stack=s.submit(".s").unwrap();
+ assert!(s.submit("solve h").unwrap_err().contains("exhausted"));
+ assert_eq!(s.submit(".s").unwrap(),stack);
+ assert_eq!(s.submit("execute g").unwrap(),"[ 8 ]");
+ s.submit(": goals ( -- i32 ) 2 ; : solve ( -- i32 ) 4 ;").unwrap();
+ assert_eq!(s.submit("goals").unwrap(),"[ 8, 2 ]");
+ assert_eq!(s.submit("solve g").unwrap(),"[ 8, 2, 5 ]");
+}
