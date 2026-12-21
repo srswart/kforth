@@ -118,6 +118,11 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
             !rest.is_empty(),
         );
     }
+    if verb == "build"
+        && matches!(args, [flag, target] if flag == "--runtime-info" && target == "arm64-macos-direct")
+    {
+        return build::arm64_runtime_info();
+    }
     if verb == "solve" {
         return solve::run(args);
     }

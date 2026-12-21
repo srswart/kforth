@@ -493,3 +493,7 @@ mod tests {
         );
     }
 }
+
+// Every new command and probe requires this link-time compatibility marker.
+#[unsafe(no_mangle)]
+pub extern "C" fn kf_arm64_runtime_abi_v1() {}

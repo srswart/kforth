@@ -60,6 +60,18 @@ def verify(path):
     return version
 
 
+def verify_arm64(path, work):
+    source = work / "arm64-smoke.kf"
+    source.write_text(": main ( -- i32 ) 1 buffer &mut 0 42 b! & 0 b@ nip ;\n")
+    result = subprocess.run([path, "build", source, "--target", "arm64-macos-direct"],
+                            cwd=work, capture_output=True, text=True, timeout=90)
+    if result.returncode:
+        raise RuntimeError(f"ARM64 link smoke failed: {result.stderr.strip()}")
+    program = Path(result.stdout.strip())
+    if not program.is_absolute() or subprocess.check_output([program], cwd=work, timeout=10) != b"42\n":
+        raise RuntimeError("ARM64 runtime smoke expected 42.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--prefix", type=Path, default=DEFAULT,
@@ -69,6 +81,8 @@ def main():
     options.add_argument("--uninstall", action="store_true", help="remove this managed installation")
     parser.add_argument("--zed", action="store_true",
                         help="check editor support and show the local Zed extension directory")
+    parser.add_argument("--verify-arm64", action="store_true",
+                        help="link and run a resource command with the staged compiler before installing")
     args = parser.parse_args()
     folder = args.prefix.expanduser().absolute() / "bin"
     dest, receipt = folder / NAME, folder / ".kforth.sha256"
@@ -91,6 +105,15 @@ def main():
         staged = Path(temp) / NAME
         shutil.copyfile(source, staged)
         staged.chmod(0o755)
+        manifest = ROOT / "arm64-runtime.json"
+        if manifest.is_file() and not (ROOT / "Cargo.toml").is_file():
+            kit = json.loads(manifest.read_text(encoding="utf-8"))
+            if kit["compiler_sha256"] != digest(staged):
+                raise RuntimeError("ARM64 kit compiler identity mismatch.")
+            actual = json.loads(subprocess.check_output(
+                [staged, "build", "--runtime-info", "arm64-macos-direct"], timeout=15))
+            if actual != kit["runtime"]:
+                raise RuntimeError("ARM64 kit runtime identity mismatch.")
         version = verify(staged)
         if args.zed:
             # Earlier releases of 0.12.0 have the same version but lack one or both servers.
@@ -98,6 +121,8 @@ def main():
             for tool in ("lsp", "dap"):
                 if f"kforth {tool} [--stdio]" not in help_text:
                     raise RuntimeError(f"{version} lacks {tool} support. Rebuild from the current checkout.")
+        if args.verify_arm64:
+            verify_arm64(staged, Path(temp))
         stamp = Path(temp) / receipt.name
         stamp.write_bytes(digest(staged).encode("ascii"))
         check_destination(dest, receipt)

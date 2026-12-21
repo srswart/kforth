@@ -52,7 +52,10 @@ int32_t kf_emit(struct context *ctx, uint32_t scalar, uint32_t site) {
     return append(ctx, bytes, count, site);
 }
 
+extern void kf_arm64_runtime_abi_v1(void);
+
 void kf_init(struct context *ctx) {
+    kf_arm64_runtime_abi_v1();
     ctx->state = kf_state_new_v1(kf_cells, kf_cell_count, kf_buffers, kf_buffer_count,
                                  kf_literals, kf_literal_count);
 }

@@ -1,5 +1,9 @@
 mod arm64_macos;
 
+pub(super) fn arm64_runtime_info() -> Result<(), String> {
+    arm64_macos::runtime_info()
+}
+
 use kforth::{
     backend::{Contracts, Package, Target, emit_checked, emit_wasm_checked},
     checker::CheckedModule,
