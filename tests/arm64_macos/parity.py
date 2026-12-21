@@ -36,6 +36,7 @@ def run(work, sources, targets, matrix):
         if not sources:
             check_rejections(work)
             check_controls(work)
+            check_scheduler_modes(work)
             hosts.check_assertions(CLI, work, targets)
             hosts.check_goals(CLI, work, targets)
             hosts.check_contracts(CLI, work, targets)
@@ -64,6 +65,22 @@ def check_controls(work):
             for term in ("error at `requires{`", "control.kf:2:31: note: called here", "0 passed, 1 failed"):
                 assert term in p.stderr, (term, p)
     print("PASS wrong callee, swapped fields, and worker contract locations at join, close and recv")
+
+
+def check_scheduler_modes(work):
+    # Compile actual commands once and select the scheduler at process startup.
+    for name, number in [("direct-tasks", 500), ("direct-channels", 221714), ("task-failure", None)]:
+        src = hosts.ROOT / f"tests/fixtures/{name}.kf"
+        for target in ("native", ARM):
+            exe = subprocess.check_output([CLI, "build", src, "--target", target], cwd=work, text=True).strip()
+            for permits in (0, 2):
+                p = subprocess.run([exe], env=dict(os.environ, KFORTH_WORKERS=str(permits)),
+                                   capture_output=True, timeout=15)
+                if number is None:
+                    assert p.returncode and not p.stdout and b"division by zero" in p.stderr, p
+                else:
+                    assert (p.returncode, p.stdout, p.stderr) == (0, f"{number}\n".encode(), b""), p
+    print("PASS Rust and ARM commands at 0 and 2 permits, including worker failure")
 
 
 def check_rejections(work):
