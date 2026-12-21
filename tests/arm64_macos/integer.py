@@ -64,7 +64,7 @@ class Commands(unittest.TestCase):
         rejected = self.build(env=bad_env)
         self.assertNotEqual(rejected.returncode, 0)
         self.assertEqual(rejected.stdout, b"")
-        for part in (b"interact", b"Ui", b"byte"):
+        for part in (b"interact", b"interactive browser session", b"byte"):
             self.assertIn(part, rejected.stderr)
 
     def test_entry_routes(self):

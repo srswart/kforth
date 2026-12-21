@@ -65,7 +65,21 @@ void kf_begin(struct context *ctx, bool snapshot, bool meter) {
     kf_begin_v1(ctx->state, snapshot, meter);
 }
 
+struct location {
+    uint32_t site, caller;
+    bool contract, has_caller;
+};
+extern bool kf_take_location_v1(struct state *, struct location *);
+extern void kf_worker_location_v1(struct state *, const struct location *);
+
 int32_t kf_resource_failed(struct context *ctx, uint32_t site) {
+    struct location loc = {0};
+    if (kf_take_location_v1(ctx->state, &loc)) {
+        site = loc.site;
+        ctx->contract = loc.contract;
+        ctx->caller = loc.caller;
+        ctx->has_caller = loc.has_caller;
+    }
     return fail(ctx, site, kf_reason_v1(ctx->state));
 }
 
@@ -85,4 +99,12 @@ int32_t kf_record_call(struct context *ctx, uint32_t site) {
         ctx->has_caller = true;
     }
     return 1;
+}
+
+const char *kf_run_worker(struct state *state, kf_word word, int32_t arg, int32_t *result) {
+    struct context child = {.state = state};
+    if (!word(&child, &arg, result, 0)) return NULL;
+    struct location loc = {child.site, child.caller, child.contract, child.has_caller};
+    kf_worker_location_v1(state, &loc);
+    return child.error;
 }

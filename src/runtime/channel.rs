@@ -81,6 +81,14 @@ impl<'s, T> Port<'s, T> {
     }
 
     pub fn close(&self, receiver: bool) -> Outcome<()> {
+        self.close_with(receiver, |_| Ok(()))
+    }
+
+    pub fn close_with(
+        &self,
+        receiver: bool,
+        mut discard: impl FnMut(T) -> Outcome<()>,
+    ) -> Outcome<()> {
         let mut pipe = self.0.borrow_mut();
         if receiver {
             pipe.receiver_closed = true;
@@ -92,7 +100,7 @@ impl<'s, T> Port<'s, T> {
             let discarded = [pipe.slot.take(), pipe.blocked.take()];
             drop(pipe);
             for message in discarded.into_iter().flatten() {
-                message.resolve()?;
+                discard(message.resolve()?)?;
             }
         } else {
             pipe.sender_closed = true;

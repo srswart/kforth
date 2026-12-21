@@ -6,6 +6,7 @@ mod aggregate;
 mod frame;
 mod integer;
 mod resources;
+mod workers;
 use super::Contracts;
 use crate::checker::{CheckedModule, Op, Word};
 use frame::{Frame, address, constant, load, store};
@@ -22,7 +23,9 @@ pub fn emit_arm64_macos(
         .position(|w| w.path.eq_ignore_ascii_case("main"))
         .ok_or("arm64-macos-direct requires a private main ( -- i32 )")?;
     let mut assembly = String::from(".text\n.p2align 2\n.globl _kf_entry_v1\n_kf_entry_v1:\n");
-    let meter = super::uses_tasks(words) || super::has_contracts(words);
+    let meter = super::uses_tasks(words)
+        || super::has_contracts(words)
+        || words.iter().any(super::component::owned);
     emit_reachable(&mut assembly, words, vec![main], None, meter)?;
     Ok(assembly)
 }
@@ -223,8 +226,15 @@ fn emit_word<'a>(
             | Op::Divide { .. } => {
                 integer::lower(out, inst, id);
             }
+            _ if workers::lower(out, inst, word, id) => {}
             _ if aggregate::lower(out, inst, &frame, id) => continue,
             _ if resources::lower(out, inst, id) => {}
+            Op::Ui(_) => {
+                return Err(format!(
+                    "arm64-macos-direct: {} at bytes {}..{}: UI words require an interactive browser session",
+                    word.path, inst.span.start, inst.span.end
+                ));
+            }
             op => {
                 return Err(format!(
                     "arm64-macos-direct: {} at bytes {}..{}: unsupported {op:?}",

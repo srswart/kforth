@@ -11,6 +11,7 @@ int main(void) {
     int32_t result;
     int32_t status = kf_end(&ctx, kf_entry_v1(&ctx, NULL, &result, 0));
     if (status) fprintf(stderr, "byte %u: %s\n", ctx.site, ctx.error);
+    if (status && ctx.has_caller) fprintf(stderr, "called at byte %u\n", ctx.caller);
     kf_state_delete_v1(ctx.state);
     if (status) return 101;
     if (ctx.used == 0) return printf("%d\n", result) < 0;

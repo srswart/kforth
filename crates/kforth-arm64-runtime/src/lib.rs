@@ -2,6 +2,9 @@
 //! A resource helper returns the low 32 result bits, or -1 with a recorded reason.
 #![cfg(not(target_arch = "wasm32"))]
 #[allow(dead_code)]
+#[path = "../../../src/runtime/channel.rs"]
+mod channel;
+#[allow(dead_code)]
 #[path = "../../../src/runtime/storage.rs"]
 mod storage;
 #[allow(dead_code)]
@@ -17,6 +20,8 @@ use storage::{Buffer, Store};
 mod crc32;
 
 enum Owner {
+    Job(tasks::Job<'static, workers::Delivery>),
+    Port(channel::Port<'static, workers::Delivery>),
     Record(Vec<Item>),
     Sequence(storage::Sequence<Item>),
     Map(storage::Sequence<(String, Item)>),
@@ -132,6 +137,9 @@ struct Literal {
     len: usize,
 }
 
+// The emitter places both the descriptor table and its bytes in immutable static sections.
+unsafe impl Sync for Literal {}
+
 struct State {
     store: Store,
     saved: Option<Store>,
@@ -139,8 +147,8 @@ struct State {
     literals: &'static [Literal],
     error: CString,
     metered: bool,
-    text_work: usize,
-    steps: usize,
+    last_reason: &'static str,
+    last_location: Option<workers::Location>,
 }
 
 type ResultOf<T> = Result<T, &'static str>;
@@ -153,10 +161,7 @@ impl State {
     }
     fn charge_text(&mut self, n: usize) -> ResultOf<()> {
         if self.metered {
-            self.text_work = self
-                .text_work
-                .checked_sub(n)
-                .ok_or("text budget exceeded")?;
+            tasks::text(n)?;
         }
         Ok(())
     }
@@ -164,6 +169,7 @@ impl State {
         match r {
             Ok(n) => i64::from(n),
             Err(e) => {
+                self.last_reason = e;
                 self.error = CString::new(e).unwrap();
                 -1
             }
@@ -195,8 +201,8 @@ unsafe extern "C" fn kf_state_new_v1(
         literals: unsafe { slice::from_raw_parts(literals, k) },
         error: CString::default(),
         metered: false,
-        text_work: 0,
-        steps: 0,
+        last_reason: "",
+        last_location: None,
     }))
 }
 
@@ -207,11 +213,13 @@ unsafe extern "C" fn kf_state_delete_v1(s: *mut State) {
 
 #[unsafe(no_mangle)]
 extern "C" fn kf_begin_v1(s: &mut State, snapshot: bool, metered: bool) {
+    s.last_location = None;
     s.store.begin();
     s.saved = snapshot.then(|| s.store.clone());
     s.metered = metered;
-    s.text_work = tasks::TEXT_WORK_LIMIT;
-    s.steps = tasks::STEP_LIMIT;
+    if metered {
+        tasks::begin();
+    }
 }
 
 #[unsafe(no_mangle)]
@@ -279,10 +287,7 @@ macro_rules! helper {
 
 impl State {
     fn tick(&mut self) -> ResultOf<u32> {
-        self.steps = self
-            .steps
-            .checked_sub(1)
-            .ok_or("instruction budget exceeded")?;
+        tasks::tick()?;
         Ok(0)
     }
     fn literal_id(&mut self, id: u32) -> ResultOf<u32> {
@@ -403,6 +408,7 @@ impl State {
 }
 mod aggregates;
 mod bindings;
+mod workers;
 
 helper!(kf_tick_v1, tick);
 helper!(kf_literal_v1, literal_id, id);
@@ -441,8 +447,8 @@ mod tests {
             literals: &[],
             error: CString::default(),
             metered: false,
-            text_work: 0,
-            steps: 0,
+            last_reason: "",
+            last_location: None,
         }
     }
 
