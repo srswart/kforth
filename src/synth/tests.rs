@@ -85,23 +85,27 @@ fn seven_stages_and_inconclusive_limits() {
 }
 
 #[test]
-fn replay_redacts_and_ranks(){
- use propose::*;
- let s="goal: g ( i32 -- i32 ) using: drop dup T{ 1 g -> 0 }T T{ 7819223 g -> 2099773 }T T{ 2 g -> 0 }T ;";
- let mut requests=vec![];
- let mut replay=|req:&Request|{
- requests.push(serde_json::to_string(req).unwrap());
- Ok(vec!["drop 0".to_string()])
- };
- let failure=search(&inspect(s).unwrap(),0,&mut replay,0,||false).unwrap_err();
- assert_eq!(requests.len(),8);
- assert!(requests.iter().all(|r|!r.contains("7819223")&&!r.contains("2099773")));
- assert!(requests[1].contains("Withheld"));
- assert!(failure.contains("8 attempts"));
- let mut r=Replay::new(vec![vec!["dup drop".into(),"".into()," ".into()]]);
- let found=search(&inspect(ID).unwrap(),0,&mut r,0,||false).unwrap();
- assert_eq!(found.entry.body,"");
- assert_eq!(found.trace.len(),3);
- let mut huge=Replay::new(vec![vec!["".into();513]]);
- assert!(search(&inspect(ID).unwrap(),0,&mut huge,0,||false).is_err());
+fn replay_redacts_and_ranks() {
+    use propose::*;
+    let s = "goal: g ( i32 -- i32 ) using: drop dup T{ 1 g -> 0 }T T{ 7819223 g -> 2099773 }T T{ 2 g -> 0 }T ;";
+    let mut requests = vec![];
+    let mut replay = |req: &Request| {
+        requests.push(serde_json::to_string(req).unwrap());
+        Ok(vec!["drop 0".to_string()])
+    };
+    let failure = search(&inspect(s).unwrap(), 0, &mut replay, 0, || false).unwrap_err();
+    assert_eq!(requests.len(), 8);
+    assert!(
+        requests
+            .iter()
+            .all(|r| !r.contains("7819223") && !r.contains("2099773"))
+    );
+    assert!(requests[1].contains("Withheld"));
+    assert!(failure.contains("8 attempts"));
+    let mut r = Replay::new(vec![vec!["dup drop".into(), "".into(), " ".into()]]);
+    let found = search(&inspect(ID).unwrap(), 0, &mut r, 0, || false).unwrap();
+    assert_eq!(found.entry.body, "");
+    assert_eq!(found.trace.len(), 3);
+    let mut huge = Replay::new(vec![vec!["".into(); 513]]);
+    assert!(search(&inspect(ID).unwrap(), 0, &mut huge, 0, || false).is_err());
 }
