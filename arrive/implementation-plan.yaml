@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-21T02:18:20Z'
+  updated_at: '2026-12-21T03:18:06Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -1228,35 +1228,35 @@ passes:
           - id: ADV-SYNTH-005
             advance_id: ADV-SYNTH-005
             title: "Adapt two model protocols to body-only proposals"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-HOSTS-016]
             notes: "Use local fixtures for both formats. Accept one bounded body line and reject prose, multiple definitions, malformed or oversized responses. Send the same permitted information in each format."
           - id: ADV-CORE-017
             advance_id: ADV-CORE-017
             title: "Constrain native model access and repair costs"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-SYNTH-005]
             notes: "Simulate a configured run with a local stub. Confirm enumeration precedes HTTP, an offline run sends nothing, a redirect cannot obtain credentials and cancellation leaves no changed lock."
           - id: ADV-HOSTS-017
             advance_id: ADV-HOSTS-017
             title: "Freeze a private goal set and independent oracles"
-            status: planned
+            status: blocked
             owner: 081-freecast
             dependencies: [ADV-HOSTS-016, ADV-HOSTS-010]
             notes: "Verify exactly 16 arithmetic, 16 ownership and 16 structure goals. Each oracle must accept a reviewed answer and reject a plausible faulty one. Verify no overlap with practice or training data."
           - id: ADV-HOSTS-018
             advance_id: ADV-HOSTS-018
             title: "Replay matched trials and detect false acceptances"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-CORE-017, ADV-HOSTS-017]
             notes: "Reproduce an accepted but wrong answer, a rejected answer and a genuine solution. Detect a missing attempt, modified seed, incorrect tie break and deliberately leaked oracle canary."
           - id: ADV-HOSTS-019
             advance_id: ADV-HOSTS-019
             title: "Measure synthesis quality and decide on host integration"
-            status: planned
+            status: blocked
             owner: 081-freecast
             dependencies: [ADV-HOSTS-018]
             notes: "Recompute all condition and model counts offline. Verify 29 correct with one wrong among 30 accepted clears the proposed rule while two wrong among 31 does not."

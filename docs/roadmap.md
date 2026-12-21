@@ -1,6 +1,6 @@
 # kforth roadmap
 
-**[Phase 20C](#phase-20c) is complete.** Try the [goal example](../examples/goal.kf), [offline solver](development.md#solve-a-goal-offline) or [Lessons 122–134](learning/phase-20c.md). [Phase 20D](#phase-20d) remains planned. See the [evidence review](tech-direction/specifications-and-synthesis.md#evidence-review-before-implementation) for later decisions.
+**[Phase 20D](#phase-20d) has native model proposals and a completed local pilot.** [Read the results](evaluations/phase-20d.md) or try [Lessons 135–139](learning/phase-20d.md). The formal comparison awaits independent human review and hosted runs. [Phase 20E](#phase-20e) is on hold.
 
 **[Phase 17](#phase-17) is complete.** Both playground builds passed the [offline compiler checks](evaluations/phase-17.md) on desktop and emulated touch viewports. [Try the compiler](development.md#try-the-browser-compiler) or work through [Lesson 87](learning/phase-17.md#87--can-a-working-download-be-wrong).
 
@@ -38,8 +38,8 @@
 | [20A](#phase-20a) | Named tests and isolated assertions | Complete |
 | [20B](#phase-20b) | Contracts, invariants and reproducible laws | Complete |
 | [20C](#phase-20c) | Goal words and offline synthesis | Complete |
-| [20D](#phase-20d) | Model proposals and independent evaluation | Planned |
-| [20E](#phase-20e) | Host integration and trusted delivery | Conditional on 20D |
+| [20D](#phase-20d) | Model proposals and independent evaluation | Pilot complete, formal comparison pending |
+| [20E](#phase-20e) | Host integration and trusted delivery | On hold |
 | [21](#phase-21) | Small language model training and further evaluation | Future |
 
 The [completed work for 6A through 6E](tech-direction/phase-6.md#completed-work) includes working examples and lessons. The [language contract](tech-direction/prototype-contract.md) describes what runs today. The [ARRIVE implementation plan](../arrive/implementation-plan.yaml) records the status and dependencies of each advance. Run `arrive plan show --status planned` to list the outstanding work.
@@ -285,13 +285,13 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 ## Phase 20D
 
-**Model proposals and independent evaluation.** Opt in to model-backed repair only during explicit search. Run the [48-goal comparison](tech-direction/synthesis-evaluation.md) and decide from independent judgments and reproducible counts. [Experiment D](learning/roadmap-20a-20e.md#experiment-d).
+**Model proposals and independent evaluation.** Opt in to model-backed repair only during explicit search. The [local pilot](evaluations/phase-20d.md) replayed 336/336 runs. The [formal comparison](tech-direction/synthesis-evaluation.md) needs fresh human-written oracles and the preregistered hosted model. [Experiment D](learning/roadmap-20a-20e.md#experiment-d).
 
-1. [ADV-SYNTH-005](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-005.md) · Adapt two model protocols to body-only proposals
-2. [ADV-CORE-017](../arrive/systems/081-freecast-core/advances/ADV-CORE-017.md) · Constrain native model access and repair costs
-3. [ADV-HOSTS-017](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-017.md) · Freeze a private goal set and independent oracles
-4. [ADV-HOSTS-018](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-018.md) · Replay matched trials and detect false acceptances
-5. [ADV-HOSTS-019](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-019.md) · Measure synthesis quality and decide on host integration
+1. [ADV-SYNTH-005](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-005.md) · Adapt two model protocols to body-only proposals · Complete · [Lesson 135](learning/phase-20d.md#135--who-can-see-which-examples)
+2. [ADV-CORE-017](../arrive/systems/081-freecast-core/advances/ADV-CORE-017.md) · Constrain native model access and repair costs · Complete · [Lesson 136](learning/phase-20d.md#136--when-does-a-solve-cost-a-request)
+3. [ADV-HOSTS-017](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-017.md) · Freeze a private goal set and independent oracles · Awaiting human review · [Lesson 137](learning/phase-20d.md#137--design-an-oracle-before-seeing-an-answer)
+4. [ADV-HOSTS-018](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-018.md) · Replay matched trials and detect false acceptances · Complete · [Lesson 138](learning/phase-20d.md#138--can-replay-repair-a-bad-score)
+5. [ADV-HOSTS-019](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-019.md) · Measure synthesis quality and decide on host integration · Awaiting formal runs · [Lesson 139](learning/phase-20d.md#139--which-denominator-changes-the-decision)
 
 ## Phase 20E
 

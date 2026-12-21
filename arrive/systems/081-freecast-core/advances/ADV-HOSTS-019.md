@@ -11,16 +11,25 @@ advance:
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 110
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:unit", "tests:integration", "tests:e2e", "docs:updated", "ci:passed"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: evaluation
   facets: [quality, performance]
   work_products: [test_automation, performance_harness]
-  status: planned
+  practices:
+    automation_control_validation:
+      status: applied
+    quality_protocol:
+      status: applied
+    performance_measurement_integrity:
+      status: applied
+    performance_protocol:
+      status: applied
+  status: in_progress
 ---
 
 ## Objective
@@ -35,16 +44,18 @@ Report the frozen quality and performance comparison and record whether to proce
 
 Recompute all condition and model counts offline. Verify 29 correct with one wrong among 30 accepted clears the proposed rule while two wrong among 31 does not.
 
-## Planned Work
+## Work
 
-- [ ] Inspect `docs/evaluations` and the relevant CFUNotes on the working branch.
-- [ ] Register the protocol and verify the hand-scored controls before collecting results.
-- [ ] Retain every trial under the evidence policy. Publish aggregate counts, denominators, limits, environment, timing distributions, token costs and a signed-off go or hold disposition before host work.
-- [ ] Add a worked trace, a counterexample and a reproducible exercise with a separate answer. Refresh the questions and review CFUNote anchors.
+- [x] Inspected `docs/evaluations` and the relevant CFUNotes on the working branch.
+- [x] Registered the pilot settings and checked the scoring controls.
+- [x] Retained every local trial privately and published counts, timings, costs and limitations. Held host work pending the formal decision.
+- [x] Verified the worked trace, counterexample and exercise. Updated the questions and checked CFUNote anchors.
+
+- [ ] Obtain approval for data disclosure and spending. Collect and replay all 480 fresh runs with the registered hosted primary and record the formal decision.
 
 ## Bug Fixes
 
-No defect recorded at planning time.
+An incorrect unscorable fixture changed only its verdict. Requiring a matching accepted event prevents a malformed trace from being mistaken for an absent oracle observation.
 
 ## Automation Design and Oracle
 
@@ -76,7 +87,7 @@ Report each 16-goal group, all 48 goals, each model and every condition includin
 
 ## Findings and Disposition
 
-Record a go or hold from the preregistered rule. Missing data, leakage or a failed replay makes the result indeterminate.
+Hold Phase 20E. The primary comparison remains indeterminate. Local hybrids solved 24/48 with 5/29 false acceptances. The 144 hosted cells remain unobserved.
 
 ## Residual Risk
 
@@ -104,7 +115,7 @@ Pair enumeration alone with single-shot, repair and hybrid runs on identical goa
 
 ## Findings and Limitations
 
-Publish raw counts and denominators. Distinguish provider delay, early rejection and full verification. Treat absent timing provenance as indeterminate.
+Enumeration took 0.199 ms median and 0.543 ms p95 on 29 complete traversals. Model calls took seconds. The linked report separates early exits and records concurrent workload limits.
 
 ## Risk + Rollback
 
@@ -112,19 +123,22 @@ Choosing a winner after the trial biases the decision. Withdraw the decision and
 
 ## Evidence
 
-- [ ] Attach the redacted manifest, replay comparison, measurements and published decision.
+- [x] `python3 -m unittest discover -s tests/synthesis` passed 14 controls. Offline report regeneration produced identical bytes. The synthetic hosted test exercised the decision rule without a network call.
+- [x] Verified [Lesson 139](../../../../docs/learning/phase-20d.md#139--which-denominator-changes-the-decision) and the [pilot evidence](../../../../docs/evaluations/phase-20d.md).
+- [x] Checked the [CFUNote evidence](../../../evidence/ADV-HOSTS-019.json) and question links.
 
 ## CI Evidence Notes
 
-Link the applicable CI run or record external verification with `arrive pr check --strict` and `arrive evidence record` before merge.
+Local validation passed strict Clippy, 391 workspace tests, 14 research controls and six installer tests. Live provider access was untested. The combined change scored 110 at `94c72d8` relative to `4de48b8`. Review the focused commits below separately. The shared gate, prompt boundary and replay protocol must agree across these changes. The [report](../../../../docs/evaluations/phase-20d.md) records the limitations.
 
 ## Changes Made
 
-Planned. Implementation and verification are pending.
+`1c10cdc` and `f80d95c` add independent aggregation and the risk rule. `072b67c` and `33fd69e` test a separately authorized hosted matrix with a shared budget. The local pilot warrants a hold. Human review and the primary hosted condition remain outstanding.
 
 ## Check for Understanding
 
-1. What is the false-accept rate for two wrong among 31 accepted?
-2. Where should the report separate model time from gate time?
-3. Why does zero accepted fail to justify proceeding?
-4. How would one additional correct answer affect a group of 16 versus all 48?
+1. How many false acceptances can 30 accepted bodies contain before exceeding the 5% limit?
+2. Why does a goal with no accepted body count toward the solved denominator only?
+3. How would you distinguish a missing oracle verdict from a rejection mislabeled as an acceptance in `aggregate`?
+4. Why do the identical A and D winners leave five wrong bodies even if repair improves?
+5. Which formal inputs, budget checks and replay evidence must exist before a primary D score can authorize host work?
