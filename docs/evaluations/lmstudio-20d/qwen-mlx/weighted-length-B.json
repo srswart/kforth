@@ -1,0 +1,42 @@
+{
+  "id": "weighted-length",
+  "group": "ownership",
+  "condition": "B",
+  "model": "qwen4-35b-a3b-mlx",
+  "task_digest": "a4747d7c0f4cda27bdf117d1f5685ead6ce992c2ed0e46c882ae594d037f6bfb",
+  "calls": [
+    {
+      "prompt": "{\"max_tokens\":2048,\"messages\":[{\"content\":\"Write one kforth body line only. No definition, comments, semicolon or markdown. Use listed words, integers and if else then. Top at right. Forth true = -1. 5 dup 4 > if 10 + else 10 - then After > the stack is [5,-1]. if removes -1. The true branch adds 10. \\\"hi\\\" string & len nip len consumes the reference. nip can then remove the owner below the count.\",\"role\":\"system\"},{\"content\":\"{\\\"goal\\\":\\\"weighted-length\\\",\\\"signature\\\":\\\"( String String -- i32 )\\\",\\\"intent\\\":\\\"Consume both owned strings. Return twice the UTF-8 byte length of the first minus the UTF-8 byte length of the second.\\\",\\\"loops\\\":false,\\\"vocabulary\\\":{\\\"&\\\":\\\"T -- T &T  Borrow a String, Image, Buffer or record for reading.\\\",\\\"*\\\":\\\"i32 i32 -- i32  Multiply two integers with wrapping.\\\",\\\"+\\\":\\\"i32 i32 -- i32  Add two integers with wrapping.\\\",\\\"-\\\":\\\"i32 i32 -- i32  Subtract the top value from the one below, wrapping in 32 bits.\\\",\\\">r\\\":\\\"T --  Move the top value to this word's return stack.\\\",\\\"drop\\\":\\\"T --  Discard a value or end a borrow.\\\",\\\"len\\\":\\\"&String -- i32 | &Buffer -- i32 | &Sequence -- i32 | &Map -- i32  Count bytes in text or buffers, or entries in collections, and end this borrow.\\\",\\\"nip\\\":\\\"A B -- B  Discard the second value.\\\",\\\"r>\\\":\\\"-- T  Restore the top saved value to the data stack.\\\",\\\"swap\\\":\\\"A B -- B A  Exchange the top two values.\\\"},\\\"clauses\\\":[],\\\"examples\\\":[\\\"T{ \\\\\\\"ab\\\\\\\" string \\\\\\\"x\\\\\\\" string weighted-length -> 3 }T\\\",\\\"T{ \\\\\\\"\\\\\\\" string \\\\\\\"abc\\\\\\\" string weighted-length -> -3 }T\\\"],\\\"laws\\\":[],\\\"repair\\\":null}\",\"role\":\"user\"}],\"model\":\"qwen4-35b-a3b-mlx\",\"temperature\":0}",
+      "sha256": "d66c4281de0f2c257c700b86c7322f86c698e5c4f4bf69ff5770df5df1e8cc1c",
+      "response": {
+        "model": "qwen4-35b-a3b-mlx",
+        "usage": {
+          "prompt_tokens": 439,
+          "completion_tokens": 2048,
+          "total_tokens": 2487,
+          "completion_tokens_details": {
+            "reasoning_tokens": 2048
+          }
+        },
+        "choices": [
+          {
+            "finish_reason": "length",
+            "message": {
+              "content": ""
+            }
+          }
+        ]
+      },
+      "elapsed_ns": 26402981083
+    }
+  ],
+  "score": "no_answer",
+  "attempts": [],
+  "elapsed_ns": 26403202667,
+  "enum_ns": 0,
+  "enumerated": 0,
+  "seed": 42,
+  "split": 42,
+  "status": "no_answer",
+  "winner": null
+}

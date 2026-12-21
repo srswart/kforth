@@ -1,0 +1,52 @@
+{
+  "model": "qwen4-35b-a3b-mlx",
+  "metadata": {
+    "type": "llm",
+    "publisher": "lmstudio-community",
+    "key": "qwen4-35b-a3b-mlx",
+    "display_name": "Qwen4 35B A3B",
+    "architecture": "qwen4_moe",
+    "quantization": {
+      "name": "4bit",
+      "bits_per_weight": 4
+    },
+    "size_bytes": 32149279399,
+    "params_string": "35B",
+    "loaded_instances": [
+      {
+        "id": "qwen4-35b-a3b-mlx",
+        "config": {
+          "context_length": 8192,
+          "parallel": 4
+        }
+      }
+    ],
+    "max_context_length": 1048576,
+    "format": "mlx",
+    "capabilities": {
+      "vision": true,
+      "trained_for_tool_use": false
+    },
+    "description": null
+  },
+  "fields": {
+    "max_tokens": 6144,
+    "temperature": 0
+  },
+  "endpoint": "http://127.0.0.1:1234/v1/chat/completions",
+  "plan_sha256": "8929a41c64e4f52e8b03c352904b6436633aa4eadb2f082adf5ce9de87afa482",
+  "first_request_sha256": {
+    "outside-distance": "0506c3d27361401fb6afbadb2b4cfc86cd4f4f98e06758e79ceb3167c3b3c6a1",
+    "nearest-five": "bd998af9bd367a8934c6b137a9950b8bc7db27a4f59ce41319462e32df28c8d0",
+    "weighted-length": "652ae194a841bff6c214336b9230ba24aaf4ec74e81e1f23bbc7fdffbeaaf638",
+    "header-value": "6ae31ea530f9ce970e0ce5b9332705f0e8042f98717a48a2a5b11fb2c039fc55",
+    "weighted-radius": "7bb2eb0da4693434b477853a5635bd4feff893ea714018a0398ba2b2317f5c11",
+    "apply-twice": "53dbb65e36ab0a0b7694b0ae24724f756b9981b5ea804bad1b1bc401a6794bca"
+  },
+  "conditions": {
+    "B": 1,
+    "C": 8
+  },
+  "reasoning_setting": "server default; effort options not advertised",
+  "settings_limits": "Other sampler settings use server defaults. Per-call effective settings are not exposed."
+}

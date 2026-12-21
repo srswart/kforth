@@ -1,0 +1,79 @@
+{
+  "model": "thinkingmachines/inkling-2-mini",
+  "metadata": {
+    "type": "llm",
+    "publisher": "thinkingmachines",
+    "key": "thinkingmachines/inkling-2-mini",
+    "display_name": "Inkling 2 Mini",
+    "architecture": "inkling2_loop",
+    "quantization": {
+      "name": "Q4_K_M",
+      "bits_per_weight": 4
+    },
+    "size_bytes": 18119936363,
+    "params_string": "26.4B",
+    "loaded_instances": [
+      {
+        "id": "thinkingmachines/inkling-2-mini",
+        "config": {
+          "context_length": 8192,
+          "eval_batch_size": 2048,
+          "physical_batch_size": 512,
+          "parallel": 4,
+          "flash_attention": true,
+          "lazy_mode": "auto",
+          "context_checkpoints": 32,
+          "reasoning_budget_message": "",
+          "speculative_draft_mtp": false,
+          "speculative_draft_simple": false,
+          "speculative_draft_model": "",
+          "speculative_draft_max_tokens": 3,
+          "speculative_draft_min_tokens": 0,
+          "speculative_draft_min_continue_probability": 0,
+          "num_experts": 8,
+          "offload_kv_cache_to_gpu": true
+        }
+      }
+    ],
+    "max_context_length": 1048576,
+    "format": "gguf",
+    "capabilities": {
+      "vision": true,
+      "trained_for_tool_use": false,
+      "reasoning": {
+        "allowed_options": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "default": "high"
+      }
+    },
+    "description": null,
+    "variants": [
+      "thinkingmachines/inkling-2-mini@q4_k_m"
+    ],
+    "selected_variant": "thinkingmachines/inkling-2-mini@q4_k_m"
+  },
+  "fields": {
+    "max_tokens": 6144,
+    "temperature": 0,
+    "reasoning_effort": "low"
+  },
+  "endpoint": "http://127.0.0.1:1234/v1/chat/completions",
+  "plan_sha256": "8929a41c64e4f52e8b03c352904b6436633aa4eadb2f082adf5ce9de87afa482",
+  "first_request_sha256": {
+    "outside-distance": "340f0f7ae2eac98344f7654dfe4301e5556d933ae58d03ce7d63f07123e5409a",
+    "nearest-five": "e2a2ed88dd34b8bb072348c4eedcb5880d679b50223b46f628b15426179ac3c8",
+    "weighted-length": "46b4c316bf6a3d088a481e4d18f479452fca656a7f9d2d490997e4b7aab05726",
+    "header-value": "06a03db4c318297b18b32c829af4fdc0a96fac2dd013b4caf20f065ab3b6339f",
+    "weighted-radius": "266c4117350eda35ed50542f383eb5b1b589ecad5c891f531e38c0df49380bc6",
+    "apply-twice": "77df9e8eea54f2f354f88273e3d510ad96f36fc8e46055f577c2c7344aebed70"
+  },
+  "conditions": {
+    "B": 1,
+    "C": 8
+  },
+  "settings_limits": "Other sampler settings use server defaults. Per-call effective settings are not exposed."
+}

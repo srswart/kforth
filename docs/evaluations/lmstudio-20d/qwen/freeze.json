@@ -1,0 +1,80 @@
+{
+  "model": "qwen/qwen4-35b-a3b",
+  "metadata": {
+    "type": "llm",
+    "publisher": "qwen",
+    "key": "qwen/qwen4-35b-a3b",
+    "display_name": "Qwen4 35B A3B",
+    "architecture": "qwen4exp",
+    "quantization": {
+      "name": "Q4_K_M",
+      "bits_per_weight": 4
+    },
+    "size_bytes": 36981194598,
+    "params_string": "35B",
+    "loaded_instances": [
+      {
+        "id": "qwen/qwen4-35b-a3b",
+        "config": {
+          "context_length": 32512,
+          "eval_batch_size": 2048,
+          "physical_batch_size": 512,
+          "parallel": 4,
+          "flash_attention": true,
+          "lazy_mode": "auto",
+          "context_checkpoints": 32,
+          "reasoning_budget_message": "",
+          "speculative_draft_mtp": false,
+          "speculative_draft_simple": false,
+          "speculative_draft_model": "",
+          "speculative_draft_max_tokens": 3,
+          "speculative_draft_min_tokens": 0,
+          "speculative_draft_min_continue_probability": 0,
+          "num_experts": 8,
+          "offload_kv_cache_to_gpu": true
+        }
+      }
+    ],
+    "max_context_length": 1048576,
+    "format": "gguf",
+    "capabilities": {
+      "vision": true,
+      "trained_for_tool_use": false,
+      "reasoning": {
+        "allowed_options": [
+          "off",
+          "low",
+          "high",
+          "xhigh",
+          "on"
+        ],
+        "default": "high"
+      }
+    },
+    "description": null,
+    "variants": [
+      "qwen/qwen4-35b-a3b@q4_k_m"
+    ],
+    "selected_variant": "qwen/qwen4-35b-a3b@q4_k_m"
+  },
+  "fields": {
+    "max_tokens": 2048,
+    "temperature": 0,
+    "reasoning_effort": "low"
+  },
+  "endpoint": "http://127.0.0.1:1234/v1/chat/completions",
+  "plan_sha256": "8929a41c64e4f52e8b03c352904b6436633aa4eadb2f082adf5ce9de87afa482",
+  "first_request_sha256": {
+    "outside-distance": "4810a865669423463b2237659d03b65beeb900cccb114afd7a4b64dff39d2dba",
+    "nearest-five": "0b630c7413331318dcf431974b096803af7bf6e44a4b87b059e6cac8b98ede0d",
+    "weighted-length": "457e3812a84cb9f2e85839152fba7b51118997f20e832bd3ae0f355fec3e4353",
+    "header-value": "a8dd829a69f0e6c1f6e6f61e7a99146e18609c84e416dfccdc2a898fc2bb9f8c",
+    "weighted-radius": "af1e764ed900e5e61cba8c54eb38885fe324713f4809f6a91f57108a2f944fde",
+    "apply-twice": "29578a14ce89285ac15fd9ae2ab84e0aac4bc6a897ac249fe0343d10a0818a23"
+  },
+  "conditions": {
+    "B": 1,
+    "C": 8
+  },
+  "settings_limits": "Other sampler settings use server defaults. Per-call effective settings are not exposed."
+}

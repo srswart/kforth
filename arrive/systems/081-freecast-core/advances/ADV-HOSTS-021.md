@@ -75,7 +75,8 @@ Prepared separate formal and exploratory profiles, sealed generation settings, p
 
 ## Check for Understanding
 
-1. Which inputs change the seal when a hosted output cap changes?
-2. Why does replay need the profile of the original call?
-3. How many calls can the three hosted conditions dispatch on 48 goals?
-4. Which evidence is missing even when a dated model lookup returns HTTP 200?
+1. In the [local research adapter](../../../../tests/synthesis/lmstudio_public.py), which initial request hashes change if the output cap changes? When can the hash of a repair request first be known?
+2. Walk from a saved reply through [offline replay](../../../../tests/synthesis/trial.py). Where are the request, checker outcome and separate oracle score compared? Why can a different elapsed time still agree?
+3. Use the [frozen controls](../../../../docs/evaluations/phase-20d-harder-public-plan.json) to derive the maximum number of requests for one local model in B and C. Which stopping rules can make C end early?
+4. Compare the [GGUF and MLX profiles](../../../../docs/evaluations/phase-20d-lmstudio.md#qwen-mlx-at-2048-tokens). Which reasoning setting did each request carry, which effective setting remains unknown, and what else changed when the elapsed time fell?
+5. Start with `2 -1` on the data stack. Trace the quoted and direct-call bodies in the [dispatch comparison](../../../../docs/evaluations/phase-20d-model-review.md#why-the-dispatch-case-has-two-scores). Which stack value does the oracle observe, and what extra evidence establishes execution-token use?

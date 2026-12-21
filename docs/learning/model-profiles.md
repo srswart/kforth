@@ -43,3 +43,47 @@ python3 -m unittest discover -s tests/synthesis -p test_hosted.py
 The first body leaves 38. The second leaves 1. Both pass the shown example, so the separate oracle records one solved control and one false acceptance. Replay must reproduce the request settings as well as the winner. Change the output cap and the old prompt fails comparison. The exploratory profile cannot register a formal comparison. In a formal run B permits 48 hosted calls, C permits 384 and D permits at most 384 more. Eight hundred and sixteen calls is an upper bound. Enumeration can end D before dispatch, and each dispatch must independently fit the remaining spending authorization.
 
 </details>
+
+## 143 · Which failure can the checker explain?
+
+Predict the one integer left by `2 5 9 outside-distance`. Now inspect Inkling's original single attempt. Decide whether the compiler received anything it could check and whether the separate oracle ran.
+
+```sh
+python3 - <<'PY'
+import json
+from pathlib import Path
+row = json.loads(Path("docs/evaluations/lmstudio-20d/inkling/outside-distance-B.json").read_text())
+reply = row["calls"][0]["response"]
+print(reply["choices"][0], reply["usage"])
+print(row["attempts"], row["winner"])
+PY
+```
+
+<details><summary>Check the prediction against the evidence</summary>
+
+The expected stack is `[3]` because 2 is three units below the interval. Inkling spent 2,048 completion tokens, of which the server classified 2,046 as reasoning. The finish reason was `length` and the body was empty. The attempt list is empty because decoding stopped before the first checker call. There was no selected word to execute on the oracle. A wrong integer at runtime would require an executable body.
+
+For a counterexample, compare the reference and mutant in the [frozen plan](../evaluations/phase-20d-harder-public-plan.json) on `11 5 9`. The reference computes `max(5 − 11, 0) + max(11 − 9, 0) = 2`. The mutant reverses the second subtraction and returns 0. Here the checker has an executable candidate and an example that distinguishes the two.
+
+</details>
+
+
+### Try the same diagnosis on Qwen MLX
+
+Predict whether the checker saw a rounding body or the oracle observed an incorrect integer. Inspect the actual completion, including its punctuation, before interpreting the score.
+
+```sh
+python3 - <<'PYCODE'
+import json
+from pathlib import Path
+row = json.loads(Path("docs/evaluations/lmstudio-20d/qwen-mlx/nearest-five-B.json").read_text())
+choice = row["calls"][0]["response"]["choices"][0]
+print(choice["finish_reason"], repr(choice["message"]["content"]), row["attempts"])
+PYCODE
+```
+
+<details><summary>Compare the decoder and runtime outcomes</summary>
+
+The reply ended normally, but its Markdown fences prevented the decoder from supplying a candidate. The attempt list is empty. If you separately execute the inner line on −8, `abs` discards the sign and the word returns +10. Removing the fences repairs the format alone. The original scored observation stays a format failure. [Worked trace and evidence](../evaluations/phase-20d-lmstudio.md#qwen-mlx-at-2048-tokens)
+
+</details>

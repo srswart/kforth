@@ -1,0 +1,42 @@
+{
+  "id": "header-value",
+  "group": "ownership",
+  "condition": "C",
+  "model": "qwen/qwen4-35b-a3b",
+  "task_digest": "11031acdfc7268111ee5a1b14de8e7ec1fadb5ee0511c4e5ea4366114b251e6c",
+  "calls": [
+    {
+      "prompt": "{\"max_tokens\":2048,\"messages\":[{\"content\":\"Write one kforth body line only. No definition, comments, semicolon or markdown. Use listed words, integers and if else then. Top at right. Forth true = -1. 5 dup 4 > if 10 + else 10 - then After > the stack is [5,-1]. if removes -1. The true branch adds 10. \\\"hi\\\" string & len nip len consumes the reference. nip can then remove the owner below the count.\",\"role\":\"system\"},{\"content\":\"{\\\"goal\\\":\\\"header-value\\\",\\\"signature\\\":\\\"( Buffer -- i32 )\\\",\\\"intent\\\":\\\"Consume a buffer of at least two bytes. Decode the unsigned little-endian 16-bit value starting at byte zero.\\\",\\\"loops\\\":false,\\\"vocabulary\\\":{\\\"&\\\":\\\"T -- T &T  Borrow a String, Image, Buffer or record for reading.\\\",\\\"*\\\":\\\"i32 i32 -- i32  Multiply two integers with wrapping.\\\",\\\"+\\\":\\\"i32 i32 -- i32  Add two integers with wrapping.\\\",\\\">r\\\":\\\"T --  Move the top value to this word's return stack.\\\",\\\"b@\\\":\\\"&Buffer i32 -- i32  Read a byte at a zero-based index.\\\",\\\"drop\\\":\\\"T --  Discard a value or end a borrow.\\\",\\\"nip\\\":\\\"A B -- B  Discard the second value.\\\",\\\"r>\\\":\\\"-- T  Restore the top saved value to the data stack.\\\",\\\"swap\\\":\\\"A B -- B A  Exchange the top two values.\\\"},\\\"clauses\\\":[],\\\"examples\\\":[\\\"T{ 1 2 packet header-value -> 513 }T\\\",\\\"T{ 0 1 packet header-value -> 256 }T\\\"],\\\"laws\\\":[],\\\"repair\\\":null}\",\"role\":\"user\"}],\"model\":\"qwen/qwen4-35b-a3b\",\"reasoning_effort\":\"low\",\"temperature\":0}",
+      "sha256": "a8dd829a69f0e6c1f6e6f61e7a99146e18609c84e416dfccdc2a898fc2bb9f8c",
+      "response": {
+        "model": "qwen/qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 381,
+          "completion_tokens": 941,
+          "total_tokens": 1322,
+          "completion_tokens_details": {
+            "reasoning_tokens": 913
+          }
+        },
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "message": {
+              "content": "`& >r b@ r> swap b@ 256 * + nip`"
+            }
+          }
+        ]
+      },
+      "elapsed_ns": 16052335792
+    }
+  ],
+  "score": "no_answer",
+  "attempts": [],
+  "elapsed_ns": 16052875416,
+  "enum_ns": 0,
+  "enumerated": 0,
+  "seed": 42,
+  "split": 42,
+  "status": "no_answer",
+  "winner": null
+}

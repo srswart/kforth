@@ -1,0 +1,85 @@
+{
+  "id": "nearest-five",
+  "group": "arithmetic",
+  "condition": "C",
+  "model": "qwen/qwen4-35b-a3b",
+  "task_digest": "40563438a4bc78f7cd8fe12dcb042812747e8ba2cb694b4cc85feb314c61a129",
+  "calls": [
+    {
+      "prompt": "{\"max_tokens\":2048,\"messages\":[{\"content\":\"Write one kforth body line only. No definition, comments, semicolon or markdown. Use listed words, integers and if else then. Top at right. Forth true = -1. 5 dup 4 > if 10 + else 10 - then After > the stack is [5,-1]. if removes -1. The true branch adds 10. \\\"hi\\\" string & len nip len consumes the reference. nip can then remove the owner below the count.\",\"role\":\"system\"},{\"content\":\"{\\\"goal\\\":\\\"nearest-five\\\",\\\"signature\\\":\\\"( i32 -- i32 )\\\",\\\"intent\\\":\\\"Round a small signed integer to the nearest multiple of five. Handle negative inputs symmetrically.\\\",\\\"loops\\\":false,\\\"vocabulary\\\":{\\\"*\\\":\\\"i32 i32 -- i32  Multiply two integers with wrapping.\\\",\\\"+\\\":\\\"i32 i32 -- i32  Add two integers with wrapping.\\\",\\\"-\\\":\\\"i32 i32 -- i32  Subtract the top value from the one below, wrapping in 32 bits.\\\",\\\"/\\\":\\\"i32 i32 -- i32  Divide by the top value, truncating toward zero.\\\",\\\"0<\\\":\\\"i32 -- i32  Push -1 if the top is less than zero, else 0.\\\",\\\"abs\\\":\\\"i32 -- i32  Absolute value with wrapping at the most negative integer.\\\",\\\"dup\\\":\\\"T -- T T  Copy an integer, token, location or static text.\\\",\\\"negate\\\":\\\"i32 -- i32  Reverse the sign with wrapping.\\\"},\\\"clauses\\\":[],\\\"examples\\\":[\\\"T{ 7 nearest-five -> 5 }T\\\",\\\"T{ 3 nearest-five -> 5 }T\\\"],\\\"laws\\\":[],\\\"repair\\\":null}\",\"role\":\"user\"}],\"model\":\"qwen/qwen4-35b-a3b\",\"reasoning_effort\":\"low\",\"temperature\":0}",
+      "sha256": "0b630c7413331318dcf431974b096803af7bf6e44a4b87b059e6cac8b98ede0d",
+      "response": {
+        "model": "qwen/qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 383,
+          "completion_tokens": 1420,
+          "total_tokens": 1803,
+          "completion_tokens_details": {
+            "reasoning_tokens": 1402
+          }
+        },
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "message": {
+              "content": "dup 0< if negate then 2 + 5 / 5 *"
+            }
+          }
+        ]
+      },
+      "elapsed_ns": 22836701750
+    },
+    {
+      "prompt": "{\"max_tokens\":2048,\"messages\":[{\"content\":\"Write one kforth body line only. No definition, comments, semicolon or markdown. Use listed words, integers and if else then. Top at right. Forth true = -1. 5 dup 4 > if 10 + else 10 - then After > the stack is [5,-1]. if removes -1. The true branch adds 10. \\\"hi\\\" string & len nip len consumes the reference. nip can then remove the owner below the count.\",\"role\":\"system\"},{\"content\":\"{\\\"goal\\\":\\\"nearest-five\\\",\\\"signature\\\":\\\"( i32 -- i32 )\\\",\\\"intent\\\":\\\"Round a small signed integer to the nearest multiple of five. Handle negative inputs symmetrically.\\\",\\\"loops\\\":false,\\\"vocabulary\\\":{\\\"*\\\":\\\"i32 i32 -- i32  Multiply two integers with wrapping.\\\",\\\"+\\\":\\\"i32 i32 -- i32  Add two integers with wrapping.\\\",\\\"-\\\":\\\"i32 i32 -- i32  Subtract the top value from the one below, wrapping in 32 bits.\\\",\\\"/\\\":\\\"i32 i32 -- i32  Divide by the top value, truncating toward zero.\\\",\\\"0<\\\":\\\"i32 -- i32  Push -1 if the top is less than zero, else 0.\\\",\\\"abs\\\":\\\"i32 -- i32  Absolute value with wrapping at the most negative integer.\\\",\\\"dup\\\":\\\"T -- T T  Copy an integer, token, location or static text.\\\",\\\"negate\\\":\\\"i32 -- i32  Reverse the sign with wrapping.\\\"},\\\"clauses\\\":[],\\\"examples\\\":[\\\"T{ 7 nearest-five -> 5 }T\\\",\\\"T{ 3 nearest-five -> 5 }T\\\"],\\\"laws\\\":[],\\\"repair\\\":[\\\"dup 0< if negate then 2 + 5 / 5 *\\\",\\\"Withheld\\\"]}\",\"role\":\"user\"}],\"model\":\"qwen/qwen4-35b-a3b\",\"reasoning_effort\":\"low\",\"temperature\":0}",
+      "sha256": "06162c00b4fee245860fa94f6613e9dcd4ab0e911b227af125298fd5b60e5627",
+      "response": {
+        "model": "qwen/qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 401,
+          "completion_tokens": 548,
+          "total_tokens": 949,
+          "completion_tokens_details": {
+            "reasoning_tokens": 530
+          }
+        },
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "message": {
+              "content": "dup 0< if negate then 2 + 5 / 5 *"
+            }
+          }
+        ]
+      },
+      "elapsed_ns": 10956196042
+    }
+  ],
+  "score": "exhausted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "body": "dup 0< if negate then 2 + 5 / 5 *",
+      "gate_ns": 282042,
+      "inconclusive": false,
+      "outcome": "Withheld",
+      "round": 1,
+      "seed": 42
+    },
+    {
+      "attempt": 2,
+      "body": "dup 0< if negate then 2 + 5 / 5 *",
+      "gate_ns": 1377375,
+      "inconclusive": false,
+      "outcome": "Withheld",
+      "round": 2,
+      "seed": 42
+    }
+  ],
+  "elapsed_ns": 33797241375,
+  "enum_ns": 0,
+  "enumerated": 0,
+  "seed": 42,
+  "split": 42,
+  "status": "exhausted",
+  "winner": null
+}

@@ -1,0 +1,24 @@
+{
+  "id": "weighted-radius",
+  "group": "structure",
+  "condition": "C",
+  "model": "thinkingmachines/inkling-2-mini",
+  "task_digest": "4618e8631231704d6b68104ccfac41427ad9673bd045796fd320a5bf3ea86000",
+  "calls": [
+    {
+      "prompt": "{\"max_tokens\":6144,\"messages\":[{\"content\":\"Write one kforth body line only. No definition, comments, semicolon or markdown. Use listed words, integers and if else then. Top at right. Forth true = -1. 5 dup 4 > if 10 + else 10 - then After > the stack is [5,-1]. if removes -1. The true branch adds 10. \\\"hi\\\" string & len nip len consumes the reference. nip can then remove the owner below the count.\",\"role\":\"system\"},{\"content\":\"{\\\"goal\\\":\\\"weighted-radius\\\",\\\"signature\\\":\\\"( Waypoint -- i32 )\\\",\\\"intent\\\":\\\"Multiply the sample weight by the Manhattan distance of its nested point from the origin.\\\",\\\"loops\\\":false,\\\"vocabulary\\\":{\\\"*\\\":\\\"i32 i32 -- i32  Multiply two integers with wrapping.\\\",\\\"+\\\":\\\"i32 i32 -- i32  Add two integers with wrapping.\\\",\\\">r\\\":\\\"T --  Move the top value to this word's return stack.\\\",\\\"abs\\\":\\\"i32 -- i32  Absolute value with wrapping at the most negative integer.\\\",\\\"dup\\\":\\\"T -- T T  Copy an integer, token, location or static text.\\\",\\\"pos.*\\\":\\\"( pos -- i32 i32 )\\\",\\\"pos.x\\\":\\\"( pos -- i32 )\\\",\\\"pos.y\\\":\\\"( pos -- i32 )\\\",\\\"r>\\\":\\\"-- T  Restore the top saved value to the data stack.\\\",\\\"swap\\\":\\\"A B -- B A  Exchange the top two values.\\\",\\\"waypoint.*\\\":\\\"( waypoint -- Pos i32 )\\\",\\\"waypoint.at\\\":\\\"( waypoint -- Pos )\\\",\\\"waypoint.weight\\\":\\\"( waypoint -- i32 )\\\"},\\\"clauses\\\":[],\\\"examples\\\":[\\\"T{ -3 4 Pos 2 Waypoint weighted-radius -> 14 }T\\\",\\\"T{ 0 0 Pos 5 Waypoint weighted-radius -> 0 }T\\\"],\\\"laws\\\":[],\\\"repair\\\":null}\",\"role\":\"user\"}],\"model\":\"thinkingmachines/inkling-2-mini\",\"reasoning_effort\":\"low\",\"temperature\":0}",
+      "sha256": "266c4117350eda35ed50542f383eb5b1b589ecad5c891f531e38c0df49380bc6",
+      "response": null,
+      "elapsed_ns": 1197084
+    }
+  ],
+  "score": "infrastructure",
+  "attempts": [],
+  "elapsed_ns": 1386541,
+  "enum_ns": 0,
+  "enumerated": 0,
+  "seed": 42,
+  "split": 42,
+  "status": "infrastructure",
+  "winner": null
+}

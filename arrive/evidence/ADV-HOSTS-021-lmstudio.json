@@ -1,0 +1,12 @@
+[
+  {
+    "file": "tests/synthesis/lmstudio_public.py",
+    "quote": "    meta = next(m for m in models if any(i[\"id\"] == model for i in m[\"loaded_instances\"]))",
+    "kind": "reason",
+    "basis": "observed",
+    "advance": "ADV-HOSTS-021",
+    "body": "Initial discovery listed two Inkling instances under the same model key and quantization, while Qwen had a model key but no loaded instance. The user unloaded the duplicate. Matching a loaded instance ID preserved that selection without implicitly loading Qwen.",
+    "evidence": "Local GET /api/v1/models before selection and GET /v1/models after the duplicate was unloaded.",
+    "serves": {"advance": "ADV-HOSTS-021", "question": 4}
+  }
+]

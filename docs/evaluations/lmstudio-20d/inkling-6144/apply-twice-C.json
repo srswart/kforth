@@ -1,0 +1,24 @@
+{
+  "id": "apply-twice",
+  "group": "structure",
+  "condition": "C",
+  "model": "thinkingmachines/inkling-2-mini",
+  "task_digest": "8596f7d1a522476919166f697ddb60a5df7f38e58a8c620de4e41b9d4ac5547d",
+  "calls": [
+    {
+      "prompt": "{\"max_tokens\":6144,\"messages\":[{\"content\":\"Write one kforth body line only. No definition, comments, semicolon or markdown. Use listed words, integers and if else then. Top at right. Forth true = -1. 5 dup 4 > if 10 + else 10 - then After > the stack is [5,-1]. if removes -1. The true branch adds 10. \\\"hi\\\" string & len nip len consumes the reference. nip can then remove the owner below the count.\",\"role\":\"system\"},{\"content\":\"{\\\"goal\\\":\\\"apply-twice\\\",\\\"signature\\\":\\\"( i32 i32 -- i32 )\\\",\\\"intent\\\":\\\"Given a value and a flag, select the rise execution token for nonzero, otherwise fall. Apply that same transformation twice to the value.\\\",\\\"loops\\\":false,\\\"vocabulary\\\":{\\\">r\\\":\\\"T --  Move the top value to this word's return stack.\\\",\\\"dup\\\":\\\"T -- T T  Copy an integer, token, location or static text.\\\",\\\"execute\\\":\\\"… xt -- …  Invoke the quoted word with its checked stack effect.\\\",\\\"fall\\\":\\\"fall ( i32 -- i32 )\\\",\\\"r>\\\":\\\"-- T  Restore the top saved value to the data stack.\\\",\\\"rise\\\":\\\"rise ( i32 -- i32 )\\\",\\\"swap\\\":\\\"A B -- B A  Exchange the top two values.\\\"},\\\"clauses\\\":[],\\\"examples\\\":[\\\"T{ 2 -1 apply-twice -> 22 }T\\\",\\\"T{ -2 1 apply-twice -> -14 }T\\\"],\\\"laws\\\":[],\\\"repair\\\":null}\",\"role\":\"user\"}],\"model\":\"thinkingmachines/inkling-2-mini\",\"reasoning_effort\":\"low\",\"temperature\":0}",
+      "sha256": "77df9e8eea54f2f354f88273e3d510ad96f36fc8e46055f577c2c7344aebed70",
+      "response": null,
+      "elapsed_ns": 1387667
+    }
+  ],
+  "score": "infrastructure",
+  "attempts": [],
+  "elapsed_ns": 1645417,
+  "enum_ns": 0,
+  "enumerated": 0,
+  "seed": 42,
+  "split": 42,
+  "status": "infrastructure",
+  "winner": null
+}

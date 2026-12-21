@@ -1,0 +1,42 @@
+{
+  "id": "outside-distance",
+  "group": "arithmetic",
+  "condition": "B",
+  "model": "thinkingmachines/inkling-2-mini",
+  "task_digest": "73b13296132a3868f76d6607002cb4f549b63129c1740107044aa027d6045113",
+  "calls": [
+    {
+      "prompt": "{\"max_tokens\":6144,\"messages\":[{\"content\":\"Write one kforth body line only. No definition, comments, semicolon or markdown. Use listed words, integers and if else then. Top at right. Forth true = -1. 5 dup 4 > if 10 + else 10 - then After > the stack is [5,-1]. if removes -1. The true branch adds 10. \\\"hi\\\" string & len nip len consumes the reference. nip can then remove the owner below the count.\",\"role\":\"system\"},{\"content\":\"{\\\"goal\\\":\\\"outside-distance\\\",\\\"signature\\\":\\\"( i32 i32 i32 -- i32 )\\\",\\\"intent\\\":\\\"Given value, lower and upper limits in that order, return the nonnegative distance to the inclusive interval. Lower never exceeds upper. Inputs are small signed integers.\\\",\\\"loops\\\":false,\\\"vocabulary\\\":{\\\"+\\\":\\\"i32 i32 -- i32  Add two integers with wrapping.\\\",\\\"-\\\":\\\"i32 i32 -- i32  Subtract the top value from the one below, wrapping in 32 bits.\\\",\\\">r\\\":\\\"T --  Move the top value to this word's return stack.\\\",\\\"dup\\\":\\\"T -- T T  Copy an integer, token, location or static text.\\\",\\\"max\\\":\\\"i32 i32 -- i32  Keep the larger signed value.\\\",\\\"min\\\":\\\"i32 i32 -- i32  Keep the smaller signed value.\\\",\\\"over\\\":\\\"A B -- A B A  Copy the second value. It must be an integer, token, location or static text.\\\",\\\"r>\\\":\\\"-- T  Restore the top saved value to the data stack.\\\",\\\"swap\\\":\\\"A B -- B A  Exchange the top two values.\\\"},\\\"clauses\\\":[],\\\"examples\\\":[\\\"T{ 2 5 9 outside-distance -> 3 }T\\\",\\\"T{ 7 5 9 outside-distance -> 0 }T\\\"],\\\"laws\\\":[],\\\"repair\\\":null}\",\"role\":\"user\"}],\"model\":\"thinkingmachines/inkling-2-mini\",\"reasoning_effort\":\"low\",\"temperature\":0}",
+      "sha256": "340f0f7ae2eac98344f7654dfe4301e5556d933ae58d03ce7d63f07123e5409a",
+      "response": {
+        "model": "thinkingmachines/inkling-2-mini",
+        "usage": {
+          "prompt_tokens": 481,
+          "completion_tokens": 6144,
+          "total_tokens": 6625,
+          "completion_tokens_details": {
+            "reasoning_tokens": 6142
+          }
+        },
+        "choices": [
+          {
+            "finish_reason": "length",
+            "message": {
+              "content": ""
+            }
+          }
+        ]
+      },
+      "elapsed_ns": 557253276584
+    }
+  ],
+  "score": "no_answer",
+  "attempts": [],
+  "elapsed_ns": 557253522958,
+  "enum_ns": 0,
+  "enumerated": 0,
+  "seed": 42,
+  "split": 42,
+  "status": "no_answer",
+  "winner": null
+}

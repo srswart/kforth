@@ -1,0 +1,24 @@
+{
+  "id": "header-value",
+  "group": "ownership",
+  "condition": "B",
+  "model": "thinkingmachines/inkling-2-mini",
+  "task_digest": "11031acdfc7268111ee5a1b14de8e7ec1fadb5ee0511c4e5ea4366114b251e6c",
+  "calls": [
+    {
+      "prompt": "{\"max_tokens\":6144,\"messages\":[{\"content\":\"Write one kforth body line only. No definition, comments, semicolon or markdown. Use listed words, integers and if else then. Top at right. Forth true = -1. 5 dup 4 > if 10 + else 10 - then After > the stack is [5,-1]. if removes -1. The true branch adds 10. \\\"hi\\\" string & len nip len consumes the reference. nip can then remove the owner below the count.\",\"role\":\"system\"},{\"content\":\"{\\\"goal\\\":\\\"header-value\\\",\\\"signature\\\":\\\"( Buffer -- i32 )\\\",\\\"intent\\\":\\\"Consume a buffer of at least two bytes. Decode the unsigned little-endian 16-bit value starting at byte zero.\\\",\\\"loops\\\":false,\\\"vocabulary\\\":{\\\"&\\\":\\\"T -- T &T  Borrow a String, Image, Buffer or record for reading.\\\",\\\"*\\\":\\\"i32 i32 -- i32  Multiply two integers with wrapping.\\\",\\\"+\\\":\\\"i32 i32 -- i32  Add two integers with wrapping.\\\",\\\">r\\\":\\\"T --  Move the top value to this word's return stack.\\\",\\\"b@\\\":\\\"&Buffer i32 -- i32  Read a byte at a zero-based index.\\\",\\\"drop\\\":\\\"T --  Discard a value or end a borrow.\\\",\\\"nip\\\":\\\"A B -- B  Discard the second value.\\\",\\\"r>\\\":\\\"-- T  Restore the top saved value to the data stack.\\\",\\\"swap\\\":\\\"A B -- B A  Exchange the top two values.\\\"},\\\"clauses\\\":[],\\\"examples\\\":[\\\"T{ 1 2 packet header-value -> 513 }T\\\",\\\"T{ 0 1 packet header-value -> 256 }T\\\"],\\\"laws\\\":[],\\\"repair\\\":null}\",\"role\":\"user\"}],\"model\":\"thinkingmachines/inkling-2-mini\",\"reasoning_effort\":\"low\",\"temperature\":0}",
+      "sha256": "06a03db4c318297b18b32c829af4fdc0a96fac2dd013b4caf20f065ab3b6339f",
+      "response": null,
+      "elapsed_ns": 1331541
+    }
+  ],
+  "score": "infrastructure",
+  "attempts": [],
+  "elapsed_ns": 1511167,
+  "enum_ns": 0,
+  "enumerated": 0,
+  "seed": 42,
+  "split": 42,
+  "status": "infrastructure",
+  "winner": null
+}
