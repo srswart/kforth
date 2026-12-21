@@ -1,0 +1,2 @@
+package kforth:boundary;
+world bytes { export reverse-bytes: func(input: list<u8>) -> list<u8>; }

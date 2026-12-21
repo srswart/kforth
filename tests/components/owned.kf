@@ -1,0 +1,14 @@
+0 variable left
+0 variable right
+export : reverse-bytes ( Buffer -- Buffer )
+    0 left ! & len 1- right !
+    begin left @ right @ < while
+        & left @ b@ >r & right @ b@ >r
+        &mut left @ r> b! &mut right @ r> b!
+        left @ 1+ left ! right @ 1- right !
+    repeat ;
+export : echo-text ( String -- String ) ;
+test: boundaries
+    T{ 2 buffer &mut 0 195 b! &mut 1 169 b! reverse-bytes & 0 b@ nip -> 169 }T
+    T{ 0 buffer reverse-bytes & len nip -> 0 }T
+    T{ "é" string echo-text & len nip -> 2 }T ;

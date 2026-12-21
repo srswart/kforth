@@ -1,0 +1,2 @@
+package kforth:boundary;
+world text { export echo-text: func(input: string) -> string; }
