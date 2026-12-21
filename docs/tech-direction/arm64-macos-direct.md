@@ -1,8 +1,8 @@
 # Direct ARM64 compilation for macOS
 
-**Proposed target:** `arm64-macos-direct`. Compile a checked kforth command to Apple ARM64 assembly, assemble and link it with Apple’s tools, and deliver one Mach-O executable. The intended user can copy that executable to a compatible Apple Silicon Mac and run it without kforth, Cargo, Rust, Wasmtime or a separately installed kforth runtime.
+**Implemented integer target.** On Apple Silicon, `kforth build FILE --target arm64-macos-direct` lowers checked words to ARM64 assembly and links a standalone Mach-O command using the local Apple SDK. File, library, project and locked-bundle builds use the usual frontend. The [integer exercise](../learning/arm64-integer.md) runs against the checkout.
 
-The existing `native` target already produces a Mach-O executable on this Mac. The proposed change is to the build path: users would compile kforth applications without generating Rust or invoking Cargo. Keep `native` available as the reference implementation. The prototype below is runnable today. The CLI spelling, runtime interface and delivery stages in this document are proposals.
+Stage 1 uses a small C command shim embedded in the compiler. It supports integer words, calls, control flow, staged definitions and transactional UTF-8 output. The driver targets macOS 13.0. Execution has been verified on macOS 27.3. The Rust-backed `native` command remains the behavioral reference. The resource archive, compiled test probes and later delivery stages below describe planned work.
 
 ## Reuse boundary
 
@@ -16,7 +16,7 @@ The natural handoff is `CheckedModule`. Within each word, an instruction already
 | Storage transactions and work accounting | Reuse limits and runtime checks. If both targets later need the same analysis of possible writes, extract the existing call-graph analysis. A native command can start with one draft state for the entire invocation. |
 | Component export wrappers | The command starts at a private `main ( -- i32 )`. A bowling program can test its scorer logic directly. Its WIT exports, canonical allocator and HTTP host belong to its component packaging. |
 
-Add a `DirectArm64Macos` driver variant alongside `DirectWasm`, and a proposed `src/backend/arm64_macos/` emitter that accepts checked words and returns assembly or a diagnostic. The driver owns tool invocation and artifact publication. Extract shared decisions incrementally. A broad rewrite of the working Wasm emitter would add risk before a second target has demonstrated a need for it. [Build dispatch](../../src/driver/build/mod.rs) · [Command entry selection](../../src/backend/mod.rs)
+The `DirectArm64Macos` driver variant uses the [ARM64 emitter](../../src/backend/arm64_macos/mod.rs) to turn reachable checked words into assembly or a diagnostic. The driver owns tool invocation and artifact publication. Extract shared decisions incrementally. A broad rewrite of the working Wasm emitter would add risk before a second target has demonstrated a need for it. [Build dispatch](../../src/driver/build/mod.rs) · [Command entry selection](../../src/backend/mod.rs)
 
 ### Compile-time expansion and runtime dispatch
 
@@ -126,7 +126,7 @@ The [ARM64 delivery plan](../roadmap.md#proposed-apple-silicon-command-target) l
 | 3. Broader parity | Records, collections, execution tokens, bindings, instrumented contracts, assertions/laws, tasks and channels | Publish a fixture-by-feature matrix against Rust-backed native, covering the union of portable words supported by the two Wasm routes. Record the expected behavior wherever the routes differ. Include the compiler recipe that emits `execute`, typed dispatch with caller depth, and generic record owners. For tasks, test value ordering, limits, cleanup and actual worker overlap before claiming threaded parity. Exercise repeated failures and verify source diagnostics. |
 | 4. Distribution and performance | Runtime/CLI upgrade pairing, oldest supported OS, clean-machine execution and measurements | Verify installed builds without Cargo, inspect dependencies and signature, test concurrent rebuilds and mismatched runtime versions. Record cold/warm build time, startup, throughput, binary size and memory for identical workloads. Include the compiler/runtime distribution size. |
 
-Proposed Stage 1 acceptance from the checkout, after implementation:
+Stage 1 smoke test with a CLI built from this checkout:
 
 ```sh
 exe=$(kforth build examples/math.kf --target arm64-macos-direct) &&

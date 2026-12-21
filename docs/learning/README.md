@@ -126,3 +126,5 @@ With x set to zero, the second line leaves the image and 178. `see fresh` now sh
 - Attempt the [practice prompts](practice.jsonl) before opening the [answer key and model evaluation guidance](checks.md). The same questions work for a human or a model.
 - Read the [advance questions](../../arrive/systems/081-freecast-core/advances/ADV-CORE-004.md#check-for-understanding). Find their linked experiments with `cfunote list src/runtime/mod.rs` or read the [saved annotations](../../arrive/evidence/ADV-CORE-004.json) in any checkout.
 - For a new concept, start with a minimal program, change one token, predict the failure and trace the responsible path. Record the explanation here and the observed decision or failed attempt at its source anchor. Link the relevant advance and test. Keep proposed words out of executable examples until they work.
+
+On Apple Silicon, [trace an integer command](arm64-integer.md) from checked values through its Mach-O entry and output streams.

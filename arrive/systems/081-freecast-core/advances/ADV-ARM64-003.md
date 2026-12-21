@@ -6,21 +6,21 @@ advance:
   primary_component: "arm64"
   components: ["arm64", "runtime", "backend", "hosts"]
   started_at: "2026-12-21T17:46:34.214151+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: "2026-12-21T18:07:41.702272+00:00"
   review_time_estimate_minutes: 45
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["tdd:red-green", "tests:integration", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -29,16 +29,22 @@ The integer command milestone covers checked arithmetic, Unicode output, exit st
 
 Depends on [ADV-ARM64-002](ADV-ARM64-002.md). [Technical direction](../../../../docs/tech-direction/arm64-macos-direct.md)
 
-## Planned implementation tasks
+## Behavioral change
 
-- [ ] Lower comparisons, bit operations, checked shifts, wrapping arithmetic and widened division. Preserve the two-result stack order of /mod.
-- [ ] Buffer output until success. Implement the existing result-on-stderr convention for commands which emitted text. Add a differential integer acceptance job on Apple Silicon.
+The integer lowerer emits wrapping operations, all-bits-set comparisons, checked shifts and widened signed division. The command shim encodes Unicode scalars, stages up to 8192 bytes and publishes output on success. Failed inner calls propagate a status and byte site.
+
+## Implementation tasks
+
+- [x] Lower comparisons, bit operations, checked shifts, wrapping arithmetic and widened division. Preserve the two-result stack order of /mod.
+- [x] Buffer output until success. Implement the existing result-on-stderr convention for commands which emitted text. Add a differential integer acceptance job on Apple Silicon.
 
 ## Acceptance and evidence
 
-Run the integer baseline commands below. Compare stdout, stderr and exit code against native for ordinary and output-producing programs. Exercise -7 3 /mod, i32::MIN divided by -1, division by zero, a shift of 32, and a failure after staged output. Make a true flag of 1 or a reversed quotient/remainder fail the suite.
+The first integer gate rejected division and output operations. The completed Apple Silicon differential gate checks exit codes, exact success streams, and the shared reason for a language failure. NUL and four-byte UTF-8 output survive publication. Exactly 8192 bytes succeed. An extra byte, an invalid scalar, division by zero and invalid shift counts discard pending output and exit 101. Modified copies of generated assembly exposed both negative controls. The mask returned 0 after changing true to 1, and the signed division expression returned −1 after exchanging its result slots. The unmodified commands returned 42 and 1.
 
-Run from the checkout on Apple Silicon. Run once with the current native reference, then with the proposed target after implementation. A missing target or a mismatch fails the command.
+Run `cargo build --locked && python3 tests/arm64_macos/integer.py -v` on Apple Silicon. [Executable acceptance tests](../../../../tests/arm64_macos/integer.py) · [Worked exercise](../../../../docs/learning/arm64-integer.md)
+
+Run the fixture smoke loop from the checkout with the current CLI on PATH. Set `KFORTH_ACCEPT_TARGET=arm64-macos-direct` to select the new target.
 
 ```sh
 (
@@ -63,7 +69,7 @@ Keep integer output provisional if either byte stream or a failure observation d
 
 ## Check for Understanding
 
-1. Predict the stack for -7 3 /mod.
-2. Where is a zero divisor checked before ARM division?
-3. Where should the numeric result appear if the word emitted text?
-4. Which case distinguishes true = -1 from true = 1?
+1. Predict each stack in `-7 3 /mod -`. Which output slot receives the remainder in [integer.rs](../../../../src/backend/arm64_macos/integer.rs)?
+2. Follow `-2147483648 -1 /` and then `1 0 /` through division lowering. Where does widening matter and which path reaches the command shim with a failure?
+3. Predict stdout, stderr and exit for `65 emit 42` and `65 emit 1 0 /` in [the exercise](../../../../docs/learning/arm64-integer.md). Which buffer carries the A?
+4. How would `IF` and `42 and` respond differently to a faulty true value of 1? Name the instruction and the test that distinguish them.

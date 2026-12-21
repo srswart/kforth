@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-21T17:46:34Z'
+  updated_at: '2026-12-21T18:06:30Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -1466,21 +1466,21 @@ passes:
           - id: "ADV-ARM64-001"
             advance_id: "ADV-ARM64-001"
             title: "Link the first checked integer word as an ARM64 command"
-            status: "planned"
+            status: "done"
             owner: "081-freecast"
             dependencies: ["ADV-BACKEND-020"]
             notes: "Build an integer literal returned by a private main into a thin ARM64 Mach-O. The executable prints its value and exits successfully after being copied away from the build tree."
           - id: "ADV-ARM64-002"
             advance_id: "ADV-ARM64-002"
             title: "Preserve word frames, branches and staged calls"
-            status: "planned"
+            status: "done"
             owner: "081-freecast"
             dependencies: ["ADV-ARM64-001"]
             notes: "Nested calls, loops, depth queries and generated integer words carry the same values across calls and joins as Rust-backed native."
           - id: "ADV-ARM64-003"
             advance_id: "ADV-ARM64-003"
             title: "Qualify integer semantics and command output"
-            status: "planned"
+            status: "done"
             owner: "081-freecast"
             dependencies: ["ADV-ARM64-002"]
             notes: "The integer command milestone covers checked arithmetic, Unicode output, exit status and observable failures."

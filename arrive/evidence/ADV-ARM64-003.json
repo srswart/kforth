@@ -1,0 +1,15 @@
+[
+  {
+    "file": "src/backend/arm64_macos/integer.rs",
+    "quote": "store(out, 9, inst.outputs[0].id);",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I swapped only the two destination offsets for /mod in a copy of the emitted assembly and relinked it. The process still exited zero, but the command computing -7 3 /mod - changed from 1 to -1.",
+    "advance": "ADV-ARM64-003",
+    "serves": {
+      "advance": "ADV-ARM64-003",
+      "question": 1
+    },
+    "evidence": "ADV-ARM64-003, tests/arm64_macos/integer.py"
+  }
+]

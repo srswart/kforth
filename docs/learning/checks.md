@@ -638,3 +638,7 @@ Run the two commands in [Predict the next read](wasm-exports.md#predict-the-next
 ## T70 and D70 · Metered byte spans
 
 Use the [scan exercise](byte-span.md) and [separate answers](byte-span-answers.md). Check both the returned offset and the charge for inspecting a nonmember.
+
+## T71 and D71 · ARM64 result and failure paths
+
+Use the [integer command exercise](arm64-integer.md) and [worked answers](arm64-integer-answers.md). Compare the flag through a bit mask and test output both before a successful return and before a zero divisor.

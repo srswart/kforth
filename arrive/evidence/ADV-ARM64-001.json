@@ -1,0 +1,15 @@
+[
+  {
+    "file": "tests/arm64_macos/integer.py",
+    "quote": "rejected = self.build(env=bad_env)",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "The first unsupported-operation probe used `\"x\" string len`. The frontend rejected len because it requires a loan, so this probe never reached the target. Borrowing for len made the target rejection observable with the Apple toolchain deliberately unavailable.",
+    "advance": "ADV-ARM64-001",
+    "serves": {
+      "advance": "ADV-ARM64-001",
+      "question": 4
+    },
+    "evidence": "ADV-ARM64-001, tests/arm64_macos/integer.py"
+  }
+]

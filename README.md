@@ -212,6 +212,16 @@ cargo run --quiet --locked --example bundle -- inspect examples/library/kforth.l
 
 The [example](examples/bundle.rs) lists Base, Double and Triple at 1.0.0 without running the program. A built inspector needs only the bundle and an independently trusted copy of the lock. Review the caller separately before execution. [Lesson 95](docs/learning/phase-19.md#95--what-travels-with-a-locked-project) shows what happens if one byte changes.
 
+## Build a direct Apple Silicon command
+
+On an Apple Silicon Mac with the Command Line Tools installed, build a standalone Mach-O from the checkout:
+
+```sh
+exe=$(cargo run --quiet --locked -- build examples/math.kf --target arm64-macos-direct) && "$exe"
+```
+
+This prints 49. Integer arithmetic, branches, loops, staged words and UTF-8 output are supported. The resulting executable uses the macOS system library. [Trace the result and output paths](docs/learning/arm64-integer.md).
+
 ## Try direct WebAssembly generation
 
 A Wasm backend turns checked kforth code into a `.wasm` file. The `wasm` route generates Rust and runs Cargo. The `wasm-direct` route writes the module inside kforth with no external compiler. Both can run locally in a browser or Node. Neither requires a cloud service.
