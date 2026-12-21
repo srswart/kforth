@@ -1,0 +1,100 @@
+{
+  "scope": "public exploratory controls",
+  "plan_file": "phase-20d-gpt55-dispatch-rerun-plan.json",
+  "plan_sha256": "5908369e97798ad67d9a98931c7c0d6ac385dbd7fa1c3f0f45382de6188bdfe8",
+  "freeze_commit": "2c4b63b",
+  "spend_and_usage": {
+    "gpt-5.5-2026-04-23": {
+      "dispatches": 2,
+      "input_tokens": 662,
+      "cached_input": 0,
+      "output_tokens": 1030,
+      "reasoning_tokens": 988,
+      "estimated_nusd": 34210000
+    }
+  },
+  "ledger": {
+    "starting_available_nusd": 4587998000,
+    "new_estimated_nusd": 34210000,
+    "new_unreported_reserve_nusd": 0,
+    "cumulative_reported_nusd": 213332000,
+    "cumulative_reserve_nusd": 232880000,
+    "available_nusd": 4553788000
+  },
+  "cells": [
+    {
+      "task": "apply-twice",
+      "condition": "C",
+      "model": "gpt-5.5-2026-04-23",
+      "group": "structure",
+      "calls": [
+        {
+          "prompt_sha256": "4214fdd1e315a096585c8089e2a5506196864b9cecfeddaadd47999c91dc7938",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "if rise else fall then dup >r execute r> execute",
+          "usage": {
+            "prompt_tokens": 317,
+            "completion_tokens": 533,
+            "total_tokens": 850,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 512,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 17575000
+        },
+        {
+          "prompt_sha256": "d677461f0ef26139091c1b3b02283c1c35f1c4cf8bfd9aa156fc9909a663afa3",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "if rise else fall then dup >r execute r> execute",
+          "usage": {
+            "prompt_tokens": 345,
+            "completion_tokens": 497,
+            "total_tokens": 842,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 476,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 16635000
+        }
+      ],
+      "score": "exhausted",
+      "winner": null,
+      "exact_replay": true,
+      "checked_attempts": [
+        "Check · execute requires an execution token at body byte 30",
+        "Check · execute requires an execution token at body byte 30"
+      ],
+      "scores": {
+        "correctness": 0,
+        "execution_token_technique": 0,
+        "maximum_each": 1,
+        "correctness_basis": "Both proposed bodies failed static checking before oracle execution. No winner was selected.",
+        "technique_basis": "Each branch calls a word directly and leaves its integer result. dup >r saves a copy of that integer, so the first execute has no execution token.",
+        "offline_positive_control": {
+          "body": "if ' rise else ' fall then dup >r execute r> execute",
+          "gate_passed": true,
+          "oracle_passed": true,
+          "source": "Pre-existing frozen known solution, not a model proposal."
+        }
+      }
+    }
+  ]
+}
