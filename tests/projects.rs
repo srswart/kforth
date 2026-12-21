@@ -287,3 +287,44 @@ fn project_startup_never_executes_caller_code() {
     lab.fails(&args, "direct");
     lab.fails(&["check", "--project", "app"], "direct");
 }
+
+#[test]
+fn solve_only_writes_after_success_and_reopens_stale_goals(){
+ let lab=Lab::new("solve");
+ let file=lab.0.join("main.kf");
+ let lock=lab.0.join("kforth.solve.lock");
+ let s=": h ( i32 -- i32 ) 1+ ; goal: g ( i32 -- i32 ) using: h T{ 3 g -> 4 }T ; goal: k ( i32 -- i32 ) using: 1- T{ 3 k -> 2 }T ; : main ( -- i32 ) 4 g k ;";
+ fs::write(&file,s).unwrap();
+ for action in ["check","test","build"]{lab.fails(&[action,"main.kf"],"--goal g");}
+ assert!(!lock.exists());
+ let log=lab.ok(&["solve","main.kf","--offline","--goal","g"]);
+ assert!(log.contains("warning")&&log.contains("0 withheld")&&log.contains("+ h"),"{log}");
+ let first=fs::read_to_string(&lock).unwrap();
+ lab.fails(&["check","main.kf"],"--goal k");
+ lab.ok(&["solve","main.kf","--goal","k"]);
+ lab.ok(&["check","main.kf"]);
+ lab.ok(&["test","main.kf"]);
+ let both=fs::read_to_string(&lock).unwrap();
+ assert!(both.starts_with(&first));
+ fs::write(&file,s.replace("1+","2*")).unwrap();
+ for action in ["check","test","build"]{lab.fails(&[action,"main.kf"],"--goal g");}
+ lab.fails(&["solve","main.kf","--goal","g"],"exhausted");
+ assert_eq!(fs::read_to_string(&lock).unwrap(),both);
+ fs::write(&file,"goal: g ( i32 -- i32 ) ;").unwrap();
+ lab.fails(&["solve","main.kf"],"examples or a law");
+ fs::write(&file,s).unwrap();
+ fs::write(&lock,both.replace("body\":\"h","body\":\"k")).unwrap();
+ lab.fails(&["check","main.kf"],"body hash");
+}
+
+#[test]
+fn project_inspection_checks_both_locks(){
+ let lab=Lab::new("goal-project");
+ fs::write(lab.0.join("g.kf"),include_str!("../examples/goal.kf")).unwrap();
+ lab.create("project","../g.kf");
+ lab.fails(&["project","inspect","project"],"--goal limit");
+ lab.ok(&["solve","--project","project"]);
+ lab.ok(&["project","inspect","project"]);
+ lab.ok(&["check","--project","project"]);
+ lab.fails(&["project","bundle","project","out.kfb"],"goal");
+}
