@@ -1,7 +1,8 @@
 //! Lower the reachable, checked integer dictionary to Darwin AArch64 assembly.
 mod frame;
+mod integer;
 use super::Contracts;
-use crate::checker::{Binary, CheckedModule, Comparison, Op, Unary, Word};
+use crate::checker::{CheckedModule, Op, Word};
 use frame::{Frame, address, constant, load, store};
 use std::fmt::Write;
 
@@ -67,12 +68,12 @@ fn emit_word(out: &mut String, id: usize, word: &Word<'_>) -> Result<(), String>
                 address(out, 2, outputs.first().map_or(frame.scratch, |v| v.id));
                 constant(out, 3, inst.prefix_len as u32);
                 out.push_str(" ldur w9, [x29, #-20]\n add w3, w3, w9\n");
-                writeln!(out, " bl Lword{target}\n cbnz w0, Lreturn{id}").unwrap();
+                writeln!(out, " bl Lword{target}\n cbz w0, 1f\n b Lreturn{id}\n1:").unwrap();
                 continue;
             }
             Op::If { otherwise } => {
                 load(out, 9, inputs[0].id);
-                writeln!(out, " cbz w9, L{id}_{otherwise}").unwrap();
+                writeln!(out, " cbnz w9, 1f\n b L{id}_{otherwise}\n1:").unwrap();
                 continue;
             }
             Op::Else { after } | Op::Repeat { start: after, .. } => {
@@ -86,38 +87,35 @@ fn emit_word(out: &mut String, id: usize, word: &Word<'_>) -> Result<(), String>
             }
             Op::LoopTest { until, after } => {
                 load(out, 9, inputs[0].id);
-                let branch = if until { "cbz" } else { "cbnz" };
-                writeln!(out, " {branch} w9, L{id}_{}", pc + 1).unwrap();
+                let exit = if until { "cbnz" } else { "cbz" };
+                writeln!(out, " {exit} w9, 1f\n b L{id}_{}\n1:", pc + 1).unwrap();
                 frame.parallel_copy(out, &inputs[1..], outputs);
                 writeln!(out, " b L{id}_{after}").unwrap();
                 continue;
             }
-            Op::Add | Op::Multiply | Op::Binary(Binary::Subtract | Binary::Max) => {
-                load(out, 9, inputs[0].id);
-                load(out, 10, inputs[1].id);
-                out.push_str(match inst.op {
-                    Op::Add => " add w9, w9, w10\n",
-                    Op::Multiply => " mul w9, w9, w10\n",
-                    Op::Binary(Binary::Max) => " cmp w9, w10\n csel w9, w9, w10, gt\n",
-                    _ => " sub w9, w9, w10\n",
-                });
-            }
-            Op::Unary(op) => {
-                load(out, 9, inputs[0].id);
-                match op {
-                    Unary::Offset(n) => {
-                        constant(out, 10, n as u32);
-                        out.push_str(" add w9, w9, w10\n");
-                    }
-                    Unary::Zero(cmp) => {
-                        writeln!(out, " cmp w9, #0\n csetm w9, {}", condition(cmp)).unwrap();
-                    }
-                    Unary::Negate => out.push_str(" neg w9, w9\n"),
-                    Unary::Abs => out.push_str(" cmp w9, #0\n cneg w9, w9, lt\n"),
-                    Unary::Double => out.push_str(" lsl w9, w9, #1\n"),
-                    Unary::Half => out.push_str(" asr w9, w9, #1\n"),
-                    Unary::Invert => out.push_str(" mvn w9, w9\n"),
+            Op::Emit | Op::Print | Op::Cr => {
+                let helper = if inst.op == Op::Print {
+                    "number"
+                } else {
+                    "emit"
+                };
+                out.push_str(" ldur x0, [x29, #-16]\n");
+                if inst.op == Op::Cr {
+                    constant(out, 1, 10);
+                } else {
+                    load(out, 1, inputs[0].id);
                 }
+                constant(out, 2, inst.span.start as u32);
+                writeln!(out, " bl _kf_{helper}\n cbz w0, 1f\n b Lreturn{id}\n1:").unwrap();
+                continue;
+            }
+            Op::Add
+            | Op::Multiply
+            | Op::Binary(_)
+            | Op::Unary(_)
+            | Op::Within
+            | Op::Divide { .. } => {
+                integer::lower(out, inst, id);
             }
             op => {
                 return Err(format!(
@@ -139,15 +137,4 @@ fn emit_word(out: &mut String, id: usize, word: &Word<'_>) -> Result<(), String>
     )
     .unwrap();
     Ok(())
-}
-
-fn condition(cmp: Comparison) -> &'static str {
-    match cmp {
-        Comparison::Equal => "eq",
-        Comparison::NotEqual => "ne",
-        Comparison::Less => "lt",
-        Comparison::Greater => "gt",
-        Comparison::LessEqual => "le",
-        Comparison::GreaterEqual => "ge",
-    }
 }

@@ -71,3 +71,12 @@ jobs:
           name: kforth-${{ runner.os }}-${{ runner.arch }}
           path: target/kit/
           if-no-files-found: error
+
+  arm64-integer:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: cargo build --locked
+      - run: python3 tests/arm64_macos/integer.py -v
