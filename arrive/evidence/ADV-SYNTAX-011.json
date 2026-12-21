@@ -1,0 +1,15 @@
+[
+  {
+    "file": "stdlib/bytes.kf",
+    "quote": "pub : first-difference ( Buffer Buffer -- i32 )",
+    "kind": "reason",
+    "basis": "observed",
+    "body": "The bowling generator used separate hash and status assertions for each body. A single call with the readable [7,4] fixture reproduced both the exact 422 reply and status on five runners. Comparing offsets makes a changed roll index reviewable in that same fixture.",
+    "evidence": "docs/learning/cockpit-answers.md, Compare with the application",
+    "advance": "ADV-SYNTAX-011",
+    "serves": {
+      "advance": "ADV-SYNTAX-011",
+      "question": 5
+    }
+  }
+]

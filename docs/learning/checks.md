@@ -626,3 +626,7 @@ For the completed Phase 14 baseline see the [trial report](../evaluations/phase-
 ## D67 · Owned Wasm export
 
 Use [the byte-order exercise and its separate answer](wasm-exports.md). The host must receive [169, 195] for reverse-bytes on UTF-8 é and the original character for echo-text. Character reversal leaves this input unchanged. Omitting post-return prevents the next normal export. Run `python3 tests/components/owned.py target/debug/kforth` after building the CLI.
+
+## T68, D68, R68 and W68
+
+Use the [bowling exercises](cockpit.md) and [worked answers, controls and runner evidence](cockpit-answers.md).

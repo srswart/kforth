@@ -1406,7 +1406,7 @@ passes:
           - id: ADV-STDLIB-006
             advance_id: ADV-STDLIB-006
             title: "Parse signed decimal bytes and return formatted integer text"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: []
             notes: "Give application code checked decimal conversion over bytes and an owned String result."
@@ -1421,3 +1421,23 @@ passes:
             owner: 081-freecast
             dependencies: ["ADV-WIT-009", "ADV-STDLIB-006"]
             notes: "Run the downstream scoring contract through a kforth-only application under wash dev."
+  - id: pass-cockpit
+    title: Application fixtures and interactive word review
+    order: 21
+    phases:
+      - id: phase-cockpit
+        title: Review a bowling word in a local terminal
+        order: 38
+        items:
+          - id: ADV-SYNTAX-011
+            advance_id: ADV-SYNTAX-011
+            title: "Read quoted fixtures as exact UTF-8 bytes"
+            status: done
+            owner: 081-freecast
+            dependencies: []
+          - id: ADV-REPL-007
+            advance_id: ADV-REPL-007
+            title: "Review checked words in a terminal cockpit"
+            status: done
+            owner: 081-freecast
+            dependencies: ["ADV-SYNTAX-011", "ADV-STDLIB-006"]

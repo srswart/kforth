@@ -22,6 +22,12 @@ test: counts-and-squares
 
 Run `kforth check --project .`, then `kforth test --project .`. Expect four passing assertions. In `kforth repl --project .`, enter `main` for `[ 9 ]`. Use `words` to discover names and `see square` to inspect a definition. Keep top-level expressions in the REPL and executable file code inside definitions.
 
+For interactive review, open `kforth cockpit --project .`. Use `/` for a word, Tab for pending goals and `e` for an isolated example. A proposal shows its exact body and verification results before session activation or publication.
+
+## Text for application protocols
+
+Write quoted JSON as `r#"{"score":42}"#`. The closing delimiter is `"#`; backslashes are literal. Use `string & utf8-bytes nip` to turn a literal into an owned Buffer. Use `& 1 utf8@` on an owned String to retain the owner and inspect its second UTF-8 byte. With the Bytes and Text modules supplied and imported, `from-text`, `first-difference`, `decimal` and `parse-decimal` implement byte-exact fixtures and signed decimal conversion. Parse results contain the integer and a validity flag. Use `Cursor` and `ReadResult` to carry a parser position together with its owned input. [Module contracts](tech-direction/standard-library.md#protocol-text-and-exact-bytes)
+
 ## Read and write stack effects
 
 - Stack diagrams read from left to right, with the top at the right. In `( i32 i32 -- i32 )`, the two inputs are consumed and one integer is returned. The checker enforces the declared types and depth. Compare `dup *` with `dup dup *`: the latter leaves an extra integer and fails the signature check.

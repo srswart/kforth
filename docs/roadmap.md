@@ -327,3 +327,7 @@ The [design review and runnable baseline](tech-direction/wasm-components.md) tra
 | Serve and echo requests with checked resources | [ADV-WIT-006](../arrive/systems/081-freecast-core/advances/ADV-WIT-006.md), [ADV-WIT-007](../arrive/systems/081-freecast-core/advances/ADV-WIT-007.md), [ADV-WIT-008](../arrive/systems/081-freecast-core/advances/ADV-WIT-008.md), [ADV-WIT-009](../arrive/systems/081-freecast-core/advances/ADV-WIT-009.md) |
 | Convert decimal values in the portable library | [ADV-STDLIB-006](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-006.md) |
 | Qualify the downstream bowling service | [ADV-WIT-010](../arrive/systems/081-freecast-core/advances/ADV-WIT-010.md) |
+
+## Application fixtures and the first developer cockpit
+
+Signed decimal conversion, UTF-8 byte access and raw literals support a handwritten bowling fixture. The native terminal cockpit browses local projects and reviews checked word proposals. [Run the walkthrough](learning/cockpit.md) · [Executed cases and remaining questions](learning/cockpit-answers.md).

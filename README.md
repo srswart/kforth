@@ -258,3 +258,7 @@ To try an editor connection, run `cargo build --locked` and `python3 -B examples
 ## Learn more
 
 Explore the [learning guide](https://github.com/srswart/freecast/blob/master/docs/learning/README.md), [development instructions](https://github.com/srswart/freecast/blob/master/docs/development.md) and [roadmap](https://github.com/srswart/freecast/blob/master/docs/roadmap.md).
+
+## Review a project in the terminal
+
+Run `kforth cockpit --project .` to browse words, find pending goals, trace an example and compare a replacement body before saving. Try the [bowling walkthrough](docs/learning/cockpit.md).

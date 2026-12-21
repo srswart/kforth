@@ -1,0 +1,15 @@
+[
+  {
+    "file": "src/repl/cockpit.rs",
+    "quote": "let Some(mut scratch) = revision.session.clone() else {",
+    "kind": "keep",
+    "basis": "observed",
+    "body": "The faulty bowling proposal passes the three-pin trial but stores eleven in the four-pin trial. The follow-up three-pin trial is meaningful only when setup starts over independently on both revisions. The repeated four-pin control produced the same divergent stacks.",
+    "evidence": "tests/cockpit.rs, saved_and_proposed_are_isolated_and_rechecked_before_publication",
+    "advance": "ADV-REPL-007",
+    "serves": {
+      "advance": "ADV-REPL-007",
+      "question": 2
+    }
+  }
+]
