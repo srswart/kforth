@@ -1,0 +1,13 @@
+\ An ordinary release erases the clauses. kforth test always checks them.
+: limit ( v i32 lo i32 hi i32 -- r i32 )
+    requires{ lo hi <= }
+    ensures{ lo r <= r hi <= and v lo >= v hi <= and 0= r v = or and }
+    >r max r> min ;
+
+test: bounds
+    T{ 9 1 4 limit -> 4 }T
+    T{ 2 4 1 limit -> trap }T ;
+
+law: inside ( v i32 lo i32 hi i32 -- i32 )
+    assume{ lo hi <= }
+    v lo hi limit dup lo >= swap hi <= and ;

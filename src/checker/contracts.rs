@@ -165,7 +165,9 @@ impl<'a> Body<'a, '_> {
             self.budget.as_deref(),
         )?;
         self.instructions.push(Instruction {
-            op: Op::Drop,
+            op: Op::ContractCheck {
+                post: c.opener.value.eq_ignore_ascii_case("ensures{"),
+            },
             inputs: vec![value],
             outputs: vec![],
             prefix_len: 0,
@@ -351,6 +353,7 @@ fn pure(
                 | Op::FromReturn
                 | Op::PeekReturn
                 | Op::Stack(_)
+                | Op::ContractCheck { .. }
                 | Op::Drop
                 | Op::Add
                 | Op::Multiply

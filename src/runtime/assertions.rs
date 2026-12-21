@@ -94,7 +94,8 @@ impl CheckedModule<'_> {
         let words = self.test_words();
         self.compare_since(prefix, |id| {
             let probe = &self.suite.probes[id];
-            let run = || {
+            let mut failure = None;
+            let mut run = || {
                 execute_frame(
                     Expression {
                         words: &words,
@@ -105,6 +106,7 @@ impl CheckedModule<'_> {
                     &mut storage.clone(),
                     &mut view.clone(),
                     None,
+                    &mut failure,
                 )
             };
             // A test is synchronous. Do not replay or consume the editor's worker batch.
@@ -117,7 +119,15 @@ impl CheckedModule<'_> {
                 Err(e @ ("worker startup failed" | "worker panicked" | "task cancelled")) => {
                     Err(e.into())
                 }
-                Err(e) => Ok(Observation::Trap(e.into())),
+                Err(e) => Ok(Observation::Trap(if let Some(d) = failure {
+                    format!(
+                        "contract {} {}",
+                        d.span.start,
+                        d.call_span.unwrap_or_default().start
+                    )
+                } else {
+                    e.into()
+                })),
             }
         })
     }

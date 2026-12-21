@@ -817,7 +817,7 @@ def inventory(cases):
     ui = INVENTORY["interactive"]
     graphs = INVENTORY["libraries"]
     libraries = {path for paths in graphs.values() for path in paths}
-    classified = [*roots, *rejected, *libraries, *INVENTORY["sessions"], INVENTORY["assertions"], ui]
+    classified = [*roots, *rejected, *libraries, *INVENTORY["sessions"], INVENTORY["contracts"], INVENTORY["assertions"], ui]
     if len(set(classified)) != len(classified) or not graphs.keys() <= roots:
         raise RuntimeError("overlapping fixture roles or unused library graph")
     files = {p.relative_to(ROOT).as_posix() for d in ("examples", "tests/fixtures", "stdlib")

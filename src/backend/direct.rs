@@ -519,6 +519,7 @@ fn lower(
             }
             // Moves only change which IDs the next instruction uses.
             Op::Swap | Op::ToReturn | Op::FromReturn => continue,
+            Op::ContractCheck { .. } => return Err("contract check".into()),
             Op::Drop => release(out, 0),
             Op::Dup | Op::PeekReturn | Op::Borrow | Op::BorrowMut => {
                 frame.transfer(out, inst.inputs[0], *inst.outputs.last().unwrap());

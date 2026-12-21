@@ -16,6 +16,7 @@ pub type Span = std::ops::Range<usize>;
 pub struct Diagnostic {
     pub span: Span,
     pub message: String,
+    pub call_span: Option<Span>,
     /// Where a conflicting loan began, if this is a borrow error.
     pub borrow_span: Option<Span>,
     /// Name being generated when a staged computation failed.
@@ -27,6 +28,7 @@ impl Diagnostic {
         Self {
             span,
             message: message.into(),
+            call_span: None,
             borrow_span: None,
             expansion_span: None,
         }
@@ -77,6 +79,9 @@ impl Diagnostic {
             format!("`{token}`")
         };
         let mut message = format!("{site}: error at {location}: {}", self.message);
+        if let Some(site) = self.call_span {
+            message.push_str(&format!("\n{}: note: called here", location_at(site.start)));
+        }
         if let Some(site) = self.borrow_span {
             let at = location_at(site.start);
             let kind = if source[site].eq_ignore_ascii_case("&mut") {

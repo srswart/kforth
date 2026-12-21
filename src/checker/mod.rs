@@ -140,6 +140,9 @@ pub enum SequenceOp {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Op<'a> {
+    ContractCheck {
+        post: bool,
+    },
     NewSequence,
     SequenceLen,
     Sequence {
@@ -1266,6 +1269,7 @@ fn take_inputs(
         Ok(stack.split_off(start))
     };
     let expected: &[Type] = match op {
+        Op::ContractCheck { .. } => unreachable!("private contract check"),
         Op::Pack => unreachable!("record constructor"),
         Op::NewSequence => unreachable!("sequence constructor"),
         Op::SequenceLen => {
@@ -1298,6 +1302,7 @@ fn take_inputs(
             records::check_field(&earlier[record], args[0], field, span)?;
             return Ok(args);
         }
+        Op::ContractCheck { .. } => unreachable!("private contract check"),
         Op::Cell(_) | Op::BufferCell(_) => unreachable!("generated cell declaration"),
         Op::Fetch => &[Type::Cell],
         Op::TakeBuffer => &[Type::BufferCell],
@@ -2114,6 +2119,7 @@ impl<'a> Body<'a, '_> {
             | Op::Begin { .. }
             | Op::LoopTest { .. }
             | Op::Repeat { .. } => unreachable!("handled as a block"),
+            Op::ContractCheck { .. } => unreachable!("private contract check"),
             Op::Pack => unreachable!("record constructor"),
             Op::NewSequence => unreachable!("sequence constructor"),
             Op::SequenceLen => vec![fresh(Type::I32)],
@@ -2181,6 +2187,7 @@ impl<'a> Body<'a, '_> {
                 args[0],
                 fresh(Type::Exclusive(args[0].ty.resource().unwrap())),
             ],
+            Op::ContractCheck { .. } => unreachable!("private contract check"),
             Op::Cell(_) | Op::BufferCell(_) => unreachable!("generated cell declaration"),
             Op::Buffer | Op::TakeBuffer => vec![fresh(Type::Buffer)],
             Op::WriteByte | Op::CopyBytes => vec![],

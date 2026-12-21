@@ -122,6 +122,7 @@ fn portable_vocabulary() {
         Op::Emit,
         Op::Cr,
         Op::Print,
+        Op::ContractCheck { .. },
         Op::Drop,
         Op::Add,
         Op::Multiply,

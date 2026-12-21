@@ -54,6 +54,7 @@ pub(super) fn run(
         channels: Vec::new(),
         storage: &mut Store::default(),
         output: Default::default(),
+        failure: None,
         stage_site: None,
         steps: 100_000,
         image_work: 0,

@@ -8,6 +8,7 @@ fn execute(program: &Submission<'_>, stack: &[Value]) -> Result<Vec<Value>, &'st
         &mut Store::default(),
         &mut View::default(),
         None,
+        &mut None,
     )
     .map(|(stack, _)| stack)
 }
@@ -98,6 +99,7 @@ fn charge_each_pass_and_only_one_snapshot_copy() {
         jobs: Vec::new(),
         channels: Vec::new(),
         words: &[],
+        failure: None,
         stage_site: None,
         storage: &mut Store::default(),
         output: Default::default(),
@@ -183,6 +185,7 @@ fn conditional_paths_share_one_budget_and_skip_untaken_work() {
         jobs: Vec::new(),
         channels: Vec::new(),
         words: &[],
+        failure: None,
         stage_site: None,
         storage: &mut Store::default(),
         output: Default::default(),
@@ -247,6 +250,7 @@ fn loop_iterations_reuse_slots_and_share_the_instruction_budget() {
             jobs: Vec::new(),
             channels: Vec::new(),
             words: &[],
+            failure: None,
             stage_site: None,
             storage: &mut Store::default(),
             output: Default::default(),
@@ -304,6 +308,7 @@ fn loop_image_writes_detach_the_committed_snapshot_only_once() {
         jobs: Vec::new(),
         channels: Vec::new(),
         words: &[],
+        failure: None,
         stage_site: None,
         storage: &mut Store::default(),
         output: Default::default(),
@@ -396,16 +401,25 @@ fn prompt_test_does_not_run_cases_loaded_from_an_editor_file() {
 }
 
 #[test]
-fn contract_checks_precede_publication_and_keep_both_sites(){
-    let mut s=crate::repl::Session::default();
+fn contract_checks_precede_publication_and_keep_both_sites() {
+    let mut s = crate::repl::Session::default();
     s.submit("7 variable cell : guarded ( x i32 -- r i32 ) requires{ x 0> } ensures{ r x = } 9 cell ! 65 emit 1+ ; : wrapper ( i32 -- i32 ) guarded ; 42").unwrap();
-    for (input,which) in [("0 guarded","requires{"),("4 ' guarded execute","ensures{"),("4 wrapper","ensures{")] {
-        let message=s.submit(input).unwrap_err();
-        assert!(message.contains(which)&&message.contains("called here"),"{message}");
-        assert_eq!(s.take_output(),"");
+    for (input, which) in [
+        ("0 guarded", "requires{"),
+        ("4 ' guarded execute", "ensures{"),
+        ("4 wrapper", "ensures{"),
+    ] {
+        let message = s.submit(input).unwrap_err();
+        assert!(
+            message.contains(which) && message.contains("called here"),
+            "{message}"
+        );
+        assert_eq!(s.take_output(), "");
     }
-    assert_eq!(s.submit("cell @").unwrap(),"[ 42, 7 ]");
-    run(": dec ( x i32 -- r i32 ) ensures{ x 3 = r 0= and } begin 1- dup 0= until ; 3 dec").unwrap();
-    run(": keep ( s String -- r String ) requires{ s len } ensures{ r len } ; \"Hi\" string keep").unwrap();
+    assert_eq!(s.submit("cell @").unwrap(), "[ 42, 7 ]");
+    run(": dec ( x i32 -- r i32 ) ensures{ x 3 = r 0= and } begin 1- dup 0= until ; 3 dec")
+        .unwrap();
+    run(": keep ( s String -- r String ) requires{ s len } ensures{ r len } ; \"Hi\" string keep")
+        .unwrap();
     assert!(run(": spin ( -- ) requires{ begin 0 until 1 } ; spin").is_err());
 }

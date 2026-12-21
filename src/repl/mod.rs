@@ -771,8 +771,25 @@ impl Session {
                 checked.module.words(),
             )
         });
-        let (stack, output) =
-            runtime::evaluate(&checked, &self.stack, &mut storage, &mut view, trace)?;
+        let mut failure = None;
+        let (stack, output) = runtime::evaluate(
+            &checked,
+            &self.stack,
+            &mut storage,
+            &mut view,
+            trace,
+            &mut failure,
+        )
+        .map_err(|reason| match failure {
+            Some(d) => {
+                if let Some(p) = project {
+                    p.render(d, "editor")
+                } else {
+                    d.render_input("input", &source, prefix)
+                }
+            }
+            None => reason.to_string(),
+        })?;
         check_pixels(&stack, 0)?;
         let reserved: usize = stack
             .iter()

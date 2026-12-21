@@ -861,6 +861,7 @@ fn emit_word(
                 }
                 continue;
             }
+            Op::ContractCheck { .. } => unreachable!("contract checks need instrumented emission"),
             Op::Dup | Op::PeekReturn => format!("v{}", args[0].id),
             Op::Swap | Op::Drop | Op::ToReturn | Op::FromReturn => continue,
         };

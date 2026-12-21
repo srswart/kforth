@@ -118,6 +118,7 @@ pub(super) fn validate_targets(
                 | Op::Begin { .. }
                 | Op::LoopTest { .. }
                 | Op::Repeat { .. }
+                | Op::ContractCheck { .. }
                 | Op::Execute => {}
                 _ => {
                     return Err(Diagnostic::new(

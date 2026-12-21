@@ -113,6 +113,7 @@ pub(crate) fn evaluate(
     storage: &mut Store,
     view: &mut View,
     trace: Option<debug::Trace<'_>>,
+    failure: &mut Option<crate::Diagnostic>,
 ) -> Result<(Vec<Value>, String), &'static str> {
     #[cfg(target_arch = "wasm32")]
     remote::dictionary(program.dictionary);
@@ -126,6 +127,7 @@ pub(crate) fn evaluate(
         storage,
         view,
         trace,
+        failure,
     )
 }
 
@@ -141,6 +143,7 @@ fn execute_frame(
     storage: &mut Store,
     view: &mut View,
     mut trace: Option<debug::Trace<'_>>,
+    failure: &mut Option<crate::Diagnostic>,
 ) -> Result<(Vec<Value>, String), &'static str> {
     tasks::begin();
     storage.begin();
@@ -170,13 +173,17 @@ fn execute_frame(
             storage,
             output: output::Output::default(),
             words: expression.words,
+            failure: None,
             stage_site: None,
             steps: 100_000,
             image_work: IMAGE_WORK_LIMIT,
             bytes: TEXT_WORK_LIMIT,
         };
         let mut frame = stack.iter().cloned().map(Some).collect();
-        machine.run(expression.instructions, &mut frame, 0, 0, trace.as_mut())?;
+        if let Err(e) = machine.run(expression.instructions, &mut frame, 0, 0, trace.as_mut()) {
+            *failure = machine.failure.take();
+            return Err(e);
+        }
         let stack = expression
             .outputs
             .iter()
@@ -202,6 +209,7 @@ pub(crate) fn staged_integers(
         output: output::Output::default(),
         words,
         steps: *remaining,
+        failure: None,
         stage_site: Some(0..0),
         bytes: 0,
         image_work: 0,
@@ -248,6 +256,7 @@ struct Machine<'a, 's, 'env: 's> {
     view: &'a mut View,
     output: output::Output,
     words: &'env [Word<'env>],
+    failure: Option<crate::Diagnostic>,
     stage_site: Option<crate::Span>,
     steps: usize,
     image_work: usize,
@@ -794,6 +803,18 @@ impl Machine<'_, '_, '_> {
                     };
                     Token { target, effect }
                 }
+                Op::ContractCheck { post } => {
+                    if get(0).integer() == 0 {
+                        let reason = if post {
+                            "postcondition failed"
+                        } else {
+                            "precondition failed"
+                        };
+                        self.failure = Some(crate::Diagnostic::new(inst.span.clone(), reason));
+                        return Err(reason);
+                    }
+                    continue;
+                }
                 Op::Call(_) | Op::Execute => {
                     let (index, inputs) = if let Op::Call(index) = inst.op {
                         (index, inst.inputs.as_slice())
@@ -815,7 +836,12 @@ impl Machine<'_, '_, '_> {
                         depth + 1,
                         base + inst.prefix_len,
                         trace.as_deref_mut(),
-                    )?;
+                    )
+                    .inspect_err(|_| {
+                        if let Some(failure) = &mut self.failure {
+                            failure.call_span.get_or_insert_with(|| inst.span.clone());
+                        }
+                    })?;
                     if let Some(debug) = trace.as_deref_mut() {
                         debug.leave();
                     }
