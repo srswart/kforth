@@ -11,6 +11,38 @@ pub(super) fn owned(word: &Word<'_>) -> bool {
             .any(|v| matches!(v.ty, Type::Buffer | Type::String))
 }
 
+pub(super) fn flat_arity(word: &Word<'_>) -> usize {
+    word.inputs
+        .iter()
+        .map(|v| if v.ty == Type::I32 { 1 } else { 2 })
+        .sum()
+}
+
+/// Both core emitters must expose the same helper names and flat signatures.
+pub(super) fn validate_exports(words: &[Word<'_>]) -> Result<(), String> {
+    let mut names = std::collections::HashSet::from([String::from("cabi_realloc")]);
+    for word in words.iter().filter(|w| owned(w)) {
+        if flat_arity(word) > 16 {
+            return Err(format!(
+                "owned export `{}` exceeds 16 flat Wasm parameters",
+                word.name
+            ));
+        }
+        if word
+            .output
+            .is_some_and(|v| matches!(v.ty, Type::String | Type::Buffer))
+        {
+            names.insert(format!("cabi_post_{}", word.name));
+        }
+    }
+    for w in words.iter().filter(|w| w.exported) {
+        if names.contains(w.name) {
+            return Err(format!("canonical ABI export name collision: {}", w.name));
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn runtime(out: &mut String) {
     out.push_str("mod exchange {\n");
     out.push_str(include_str!("exchange.rs"));
@@ -31,12 +63,6 @@ pub(super) fn emit(
         } else {
             params.extend([format!("ptr{n}: usize"), format!("len{n}: usize")]);
         }
-    }
-    if params.len() > 16 {
-        return Err(format!(
-            "owned export `{}` exceeds 16 flat Wasm parameters",
-            word.name
-        ));
     }
     let result = word.output.map(|v| v.ty);
     let abi_result = match result {

@@ -307,12 +307,17 @@ fn only_owned_wasm_exports_add_canonical_entry_points() {
     let plain = generate("export : cabi_realloc ( -- i32 ) 4 ;", Target::Wasm);
     assert!(!plain.source.contains("mod exchange"));
     let m = check("export : id ( String -- String ) ; : main ( -- i32 ) 0 ;").unwrap();
-    assert!(emit_wasm(&m).unwrap_err().contains("owned exports"));
+    assert!(emit_wasm(&m).is_ok());
     for target in [Target::Native, Target::Wasi] {
         assert!(emit(&m, target).unwrap_err().contains("--target wasm"));
     }
     for name in ["cabi_realloc", "cabi_post_id"] {
         let code = format!("export : id ( Buffer -- Buffer ) ; export : {name} ( -- ) ;");
+        assert!(
+            emit_wasm(&check(&code).unwrap())
+                .unwrap_err()
+                .contains("collision")
+        );
         assert!(
             emit(&check(&code).unwrap(), Target::Wasm)
                 .unwrap_err()
@@ -323,6 +328,11 @@ fn only_owned_wasm_exports_add_canonical_entry_points() {
         "export : many ( {} -- ) {} ;",
         "Buffer ".repeat(9),
         "drop ".repeat(9)
+    );
+    assert!(
+        emit_wasm(&check(&wide).unwrap())
+            .unwrap_err()
+            .contains("16 flat")
     );
     assert!(
         emit(&check(&wide).unwrap(), Target::Wasm)

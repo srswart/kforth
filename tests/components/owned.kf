@@ -17,3 +17,15 @@ test: boundaries
 export : calls-so-far ( -- i32 ) calls @ ;
 export : remember-text ( String i32 -- String )
     calls @ 1+ calls ! >r & r> utf8-prefix nip ;
+
+export : mixed-size ( Buffer i32 String -- i32 )
+    & len nip + swap & len nip + ;
+export : echo-bytes ( Buffer -- Buffer ) ;
+export : fresh-size ( i32 -- i32 ) buffer & len nip ;
+
+0 buffer: first-slot
+0 buffer: second-slot
+0 buffer: third-slot
+export : over-retained ( -- String )
+    1048576 buffer first-slot ! 1048576 buffer second-slot ! 1 buffer third-slot !
+    99 calls ! "x" string ;

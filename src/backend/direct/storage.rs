@@ -48,16 +48,16 @@ pub(super) struct Storage<'a> {
     pub bindings: bindings::Helpers,
     pub sequences: Option<sequences::Pool>,
     pub strings: Option<strings::Strings<'a>>,
-    cells: i32, // bytes before the first buffer slot
-    table: i32, // total bytes in one metadata table
-    arena: i32, // first temporary byte after banks and literals
+    cells: i32,            // bytes before the first buffer slot
+    table: i32,            // total bytes in one metadata table
+    pub(super) arena: i32, // first temporary byte after banks and literals
     active: u32,
     cell_base: u32,
-    cursor: u32,
-    remaining: u32,
+    pub(super) cursor: u32,
+    pub(super) remaining: u32,
     pub(super) copy: u32,
     reserve: Option<u32>,
-    allocate: u32,
+    pub(super) allocate: u32,
     write: u32,
     commit: u32,
 }
@@ -96,6 +96,13 @@ impl<'a> Storage<'a> {
             && !deps.clone_image
         {
             return Ok(None);
+        }
+        if words.iter().any(super::super::component::owned) {
+            // An aligned ABI result record, also scratch while lifting inputs.
+            arena = arena.next_multiple_of(4) + 8;
+            if arena + 16 * MAX_BUFFER as u64 > ARENA_LIMIT as u64 {
+                return Err("wasm-direct: exchange exceeds address space".into());
+            }
         }
         if arena > ARENA_LIMIT as u64 {
             return Err("wasm-direct: storage layout exceeds address space".into());

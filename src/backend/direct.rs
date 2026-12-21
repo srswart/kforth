@@ -1,6 +1,7 @@
 //! Direct Wasm MVP emission. Link checked word IDs to private function indices.
 mod bindings;
 mod channels;
+mod exchange;
 mod output;
 mod records;
 mod sequences;
@@ -49,8 +50,9 @@ fn emit_module(
     words: &[Word<'_>],
     tests: Option<&super::harness::Harness<'_>>,
 ) -> Result<Vec<u8>, String> {
-    if tests.is_none() && words.iter().any(super::component::owned) {
-        return Err("wasm-direct: owned exports require --target wasm".into());
+    let owned = tests.is_none() && words.iter().any(super::component::owned);
+    if owned {
+        super::component::validate_exports(words)?;
     }
     let mut types = TypeSection::new();
     let mut funcs = FunctionSection::new();
@@ -81,17 +83,28 @@ fn emit_module(
         exports.export("memory", ExportKind::Memory, 0);
     }
 
-    let sites =
-        super::has_contracts(words).then(|| (global(&mut globals, 0), global(&mut globals, 0)));
-    let scheduler = (tests.is_some() || sites.is_some() || super::uses_tasks(words)).then(|| {
-        tasks::Scheduler::build(
-            store.as_ref().is_some_and(|s| s.strings.is_some()),
+    let exchange = owned.then(|| {
+        exchange::Exchange::build(
+            store.as_ref().expect("owned storage"),
             &mut types,
             &mut funcs,
             &mut code,
             &mut globals,
+            &mut exports,
         )
     });
+    let sites =
+        super::has_contracts(words).then(|| (global(&mut globals, 0), global(&mut globals, 0)));
+    let scheduler =
+        (owned || tests.is_some() || sites.is_some() || super::uses_tasks(words)).then(|| {
+            tasks::Scheduler::build(
+                store.as_ref().is_some_and(|s| s.strings.is_some()),
+                &mut types,
+                &mut funcs,
+                &mut code,
+                &mut globals,
+            )
+        });
 
     // Templates, compiler words and generic definitions have no runtime body.
     // Declare all bodies first: a call can reference a later private instance.
@@ -200,14 +213,24 @@ fn emit_module(
     let managed = output.is_some() || store.is_some() || scheduler.is_some();
     for (index, word, writes) in public {
         let target = if word.needs_depth || managed {
-            let wrapper = declare(
-                &mut types,
-                &mut funcs,
-                word.inputs.len(),
-                word.output.is_some(),
+            let boundary = exchange.as_ref().filter(|_| super::component::owned(word));
+            let arity = if boundary.is_some() {
+                super::component::flat_arity(word)
+            } else {
+                word.inputs.len()
+            };
+            let wrapper = declare(&mut types, &mut funcs, arity, word.output.is_some());
+            let owned_result = boundary.zip(
+                word.output
+                    .map(|v| v.ty)
+                    .filter(|ty| matches!(ty, Type::Buffer | Type::String)),
             );
-            let mut body = Function::new([]);
+            let result_local = arity as u32;
+            let mut body = Function::new(owned_result.map(|_| (1, ValType::I32)));
             let mut out = body.instructions();
+            if let Some(abi) = &exchange {
+                abi.ready(&mut out);
+            }
             if let Some((site, call)) = sites {
                 out.i32_const(0)
                     .global_set(site)
@@ -219,17 +242,27 @@ fn emit_module(
             }
             if let Some(store) = &store {
                 store.start(&mut out, writes);
+                if let Some(abi) = &exchange {
+                    abi.begin(&mut out, store, word);
+                }
             }
             if let Some(tasks) = &scheduler {
                 tasks.start(&mut out);
             }
-            for input in &word.inputs {
-                out.local_get(input.id as u32);
+            if let Some(abi) = boundary {
+                abi.inputs(&mut out, store.as_ref().unwrap(), word);
+            } else {
+                for input in &word.inputs {
+                    out.local_get(input.id as u32);
+                }
             }
             if word.needs_depth {
                 out.i32_const(0);
             }
             out.call(index);
+            if let Some((abi, ty)) = owned_result {
+                abi.prepare_result(&mut out, store.as_ref().unwrap(), ty, result_local);
+            }
             if let Some(store) = &store
                 && writes
             {
@@ -238,8 +271,21 @@ fn emit_module(
             if output.is_some() {
                 output::finish(&mut out);
             }
+            if let Some((abi, _)) = owned_result {
+                abi.publish(&mut out, index);
+            }
             out.end();
             code.function(&body);
+            if let Some((abi, _)) = owned_result {
+                abi.post(
+                    index,
+                    word.name,
+                    &mut types,
+                    &mut funcs,
+                    &mut code,
+                    &mut exports,
+                );
+            }
             wrapper
         } else {
             index

@@ -305,25 +305,10 @@ pub extern "C" fn failed_call()->usize{__kf_call()}
                 if !words.iter().any(|w| w.exported) {
                     return Err("wasm requires at least one exported word".into());
                 }
-                let mut abi_names = HashSet::new();
                 if owned_exports {
-                    abi_names.insert(String::from("cabi_realloc"));
-                    for word in words.iter().filter(|w| w.exported) {
-                        if word
-                            .output
-                            .is_some_and(|v| matches!(v.ty, Type::String | Type::Buffer))
-                        {
-                            abi_names.insert(format!("cabi_post_{}", word.name));
-                        }
-                    }
+                    component::validate_exports(words)?;
                 }
                 for (index, word) in words.iter().enumerate().filter(|(_, w)| w.exported) {
-                    if abi_names.contains(word.name) {
-                        return Err(format!(
-                            "canonical ABI export name collision: {}",
-                            word.name
-                        ));
-                    }
                     check_export_name(word.name)?;
                     if component::owned(word) {
                         component::emit(&mut source, index, word, output)?;

@@ -53,7 +53,7 @@ pub(super) struct Strings<'a> {
     remaining: u32,
     free: u32,
     pub(super) charge: u32,
-    extend: u32,
+    pub(super) extend: u32,
 }
 
 impl<'a> Strings<'a> {

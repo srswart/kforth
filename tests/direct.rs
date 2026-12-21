@@ -21,6 +21,8 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
     };
     let mut previous = None;
     for source in [
+        "export : bytes ( -- Buffer ) 1 buffer ;",
+        r#"export : text ( -- String ) "x" string ;"#,
         include_str!("../examples/math.kf"),
         include_str!("../examples/numbers.kf"),
         include_str!("fixtures/direct.kf"),
@@ -171,7 +173,6 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
             "worker",
         ),
         ("export : raw ( -- ) 42 0 ! ;", "Cell"),
-        ("export : leak ( -- Buffer ) 1 buffer ;", "export"),
         (
             "export : bad ( -- ) 1 buffer dup drop drop ;",
             "owned Buffer",
@@ -183,7 +184,6 @@ fn direct_build_uses_the_checker_and_never_needs_cargo() {
         ("1048577 buffer: x export : bad ( -- ) ;", "buffer length"),
         (include_str!("fixtures/bad-join.kf"), "different live loans"),
         (include_str!("fixtures/duplicate-owner.kf"), "owned String"),
-        (r#"export : leak ( -- String ) "x" string ;"#, "export"),
         (
             include_str!("fixtures/bad-loop.kf"),
             "return stack height mismatch",
