@@ -43,24 +43,43 @@ fn lock_identity_and_integrity() {
 }
 
 #[test]
-fn seven_stages_and_inconclusive_limits(){
- use gate::*;
- use Stage::*;
- let verify=|s:&str,b:&str|check(&inspect(s).unwrap(),0,b).map_err(|e|e.stage);
- assert_eq!(verify(ID,";"),Err(Shape));
- assert_eq!(verify(ID,"drop"),Err(Check));
- assert_eq!(verify(ID,"drop 0"),Err(Examples));
- assert_eq!(verify("goal: f ( i32 -- r i32 ) ensures{ r 0> } T{ -1 f -> -1 }T ;",""),Err(Contracts));
- assert_eq!(verify(ID,"drop 1"),Err(Laws));
- let mut s="goal: g ( i32 -- i32 ) ".to_owned();
- for i in 0..3 {s+=&format!("T{{ {i} g -> {} }}T ",usize::from(hidden(3).contains(&i)));}
- assert_eq!(verify(&(s+";"),"drop 0"),Err(Withheld));
- assert_eq!(verify(ID,""),Ok([1,1,0]));
- let prog=inspect(ID).unwrap();
- let bad=with_direct(&prog,0,"",|_,_|Ok(vec![crate::Observation::Stack(vec![123])])).unwrap_err();
- assert_eq!(bad.stage,Agreement);
- assert!(bad.reason.contains("divergence"));
- let busy="goal: spin ( -- ) loops: allow T{ spin -> trap }T ;";
- assert!(check(&inspect(busy).unwrap(),0,"begin 0 until").unwrap_err().inconclusive);
- assert!(with_direct(&prog,0,"",|_,_|Err("fuel limit".into())).unwrap_err().inconclusive);
+fn seven_stages_and_inconclusive_limits() {
+    use Stage::*;
+    use gate::*;
+    let verify = |s: &str, b: &str| check(&inspect(s).unwrap(), 0, b).map_err(|e| e.stage);
+    assert_eq!(verify(ID, ";"), Err(Shape));
+    assert_eq!(verify(ID, "drop"), Err(Check));
+    assert_eq!(verify(ID, "drop 0"), Err(Examples));
+    assert_eq!(
+        verify(
+            "goal: f ( i32 -- r i32 ) ensures{ r 0> } T{ -1 f -> -1 }T ;",
+            ""
+        ),
+        Err(Contracts)
+    );
+    assert_eq!(verify(ID, "drop 1"), Err(Laws));
+    let mut s = "goal: g ( i32 -- i32 ) ".to_owned();
+    for i in 0..3 {
+        s += &format!("T{{ {i} g -> {} }}T ", usize::from(hidden(3).contains(&i)));
+    }
+    assert_eq!(verify(&(s + ";"), "drop 0"), Err(Withheld));
+    assert_eq!(verify(ID, ""), Ok([1, 1, 0]));
+    let prog = inspect(ID).unwrap();
+    let bad = with_direct(&prog, 0, "", |_, _| {
+        Ok(vec![crate::Observation::Stack(vec![123])])
+    })
+    .unwrap_err();
+    assert_eq!(bad.stage, Agreement);
+    assert!(bad.reason.contains("divergence"));
+    let busy = "goal: spin ( -- ) loops: allow T{ spin -> trap }T ;";
+    assert!(
+        check(&inspect(busy).unwrap(), 0, "begin 0 until")
+            .unwrap_err()
+            .inconclusive
+    );
+    assert!(
+        with_direct(&prog, 0, "", |_, _| Err("fuel limit".into()))
+            .unwrap_err()
+            .inconclusive
+    );
 }
