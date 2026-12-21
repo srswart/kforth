@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "scope": "pilot",
+  "authors": "assistant-created synthetic controls, no independent human validation",
+  "primary": "gpt-4.1-2025-04-14",
+  "hosted": {"endpoint": "https://api.openai.com/v1/chat/completions", "enabled": false, "max_usd": 0},
+  "models": {
+    "Qwen3-0.6B": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+    "Qwen3-1.7B": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"
+  },
+  "engine": "llama-cpp-python 0.3.16",
+  "generation": {"temperature":0,"max_tokens":48,"context":2048,"threads":4,"seed":42,"repeat_penalty":1,"stop":["<|im_end|>","<|im_start|>"]},
+  "conditions": {"A":"enumerate once","B":"model once","C":"model with up to eight attempts","D":"A then C on exhaustion"},
+  "stop": "Stop at first acceptance, repeated identical request, invalid envelope, malformed body or refusal. No network retries. Reset context across conditions.",
+  "enumeration": {"depth":6,"visits":65536,"queue":8192,"bodies":4096},
+  "seeds": {"split":42,"laws":42},
+  "decision": {"correct_min":29,"accepted_risk_max":0.05,"n":48,"require_exact_replay":true,"primary_condition":"D"},
+  "warmup": "one public control per driver before collecting measurements",
+  "privacy": "Local research only. No remote transmission. Restrict access to evaluation team, retain private evidence through review, then remove under owner control. Exclude all trial data from training and future scored tasks."
+}

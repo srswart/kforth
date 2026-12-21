@@ -1,0 +1,9 @@
+# Synthesis trial controls
+
+## Outbound boundary review before sampling
+
+The pilot uses in-process GGUF inference. There is no HTTP client in the research driver. The only communication from the driver is a JSON exchange with its parent on standard input and output. The parent holds the restricted evidence and only passes system and user messages to the local model. The Rust search accepts a single goal and never takes an oracle argument. The separate scorer reconstructs an ordinary definition only after selection. The preflight exercises a known answer and a plausible incorrect answer on each oracle.
+
+The installed native command has a separate explicit `solve --model` path. It compares the complete endpoint, provider, model and key variable name to a pin supplied outside the checkout. The project cannot set this process variable by itself. HTTPS is required except for a literal loopback address and port. The client disables redirects and bounds requests, bytes, completion tokens and elapsed time. The provider never receives an entire file, other definitions, comments, withheld cases, oracle cases or a raw error transcript. **User-supplied intent and shown literals are public to the selected provider.** Never include secrets in them. Trust includes the local process, its environment and any configured HTTPS proxy. No live credential is used by these controls.
+
+The freeze covers the local pilot only. All 48 problems and scoring cases are synthetic and assistant-authored. Keep the private directory outside the repository with mode 0700. Check for overlap against practice, earlier trials, the primer and controls. Reserve these tasks from future evaluation and training. A formal run needs fresh human-authored oracles, independent review, an approved data policy and a new preregistration before any hosted request.
