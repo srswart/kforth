@@ -126,7 +126,9 @@ def main():
     args = parser.parse_args()
     folder = args.prefix.expanduser().absolute() / "bin"
     dest, receipt = folder / NAME, folder / ".kforth.sha256"
-    check_destination(dest, receipt)
+    if folder.is_dir():
+        with prefix_lock(folder):
+            check_destination(dest, receipt)
     if args.uninstall:
         if dest.exists() or receipt.exists():
             with tempfile.TemporaryDirectory(dir=folder) as temp:
@@ -162,9 +164,9 @@ def main():
             for tool in ("lsp", "dap"):
                 if f"kforth {tool} [--stdio]" not in help_text:
                     raise RuntimeError(f"{version} lacks {tool} support. Rebuild from the current checkout.")
-        sdk_present = arm_kit and subprocess.run(
+        sdk_present = arm_kit and Path("/usr/bin/xcrun").is_file() and subprocess.run(
             ["/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-path"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0 if Path("/usr/bin/xcrun").exists() else False
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
         if args.verify_arm64 or sdk_present:
             verify_arm64(staged, Path(temp))
         publish(dest, receipt, staged, Path(temp))

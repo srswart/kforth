@@ -74,10 +74,26 @@ jobs:
 
   arm64-commands:
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: rustup update stable --no-self-update && rustup default stable
       - run: cargo build --locked
       - run: python3 tests/arm64_macos/integer.py -v
       - run: python3 tests/arm64_macos/resources.py -v
+      - name: Verify offline ARM kit and publication boundaries
+        run: |
+          test "$(uname -m)" = arm64
+          rustup target add wasm32-unknown-unknown
+          rustup component add rust-docs
+          python3 dist/package.py "$RUNNER_TEMP/kit"
+          python3 tests/arm64_macos/delivery.py "$RUNNER_TEMP/kit" > "$RUNNER_TEMP/delivery.json"
+          python3 tests/arm64_macos/publication.py "$RUNNER_TEMP/kit/kforth" > "$RUNNER_TEMP/publication.json"
+          cargo test --locked -p kforth-arm64-runtime
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arm64-delivery-evidence
+          path: |
+            ${{ runner.temp }}/delivery.json
+            ${{ runner.temp }}/publication.json
+          if-no-files-found: error

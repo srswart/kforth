@@ -65,6 +65,14 @@ def qualify(kit, work):
     run([*install, "--uninstall"], work, env)
     run([sys.executable, old / "install.py", "--prefix", prefix], work, env)
     before = digest(exe)
+    mismatched = work / "mismatched kit"
+    mismatched.mkdir()
+    for file in ("install.py", "kforth"):
+        shutil.copy2(kit / file, mismatched / file)
+    bad_info = dict(info, runtime=dict(info["runtime"], abi="other"))
+    (mismatched / "arm64-runtime.json").write_text(json.dumps(bad_info))
+    rejection = run([sys.executable, mismatched / "install.py", "--prefix", prefix], work, env, success=False)
+    assert b"runtime identity mismatch" in rejection.stderr and before == digest(exe) == receipt.read_text()
     failed = run([*install, "--verify-arm64"], work, dict(env, DEVELOPER_DIR="/missing/sdk"), success=False)
     assert before == digest(exe) == receipt.read_text() and b"failed" in failed.stderr
     run([*install, "--verify-arm64"], work, env)
