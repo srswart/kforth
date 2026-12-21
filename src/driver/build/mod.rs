@@ -39,7 +39,11 @@ pub(super) fn harness(
     let lock = lock_output(&parent).map_err(|e| e.to_string())?;
     let dir = parent.join("harness");
     let file = match backend {
-        Backend::DirectArm64Macos => return Err("ARM64 test probes are not supported".into()),
+        Backend::DirectArm64Macos => arm64_macos::link(
+            &dir,
+            &kforth::backend::emit_arm64_tests(module)?,
+            include_str!("../../backend/arm64_macos/probe.c"),
+        )?,
         Backend::Rust(t) => build(&dir, &kforth::backend::emit_tests(module, *t)?, *t)?,
         Backend::DirectWasm => write_module(&dir, &kforth::backend::emit_wasm_tests(module)?)
             .map_err(|e| e.to_string())?,

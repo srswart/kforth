@@ -75,7 +75,7 @@ pub(super) fn address(out: &mut String, reg: u8, slot: usize) {
     writeln!(out, " add x{reg}, sp, x{reg}").unwrap();
 }
 
-fn access(out: &mut String, op: &str, reg: u8, base: &str, slot: usize) {
+pub(super) fn access(out: &mut String, op: &str, reg: u8, base: &str, slot: usize) {
     if slot < 4096 {
         writeln!(out, " {op} w{reg}, [{base}, #{}]", slot * 4).unwrap();
     } else {

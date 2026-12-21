@@ -82,6 +82,9 @@ fn probe(
         );
     }
     let text = invoke(command)?;
+    if text.lines().count() != tuples.len() {
+        return Err("test runner returned the wrong observation count".into());
+    }
     text.lines().map(|line| decode(line, width)).collect()
 }
 fn decode(text: &str, width: usize) -> Result<Observation, String> {
@@ -132,4 +135,22 @@ fn invoke(mut command: Command) -> Result<String, String> {
         return Err(format!("{name} test runner failed ({status})"));
     }
     result.map_err(|e| e.to_string())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    #[test]
+    fn process_failure_and_truncated_records_are_runner_errors() {
+        let target = Backend::DirectArm64Macos;
+        for (path, reason) in [
+            ("/usr/bin/false", "runner failed"),
+            ("/usr/bin/true", "observation count"),
+        ] {
+            let error = probe(Path::new(path), &target, 0, 0, &[vec![]]).unwrap_err();
+            assert!(error.contains(reason), "{error}");
+        }
+        assert!(decode("trap ", 0).is_err());
+        assert!(decode("[1", 1).is_err());
+    }
 }

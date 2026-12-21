@@ -22,6 +22,36 @@ pub fn emit_arm64_macos(
     Ok(assembly)
 }
 
+pub fn emit_arm64_tests(module: &CheckedModule<'_>) -> Result<String, String> {
+    let harness = super::harness::Harness::new(module)?;
+    let probes = harness.first..harness.words.len();
+    let mut assembly = String::from(".text\n.p2align 2\n");
+    emit_reachable(
+        &mut assembly,
+        &harness.words,
+        probes.clone().collect(),
+        Some(&harness),
+    )?;
+    writeln!(
+        assembly,
+        ".section __TEXT,__const\n.p2align 3\n.globl _kf_probe_count\n_kf_probe_count: .quad {}",
+        probes.len()
+    )
+    .unwrap();
+    assembly
+        .push_str(".section __DATA_CONST,__const\n.p2align 3\n.globl _kf_probes\n_kf_probes:\n");
+    for id in probes {
+        writeln!(
+            assembly,
+            " .quad Lword{id}, {}, {}",
+            harness.words[id].inputs.len(),
+            harness.results(id).unwrap().len()
+        )
+        .unwrap();
+    }
+    Ok(assembly)
+}
+
 fn emit_reachable<'a>(
     assembly: &mut String,
     words: &[Word<'a>],
@@ -167,9 +197,15 @@ fn emit_word<'a>(
         }
     }
     writeln!(out, "L{id}_{}:", word.instructions.len()).unwrap();
-    if let Some(result) = word.output {
-        load(out, 9, result.id);
-        out.push_str(" ldur x2, [x29, #-8]\n str w9, [x2]\n");
+    let results = harness
+        .and_then(|h| h.results(id))
+        .unwrap_or(word.output.as_slice());
+    if !results.is_empty() {
+        out.push_str(" ldur x2, [x29, #-8]\n");
+        for (index, value) in results.iter().enumerate() {
+            load(out, 9, value.id);
+            frame::access(out, "str", 9, "x2", index);
+        }
     }
     writeln!(
         out,

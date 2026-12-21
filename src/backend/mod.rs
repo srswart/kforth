@@ -3,7 +3,7 @@
 mod arm64_macos;
 #[path = "../component/mod.rs"]
 mod component;
-pub use arm64_macos::emit_arm64_macos;
+pub use arm64_macos::{emit_arm64_macos, emit_arm64_tests};
 mod dependencies;
 mod direct;
 mod harness;

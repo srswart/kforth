@@ -21,7 +21,7 @@ const HELP: &str = "Usage:
   kforth repl [--lib module.kf | --stdlib NAME]...
   kforth solve <file.kf> | --project DIR [--goal NAME] [--offline | --model [PROFILE]] [--replay FILE]
   kforth model inspect PROFILE [--check-access]   (from the configuration directory)
-  kforth test <file.kf> [--seed U64] [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
+  kforth test <file.kf> [--seed U64] [--target native|wasm|wasi|wasm-direct|arm64-macos-direct] [--lib module.kf | --stdlib NAME]...
   kforth check <file.kf> [--lib module.kf | --stdlib NAME]...
   kforth build <file.kf> [--contracts=off|trap] [--target native|wasm|wasi|wasm-direct|arm64-macos-direct] [--lib module.kf | --stdlib NAME]...
   kforth init [DIR [CALLER]]
@@ -42,7 +42,7 @@ Use COMMAND --help for examples. Native REPL .ai and solve --model require exter
 Tests always enforce contracts. Builds default to --contracts=off, including exports.
 Tests default to the interpreter. Compiled tests use Node for Wasm and Wasmtime for WASI.
 Print the resulting path on success. Native, wasm and wasi build through Cargo.
-On Apple Silicon, arm64-macos-direct links integer commands using the local Apple SDK.
+On Apple Silicon, arm64-macos-direct links integer and resource commands using the local Apple SDK.
 Experimental wasm-direct builds integer programs with branches, loops, modules,
 generated words, typed tokens, UTF-8 output, cells, buffers, strings, records and\nconcrete generic words without Cargo. It supports crc32, image words and\nscoped tasks with capacity-one channels.
 Use --stdlib numeric, --stdlib text, --stdlib bytes, --stdlib sequences or --stdlib maps to supply bundled modules.
@@ -179,7 +179,7 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
                 opts.target = Some(match t.to_str() {
                     Some("native") => Backend::Rust(Target::Native),
                     Some("wasm") => Backend::Rust(Target::Wasm),
-                    Some("arm64-macos-direct") if verb == "build" => Backend::DirectArm64Macos,
+                    Some("arm64-macos-direct") => Backend::DirectArm64Macos,
                     Some("wasm-direct") => Backend::DirectWasm,
                     Some("wasi") => Backend::Rust(Target::Wasi),
                     _ => {
