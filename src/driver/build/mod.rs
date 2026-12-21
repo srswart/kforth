@@ -1,3 +1,5 @@
+mod arm64_macos;
+
 use kforth::{
     backend::{Contracts, Package, Target, emit_checked, emit_wasm_checked},
     checker::CheckedModule,
@@ -14,12 +16,14 @@ use std::{
 pub(super) enum Backend {
     Rust(Target),
     DirectWasm,
+    DirectArm64Macos,
 }
 
 impl Backend {
     pub(super) fn name(&self) -> &'static str {
         match self {
             Self::Rust(t) => t.name(),
+            Self::DirectArm64Macos => "arm64-macos-direct",
             Self::DirectWasm => "wasm-direct",
         }
     }
@@ -35,6 +39,7 @@ pub(super) fn harness(
     let lock = lock_output(&parent).map_err(|e| e.to_string())?;
     let dir = parent.join("harness");
     let file = match backend {
+        Backend::DirectArm64Macos => return Err("ARM64 test probes are not supported".into()),
         Backend::Rust(t) => build(&dir, &kforth::backend::emit_tests(module, *t)?, *t)?,
         Backend::DirectWasm => write_module(&dir, &kforth::backend::emit_wasm_tests(module)?)
             .map_err(|e| e.to_string())?,
@@ -50,6 +55,11 @@ pub(super) fn run(
 ) -> Result<PathBuf, String> {
     let diagnostic = |e: String| format!("{}: {e}", input.display());
     match backend {
+        Backend::DirectArm64Macos => {
+            let assembly =
+                kforth::backend::emit_arm64_macos(module, contracts).map_err(diagnostic)?;
+            arm64_macos::link(&output_dir(input, backend.name())?, &assembly)
+        }
         Backend::Rust(target) => {
             let package = emit_checked(module, target, contracts).map_err(diagnostic)?;
             build(&output_dir(input, target.name())?, &package, target)

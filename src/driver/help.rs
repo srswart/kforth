@@ -47,7 +47,7 @@ pub(super) fn show(path: &[OsString]) -> Result<(), String> {
             "kforth check FILE [--lib FILE | --stdlib NAME]...\nkforth check --project DIR | --bundle FILE --lock TRUSTED\nType-check the selected program. Example: kforth check --project ."
         }
         ["build"] => {
-            "kforth build FILE [--lib FILE | --stdlib NAME]... | --project DIR | --bundle FILE --lock TRUSTED\nOptions: --target native|wasm|wasi|wasm-direct, --contracts=off|trap\nBuild the program and print its path. Example: kforth build --project ."
+            "kforth build FILE [--lib FILE | --stdlib NAME]... | --project DIR | --bundle FILE --lock TRUSTED\nOptions: --target native|wasm|wasi|wasm-direct|arm64-macos-direct, --contracts=off|trap\nBuild the program and print its path. Example: kforth build --project ."
         }
         ["test"] => {
             "kforth test FILE [--lib FILE | --stdlib NAME]... | --project DIR | --bundle FILE --lock TRUSTED\nOptions: --seed U64, --target native|wasm|wasi|wasm-direct\nRun assertions and laws. Example: kforth test --project ."

@@ -1,7 +1,9 @@
 //! Lower checked words to a Rust package or an experimental Wasm module. No I/O.
 
+mod arm64_macos;
 #[path = "../component/mod.rs"]
 mod component;
+pub use arm64_macos::emit_arm64_macos;
 mod dependencies;
 mod direct;
 mod harness;

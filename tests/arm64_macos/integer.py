@@ -60,7 +60,7 @@ class Commands(unittest.TestCase):
         self.assertNotEqual(failed.returncode, 0)
         self.assertEqual(failed.stdout, b"")
         self.assertEqual(path.read_bytes(), moved.read_bytes())
-        self.src.write_text(': main ( -- i32 ) "x" string len ;')
+        self.src.write_text(': main ( -- i32 ) "x" string & len nip ;')
         rejected = self.build(env=bad_env)
         self.assertNotEqual(rejected.returncode, 0)
         self.assertEqual(rejected.stdout, b"")

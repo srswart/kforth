@@ -56,7 +56,7 @@ fn probe(
     tuples: &[Vec<i32>],
 ) -> Result<Vec<Observation>, String> {
     let mut command = match target {
-        Backend::Rust(Target::Native) => Command::new(file),
+        Backend::DirectArm64Macos | Backend::Rust(Target::Native) => Command::new(file),
         Backend::Rust(Target::Wasi) => {
             let mut c = Command::new("wasmtime");
             c.arg("run").arg(file);
