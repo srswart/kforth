@@ -1,0 +1,30 @@
+component:
+  id: arm64
+  name: "Direct ARM64 commands for macOS"
+  type: library
+  owners:
+    - team: 081-freecast
+  stage: incubating
+
+selectors:
+  paths:
+    - "src/backend/arm64_macos/**"
+    - "src/driver/build/arm64_macos.rs"
+    - "crates/kforth-arm64-runtime/**"
+    - "tests/arm64_macos/**"
+    - "docs/tech-direction/arm64-macos-direct.md"
+  build_modules: []
+  tags: []
+  contracts: []
+
+interfaces:
+  - "CheckedModule, linked word IDs, source spans and selected contract mode"
+  - "Private versioned word and runtime ABI for arm64-apple-darwin"
+  - "kforth build/test --target arm64-macos-direct and the Mach-O command interface"
+
+invariants:
+  - "Frontend expansion, specialization and borrow checking precede target lowering."
+  - "A word returns status separately from its result. Errors discard pending state and output."
+  - "Each owned resource has one cleanup obligation across moves, calls, joins and failure paths."
+  - "Application builds use the local Apple SDK and linker offline. Executables need only supported macOS system libraries."
+  - "Publish a complete linked artifact atomically. An unsuccessful build reports failure."

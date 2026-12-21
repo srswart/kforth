@@ -115,6 +115,8 @@ C
 
 Verified on macOS 27.3 with SDK 27.3: `file` reported an arm64 Mach-O executable, `otool` reported `EXECUTE` and only the system `libSystem.B.dylib` dependency, signature verification succeeded, and stdout was `49`. Predict what the C caller sees if the emitter returns 49 in `w0` and omits the store through `x2`. In the negative control, the caller interpreted 49 as failure and exited 1. A test that only inspects the disassembly would miss the calling-convention error.
 
+The [ARM64 delivery plan](../roadmap.md#proposed-apple-silicon-command-target) links the component and planned advances for each gate.
+
 ## Delivery and acceptance
 
 | Stage | Scope | Gate before widening support |

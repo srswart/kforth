@@ -318,7 +318,14 @@ The three extension advances are implemented. The [model review](evaluations/pha
 
 ## Proposed Apple Silicon command target
 
-The [direct ARM64 technical direction](tech-direction/arm64-macos-direct.md) describes how to reuse checked kforth words to produce a macOS Mach-O executable. It includes a runnable ABI example and staged acceptance gates.
+The [direct ARM64 technical direction](tech-direction/arm64-macos-direct.md) describes how to reuse checked kforth words to produce a macOS Mach-O executable. It includes a runnable ABI example. The [ARM64 component](../arrive/systems/081-freecast-core/components/arm64.yaml) owns the target-specific emitter, runtime ABI and acceptance fixtures. The independent `pass-arm64-macos-direct` in the [implementation plan](../arrive/implementation-plan.yaml) schedules four phases. All advances are planned; the assembly probe in the design is the platform baseline.
+
+| Phase | Advances in delivery order |
+| --- | --- |
+| Integer commands and Mach-O publication | [001 Mach-O leaf](../arrive/systems/081-freecast-core/advances/ADV-ARM64-001.md) · [002 Frames and staging](../arrive/systems/081-freecast-core/advances/ADV-ARM64-002.md) · [003 Integer/output gate](../arrive/systems/081-freecast-core/advances/ADV-ARM64-003.md) |
+| Owned resources and the native scorer | [004 Owned resources](../arrive/systems/081-freecast-core/advances/ADV-ARM64-004.md) · [005 Compiled probes](../arrive/systems/081-freecast-core/advances/ADV-ARM64-005.md) · [006 Scorer gate](../arrive/systems/081-freecast-core/advances/ADV-ARM64-006.md) |
+| Portable vocabulary and native behavior | [007 Records and collections](../arrive/systems/081-freecast-core/advances/ADV-ARM64-007.md) · [008 Token dispatch](../arrive/systems/081-freecast-core/advances/ADV-ARM64-008.md) · [009 Bindings](../arrive/systems/081-freecast-core/advances/ADV-ARM64-009.md) · [010 Contracts and laws](../arrive/systems/081-freecast-core/advances/ADV-ARM64-010.md) · [011 Tasks and channels](../arrive/systems/081-freecast-core/advances/ADV-ARM64-011.md) · [012 Portable-word gate](../arrive/systems/081-freecast-core/advances/ADV-ARM64-012.md) |
+| Installation, release safety and performance | [013 Offline installation](../arrive/systems/081-freecast-core/advances/ADV-ARM64-013.md) · [014 Release safety](../arrive/systems/081-freecast-core/advances/ADV-ARM64-014.md) · [015 Performance and release decision](../arrive/systems/081-freecast-core/advances/ADV-ARM64-015.md) |
 
 ## Wasm component interfaces for HTTP applications
 

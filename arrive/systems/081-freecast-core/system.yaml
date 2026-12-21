@@ -12,6 +12,7 @@ system:
     - "stdlib/**"
     - "editors/**"
     - "crates/kforth-image/**"
+    - "crates/kforth-arm64-runtime/**"
     - "web/**"
     - "tests/**"
     - "examples/**"
