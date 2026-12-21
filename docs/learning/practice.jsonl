@@ -250,3 +250,7 @@
 {"id":"D63","version":"0.12.0","kind":"diagnose","prompt":"Why does law: tiny ( n i32 -- i32 ) assume{ n 0= } n 0= ; fail at seed 42 despite every applicable case passing? Change both comparisons to give adequate coverage."}
 {"id":"R63","version":"0.12.0","kind":"repair","prompt":"Repair : keep ( s String -- r String ) requires{ s len } ensures{ s len } ; without copying the owner. Check it on \"hé\" and on the empty string."}
 {"id":"W63","version":"0.12.0","kind":"write","prompt":"Write a law that generates positive integers and checks that adding zero preserves each one. Predict a reduced witness after replacing addition of zero with addition of one."}
+{"id":"T64","version":"0.12.0","kind":"trace","prompt":"In a fresh terminal declare goal: twice ( i32 -- i32 ) using: dup + T{ 3 twice -> 6 }T ; then enter 9, 7 twice, .s, solve twice and 7 twice on separate lines. Predict both stacks."}
+{"id":"D64","version":"0.12.0","kind":"diagnose","prompt":"Why does goal: twice ( i32 -- i32 ) using: dup T{ 3 twice -> 6 }T ; exhaust search? Change only the vocabulary to repair it."}
+{"id":"R64","version":"0.12.0","kind":"repair","prompt":"For goal: size ( String -- i32 ) using: & len nip swap drop T{ \"hé\" string size -> 3 }T ; repair the replay body & swap drop. What still fails with & len?"}
+{"id":"W64","version":"0.12.0","kind":"write","prompt":"Write a goal that consumes one owned String and returns its UTF-8 byte count. Restrict the vocabulary to three words and include a case that distinguishes byte length from character count."}

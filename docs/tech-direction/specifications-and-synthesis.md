@@ -1,6 +1,6 @@
 # Tests, invariants and word synthesis
 
-**Phases 20A and 20B implemented. Phases 20C–20E proposed.** See the [test verification report](../evaluations/phase-20a.md). A programmer should be able to test an ordinary word, add a contract and search for counterexamples without ever generating code. A goal adds one question. Can a bounded search find a body that passes those same checks?
+**Phases 20A–20C implemented. Phases 20D–20E proposed.** See the [current goal syntax and limits](prototype-contract.md#goal-words) and [offline verification results](../evaluations/phase-20c.md). See the [test verification report](../evaluations/phase-20a.md). A programmer should be able to test an ordinary word, add a contract and search for counterexamples without ever generating code. A goal adds one question. Can a bounded search find a body that passes those same checks?
 
 This review translates Shawn Swart’s *kforth design: tests, invariants and AI word synthesis* (20 December 2026) to the tree at `884d013`. The current implementation also supports [contracts and laws](prototype-contract.md#contracts-and-laws). For running code see the [five experiments](../learning/roadmap-20a-20e.md). [Roadmap and advances](../roadmap.md#phase-20a) · [Evaluation protocol](synthesis-evaluation.md) · [Current language](prototype-contract.md)
 
@@ -90,7 +90,7 @@ Run **256 draws** per law by default under a versioned generator and printed `--
 
 ## 20C · Goals and offline verification
 
-Proposed replacement for the previous definition, in a separate file. Keep the law after the goal.
+The [working sample](../../examples/goal.kf) replaces the previous definition in a separate file. Keep the law after the goal.
 
 ```forth
 goal: limit ( v i32 lo i32 hi i32 -- r i32 )
@@ -103,7 +103,7 @@ goal: limit ( v i32 lo i32 hi i32 -- r i32 )
     T{ 99 0 10 limit -> 10 }T ;
 ```
 
-The optional intent string is commentary. The proposed `using:` list ends at the next clause, option, assertion or terminator. Resolve names at the declaration, freeze earlier definitions, imported public words, standard vocabulary and reviewed bindings, then narrow that set. Check generated and hand-written definitions through the same entry point. Forbid definitions, imports, staging, `make`, compiler words, recursion and other goals, including indirect escapes through helpers or token dispatch. Reject unresolved targets. Literals, permitted stack operations and balanced branches are possible. Default to 24 word tokens, loops disabled unless the goal says `loops: allow`. Count operators and control markers and bound literal bytes and nesting separately.
+The optional intent string is commentary. The `using:` list ends at the next clause, option, assertion or terminator. Resolve names at the declaration, freeze earlier definitions, imported public words, standard vocabulary and reviewed bindings, then narrow that set. Check generated and hand-written definitions through the same entry point. Forbid definitions, imports, staging, `make`, compiler words, recursion and other goals, including indirect escapes through helpers or token dispatch. Reject unresolved targets. Literals, permitted stack operations and balanced branches are possible. Default to 24 word tokens, loops disabled unless the goal says `loops: allow`. Count operators and control markers and bound literal bytes and nesting separately.
 
 Link laws by resolved goal identity, including later laws. Diagnose ambiguous or cyclic associations. The goal has a signature for checking its specification while open. Only a verified body becomes an ordinary definition with a source and lock origin. Generate no special runtime goal instruction. Refuse a signature alone, warn on fewer than three examples without laws and report zero withheld cases explicitly.
 
@@ -123,7 +123,7 @@ Run cheap checks first and stop on the first failure. Split off `floor(example_c
 
 The order assigns blame. Contract instrumentation stays active throughout execution. Never replay a case with contracts disabled just to satisfy an earlier stage. Start each case from a clean snapshot. Apply the interpreter's 100,000 instruction and 4 MiB text budgets and existing resource limits, plus external bounds for compilation, total work and cancellation. Treat unsupported execution or a known host limit as inconclusive. Unexpected disagreement blocks acceptance and produces a regression fixture. Equality between two wrong answers cannot rescue a failed assertion.
 
-The `Proposer` interface maps a bounded request to body texts or a classified error. Its proposed Rust boundary is small enough to implement for a deterministic replay before adding a model.
+The `Proposer` interface maps a bounded request to body texts or a classified error. The following design sketch uses named types. The [internal implementation](../../src/synth/propose.rs) uses strings and supports enumeration and deterministic replay. No model transport ships in this phase.
 
 ```rust
 pub trait Proposer {

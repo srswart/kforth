@@ -120,6 +120,12 @@ Try `kforth test examples/contracts.kf --seed 42`. The [sample](examples/contrac
 
 The interpreter and tests always check contracts. Builds check syntax, ownership and purity, then omit the runtime checks unless you add `--contracts=trap`. See [Lessons 111–121](docs/learning/phase-20b.md).
 
+## Solve a goal
+
+In the offline playground choose **Examples → Goal words → Solve → Run**. The result is 10. To try the same search in a terminal, copy [goal.kf](examples/goal.kf) into an empty directory and run `kforth solve goal.kf --offline` there. Check the saved answer with `kforth test goal.kf`.
+
+[How the solver works](docs/learning/phase-20c.md) · [Replay a proposal](docs/development.md#solve-a-goal-offline) · [Verification results](docs/evaluations/phase-20c.md)
+
 ## Use a file
 
 In the binary kit, try `kforth check math.kf`. In a source checkout use `kforth check examples/math.kf`. Replace `math.kf` with the path to your own program as needed.

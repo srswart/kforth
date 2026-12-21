@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [121 lessons and 252 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [134 lessons and 256 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -161,6 +161,30 @@ Run `check` directly to verify source without invoking Cargo or rustc.
 The [math example](../examples/math.kf) declares `square`, `calculate` and `main` in dependency order. The checker verifies the number and types of values each word consumes and returns. You can check a library without defining `main`.
 
 The Rust API `kforth::check(source)` returns a checked module or a diagnostic with a byte span and an optional `borrow_span`. The CLI displays one-based line and character positions. Use `kforth::syntax::parse(source)` to inspect syntax alone.
+
+## Solve a goal offline
+
+Use the Phase 20C binary. From a source checkout on Linux or macOS, run the following in a shell. The temporary directory keeps the new lock away from other programs.
+
+```sh
+cargo build --release --locked
+kf="$PWD/target/release/kforth"
+lab=$(mktemp -d)
+cp examples/goal.kf "$lab/goal.kf"
+"$kf" solve "$lab/goal.kf" --offline --goal limit
+"$kf" check "$lab/goal.kf"
+"$kf" test "$lab/goal.kf"
+printf '%s\n' 'max min' '>r max r> min' > "$lab/bodies.txt"
+"$kf" solve "$lab/goal.kf" --offline --replay "$lab/bodies.txt"
+```
+
+The first search finds `>r max r> min` on attempt six. Replay checks each line as a body, rejects `max min` and keeps the second. Supply up to eight lines within 64 KiB. Neither path contacts a provider. Omitting `--offline` also runs locally. Check the displayed diff, evidence counts and SHA-256. A passing answer satisfies the supplied specification within the [documented bounds](tech-direction/prototype-contract.md#goal-words). Add independent tests before relying on it.
+
+Use `--goal module::word` for one entry, or omit selection to solve every goal in declaration order. Standalone files share a sibling `kforth.solve.lock`, keyed by qualified name. Keep unrelated programs in separate directories. Pass the same `--lib FILE` or `--stdlib NAME` on each standalone operation that needs it. For a locked project use `kforth solve --project DIR --offline` and `kforth project inspect DIR`. The project root holds both locks. Package pins in `kforth.lock` are separate. Goal-bearing bundles are unsupported.
+
+Only a successful explicit CLI solve publishes a file. It checks the input snapshot and previous lock again before publication. A malformed lock needs to be restored or moved aside first. Check, test and build revalidate saved bodies, including builds with runtime contracts disabled. The terminal keeps `goals`, `solve limit` and `see limit` in session memory. Existing user words named `goals` or `solve` take priority.
+
+In the playground use **Examples → Goal words → Solve**, then **Run**, **Test** or **Compile**. **Stop** cancels pending work. **Export lock** saves the solution separately. Reopen its source and choose **Import lock** to verify it again. Edits detach the old solution. Browser search and verification need workers. See [Lessons 122–134](learning/phase-20c.md) for failure cases.
 
 ## Run kforth tests
 

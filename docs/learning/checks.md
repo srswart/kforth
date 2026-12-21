@@ -586,6 +586,17 @@ Run each in a fresh prompt. These [lesson controls](phase-20b.md) are public. Ke
 | R63 | `: keep ( s String -- r String ) requires{ s len } ensures{ r len } ;` | `"hé" string keep & len nip` leaves 3. `"" string keep` fails before the body. Reading s in the guarantee would retain a consumed owner. |
 | W63 | `law: add-zero ( n i32 -- i32 ) assume{ n 0> } n 0 + n = ;` | `n 1 + n =` fails and reduces to `[1]`. Zero would violate the assumption. |
 
+## Phase 20C · Goal words
+
+Use `kforth repl` for T64 and D64. For R64 and W64 put each goal in its own fresh `goal.kf`. Use `kforth solve goal.kf --offline` and `kforth test goal.kf`. For R64 add `--replay bodies.txt` to solve with one proposed line per trial. These [practice cases](phase-20c.md) are public and excluded from held-out evaluation.
+
+| ID | Worked answer | Control |
+| --- | --- | --- |
+| T64 | The failed open call leaves `[ 9 ]`. After solving, `7 twice` leaves `[ 9, 14 ]`. | Expecting `[ 9, 7 ]` assumes the failed submission committed its literal. |
+| D64 | Use `using: dup +`. The empty body returns 3 and every nonempty sequence of `dup` alone grows the stack. | `dup *` allows a square, which gives 9 for 3. This search exhausts. |
+| R64 | `& len nip` consumes the loan and drops the owner below the length. | `& swap drop` tries to drop the owner at byte 7 while the loan from byte 0 lives. `& len` leaves two values. |
+| W64 | `goal: size ( String -- i32 ) using: & len nip T{ "hé" string size -> 3 }T ;` | Expecting 2 counts characters. No candidate in the bounded search passes that expectation. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

@@ -4,6 +4,22 @@ The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs b
 
 The [numbers example](../../examples/numbers.kf) shows how division and flags work together. The [stack example](../../examples/stack.kf) demonstrates the Phase 6A vocabulary. The [image contract](image-resources.md) adds the image example, six image words and their release notes. The [REPL contract](repl-contract.md) describes interactive expressions.
 
+## Goal words
+
+```forth
+goal: twice ( i32 -- i32 ) using: dup + T{ 3 twice -> 6 }T ;
+```
+
+A `goal:` declares a typed word without instructions. After its effect it may have an intent string, a nonempty `using:` list and `loops: allow` (each option at most once), contracts and inline assertions. End it with `;`. Supply at least one example or a linked law. Each actual expression must reach this goal alone among goals. Expected expressions, assumptions and goal clauses must be independent of goals. The checker associates a later law through resolved calls. A law reaching multiple goals is ambiguous. Fewer than three examples without a law cause a warning.
+
+The checker freezes visible safe words at declaration time. Restrictions narrow earlier definitions, visible imports, reviewed builtins and bindings. The checker follows calls to reject hidden effects, other goals and unsafe dispatch. Candidate text consists of one body line up to 2,048 bytes and 24 tokens, with at most 512 bytes of string content. Integer literals and structured conditionals are permitted. Replay needs `loops: allow` for loops. The same stack, ownership, loan and return-stack rules apply as for ordinary words. Solve inputs are capped at 1 MiB and 64 goals.
+
+Enumeration tries the empty body and then successively longer straight-line bodies up to six words. It uses the listed order or sorted visible vocabulary plus `0`, `1` and `-1` when unrestricted. A queue of at most 8,192 prefixes and 65,536 visits bounds exploration. Only feasible heights on both stacks reach full checking. Enumeration performs no merging based on example outputs. Search has eight rounds of at most 512 candidates each. CLI replay supplies one candidate per line and keeps the shortest passing body, breaking ties by input order. The CLI checks a 30-second deadline between operations. Exhaustion leaves the goal open and says nothing about longer solutions.
+
+The [seven checks](specifications-and-synthesis.md#the-acceptance-gate) include direct Wasm comparison for examples. Contracts remain active. Seed 42 selects one third of examples rounded down for withholding, and independently seeds linked laws. Hidden failures reveal only a stage to the proposer. Resource limits and unsupported direct observations are inconclusive. An expected trap cannot stand in for a failed contract or an exhausted budget.
+
+A saved row records qualified name, canonical specification digest, vocabulary digest, body and digest, policy and seeds, counts and proposer metadata. Treat the row as untrusted input. Recheck the specification and verify the body against the current vocabulary and behavior on executable reads. Static editor reads also require matching vocabulary. Accepted words lower to ordinary definitions. No solver runs inside the emitted program. See [usage](../development.md#solve-a-goal-offline) and [evidence](../evaluations/phase-20c.md).
+
 ## Test declarations
 
 A named `test:` block contains one or more `T{ actual -> expected }T` assertions and ends in `;`. Names identify private tests and are unique ignoring ASCII case within each module. The case-insensitive spellings `T{`, `}T`, `->` and `trap` are now reserved. Rename any old definitions with those names. Quoted text and comments retain their usual meaning.

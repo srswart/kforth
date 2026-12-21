@@ -43,6 +43,14 @@ The service advertises `kforth.test`. Use the arguments supplied by the code act
 
 The local grammar recognizes law signatures. The development extension keeps its published grammar pin until the new grammar is published. The [stdio transcript](../../tests/lsp.rs) exercises the server independently of editor installation.
 
+## Inspect a goal
+
+With the local Phase 20C build, [solve the sample](../development.md#solve-a-goal-offline). Open both `goal.kf` and its sibling `kforth.solve.lock` in Zed. Make sure both use the kforth language server. Reopen the lock after an external solve if the editor still has old text. The server works from the documents the editor sends it. A project lock stored away from the source URI will not attach automatically.
+
+Hover over `limit` in `clamp` to inspect provenance. Go to Definition can offer the specification and saved body. Changing an example or corrupting the lock removes the body location. Restoring both documents restores it. Passive analysis checks the specification, vocabulary and body statically. Choose **Run kforth tests and laws** to verify behavior. No edit triggers a search.
+
+`cargo test --test lsp solution_document` checks the protocol. The development grammar in this checkout covers goals. The published grammar revision remains pinned until the new source is available upstream.
+
 ## Use another project
 
 Standalone `.kf` files need no library settings. For multiple files, put a strict JSON object in `.zed/kforth.json`. Each caller lists all of its dependencies, including transitive ones. Paths use forward slashes relative to the root.
