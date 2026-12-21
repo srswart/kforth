@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 
 import hosts
+from native_host import LINUX, lib_test
 
 # The pending write and output must disappear if the checked word fails.
 CONTRACT_PROGRAM = """7 variable saved
@@ -57,11 +58,14 @@ def check_exports(work, cases, full, matrix):
                            ("call", [0], "trap"), ("read", [], 7)] if trap else
                           [("read", [], 7), ("call", [3], 3, "A"), ("read", [], 3)])
     (work / "cases.json").write_text(json.dumps(plans))
-    subprocess.run(["cargo", "test", "--locked", "--lib", "write_portable_test_dictionaries",
-                    "--", "--ignored"], env=dict(os.environ, KF_PARITY_DIR=str(work)),
+    subprocess.run(lib_test("write_portable_test_dictionaries"), env=dict(os.environ, KF_PARITY_DIR=str(work)),
                    cwd=hosts.ROOT, check=True)
     cc = ["/usr/bin/xcrun", "--sdk", "macosx", "clang", "-arch", "arm64", "-mmacosx-version-min=13.0",
           "-std=c11", "-I", str(runtime)]
+    flags = ["-Wl,-dead_strip"]
+    if LINUX:
+        cc = ["/usr/bin/cc","-std=c11","-I",str(runtime)]
+        flags = ["-pthread","-ldl","-lm","-Wl,-z,noexecstack"]
     for src, obj, options in [(runtime / "context.c", "context.o", ["-Dkf_run_worker=kf_real_worker"]),
                               (here / "exports.c", "exports.o", []), (here / "order.c", "order.o", [])]:
         subprocess.run([*cc, *options, "-c", src, "-o", obj], cwd=work, check=True)
@@ -70,19 +74,19 @@ def check_exports(work, cases, full, matrix):
     for n, ((source, _, names, contracts), calls) in enumerate(zip(plans, traces)):
         exe = work / "exports"
         subprocess.run([*cc, f"{n}.s", "context.o", "exports.o", "order.o", "runtime.a",
-                        "-Wl,-dead_strip", "-o", exe], cwd=work, check=True)
+                        *flags, "-o", exe], cwd=work, check=True)
         for workers in (0, 2):
             observe(exe, names, calls, workers)
         if source == "tests/fixtures/direct-tasks.kf":
             for first in (10, 20):
                 observe(exe, names, [("difference", [], -300)], 2, first)
-        print(f"PASS ARM exported calls {source} {len(calls)} at 0 and 2 workers", flush=True)
+        print(f"PASS native-direct exported calls {source} {len(calls)} at 0 and 2 workers", flush=True)
 
         if n >= len(cases):
             print(f"PASS ARM retained contract state, trap mode {contracts}")
             continue
         subprocess.run([*cc, f"{n}-trace.s", "context.o", "exports.o", "order.o", "runtime.a",
-                        "-Wl,-dead_strip", "-o", exe], cwd=work, check=True)
+                        *flags, "-o", exe], cwd=work, check=True)
         trace = work / "hits"
         observe(exe, names, calls, 0, trace=trace)
         hits = trace.read_bytes()

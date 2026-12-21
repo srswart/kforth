@@ -1,19 +1,43 @@
 //! Subprocess entry for the publication gate. Tool and archive substitution exist only in tests.
 use super::*;
-use kforth::backend::{Contracts, emit_arm64_macos};
-use std::env;
+use crate::driver::build::native_publication::ARCHIVE;
+use kforth::backend::{Contracts, NativeMachine, emit_native};
+use std::{env, fs};
+
+fn machine() -> NativeMachine {
+    if cfg!(target_os = "macos") {
+        NativeMachine::MacArm64
+    } else if cfg!(target_arch = "aarch64") {
+        NativeMachine::LinuxArm64
+    } else {
+        NativeMachine::LinuxX86_64
+    }
+}
+fn tool() -> &'static Path {
+    Path::new(if cfg!(target_os = "macos") {
+        "/usr/bin/xcrun"
+    } else {
+        "/usr/bin/cc"
+    })
+}
 
 #[test]
 #[ignore = "invoked by tests/arm64_macos/publication.py"]
 fn link_fixture() {
     let root = PathBuf::from(env::var_os("KF_LINK_TEST_DIR").unwrap());
     let text = fs::read_to_string(root.join("main.kf")).unwrap();
-    let assembly = emit_arm64_macos(&kforth::check(&text).unwrap(), Contracts::Off).unwrap();
-    let mut archive = ARCHIVE.to_vec();
+    let assembly = emit_native(&kforth::check(&text).unwrap(), Contracts::Off, machine()).unwrap();
+    let mut archive = env::var_os("KF_TEST_ARCHIVE")
+        .map(|p| fs::read(p).unwrap())
+        .unwrap_or_else(|| ARCHIVE.to_vec());
     if env::var_os("KF_TEST_OLD_ABI").is_some() {
         // Same length, same architecture and all the actual resource functions.
         // Only the advertised ABI symbol differs in the object and archive index.
-        let marker = b"kf_arm64_runtime_abi_v1";
+        let marker = if cfg!(target_os = "macos") {
+            b"kf_arm64_runtime_abi_v1"
+        } else {
+            b"kf_linux_runtime_abi_v1"
+        };
         let mut matches = 0;
         while let Some(at) = archive.windows(marker.len()).position(|s| s == marker) {
             archive[at + marker.len() - 1] = b'0';
@@ -24,8 +48,7 @@ fn link_fixture() {
             "expected an archive index and a symbol definition"
         );
     }
-    let tool =
-        env::var_os("KF_TEST_XCRUN").map_or_else(|| PathBuf::from("/usr/bin/xcrun"), PathBuf::from);
+    let tool = env::var_os("KF_TEST_XCRUN").map_or_else(|| tool().to_owned(), PathBuf::from);
     let result = link_with(
         &root.join("published"),
         &assembly,
@@ -46,21 +69,14 @@ fn time_command_entries() {
     let root = PathBuf::from(env::var_os("KF_PERF_WORK").unwrap());
     let source = fs::read_to_string(root.join("batch.kf")).unwrap();
     let module = kforth::check(&source).unwrap();
-    let asm = emit_arm64_macos(&module, Contracts::Off).unwrap();
+    let asm = emit_native(&module, Contracts::Off, machine()).unwrap();
     let host = concat!(
-        "#define main kf_batch\n",
+        "#define _POSIX_C_SOURCE 200809L\n#define main kf_batch\n",
         include_str!("../../src/backend/arm64_macos/command.c"),
         "\n#undef main\n",
         include_str!("throughput.c")
     );
-    link_with(
-        &root.join("arm"),
-        &asm,
-        host,
-        ARCHIVE,
-        Path::new("/usr/bin/xcrun"),
-    )
-    .unwrap();
+    link_with(&root.join("arm"), &asm, host, ARCHIVE, tool()).unwrap();
     let package = emit_checked(&module, Target::Native, Contracts::Off).unwrap();
     assert_eq!(package.source.matches("fn main()").count(), 1);
     let mut native = package.source.replace("fn main()", "fn kf_batch()");
@@ -72,4 +88,22 @@ fn time_command_entries() {
     ] {
         fs::write(root.join(name), data).unwrap();
     }
+}
+
+#[test]
+#[ignore = "run the generated word from the independent C ABI caller"]
+fn abi_fixture() {
+    let dir = PathBuf::from(env::var_os("KF_ABI_DIR").unwrap());
+    let module =
+        kforth::check(": square ( i32 -- i32 ) dup * ; : main ( -- i32 ) depth 3 - square ;")
+            .unwrap();
+    let asm = emit_native(&module, Contracts::Off, machine()).unwrap();
+    link_with(
+        &dir,
+        &asm,
+        include_str!("../../tests/linux_direct/abi.c"),
+        ARCHIVE,
+        tool(),
+    )
+    .unwrap();
 }

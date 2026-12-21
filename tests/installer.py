@@ -131,7 +131,7 @@ class Installer(unittest.TestCase):
         self.install("--uninstall")
         self.assertEqual(list(self.exe.parent.iterdir()), [other])
 
-    @unittest.skipUnless(sys.platform == "darwin", "macOS upgrade recovery")
+    @unittest.skipUnless(sys.platform in ("darwin", "linux"), "POSIX upgrade recovery")
     def test_interrupted_publication_recovers_either_owned_identity(self):
         old = b"previous installation"
         new = b"next installation"

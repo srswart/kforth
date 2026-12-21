@@ -10,6 +10,7 @@ import tempfile
 import time
 
 from delivery import ARM, ROOT, digest, inspect
+from native_host import LINUX
 
 
 def wait_file(path, child=None):
@@ -21,17 +22,25 @@ def wait_file(path, child=None):
 
 
 def harness():
-    raw = subprocess.check_output(["cargo", "test", "--locked", "--bin", "kforth", "--no-run",
-                                  "--message-format=json"], cwd=ROOT, text=True)
-    bins = [e["executable"] for e in map(json.loads, raw.splitlines())
-            if e.get("target", {}).get("name") == "kforth" and e.get("executable")]
-    runner, = bins
-    return [runner, "--ignored", "--exact", "driver::build::arm64_macos::publication::link_fixture", "--nocapture"]
+    runner=os.environ.get("KF_NATIVE_BIN_TEST")
+    if not runner:
+        raw = subprocess.check_output(["cargo", "test", "--locked", "--bin", "kforth", "--no-run",
+                                      "--message-format=json"], cwd=ROOT, text=True)
+        runner, = [e["executable"] for e in map(json.loads, raw.splitlines())
+                   if e.get("target", {}).get("name") == "kforth" and e.get("executable")]
+    module="linux_direct" if LINUX else "arm64_macos"
+    return [runner,"--ignored","--exact",f"driver::build::{module}::publication::link_fixture","--nocapture"]
 
 
 def qualify(cli, work):
     test = harness()
     env = dict(os.environ, KF_LINK_TEST_DIR=str(work))
+    if LINUX:
+        abi=[arg.replace("::link_fixture","::abi_fixture") for arg in test]
+        subprocess.run(abi,cwd=work,env=dict(env,KF_ABI_DIR=str(work/"abi")),check=True,capture_output=True)
+        exe=work/"abi/program"
+        assert subprocess.run([exe]).returncode==0
+        assert subprocess.run([exe,"wrong-status"]).returncode==1
     main = work / "main.kf"
     final = work / "published/program"
     success = work / "success"
@@ -49,9 +58,20 @@ def qualify(cli, work):
     assert build(11).returncode == 0 and Path(success.read_text()) == final
     previous = expect(11)
     failures = {}
-    for name, options, needle in [
-            ("missing_tool", {"KF_TEST_XCRUN": str(work / "absent")}, b"cannot start Apple toolchain"),
-            ("incompatible_archive", {"KF_TEST_OLD_ABI": "1"}, b"_kf_arm64_runtime_abi_v1")]:
+    controls = [
+        ("missing_tool", {"KF_TEST_XCRUN": str(work / "absent")}, b"cannot start"),
+        ("incompatible_archive", {"KF_TEST_OLD_ABI": "1"}, b"kf_linux_runtime_abi_v1" if LINUX else b"_kf_arm64_runtime_abi_v1")]
+    if LINUX:
+        foreign=work/"foreign.a"
+        if os.getenv("KF_FOREIGN_ARCHIVE"):
+            foreign=Path(os.environ["KF_FOREIGN_ARCHIVE"])
+        else:
+            triple="x86_64" if ARM.startswith("arm64") else "aarch64"
+            subprocess.run(["clang","-target",triple+"-linux-gnu","-x","c","-c","-","-o",work/"foreign.o"],
+                           input=b"void kf_linux_runtime_abi_v1(void){}",check=True)
+            subprocess.run(["ar","rcs",foreign,work/"foreign.o"],check=True)
+        controls.append(("wrong_machine",{"KF_TEST_ARCHIVE":str(foreign)},b"link failed"))
+    for name, options, needle in controls:
         r = build(99, **options)
         assert r.returncode and needle in r.stderr and not success.exists() and expect(11) == previous, r
         assert not list(final.parent.glob(".link-*"))
@@ -77,6 +97,8 @@ echo "$status" > "$KF_LINK_TEST_DIR/linker-exit.tmp"
 mv "$KF_LINK_TEST_DIR/linker-exit.tmp" "$KF_LINK_TEST_DIR/linker-exit"
 exit "$status"
 ''')
+    if LINUX:
+        wrapper.write_text(wrapper.read_text().replace('/usr/bin/xcrun "$@"', '/usr/bin/cc "$@"'))
     wrapper.chmod(0o755)
     main.write_text(": main ( -- i32 ) 33 ;")
     with (work / "paused.log").open("wb") as log:
@@ -113,7 +135,7 @@ exit "$status"
         identities[mode] = digest(path)
     assert identities["off"] != identities["trap"]
     last_good = digest(path)
-    failed = command("off", DEVELOPER_DIR=str(work / "missing SDK"))
+    failed = command("off", **({"PATH":""} if LINUX else {"DEVELOPER_DIR":str(work / "missing SDK")}))
     assert failed.returncode and not failed.stdout and failed.stderr and digest(path) == last_good
     snapshots = {}
     def observe():
@@ -147,7 +169,7 @@ exit "$status"
     return dict(previous_sha256=previous, failures=failures, killed_compiler_status=killed,
                 abandoned_linker_status=0, abandoned_result=33, installed_result=22,
                 replacement_sha256=replacement, after_orphan_sha256=digest(final),
-                public_missing_sdk=dict(exit=failed.returncode, stdout=failed.stdout.decode(),
+                public_missing_toolchain=dict(exit=failed.returncode, stdout=failed.stdout.decode(),
                                         stderr_present=bool(failed.stderr), before_and_after=last_good),
                 concurrent_builds=len(builds), complete_identities=identities, observed=observed,
                 inspection=inspect(path, work, env))

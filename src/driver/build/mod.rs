@@ -1,4 +1,9 @@
 mod arm64_macos;
+mod linux_direct;
+#[cfg(kf_direct_host)]
+mod native_publication;
+use kforth::backend::NativeMachine;
+pub(super) use linux_direct::runtime_info as linux_runtime_info;
 
 pub(super) fn arm64_runtime_info() -> Result<(), String> {
     arm64_macos::runtime_info()
@@ -21,6 +26,7 @@ pub(super) enum Backend {
     Rust(Target),
     DirectWasm,
     DirectArm64Macos,
+    Linux(NativeMachine),
 }
 
 impl Backend {
@@ -28,6 +34,7 @@ impl Backend {
         match self {
             Self::Rust(t) => t.name(),
             Self::DirectArm64Macos => "arm64-macos-direct",
+            Self::Linux(machine) => machine.name(),
             Self::DirectWasm => "wasm-direct",
         }
     }
@@ -43,6 +50,14 @@ pub(super) fn harness(
     let lock = lock_output(&parent).map_err(|e| e.to_string())?;
     let dir = parent.join("harness");
     let file = match backend {
+        Backend::Linux(machine) => {
+            linux_direct::check_host(*machine)?;
+            linux_direct::link(
+                &dir,
+                &kforth::backend::emit_native_tests(module, *machine)?,
+                include_str!("../../backend/arm64_macos/probe.c"),
+            )?
+        }
         Backend::DirectArm64Macos => arm64_macos::link(
             &dir,
             &kforth::backend::emit_arm64_tests(module)?,
@@ -63,6 +78,16 @@ pub(super) fn run(
 ) -> Result<PathBuf, String> {
     let diagnostic = |e: String| format!("{}: {e}", input.display());
     match backend {
+        Backend::Linux(machine) => {
+            linux_direct::check_host(machine)?;
+            let assembly =
+                kforth::backend::emit_native(module, contracts, machine).map_err(diagnostic)?;
+            linux_direct::link(
+                &output_dir(input, machine.name())?,
+                &assembly,
+                include_str!("../../backend/arm64_macos/command.c"),
+            )
+        }
         Backend::DirectArm64Macos => {
             let assembly =
                 kforth::backend::emit_arm64_macos(module, contracts).map_err(diagnostic)?;

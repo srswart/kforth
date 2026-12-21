@@ -436,6 +436,10 @@ helper!(kf_put_v1, put_buffer, id, slot);
 #[unsafe(no_mangle)]
 pub extern "C" fn kf_arm64_runtime_abi_v1() {}
 
+#[cfg(target_os = "linux")]
+#[unsafe(no_mangle)]
+pub extern "C" fn kf_linux_runtime_abi_v1() {}
+
 #[cfg(test)]
 mod tests {
     use super::*;

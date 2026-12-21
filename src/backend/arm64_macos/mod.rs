@@ -1,9 +1,14 @@
-//! Lower the reachable, checked command and probe dictionaries to Darwin AArch64 assembly.
-#[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
+//! Lower reachable checked commands and probe dictionaries to native assembly.
+#[cfg(all(test, kf_direct_host))]
 #[path = "../../../tests/arm64_macos/adapter.rs"]
 mod adapter;
 mod aggregate;
-#[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
+mod assembly;
+#[path = "../linux_direct/x86_integer.rs"]
+mod x86_integer;
+use assembly::Assembly;
+pub use assembly::NativeMachine;
+#[cfg(all(test, kf_direct_host))]
 #[path = "../../../tests/arm64_macos/dictionaries.rs"]
 mod dictionaries;
 mod frame;
@@ -20,14 +25,23 @@ pub fn emit_arm64_macos(
     module: &CheckedModule<'_>,
     contracts: Contracts,
 ) -> Result<String, String> {
+    emit_native(module, contracts, NativeMachine::MacArm64)
+}
+
+pub fn emit_native(
+    module: &CheckedModule<'_>,
+    contracts: Contracts,
+    machine: NativeMachine,
+) -> Result<String, String> {
     let words = contracts.select(module).linked_words();
     let main = words
         .iter()
         .position(|w| w.path.eq_ignore_ascii_case("main"))
-        .ok_or("arm64-macos-direct requires a private main ( -- i32 )")?;
-    let mut assembly = String::from(".text\n.p2align 2\n.globl _kf_entry_v1\n_kf_entry_v1:\n");
+        .ok_or_else(|| format!("{} requires a private main ( -- i32 )", machine.name()))?;
+    let mut assembly = Assembly::new(machine);
+    assembly.global("kf_entry_v1");
     emit_reachable(&mut assembly, words, vec![main], None, command_meter(words))?;
-    Ok(assembly)
+    Ok(assembly.finish())
 }
 
 fn command_meter(words: &[Word<'_>]) -> bool {
@@ -37,9 +51,16 @@ fn command_meter(words: &[Word<'_>]) -> bool {
 }
 
 pub fn emit_arm64_tests(module: &CheckedModule<'_>) -> Result<String, String> {
+    emit_native_tests(module, NativeMachine::MacArm64)
+}
+
+pub fn emit_native_tests(
+    module: &CheckedModule<'_>,
+    machine: NativeMachine,
+) -> Result<String, String> {
     let harness = super::harness::Harness::new(module)?;
     let probes = harness.first..harness.words.len();
-    let mut assembly = String::from(".text\n.p2align 2\n");
+    let mut assembly = Assembly::new(machine);
     emit_reachable(
         &mut assembly,
         &harness.words,
@@ -47,14 +68,13 @@ pub fn emit_arm64_tests(module: &CheckedModule<'_>) -> Result<String, String> {
         Some(&harness),
         true,
     )?;
-    writeln!(
-        assembly,
-        ".section __TEXT,__const\n.p2align 3\n.globl _kf_probe_count\n_kf_probe_count: .quad {}",
-        probes.len()
-    )
-    .unwrap();
-    assembly
-        .push_str(".section __DATA_CONST,__const\n.p2align 3\n.globl _kf_probes\n_kf_probes:\n");
+    assembly.data(false);
+    assembly.push_str(".p2align 3\n");
+    assembly.global("kf_probe_count");
+    writeln!(assembly, " .quad {}", probes.len()).unwrap();
+    assembly.data(true);
+    assembly.push_str(".p2align 3\n");
+    assembly.global("kf_probes");
     for id in probes {
         writeln!(
             assembly,
@@ -64,11 +84,11 @@ pub fn emit_arm64_tests(module: &CheckedModule<'_>) -> Result<String, String> {
         )
         .unwrap();
     }
-    Ok(assembly)
+    Ok(assembly.finish())
 }
 
 fn emit_reachable<'a>(
-    assembly: &mut String,
+    assembly: &mut Assembly,
     words: &[Word<'a>],
     mut pending: Vec<usize>,
     harness: Option<&super::harness::Harness<'a>>,
@@ -90,17 +110,14 @@ fn emit_reachable<'a>(
             _ => None,
         }));
     }
-    writeln!(
-        assembly,
-        ".section __TEXT,__const\n.globl _kf_command_meter\n_kf_command_meter: .byte {}",
-        u8::from(metered)
-    )
-    .unwrap();
+    assembly.data(false);
+    assembly.global("kf_command_meter");
+    writeln!(assembly, " .byte {}", u8::from(metered)).unwrap();
     literals.descriptors(assembly, words);
     Ok(())
 }
 fn emit_word<'a>(
-    out: &mut String,
+    out: &mut Assembly,
     id: usize,
     word: &Word<'a>,
     literals: &mut Literals<'a>,
@@ -132,10 +149,13 @@ fn emit_word<'a>(
             Op::ContractStart => continue,
             Op::ContractCheck { post } => {
                 load(out, 9, inputs[0].id);
-                out.push_str(" cbnz w9, 1f\n ldur x0, [x29, #-16]\n");
+                out.isa(" cbnz w9, 1f\n", " test eax,eax\n jnz 1f\n");
+                out.context();
                 constant(out, 1, inst.span.start as u32);
                 constant(out, 2, post as u32);
-                writeln!(out, " bl _kf_contract_failed\n b Lreturn{id}\n1:").unwrap();
+                out.call("kf_contract_failed");
+                out.jump(&format!("Lreturn{id}"));
+                out.push_str("1:\n");
                 continue;
             }
             Op::Quote(target) => constant(out, 9, target as u32),
@@ -157,7 +177,10 @@ fn emit_word<'a>(
             }
             Op::Depth => {
                 constant(out, 9, inst.prefix_len as u32);
-                out.push_str(" ldur w10, [x29, #-20]\n add w9, w9, w10\n");
+                out.isa(
+                    " ldur w10, [x29, #-20]\n add w9, w9, w10\n",
+                    " add eax,[rbp-20]\n",
+                );
             }
             Op::Call(_) | Op::Execute => {
                 let args = if inst.op == Op::Execute {
@@ -171,29 +194,38 @@ fn emit_word<'a>(
                     load(out, 9, input.id);
                     store(out, 9, frame.scratch + index);
                 }
-                out.push_str(" ldur x0, [x29, #-16]\n");
+                out.context();
                 address(out, 1, frame.scratch);
                 address(out, 2, outputs.first().map_or(frame.scratch, |v| v.id));
                 constant(out, 3, inst.prefix_len as u32);
-                out.push_str(" ldur w9, [x29, #-20]\n add w3, w3, w9\n");
+                out.isa(
+                    " ldur w9, [x29, #-20]\n add w3, w3, w9\n",
+                    " add ecx,[rbp-20]\n",
+                );
                 if let Op::Call(target) = inst.op {
-                    writeln!(out, " bl Lword{target}").unwrap();
+                    let call = if out.x86() { "call" } else { "bl" };
+                    writeln!(out, " {call} Lword{target}").unwrap();
                 } else {
-                    out.push_str(" blr x12\n");
+                    out.isa(" blr x12\n", " call r8\n");
                 }
-                out.push_str(" cbz w0, 1f\n ldur x0, [x29, #-16]\n");
+                out.isa(" cbz w0, 1f\n", " test eax,eax\n jz 1f\n");
+                out.context();
                 constant(out, 1, inst.span.start as u32);
-                writeln!(out, " bl _kf_record_call\n b Lreturn{id}\n1:").unwrap();
+                out.call("kf_record_call");
+                out.jump(&format!("Lreturn{id}"));
+                out.push_str("1:\n");
                 continue;
             }
             Op::If { otherwise } => {
                 load(out, 9, inputs[0].id);
-                writeln!(out, " cbnz w9, 1f\n b L{id}_{otherwise}\n1:").unwrap();
+                out.isa(" cbnz w9, 1f\n", " test eax,eax\n jnz 1f\n");
+                out.jump(&format!("L{id}_{otherwise}"));
+                out.push_str("1:\n");
                 continue;
             }
             Op::Else { after } | Op::Repeat { start: after, .. } => {
                 frame.parallel_copy(out, inputs, outputs);
-                writeln!(out, " b L{id}_{after}").unwrap();
+                out.jump(&format!("L{id}_{after}"));
                 continue;
             }
             Op::Then => {
@@ -202,10 +234,15 @@ fn emit_word<'a>(
             }
             Op::LoopTest { until, after } => {
                 load(out, 9, inputs[0].id);
-                let exit = if until { "cbnz" } else { "cbz" };
-                writeln!(out, " {exit} w9, 1f\n b L{id}_{}\n1:", pc + 1).unwrap();
+                if until {
+                    out.isa(" cbnz w9, 1f\n", " test eax,eax\n jnz 1f\n");
+                } else {
+                    out.isa(" cbz w9, 1f\n", " test eax,eax\n jz 1f\n");
+                }
+                out.jump(&format!("L{id}_{}", pc + 1));
+                out.push_str("1:\n");
                 frame.parallel_copy(out, &inputs[1..], outputs);
-                writeln!(out, " b L{id}_{after}").unwrap();
+                out.jump(&format!("L{id}_{after}"));
                 continue;
             }
             Op::Emit | Op::Print | Op::Cr => {
@@ -214,14 +251,17 @@ fn emit_word<'a>(
                 } else {
                     "emit"
                 };
-                out.push_str(" ldur x0, [x29, #-16]\n");
+                out.context();
                 if inst.op == Op::Cr {
                     constant(out, 1, 10);
                 } else {
                     load(out, 1, inputs[0].id);
                 }
                 constant(out, 2, inst.span.start as u32);
-                writeln!(out, " bl _kf_{helper}\n cbz w0, 1f\n b Lreturn{id}\n1:").unwrap();
+                out.call(&format!("kf_{helper}"));
+                out.isa(" cbz w0, 1f\n", " test eax,eax\n jz 1f\n");
+                out.jump(&format!("Lreturn{id}"));
+                out.push_str("1:\n");
                 continue;
             }
             Op::Add
@@ -230,21 +270,31 @@ fn emit_word<'a>(
             | Op::Unary(_)
             | Op::Within
             | Op::Divide { .. } => {
-                integer::lower(out, inst, id);
+                if out.x86() {
+                    x86_integer::lower(out, inst, id);
+                } else {
+                    integer::lower(out, inst, id);
+                }
             }
             _ if workers::lower(out, inst, word, id) => {}
             _ if aggregate::lower(out, inst, &frame, id) => continue,
             _ if resources::lower(out, inst, id) => {}
             Op::Ui(_) => {
                 return Err(format!(
-                    "arm64-macos-direct: {} at bytes {}..{}: UI words require an interactive browser session",
-                    word.path, inst.span.start, inst.span.end
+                    "{}: {} at bytes {}..{}: UI words require an interactive browser session",
+                    out.machine.name(),
+                    word.path,
+                    inst.span.start,
+                    inst.span.end
                 ));
             }
             op => {
                 return Err(format!(
-                    "arm64-macos-direct: {} at bytes {}..{}: unsupported {op:?}",
-                    word.path, inst.span.start, inst.span.end
+                    "{}: {} at bytes {}..{}: unsupported {op:?}",
+                    out.machine.name(),
+                    word.path,
+                    inst.span.start,
+                    inst.span.end
                 ));
             }
         }
@@ -254,26 +304,30 @@ fn emit_word<'a>(
     }
     writeln!(out, "L{id}_{}:", word.instructions.len()).unwrap();
     if !results.is_empty() {
-        out.push_str(" ldur x2, [x29, #-8]\n");
+        out.isa(" ldur x2, [x29, #-8]\n", " mov rdx,[rbp-8]\n");
         for (index, value) in results.iter().enumerate() {
             load(out, 9, value.id);
             frame::access(out, "str", 9, "x2", index);
         }
     }
-    writeln!(
-        out,
-        " mov w0, #0\nLreturn{id}:\n mov sp, x29\n ldp x29, x30, [sp], #16\n ret"
-    )
-    .unwrap();
+    out.isa(" mov w0, #0\n", " xor eax,eax\n");
+    writeln!(out, "Lreturn{id}:").unwrap();
+    out.isa(
+        " mov sp, x29\n ldp x29, x30, [sp], #16\n ret\n",
+        " leave\n ret\n",
+    );
     Ok(())
 }
 
 // Only quotations with this checked effect may enter the call ABI.
-fn select_target(out: &mut String, word: &Word<'_>, token: crate::checker::Value) {
+fn select_target(out: &mut Assembly, word: &Word<'_>, token: crate::checker::Value) {
     load(out, 10, token.id);
     for target in super::quoted_targets(word, token.ty) {
         constant(out, 11, target as u32);
-        writeln!(out," cmp w10, w11\n b.ne 1f\n adrp x12, Lword{target}@PAGE\n add x12, x12, Lword{target}@PAGEOFF\n b 2f\n1:").unwrap();
+        out.isa(" cmp w10, w11\n b.ne 1f\n", " cmp r10d,r11d\n jne 1f\n");
+        out.label_address(12, "r8", &format!("Lword{target}"));
+        out.jump("2f");
+        out.push_str("1:\n");
     }
-    out.push_str(" brk #0\n2:\n");
+    out.isa(" brk #0\n2:\n", " ud2\n2:\n");
 }

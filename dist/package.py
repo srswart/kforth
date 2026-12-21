@@ -90,23 +90,30 @@ def package(out):
     (out / "THIRD-PARTY.txt").write_text("\n\n".join(notices()), encoding="utf-8")
 
     arm = platform.system() == "Darwin" and platform.machine() == "arm64"
-    if arm:
+    linux_target = {"aarch64":"arm64-linux-direct", "x86_64":"x86_64-linux-direct"}.get(platform.machine())
+    linux = platform.system() == "Linux" and platform.libc_ver()[0] == "glibc" and linux_target is not None
+    direct_target = linux_target if linux else "arm64-macos-direct"
+    if arm or linux:
         shutil.copy2(ROOT / "tests/fixtures/buffer.kf", out)
         doc = Path(subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip()) / "share/doc/rust"
         shutil.copy2(doc / "COPYRIGHT-library.html", out)
         shutil.copytree(doc / "licenses", out / "licenses")
         manifest = {
-            "runtime": json.loads(subprocess.check_output([out / NAME, "build", "--runtime-info", "arm64-macos-direct"])),
+            "runtime": json.loads(subprocess.check_output([out / NAME, "build", "--runtime-info", direct_target])),
             "compiler_sha256": hashlib.sha256((out / NAME).read_bytes()).hexdigest(),
-            "packaging_sdk": subprocess.check_output(["/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-version"], text=True).strip(),
-            "build_os": platform.mac_ver()[0],
+            "build_os": platform.freedesktop_os_release()["PRETTY_NAME"] if linux else platform.mac_ver()[0],
             "notices": ["THIRD-PARTY.txt", "COPYRIGHT-library.html", *sorted(p.relative_to(out).as_posix() for p in (out / "licenses").glob("*") if p.is_file())],
         }
-        (out / "arm64-runtime.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        if linux:
+            manifest.update(libc=platform.libc_ver(), kernel=platform.release(),
+                            cc=subprocess.check_output(["/usr/bin/cc","--version"],text=True).splitlines()[0])
+        else:
+            manifest["packaging_sdk"] = subprocess.check_output(["/usr/bin/xcrun","--sdk","macosx","--show-sdk-version"],text=True).strip()
+        (out / ("linux-runtime.json" if linux else "arm64-runtime.json")).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     with tempfile.TemporaryDirectory() as prefix:
-        subprocess.run([sys.executable, out / "install.py", "--prefix", prefix, *(["--verify-arm64"] if arm else [])],
-                       env=dict(os.environ, PATH=""), check=True)
+        subprocess.run([sys.executable, out / "install.py", "--prefix", prefix, *(["--verify-linux-direct"] if linux else ["--verify-arm64"] if arm else [])],
+                       env=dict(os.environ, PATH="/usr/bin:/bin" if linux else "", CARGO="/absent/cargo", RUSTC="/absent/rustc"), check=True)
         subprocess.run([Path(prefix) / "bin" / NAME, "check", "--project", library],
                        env=dict(os.environ, PATH=""), check=True)
         subprocess.run([Path(prefix) / "bin" / NAME, "check", out / "math.kf"], check=True)

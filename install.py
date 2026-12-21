@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import platform
 from pathlib import Path
 import shlex
 import shutil
@@ -51,7 +52,7 @@ def check_destination(dest, receipt):
             observed = digest(dest).encode("ascii") if dest.is_file() else b"-"
             if len(stamp) == 64 and stamp == observed:
                 return
-            # A killed Mac installer may have stopped on either side of the executable rename.
+            # An interrupted installer may have stopped on either side of the executable rename.
             pending = re.fullmatch(rb"kforth-pending\n([a-f0-9]{64}|-)\n([a-f0-9]{64}|-)\n", stamp)
             if pending and observed in pending.groups():
                 return
@@ -61,7 +62,7 @@ def check_destination(dest, receipt):
 
 @contextmanager
 def prefix_lock(folder):
-    if sys.platform != "darwin":
+    if sys.platform not in ("darwin", "linux"):
         yield
         return
     import fcntl
@@ -77,7 +78,7 @@ def publish(dest, receipt, staged, work):
     with prefix_lock(dest.parent):
         check_destination(dest, receipt)
         stamp = work / "receipt"
-        if sys.platform == "darwin":
+        if sys.platform in ("darwin", "linux"):
             old = digest(dest) if dest.exists() else "-"
             new = digest(staged) if staged else "-"
             stamp.write_text(f"kforth-pending\n{old}\n{new}\n", encoding="ascii")
@@ -100,16 +101,16 @@ def verify(path):
     return version
 
 
-def verify_arm64(path, work):
+def verify_direct(path, work, target):
     source = work / "arm64-smoke.kf"
     source.write_text(": main ( -- i32 ) 1 buffer &mut 0 42 b! & 0 b@ nip ;\n")
-    result = subprocess.run([path, "build", source, "--target", "arm64-macos-direct"],
+    result = subprocess.run([path, "build", source, "--target", target],
                             cwd=work, capture_output=True, text=True, timeout=90)
     if result.returncode:
-        raise RuntimeError(f"ARM64 link smoke failed: {result.stderr.strip()}")
+        raise RuntimeError(f"{target} link smoke failed: {result.stderr.strip()}")
     program = Path(result.stdout.strip())
     if not program.is_absolute() or subprocess.check_output([program], cwd=work, timeout=10) != b"42\n":
-        raise RuntimeError("ARM64 runtime smoke expected 42.")
+        raise RuntimeError(f"{target} runtime smoke expected 42.")
 
 
 def main():
@@ -123,6 +124,8 @@ def main():
                         help="check editor support and show the local Zed extension directory")
     parser.add_argument("--verify-arm64", action="store_true",
                         help="link and run a resource command with the staged compiler before installing")
+    parser.add_argument("--verify-linux-direct", action="store_true",
+                        help="require a matching GNU/Linux native-direct compile and execution before installation")
     args = parser.parse_args()
     folder = args.prefix.expanduser().absolute() / "bin"
     dest, receipt = folder / NAME, folder / ".kforth.sha256"
@@ -148,15 +151,22 @@ def main():
         shutil.copyfile(source, staged)
         staged.chmod(0o755)
         manifest = ROOT / "arm64-runtime.json"
-        arm_kit = manifest.is_file() and not (ROOT / "Cargo.toml").is_file()
-        if arm_kit:
+        direct_target = "arm64-macos-direct"
+        linux_target = {"aarch64":"arm64-linux-direct", "x86_64":"x86_64-linux-direct"}.get(platform.machine())
+        if (ROOT / "linux-runtime.json").is_file() or args.verify_linux_direct:
+            if not linux_target or sys.platform != "linux":
+                raise RuntimeError("Linux kit requires a matching GNU/Linux host.")
+            direct_target = linux_target
+            manifest = ROOT / "linux-runtime.json"
+        packaged = manifest.is_file() and not (ROOT / "Cargo.toml").is_file()
+        if packaged:
             kit = json.loads(manifest.read_text(encoding="utf-8"))
             if not isinstance(kit, dict) or kit.get("compiler_sha256") != digest(staged):
-                raise RuntimeError("ARM64 kit compiler identity mismatch.")
+                raise RuntimeError("Native kit compiler identity mismatch.")
             actual = json.loads(subprocess.check_output(
-                [staged, "build", "--runtime-info", "arm64-macos-direct"], timeout=15))
+                [staged, "build", "--runtime-info", direct_target], timeout=15))
             if actual != kit.get("runtime"):
-                raise RuntimeError("ARM64 kit runtime identity mismatch.")
+                raise RuntimeError("Native kit runtime identity mismatch.")
         version = verify(staged)
         if args.zed:
             # Earlier releases of 0.12.0 have the same version but lack one or both servers.
@@ -164,11 +174,12 @@ def main():
             for tool in ("lsp", "dap"):
                 if f"kforth {tool} [--stdio]" not in help_text:
                     raise RuntimeError(f"{version} lacks {tool} support. Rebuild from the current checkout.")
-        sdk_present = arm_kit and Path("/usr/bin/xcrun").is_file() and subprocess.run(
+        sdk_present = packaged and direct_target == "arm64-macos-direct" and Path("/usr/bin/xcrun").is_file() and subprocess.run(
             ["/usr/bin/xcrun", "--sdk", "macosx", "--show-sdk-path"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
-        if args.verify_arm64 or sdk_present:
-            verify_arm64(staged, Path(temp))
+        if (args.verify_arm64 or args.verify_linux_direct or sdk_present
+                or (packaged and direct_target == linux_target and Path("/usr/bin/cc").is_file())):
+            verify_direct(staged, Path(temp), direct_target)
         publish(dest, receipt, staged, Path(temp))
 
     print(f"Installed {version} at {dest}")

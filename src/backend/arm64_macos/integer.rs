@@ -1,4 +1,5 @@
 //! Scratch registers w9..w11 hold operands. The final result is in w9.
+use super::Assembly;
 use super::frame::{constant, load, store};
 use crate::checker::{Binary, Comparison, Division, Instruction, Op, Unary};
 use std::fmt::Write;
@@ -14,7 +15,7 @@ fn condition(cmp: Comparison) -> &'static str {
     }
 }
 
-fn unary(out: &mut String, op: Unary) {
+fn unary(out: &mut Assembly, op: Unary) {
     match op {
         Unary::Offset(n) => {
             constant(out, 10, n as u32);
@@ -32,13 +33,14 @@ fn unary(out: &mut String, op: Unary) {
 }
 
 // The preceding branch skips this failure path, keeping both operands live.
-fn failure(out: &mut String, helper: &str, byte: usize, word: usize) {
+fn failure(out: &mut Assembly, helper: &str, byte: usize, word: usize) {
     out.push_str(" ldur x0, [x29, #-16]\n");
     constant(out, 1, byte as u32);
-    writeln!(out, " bl _kf_{helper}\n b Lreturn{word}\n1:").unwrap();
+    out.call(&format!("kf_{helper}"));
+    writeln!(out, " b Lreturn{word}\n1:").unwrap();
 }
 
-pub(super) fn lower(out: &mut String, inst: &Instruction<'_>, word: usize) {
+pub(super) fn lower(out: &mut Assembly, inst: &Instruction<'_>, word: usize) {
     for (i, value) in inst.inputs.iter().enumerate() {
         load(out, 9 + i as u8, value.id);
     }

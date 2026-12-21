@@ -21,9 +21,9 @@ const HELP: &str = "Usage:
   kforth repl [--lib module.kf | --stdlib NAME]...
   kforth solve <file.kf> | --project DIR [--goal NAME] [--offline | --model [PROFILE]] [--replay FILE]
   kforth model inspect PROFILE [--check-access]   (from the configuration directory)
-  kforth test <file.kf> [--seed U64] [--target native|wasm|wasi|wasm-direct|arm64-macos-direct] [--lib module.kf | --stdlib NAME]...
+  kforth test <file.kf> [--seed U64] [--target native|wasm|wasi|wasm-direct|arm64-macos-direct|arm64-linux-direct|x86_64-linux-direct] [--lib module.kf | --stdlib NAME]...
   kforth check <file.kf> [--lib module.kf | --stdlib NAME]...
-  kforth build <file.kf> [--contracts=off|trap] [--target native|wasm|wasi|wasm-direct|arm64-macos-direct] [--lib module.kf | --stdlib NAME]...
+  kforth build <file.kf> [--contracts=off|trap] [--target native|wasm|wasi|wasm-direct|arm64-macos-direct|arm64-linux-direct|x86_64-linux-direct] [--lib module.kf | --stdlib NAME]...
   kforth init [DIR [CALLER]]
   kforth project init [DIR [CALLER]]
   kforth project add DIR [--dependency] MANIFEST...
@@ -119,6 +119,20 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
         );
     }
     if verb == "build"
+        && let [flag, target] = args
+        && flag == "--runtime-info"
+    {
+        match target.to_str() {
+            Some("arm64-linux-direct") => {
+                return build::linux_runtime_info(kforth::backend::NativeMachine::LinuxArm64);
+            }
+            Some("x86_64-linux-direct") => {
+                return build::linux_runtime_info(kforth::backend::NativeMachine::LinuxX86_64);
+            }
+            _ => {}
+        }
+    }
+    if verb == "build"
         && matches!(args, [flag, target] if flag == "--runtime-info" && target == "arm64-macos-direct")
     {
         return build::arm64_runtime_info();
@@ -185,6 +199,12 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
                     Some("native") => Backend::Rust(Target::Native),
                     Some("wasm") => Backend::Rust(Target::Wasm),
                     Some("arm64-macos-direct") => Backend::DirectArm64Macos,
+                    Some("arm64-linux-direct") => {
+                        Backend::Linux(kforth::backend::NativeMachine::LinuxArm64)
+                    }
+                    Some("x86_64-linux-direct") => {
+                        Backend::Linux(kforth::backend::NativeMachine::LinuxX86_64)
+                    }
                     Some("wasm-direct") => Backend::DirectWasm,
                     Some("wasi") => Backend::Rust(Target::Wasi),
                     _ => {

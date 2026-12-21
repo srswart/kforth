@@ -10,7 +10,9 @@ import subprocess
 import sys
 import tempfile
 
-ARM = "arm64-macos-direct"
+from native_host import LINUX, TARGET as ARM
+VERIFY = "--verify-linux-direct" if LINUX else "--verify-arm64"
+MANIFEST = "linux-runtime.json" if LINUX else "arm64-runtime.json"
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -26,6 +28,10 @@ def run(args, work, env, *, success=True):
 
 
 def inspect(path, work, env):
+    if LINUX:
+        sys.path.insert(0, str(ROOT/"tests/linux_direct"))
+        from inspection import inspect as inspect_elf
+        return inspect_elf(path, ARM)
     def output(*args):
         return run(args, work, env).stdout.decode()
     description = output("/usr/bin/file", "-b", path).strip()
@@ -42,18 +48,18 @@ def inspect(path, work, env):
 
 
 def qualify(kit, work):
-    assert (platform.system(), platform.machine()) == ("Darwin", "arm64")
+    assert ARM is not None
     private = work / "empty home"
     private.mkdir()
-    env = dict(PATH="", HOME=str(private), CARGO="/absent/cargo", RUSTC="/absent/rustc", CARGO_NET_OFFLINE="true")
+    env = dict(PATH="/usr/bin:/bin" if LINUX else "", HOME=str(private), CARGO="/absent/cargo", RUSTC="/absent/rustc", CARGO_NET_OFFLINE="true")
     prefix = work / "installed tools"
     install = [sys.executable, kit / "install.py", "--prefix", prefix]
     exe = prefix / "bin/kforth"
     receipt = exe.with_name(".kforth.sha256")
-    info = json.loads((kit / "arm64-runtime.json").read_text())
+    info = json.loads((kit / MANIFEST).read_text())
     assert info["compiler_sha256"] == digest(kit / "kforth")
     assert all((kit / p).is_file() for p in info["notices"])
-    run([*install, "--offline", "--verify-arm64"], work, env)
+    run([*install, "--offline", VERIFY], work, env)
     assert receipt.read_text() == digest(exe)
     # A previous managed candidate with a different identity exercises real replacement.
     old = work / "previous kit"
@@ -70,12 +76,12 @@ def qualify(kit, work):
     for file in ("install.py", "kforth"):
         shutil.copy2(kit / file, mismatched / file)
     bad_info = dict(info, runtime=dict(info["runtime"], abi="other"))
-    (mismatched / "arm64-runtime.json").write_text(json.dumps(bad_info))
+    (mismatched / MANIFEST).write_text(json.dumps(bad_info))
     rejection = run([sys.executable, mismatched / "install.py", "--prefix", prefix], work, env, success=False)
     assert b"runtime identity mismatch" in rejection.stderr and before == digest(exe) == receipt.read_text()
-    failed = run([*install, "--verify-arm64"], work, dict(env, DEVELOPER_DIR="/missing/sdk"), success=False)
+    failed = run([*install, VERIFY], work, dict(env, PATH="", DEVELOPER_DIR="/missing/sdk"), success=False)
     assert before == digest(exe) == receipt.read_text() and b"failed" in failed.stderr
-    run([*install, "--verify-arm64"], work, env)
+    run([*install, VERIFY], work, env)
     assert before != digest(exe) == receipt.read_text() == digest(kit / "kforth")
     observed = {}
     copied = work / "standalone"
@@ -95,9 +101,9 @@ def qualify(kit, work):
     assert not exe.exists() and not receipt.exists()
     shutil.rmtree(work / "target")
     for name, answer in [("math", b"49\n"), ("buffer", b"42\n"), ("project", b"20\n")]:
-        p = run([copied / name], copied, env)
+        p = run([copied / name], copied, dict(env, PATH=""))
         assert (p.stdout, p.stderr) == (answer, b"")
-    return dict(os=platform.mac_ver()[0], architecture=platform.machine(), kit=info,
+    return dict(compiler=inspect(kit/"kforth",work,env) if LINUX else None,os=platform.freedesktop_os_release()["PRETTY_NAME"] if LINUX else platform.mac_ver()[0], architecture=platform.machine(), kit=info,
                 previous_receipt=before, failed_upgrade_status=failed.returncode, programs=observed)
 
 

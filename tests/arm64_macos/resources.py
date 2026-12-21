@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = Path(os.getenv("KFORTH_BIN", ROOT / "target/debug/kforth")).resolve()
-ARM = "arm64-macos-direct"
+from native_host import TARGET as ARM
 
 
 class Resources(unittest.TestCase):
@@ -55,7 +55,7 @@ class Resources(unittest.TestCase):
         p = self.cli("test", src, "--target", ARM, "--seed", "42")
         self.assertEqual(p.returncode, 1, p.stdout)
         self.assertIn(b"division by zero", p.stderr)
-        runner, = self.cwd.glob("target/kforth/*/test-arm64-macos-direct/harness/program")
+        runner, = self.cwd.glob(f"target/kforth/*/test-{ARM}/harness/program")
         batch = subprocess.run([runner, "0", "0", "1", "0", "1"], capture_output=True)
         self.assertEqual((batch.returncode, batch.stdout, batch.stderr),
                          (0, b"trap division by zero\n[-1]\n" * 2, b""))
@@ -65,7 +65,7 @@ class Resources(unittest.TestCase):
     def test_embedded_archive_and_loan_diagnostics(self):
         moved = self.cwd / "compiler"
         shutil.copy2(CLI, moved)
-        env = dict(os.environ, PATH="", CARGO="/missing/cargo", RUSTC="/missing/rustc")
+        env = dict(os.environ, PATH=("/usr/bin:/bin" if "linux" in ARM else ""), CARGO="/missing/cargo", RUSTC="/missing/rustc")
         p = subprocess.run([moved, "build", ROOT / "tests/fixtures/borrowed.kf",
                             "--target", ARM], env=env, cwd=self.cwd, capture_output=True)
         self.assertEqual(p.returncode, 0, p.stderr)

@@ -14,9 +14,15 @@ fn main() {
         println!("cargo:rerun-if-changed={input}");
     }
     let target = env::var("TARGET").unwrap();
-    if target != "aarch64-apple-darwin" {
+    println!("cargo:rustc-check-cfg=cfg(kf_direct_host)");
+    if !matches!(
+        target.as_str(),
+        "aarch64-apple-darwin" | "aarch64-unknown-linux-gnu" | "x86_64-unknown-linux-gnu"
+    ) {
         return;
     }
+    println!("cargo:rustc-cfg=kf_direct_host");
+    println!("cargo:rustc-env=KF_NATIVE_TRIPLE={target}");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     // A separate target directory avoids contention with the enclosing compiler build.
     let dir = out.join("runtime-build");

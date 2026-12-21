@@ -1,11 +1,12 @@
 //! Checked aggregates use one ABI slot. Owners move into the runtime tree at construction.
+use super::Assembly;
 use super::{Frame, constant, load, resources::helper, store};
 use crate::{
     checker::{Instruction, Op, SequenceOp, Value},
     syntax::Type,
 };
 
-pub(super) fn copy(out: &mut String, value: Value, byte: usize, word: usize) {
+pub(super) fn copy(out: &mut Assembly, value: Value, byte: usize, word: usize) {
     if matches!(value.ty, Type::Record(_)) {
         load(out, 1, value.id);
         helper(out, "copy_record", byte, word);
@@ -14,14 +15,19 @@ pub(super) fn copy(out: &mut String, value: Value, byte: usize, word: usize) {
     }
 }
 
-pub(super) fn lower(out: &mut String, inst: &Instruction<'_>, frame: &Frame, word: usize) -> bool {
+pub(super) fn lower(
+    out: &mut Assembly,
+    inst: &Instruction<'_>,
+    frame: &Frame,
+    word: usize,
+) -> bool {
     let args = &inst.inputs;
     let byte = inst.span.start;
     match inst.op {
         Op::Pack => {
             helper(out, "record", byte, word);
             for value in args {
-                out.push_str(" mov w1, w9\n");
+                out.isa(" mov w1, w9\n", " mov esi,eax\n");
                 load(out, 2, value.id);
                 constant(out, 3, value.ty.resource().is_some() as u32);
                 helper(out, "add_field", byte, word);

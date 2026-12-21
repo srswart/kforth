@@ -8,8 +8,8 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-CLI = ROOT / "target/debug/kforth"
-ARM = "arm64-macos-direct"
+CLI = Path(os.getenv("KFORTH_BIN",ROOT / "target/debug/kforth")).resolve()
+from native_host import LINUX, TARGET as ARM, lib_test
 ZERO = b'{"rolls":[0,0]}'
 GAME = b'{"rolls":[10,7,3,9,0,10,0,8,8,2,0,6,10,10,10,8,1]}'
 SCORE = b'{"score":0,"complete":false}'
@@ -53,7 +53,9 @@ def main(project):
         revision = run("git", "rev-parse", "HEAD", cwd=directory).decode().strip()
         print(f"{name} revision {revision}")
     source = project / "src/scorer/main.kf"
-    print("scorer source sha256", hashlib.sha256(source.read_bytes()).hexdigest())
+    source_id = hashlib.sha256(source.read_bytes()).hexdigest()
+    assert source_id == "e45185341fbb107d408d515c489f8270d8f2a70aafbe4e58e0767dd51baf4daf", source_id
+    print("scorer source sha256", source_id)
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
         paths = []
@@ -67,8 +69,7 @@ def main(project):
             raise ValueError(f"scorer body gate: {reports!r}")
         print(reports[1].decode().strip())
         adapter = d / "scorer"
-        run("cargo", "test", "--lib", "--locked", "--", "--ignored", "--exact",
-            "backend::arm64_macos::adapter::build_checked_scorer", cwd=ROOT,
+        run(*lib_test("backend::arm64_macos::adapter::build_checked_scorer"), cwd=ROOT,
             env={**os.environ, "KF_SCORER_PROJECT": str(project), "KF_SCORER_OUTPUT": str(adapter)})
         observations = {ARM: run(adapter, *paths)}
         oversize = d / "oversize"
@@ -76,7 +77,7 @@ def main(project):
         refused = subprocess.run([adapter, oversize], capture_output=True, timeout=10)
         if refused.returncode != 2 or refused.stdout:
             raise ValueError("adapter did not refuse oversized input before publishing")
-        for target in ("wasm", "wasm-direct"):
+        for target in (() if LINUX else ("wasm", "wasm-direct")):
             core = run(CLI, "build", "--project", project, "--contracts=off", "--target", target, cwd=d).decode().strip()
             observations[target] = run("node", ROOT / "tests/components/bowling.cjs", core, "--files", *paths)
         for target, data in observations.items():

@@ -39,9 +39,8 @@ fn write_portable_test_dictionaries() {
         };
         let words = mode.select(&module).linked_words();
         let mut roots = Vec::new();
-        let mut assembly = String::from(".text\n.p2align 2\n");
-        let mut table =
-            String::from(".section __DATA_CONST,__const\n.p2align 3\n.globl _entries\n_entries:\n");
+        let mut assembly = Assembly::new(NativeMachine::test_host());
+        let mut table = String::new();
         for name in names {
             let id = words
                 .iter()
@@ -59,24 +58,31 @@ fn write_portable_test_dictionaries() {
             roots.push(id);
         }
         emit_reachable(&mut assembly, words, roots, None, command_meter(words)).unwrap();
-        writeln!(
-            table,
-            ".section __TEXT,__const\n.p2align 3\n.globl _entry_count\n_entry_count: .quad {}",
-            names.len()
-        )
-        .unwrap();
+        assembly.data(true);
+        assembly.push_str(".p2align 3\n");
+        assembly.global("entries");
         assembly.push_str(&table);
-        writeln!(assembly,".globl _hits\n.zerofill __DATA,__bss,_hits,{},0\n.section __TEXT,__const\n.p2align 3\n.globl _hit_count\n_hit_count: .quad {}",vocabulary.len(),vocabulary.len()).unwrap();
+        assembly.data(false);
+        assembly.push_str(".p2align 3\n");
+        assembly.global("entry_count");
+        writeln!(assembly, " .quad {}", names.len()).unwrap();
+        let hits = assembly.symbol("hits");
+        writeln!(assembly, " .comm {hits},{},1", vocabulary.len()).unwrap();
+        assembly.data(false);
+        assembly.push_str(".p2align 3\n");
+        assembly.global("hit_count");
+        writeln!(assembly, " .quad {}", vocabulary.len()).unwrap();
+        let text_asm = assembly.finish();
         fs::write(
             dir.join(format!("{case}-trace.s")),
-            instrument(&assembly, words, &text, &vocabulary),
+            instrument(&text_asm, words, &text, &vocabulary),
         )
         .unwrap();
-        fs::write(dir.join(format!("{case}.s")), assembly).unwrap();
+        fs::write(dir.join(format!("{case}.s")), text_asm).unwrap();
     }
-    fs::copy(
-        concat!(env!("OUT_DIR"), "/libkf_resource_v1.a"),
+    fs::write(
         dir.join("runtime.a"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/libkf_resource_v1.a")),
     )
     .unwrap();
 }
@@ -107,7 +113,19 @@ fn instrument(assembly: &str, words: &[Word<'_>], source: &str, vocabulary: &[&s
         writeln!(traced, "{line}").unwrap();
         if let Some(index) = sites.get(line) {
             // Volatile scratch registers are dead at a checked instruction boundary.
-            writeln!(traced," adrp x14, _hits@PAGE\n add x14, x14, _hits@PAGEOFF\n add x14, x14, #{index}\n mov w15, #1\n stlrb w15, [x14]").unwrap();
+            let mut witness = Assembly::new(NativeMachine::test_host());
+            witness.text.clear();
+            if witness.x86() {
+                writeln!(witness, " mov BYTE PTR [rip+hits+{index}],1").unwrap();
+            } else {
+                witness.label_address(14, "", &witness.symbol("hits"));
+                writeln!(
+                    witness,
+                    " add x14, x14, #{index}\n mov w15, #1\n stlrb w15, [x14]"
+                )
+                .unwrap();
+            }
+            traced.push_str(&witness.text);
         }
     }
     traced

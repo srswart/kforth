@@ -1,3 +1,4 @@
+use super::Assembly;
 use super::{address, constant, load, resources::helper, select_target};
 use crate::{
     checker::{Instruction, Op, Word},
@@ -12,7 +13,12 @@ fn message_kind(ty: Type) -> u32 {
     }
 }
 
-pub(super) fn lower(out: &mut String, inst: &Instruction<'_>, word: &Word<'_>, id: usize) -> bool {
+pub(super) fn lower(
+    out: &mut Assembly,
+    inst: &Instruction<'_>,
+    word: &Word<'_>,
+    id: usize,
+) -> bool {
     let a = &inst.inputs;
     let name = match inst.op {
         Op::Spawn => {
@@ -23,7 +29,10 @@ pub(super) fn lower(out: &mut String, inst: &Instruction<'_>, word: &Word<'_>, i
                 unreachable!()
             };
             constant(out, 3, message_kind(result.ty()));
-            out.push_str(" mov x4, x12\n adrp x5, _kf_run_worker@PAGE\n add x5, x5, _kf_run_worker@PAGEOFF\n");
+            if !out.x86() {
+                out.push_str(" mov x4, x12\n");
+            }
+            out.label_address(5, "r9", &out.symbol("kf_run_worker"));
             constant(out, 6, inst.span.start as u32);
             "spawn"
         }

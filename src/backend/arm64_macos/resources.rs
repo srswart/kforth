@@ -1,4 +1,5 @@
 //! Static program data and calls into the versioned, context-owned resource runtime.
+use super::Assembly;
 use super::frame::{constant, load};
 use crate::checker::{Instruction, Op, Value, Word};
 use crate::syntax::Type;
@@ -12,11 +13,14 @@ impl<'a> Literals<'a> {
         let next = self.0.len();
         *self.0.entry(text).or_insert(next)
     }
-    pub fn descriptors(&self, out: &mut String, words: &[Word<'_>]) {
+    pub fn descriptors(&self, out: &mut Assembly, words: &[Word<'_>]) {
         let (cells, buffers) = super::super::storage_declarations(words);
-        out.push_str(".section __TEXT,__const\n");
+        out.data(false);
         for (name, values) in [("cell", cells), ("buffer", buffers)] {
-            writeln!(out,".p2align 3\n.globl _kf_{name}_count\n_kf_{name}_count: .quad {}\n.globl _kf_{name}s\n_kf_{name}s:",values.len()).unwrap();
+            out.push_str(".p2align 3\n");
+            out.global(&format!("kf_{name}_count"));
+            writeln!(out, " .quad {}", values.len()).unwrap();
+            out.global(&format!("kf_{name}s"));
             for n in values {
                 writeln!(out, " .long {n}").unwrap();
             }
@@ -35,15 +39,12 @@ impl<'a> Literals<'a> {
             }
             out.push_str(" .byte 0\n");
         }
-        writeln!(
-            out,
-            ".p2align 3\n.globl _kf_literal_count\n_kf_literal_count: .quad {}",
-            ordered.len()
-        )
-        .unwrap();
-        out.push_str(
-            ".section __DATA_CONST,__const\n.p2align 3\n.globl _kf_literals\n_kf_literals:\n",
-        );
+        out.push_str(".p2align 3\n");
+        out.global("kf_literal_count");
+        writeln!(out, " .quad {}", ordered.len()).unwrap();
+        out.data(true);
+        out.push_str(".p2align 3\n");
+        out.global("kf_literals");
         for (&text, id) in ordered {
             writeln!(out, " .quad Ltext{id}, {}", text.len()).unwrap();
         }
@@ -52,29 +53,34 @@ impl<'a> Literals<'a> {
     }
 }
 
-pub(super) fn helper(out: &mut String, name: &str, byte: usize, word: usize) {
-    out.push_str(" ldur x0, [x29, #-16]\n ldr x0, [x0]\n");
-    writeln!(
-        out,
-        " bl _kf_{name}_v1\n tbz x0, #63, 1f\n ldur x0, [x29, #-16]"
-    )
-    .unwrap();
+pub(super) fn helper(out: &mut Assembly, name: &str, byte: usize, word: usize) {
+    out.context();
+    out.isa(" ldr x0, [x0]\n", " mov rdi,[rdi]\n");
+    // The spawn site's source offset is the seventh integer argument on System V.
+    let stack_arg = out.x86() && name == "spawn";
+    if stack_arg {
+        out.push_str(" sub rsp,16\n mov [rsp],r11\n");
+    }
+    out.call(&format!("kf_{name}_v1"));
+    if stack_arg {
+        out.push_str(" add rsp,16\n");
+    }
+    out.isa(" tbz x0, #63, 1f\n", " test rax,rax\n jns 1f\n");
+    out.context();
     constant(out, 1, byte as u32);
-    writeln!(
-        out,
-        " bl _kf_resource_failed\n b Lreturn{word}\n1:\n mov w9, w0"
-    )
-    .unwrap();
+    out.call("kf_resource_failed");
+    out.jump(&format!("Lreturn{word}"));
+    out.isa("1:\n mov w9, w0\n", "1:\n");
 }
 
-pub(super) fn release(out: &mut String, value: Value, byte: usize, word: usize) {
+pub(super) fn release(out: &mut Assembly, value: Value, byte: usize, word: usize) {
     if value.ty.resource().is_some() {
         load(out, 1, value.id);
         helper(out, "drop", byte, word);
     }
 }
 
-pub(super) fn lower(out: &mut String, inst: &Instruction<'_>, word: usize) -> bool {
+pub(super) fn lower(out: &mut Assembly, inst: &Instruction<'_>, word: usize) -> bool {
     let name = match inst.op {
         Op::Clone if inst.inputs[0].ty == Type::Image => "image_clone",
         Op::Binding(binding) => {

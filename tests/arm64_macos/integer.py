@@ -9,12 +9,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = Path(os.getenv("KFORTH_BIN", ROOT / "target/debug/kforth")).resolve()
-TARGET = "arm64-macos-direct"
+from native_host import TARGET
 
 
 class Commands(unittest.TestCase):
     def setUp(self):
-        self.assertEqual((platform.system(), platform.machine()), ("Darwin", "arm64"))
+        self.assertIsNotNone(TARGET)
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.cwd = Path(temp.name)
@@ -49,6 +49,12 @@ class Commands(unittest.TestCase):
         shutil.copy2(path, moved)
         p = subprocess.run([moved], cwd=self.cwd, env={"PATH": ""}, capture_output=True)
         self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"49\n", b""))
+        if platform.system() == "Linux":
+            import sys
+            sys.path.insert(0,str(ROOT/"tests/linux_direct"))
+            from inspection import inspect
+            inspect(moved,TARGET)
+            return
         self.assertIn(b"arm64", subprocess.check_output(["file", moved]))
         self.assertIn(b"EXECUTE", subprocess.check_output(["otool", "-hv", moved]))
         deps = subprocess.check_output(["otool", "-L", moved]).splitlines()[1:]

@@ -10,7 +10,8 @@ import subprocess
 import tempfile
 import time
 
-from delivery import ARM, ROOT, digest
+from delivery import ARM, ROOT, digest, VERIFY, MANIFEST
+from native_host import LINUX
 
 TARGETS = ["native", ARM]
 GAME = '{"rolls":[10,7,3,9,0,10,0,8,8,2,0,6,10,10,10,8,1]}'
@@ -81,7 +82,7 @@ def timed_entries(work, sources, env):
         folder = work / f"throughput-{name}"
         folder.mkdir()
         (folder / "batch.kf").write_bytes(sources[name, 1].read_bytes())
-        subprocess.run([runner, "--ignored", "--exact", "driver::build::arm64_macos::publication::time_command_entries"],
+        subprocess.run([runner, "--ignored", "--exact", f"driver::build::{'linux_direct' if LINUX else 'arm64_macos'}::publication::time_command_entries"],
                        env=dict(env, KF_PERF_WORK=str(folder)), cwd=ROOT, check=True, capture_output=True)
         raw = output(["cargo", "build", "--release", "--frozen", "--target", "host-tuple",
                       "--target-dir", folder / "target", "--message-format=json"], folder, env)
@@ -102,8 +103,8 @@ def timed_batch(exe, name, answer, work, env):
 
 
 def measure(kit, project, save):
-    if platform.system() != "Darwin" or platform.machine() != "arm64":
-        raise RuntimeError("requires Apple Silicon macOS")
+    if ARM is None:
+        raise RuntimeError("requires a supported native-direct host")
     env = dict(os.environ, CARGO_NET_OFFLINE="true", KFORTH_WORKERS="0")
     # Generated native packages must use the per-build target, including their intermediate files.
     env.pop("CARGO_BUILD_BUILD_DIR", None)
@@ -113,7 +114,7 @@ def measure(kit, project, save):
     save.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp).resolve()
-        subprocess.run([os.sys.executable, kit / "install.py", "--verify-arm64", "--prefix", work / "install"],
+        subprocess.run([os.sys.executable, kit / "install.py", VERIFY, "--prefix", work / "install"],
                        check=True, cwd=work, env=env, capture_output=True)
         cli = work / "install/bin/kforth"
         sources, answers, binaries = {}, {}, {}
@@ -128,10 +129,11 @@ def measure(kit, project, save):
                 answers[name, units] = expected(name, count)
         plan = dict(revision=output(["git", "rev-parse", "HEAD"], ROOT),
                     scorer_revision=output(["git", "rev-parse", "HEAD"], project),
-                    scorer_sha256=SOURCE_SHA, sdk=output(["xcrun", "--sdk", "macosx", "--show-sdk-version"]),
-                    os=platform.mac_ver()[0], hardware=output(["sysctl", "-n", "machdep.cpu.brand_string"]),
+                    scorer_sha256=SOURCE_SHA,
+                    os=platform.freedesktop_os_release()["PRETTY_NAME"] if LINUX else platform.mac_ver()[0],
+                    hardware=(os.environ.get("KF_PERF_HARDWARE") or output(["lscpu"])) if LINUX else output(["sysctl","-n","machdep.cpu.brand_string"]),
                     rustc=output(["rustc", "--version"]), architecture=platform.machine(),
-                    kitspec=json.loads((kit / "arm64-runtime.json").read_text()),
+                    kitspec=json.loads((kit / MANIFEST).read_text()),
                     installed_bytes=cli.stat().st_size, kit_bytes=sum(p.stat().st_size for p in kit.rglob("*") if p.is_file()),
                     build_repetitions=BUILD_REPEATS, run_repetitions=RUN_REPEATS, workers=0,
                     builds="cold: new output and Cargo target per sample; warm: immediate identical rebuild; OS/tool caches warm",
@@ -141,6 +143,12 @@ def measure(kit, project, save):
                     memory="maximum resident bytes from a separate Darwin time -l run of 2N",
                     workloads={name:dict(batch=COUNTS[name], source_hashes=[digest(sources[name,i]) for i in (0,1,2)],
                                          expected=[answers[name,i] for i in (0,1,2)]) for name in kernels})
+        if LINUX:
+            plan.update(kernel=platform.release(), libc=platform.libc_ver(), cpu=output(["lscpu"]),
+                        cc=output(["cc","--version"]).splitlines()[0], linker=output(["ld","--version"]).splitlines()[0],
+                        memory="GNU time %M for 2N, KiB multiplied by 1024")
+        else:
+            plan["sdk"] = output(["xcrun","--sdk","macosx","--show-sdk-version"])
         (save / "plan.json").write_text(json.dumps(plan, indent=2) + "\n")
 
         def build(name, units, target, folder):
@@ -194,13 +202,13 @@ def measure(kit, project, save):
                 exe = binaries[name, target, 2]
                 rows.append([name, target, "executable_bytes", 0, exe.stat().st_size])
                 for trial in range(5):
-                    p = subprocess.run(["/usr/bin/time", "-l", exe], cwd=work, env=env,
+                    p = subprocess.run(["/usr/bin/time", *(["-f","rss=%M"] if LINUX else ["-l"]), exe], cwd=work, env=env,
                                        capture_output=True, check=True, timeout=90)
                     verify(p.stdout, answers[name, 2])
-                    rss = re.search(rb"^\s*(\d+)\s+maximum resident set size$", p.stderr, re.M)
+                    rss = re.search(rb"^rss=(\d+)$" if LINUX else rb"^\s*(\d+)\s+maximum resident set size$", p.stderr, re.M)
                     if not rss:
-                        raise ValueError("missing Darwin peak resident bytes")
-                    rows.append([name, target, "peak_rss_bytes", trial, int(rss[1])])
+                        raise ValueError("missing peak resident measurement")
+                    rows.append([name, target, "peak_rss_bytes", trial, int(rss[1]) * (1024 if LINUX else 1)])
             print("measured", name, flush=True)
         lines = ",\n".join("    " + json.dumps(row) for row in rows)
         (save / "samples.json").write_text(

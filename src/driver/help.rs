@@ -47,10 +47,10 @@ pub(super) fn show(path: &[OsString]) -> Result<(), String> {
             "kforth check FILE [--lib FILE | --stdlib NAME]...\nkforth check --project DIR | --bundle FILE --lock TRUSTED\nType-check the selected program. Example: kforth check --project ."
         }
         ["build"] => {
-            "kforth build FILE [--lib FILE | --stdlib NAME]... | --project DIR | --bundle FILE --lock TRUSTED\nOptions: --target native|wasm|wasi|wasm-direct|arm64-macos-direct, --contracts=off|trap\nBuild the program and print its path. On Apple Silicon, arm64-macos-direct links portable kforth commands with the local Apple SDK. Inspect its embedded archive with kforth build --runtime-info arm64-macos-direct. Example: kforth build --project ."
+            "kforth build FILE [--lib FILE | --stdlib NAME]... | --project DIR | --bundle FILE --lock TRUSTED\nOptions: --target native|wasm|wasi|wasm-direct|arm64-macos-direct|arm64-linux-direct|x86_64-linux-direct, --contracts=off|trap\nBuild the program and print its path. On Apple Silicon, arm64-macos-direct links portable kforth commands with the local Apple SDK. Inspect its embedded archive with kforth build --runtime-info arm64-macos-direct. Example: kforth build --project ."
         }
         ["test"] => {
-            "kforth test FILE [--lib FILE | --stdlib NAME]... | --project DIR | --bundle FILE --lock TRUSTED\nOptions: --seed U64, --target native|wasm|wasi|wasm-direct|arm64-macos-direct\nRun assertions and laws. Example: kforth test --project ."
+            "kforth test FILE [--lib FILE | --stdlib NAME]... | --project DIR | --bundle FILE --lock TRUSTED\nOptions: --seed U64, --target native|wasm|wasi|wasm-direct|arm64-macos-direct|arm64-linux-direct|x86_64-linux-direct\nRun assertions and laws. Example: kforth test --project ."
         }
         ["lsp"] => {
             "kforth lsp [--stdio]\nStart the language server over standard input and output for an editor."

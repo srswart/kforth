@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import hosts
 from exports import check_exports
 
-ARM = "arm64-macos-direct"
+from native_host import TARGET as ARM
 CLI = Path(os.environ.get("KFORTH_BIN", hosts.ROOT / "target/debug/kforth")).resolve()
 
 
@@ -40,6 +40,9 @@ def run(work, sources, targets, matrix):
             hosts.check_assertions(CLI, work, targets)
             hosts.check_goals(CLI, work, targets)
             hosts.check_contracts(CLI, work, targets)
+            if os.environ.get("KF_NATIVE_LIB_TEST"):
+                subprocess.run([os.environ["KF_NATIVE_LIB_TEST"], "checker::coverage::portable_vocabulary"],check=True)
+                return
             subprocess.run(["cargo", "test", "--locked", "--lib", "checker::coverage::portable_vocabulary",
                             "--", "--nocapture"], cwd=hosts.ROOT, check=True)
 
