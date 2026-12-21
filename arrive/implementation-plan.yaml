@@ -1591,21 +1591,21 @@ passes:
           - id: "ADV-LINUX-001"
             advance_id: "ADV-LINUX-001"
             title: "Preserve the checked native word interface across emitters"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-ARM64-012", "ADV-ARM64-015"]
             notes: "Identify the checked data shared by the Mac and Linux emitters and isolate it behind existing frontend and backend interfaces."
           - id: "ADV-LINUX-002"
             advance_id: "ADV-LINUX-002"
             title: "Build a host-matched runtime and stage Linux ELF links"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-LINUX-001"]
             notes: "Provide an internal Linux link path that takes checked assembly, the C entry and the bundled archive for one GNU target."
           - id: "ADV-LINUX-003"
             advance_id: "ADV-LINUX-003"
             title: "Qualify the C and assembly boundary on both Linux architectures"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-LINUX-002"]
             notes: "Demonstrate the common private word signature against independently compiled C on both GNU/Linux hosts before enabling public commands."
@@ -1616,21 +1616,21 @@ passes:
           - id: "ADV-LINUX-004"
             advance_id: "ADV-LINUX-004"
             title: "Emit GNU/Linux AArch64 integer commands"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-LINUX-003"]
             notes: "Expose the proposed arm64-linux-direct build target on matching AArch64 GNU/Linux hosts."
           - id: "ADV-LINUX-005"
             advance_id: "ADV-LINUX-005"
             title: "Emit System V x86-64 integer commands"
-            status: planned
+            status: in_progress
             owner: 081-freecast
             dependencies: ["ADV-LINUX-003"]
             notes: "Expose the proposed x86_64-linux-direct build target on matching x86-64 GNU/Linux hosts."
           - id: "ADV-LINUX-006"
             advance_id: "ADV-LINUX-006"
             title: "Qualify the public integer build and failure paths"
-            status: planned
+            status: in_progress
             owner: 081-freecast
             dependencies: ["ADV-LINUX-004", "ADV-LINUX-005"]
             notes: "Qualify both Linux public drivers against the same integer and output contract, and preserve the passing Mac route."
@@ -1641,35 +1641,35 @@ passes:
           - id: "ADV-LINUX-007"
             advance_id: "ADV-LINUX-007"
             title: "Run owned resources and compiled probes on both Linux CPUs"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-LINUX-006"]
             notes: "Build and test cells, strings, buffers, byte spans and ownership-preserving calls through the Linux commands and probe hosts."
           - id: "ADV-LINUX-008"
             advance_id: "ADV-LINUX-008"
             title: "Lower aggregates, execution tokens and bindings on Linux"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-LINUX-007"]
             notes: "Execute the specialized record, collection, token and binding operations used by the portable native dictionary on either CPU."
           - id: "ADV-LINUX-009"
             advance_id: "ADV-LINUX-009"
             title: "Preserve contracts, laws and worker transfers on Linux"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-LINUX-008"]
             notes: "Give compiled assertions, seeded laws, tasks and channels the native outcomes, diagnostics and cleanup behavior on both Linux targets."
           - id: "ADV-LINUX-010"
             advance_id: "ADV-LINUX-010"
             title: "Replay the downstream bowling scorer on Linux"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-LINUX-007"]
             notes: "Verify the real consumer scoring behavior on both CPU families, including exact reply bytes and recovery after a rejected request."
           - id: "ADV-LINUX-011"
             advance_id: "ADV-LINUX-011"
             title: "Audit the complete portable vocabulary on each Linux CPU"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-LINUX-008", "ADV-LINUX-009", "ADV-LINUX-010"]
             notes: "Publish per-architecture parity matrices and a disposition for each difference against Rust-backed native and the existing Wasm policies."
@@ -1680,21 +1680,21 @@ passes:
           - id: "ADV-LINUX-012"
             advance_id: "ADV-LINUX-012"
             title: "Install matched offline GNU/Linux kits"
-            status: planned
+            status: in_progress
             owner: 081-freecast
             dependencies: ["ADV-LINUX-011"]
             notes: "An installed compiler links commands on its matching architecture without Cargo or rustc and a copied program runs on the demonstrated Linux baseline."
           - id: "ADV-LINUX-013"
             advance_id: "ADV-LINUX-013"
             title: "Evaluate Linux artifact publication and runtime safety"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-LINUX-012"]
             notes: "Demonstrate that failed or overlapping Linux builds preserve a complete installed command and bound resource cleanup on each architecture."
           - id: "ADV-LINUX-014"
             advance_id: "ADV-LINUX-014"
             title: "Measure Linux performance and decide release per target"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-LINUX-013"]
             notes: "Make an independent opt-in release or deferral decision for each GNU/Linux target from behavioral, compatibility and same-host performance evidence."

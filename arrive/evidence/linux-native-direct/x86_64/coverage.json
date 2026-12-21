@@ -1,0 +1,21 @@
+{
+  "execution": "x86_64 GNU/Linux under QEMU on Apple M5 Max",
+  "kit_source": "efd17f0e666b2345bee32952f4f88a7e86947574",
+  "compiler_sha256": "1e73ff5fa8ee386181e0af61693ec04c4d50eb14be6594c0217583945dcc3294",
+  "command_roots": 71,
+  "portable_export_calls": 604,
+  "contract_calls": 8,
+  "worker_permits": [
+    0,
+    2
+  ],
+  "vocabulary_reference": "docs/evaluations/arm64-vocabulary.md",
+  "vocabulary_sha256": "1cf31ee5771100075bf3010ffa7ba118dbbc95a0e509e9ab7336af2106ed9112",
+  "executed_spellings": 91,
+  "wrong_host": {
+    "requested": "arm64-linux-direct",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "arm64-linux-direct requires a matching 64-bit GNU/Linux compiler host\n"
+  }
+}

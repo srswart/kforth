@@ -1,0 +1,12 @@
+[
+  {
+    "file": "tests/arm64_macos/dictionaries.rs",
+    "quote": "include_bytes!(concat!(env!(\"OUT_DIR\"), \"/libkf_resource_v1.a\")),",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "The x86-64 runner passed the public commands after it was moved to the execution container, then failed when it tried to copy the archive from the build machine's OUT_DIR. Embedding those bytes made the same dictionary runner work in the separate filesystem.",
+    "advance": "ADV-LINUX-011",
+    "evidence": "docs/evaluations/linux-native-direct.md, x86-64 test environment",
+    "serves": {"advance": "ADV-LINUX-011", "question": 2}
+  }
+]

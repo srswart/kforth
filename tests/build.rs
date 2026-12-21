@@ -37,7 +37,7 @@ fn native_builds_run_in_isolation_and_fail_closed() {
     let other = success(build(&dir, b).args(["--target", "native"]));
     assert_ne!(math, other);
     for (path, expected) in [(&math, "49\n"), (&other, "-2147483648\n")] {
-        assert!(path.starts_with(dir.join("target/kforth").canonicalize().unwrap()));
+        assert!(path.starts_with(dir.join("target/kforth")));
         let result = Command::new(path).output().unwrap();
         assert!(result.status.success());
         assert_eq!(result.stdout, expected.as_bytes());

@@ -13,14 +13,14 @@ advance:
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -41,9 +41,15 @@ Run the command smoke on native x86-64. Compare nested calls, large frames, loop
 
 Gate x86-64 dispatch on the native integer suite and preserve a source diagnostic for unsupported reachable words.
 
+## Observed result
+
+The baseline System V emitter implements signed i32 arithmetic, guarded shifts, calls, loop joins, frame probing and indirect dispatch. Its six integer groups passed on x86-64 under QEMU. Re-run on physical x86-64 to close native integer qualification. [Qualification and reproduction](../../../../docs/evaluations/linux-native-direct.md)
+
 ## Check for Understanding
 
-1. Which input registers and output pointer does the generated word receive?
-2. Why must a zero divisor be checked before machine division?
-3. Predict the result of 3 4 - after a parallel-copy bug swaps the cells.
-4. What offset or alignment error might first appear inside a nested C helper call?
+Use [src/backend/linux_direct/x86_integer.rs](../../../../src/backend/linux_direct/x86_integer.rs) and the linked evidence.
+
+1. Predict -2147483648 divided by -1 in kforth. Why must an x86 signed divide handle that input explicitly or widen it?
+2. Trace a subtraction with unequal operands from their stack homes through the emitted registers.
+3. What would an unguarded x86 variable shift of 32 do, and which command exposes that error?
+4. Why does a six-group pass under QEMU leave a native qualification item open?

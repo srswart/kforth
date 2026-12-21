@@ -1,0 +1,11 @@
+test_discarded_state_has_no_commit_limit (__main__.Resources.test_discarded_state_has_no_commit_limit) ... ok
+test_embedded_archive_and_loan_diagnostics (__main__.Resources.test_embedded_archive_and_loan_diagnostics) ... ok
+test_owned_commands (__main__.Resources.test_owned_commands) ... ok
+test_owned_text (__main__.Resources.test_owned_text) ... ok
+test_probes (__main__.Resources.test_probes) ... ok
+test_trap_then_success_in_one_batch (__main__.Resources.test_trap_then_success_in_one_batch) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.280s
+
+OK

@@ -1,0 +1,21 @@
+{
+  "execution": "native AArch64 Linux guest on Apple M5 Max",
+  "kit_source": "efd17f0e666b2345bee32952f4f88a7e86947574",
+  "compiler_sha256": "87c5bb5c8e8108c5b87a13b7aef3fa4590d9a887c4cfd29f0d697eb9ca9a3693",
+  "command_roots": 71,
+  "portable_export_calls": 604,
+  "contract_calls": 8,
+  "worker_permits": [
+    0,
+    2
+  ],
+  "vocabulary_reference": "docs/evaluations/arm64-vocabulary.md",
+  "vocabulary_sha256": "1cf31ee5771100075bf3010ffa7ba118dbbc95a0e509e9ab7336af2106ed9112",
+  "executed_spellings": 91,
+  "wrong_host": {
+    "requested": "x86_64-linux-direct",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "x86_64-linux-direct requires a matching 64-bit GNU/Linux compiler host\n"
+  }
+}

@@ -6,21 +6,21 @@ advance:
   primary_component: "linux"
   components: ["linux", "core", "hosts"]
   started_at: "2026-12-21T19:14:26.806883+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: "2026-12-21T19:37:40.388112+00:00"
   review_time_estimate_minutes: 35
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: evaluation
   facets: [performance]
   work_products: [performance_harness]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -41,9 +41,15 @@ Measure clean and unchanged builds, launch-to-result, warmed in-process throughp
 
 Keep native as the default. Limit the release decision to the tested hosts and rerun affected gates after changes to the ABI, SDK-equivalent sysroot or compiler.
 
+## Observed result
+
+The frozen ARM64 same-host comparison supports an opt-in release on the tested Debian userspace. The release decision for x86-64 is deferred until a matching native machine runs the qualification and timing suite. The default target stays Rust-backed native. [Qualification and reproduction](../../../../docs/evaluations/linux-native-direct.md)
+
 ## Check for Understanding
 
-1. Why do ARM-versus-x86 timings from different machines fail to isolate an emitter?
-2. Where does the warmed scorer timer start?
-3. How do you convert the Linux memory measurement to the units reported?
-4. What would justify qualifying one architecture and deferring the other?
+Use [tests/arm64_macos/performance.py](../../../../tests/arm64_macos/performance.py) and the linked evidence.
+
+1. Why can a clean direct build win while the unchanged Rust build finishes first?
+2. Trace a timed bowling batch from warmup through the byte and count checks. Which overheads are included?
+3. Convert a GNU time maximum-RSS reading of 1,300 KiB to the bytes stored in the evidence.
+4. Which measurements and host observations would let you make an independent x86-64 release decision?

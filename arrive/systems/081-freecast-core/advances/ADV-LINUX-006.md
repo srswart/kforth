@@ -13,14 +13,14 @@ advance:
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: evaluation
   facets: [quality]
   work_products: [test_automation]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -41,9 +41,15 @@ For each native Linux host retain the ELF header, exit and both streams for the 
 
 Withhold integer qualification for the failing architecture and keep its public flag experimental.
 
+## Observed result
+
+Exact stdout, stderr, exit status and ELF machine were checked against the independent public cases on ARM64 and emulated x86-64. The integer groups exercised projects, locked bundles, libraries and failure paths. Native x86-64 rerun is outstanding. [Qualification and reproduction](../../../../docs/evaluations/linux-native-direct.md)
+
 ## Check for Understanding
 
-1. How could a Rust-backed artifact pass a machine-header check?
-2. Which two streams distinguish the output fixture from a command returning 7 silently?
-3. What does running a copied binary check beyond a successful link?
-4. Which observation tells a checker rejection apart from a trap in generated code?
+Use [tests/linux_direct/commands.py](../../../../tests/linux_direct/commands.py) and the linked evidence.
+
+1. Predict both streams and exit status of output.kf. Which comparison would catch an answer sent to the wrong stream?
+2. Trace the copied executable from the path printed by build through its ELF machine check.
+3. How can a successful process exit still fail the math oracle?
+4. Which evidence distinguishes a source rejection from the divide-zero runtime failure?

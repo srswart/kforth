@@ -6,21 +6,21 @@ advance:
   primary_component: "linux"
   components: ["linux", "arm64", "backend", "checker"]
   started_at: "2026-12-21T19:14:26.720889+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: "2026-12-21T19:37:40.384674+00:00"
   review_time_estimate_minutes: 45
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -41,9 +41,15 @@ Run the Mac integer and parity gates before and after extraction. Use staged.kf 
 
 Keep the existing Mac path in place until both sides of the extraction pass the same command and probe oracles.
 
+## Observed result
+
+Both emitters walk the checked call and quotation IDs. The shared frame assigns one four-byte home per value and separate pointer-width context and return slots. Staged, quotation and two-way dispatch controls also passed the Darwin regression run. [Qualification and reproduction](../../../../docs/evaluations/linux-native-direct.md)
+
 ## Check for Understanding
 
-1. Which checked IDs keep a quoted word reachable?
-2. What do status zero and result 43 mean for staged.kf?
-3. Why does testing only the 73 branch miss a wrong token?
-4. Which parts of a frame can x86-64 reuse without adopting AArch64 registers?
+Use [src/backend/arm64_macos/mod.rs](../../../../src/backend/arm64_macos/mod.rs) and the linked evidence.
+
+1. Follow the reachable-word walk from a quotation to its body. Which ID would disappear if only ordinary calls contributed roots?
+2. Predict the output slot and machine status when the staged fixture computes 43.
+3. Trace the moves for a pair of live cells across a branch join. What would an in-place swap overwrite?
+4. Why can a test for the 73 branch pass when the 37 branch selects the wrong word?

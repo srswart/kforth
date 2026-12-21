@@ -6,21 +6,21 @@ advance:
   primary_component: "linux"
   components: ["linux", "runtime", "bindings", "backend"]
   started_at: "2026-12-21T19:14:26.767860+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: "2026-12-21T19:37:40.386664+00:00"
   review_time_estimate_minutes: 45
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -41,9 +41,15 @@ Run the existing direct-records, direct-tokens, recipe and direct-bindings contr
 
 Keep a diagnostic on uncovered operations until both target-specific control paths pass.
 
+## Observed result
+
+Checked layouts and shared bindings feed each machine's actual call and pointer operations. Selecting two quotations returned 73 and 37. Swapping fields or redirecting the second token failed an independent assertion. Image and binding calls have executed vocabulary witnesses. [Qualification and reproduction](../../../../docs/evaluations/linux-native-direct.md)
+
 ## Check for Understanding
 
-1. What distinguishes the two same-effect quotations at runtime?
-2. Which instruction passes the caller prefix to an indirect call?
-3. Why would a shared record projection followed by dropping its owner twice be wrong?
-4. What independent pixel or field value exposes an argument-order bug?
+Use [src/backend/arm64_macos/aggregate.rs](../../../../src/backend/arm64_macos/aggregate.rs) and the linked evidence.
+
+1. Trace the two equal-width fields that form 73 through the record fixture. What value appears after a swap?
+2. Which runtime value selects a quotation, and which checked fact constrains its argument shape?
+3. Why must the image clone test inspect the original after the clone is edited?
+4. How could you extend the binding table and demonstrate an executed call with the right byte order?

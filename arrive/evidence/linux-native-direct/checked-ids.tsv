@@ -1,0 +1,15 @@
+fixture	caller_id	caller	operation	target_id	target
+tests/fixtures/staged.kf	3	main	call	2	answer
+tests/fixtures/staged.kf	2	answer	call	1	add-answer
+tests/fixtures/quotation.kf	5	main	call	3	result
+tests/fixtures/quotation.kf	3	result	call	1	plus-two
+tests/fixtures/quotation.kf	1	plus-two	call	6	{ quotation }
+tests/fixtures/quotation.kf	1	plus-two	call	6	{ quotation }
+tests/fixtures/direct-records.kf	18	main	call	12	route
+tests/fixtures/direct-records.kf	12	route	call	3	Pair
+tests/fixtures/direct-records.kf	12	route	call	3	Pair
+tests/fixtures/direct-records.kf	12	route	quote	7	reverse
+tests/fixtures/direct-records.kf	12	route	quote	8	unchanged
+tests/fixtures/direct-records.kf	12	route	call	6	digits
+tests/fixtures/direct-records.kf	8	unchanged	call	19	keep
+tests/fixtures/direct-records.kf	7	reverse	call	3	Pair

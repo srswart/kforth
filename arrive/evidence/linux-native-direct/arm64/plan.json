@@ -1,0 +1,104 @@
+{
+  "revision": "efd17f0e666b2345bee32952f4f88a7e86947574",
+  "scorer_revision": "7d0f1fd7e639cf712c99bf140359bcbcda782355",
+  "scorer_sha256": "e45185341fbb107d408d515c489f8270d8f2a70aafbe4e58e0767dd51baf4daf",
+  "os": "Debian GNU/Linux 12 (bookworm)",
+  "hardware": "Apple M5 Max, native AArch64 Linux VM, Docker Desktop, default CPU/power settings",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "architecture": "aarch64",
+  "kitspec": {
+    "runtime": {
+      "abi": "kf_linux_runtime_abi_v1",
+      "archive_bytes": 8789220,
+      "archive_sha256": "f12687e20b4e941d40e2f8f40e9d4ecff22b2783530466eb576fffebee1cc735",
+      "target": "aarch64-unknown-linux-gnu"
+    },
+    "compiler_sha256": "87c5bb5c8e8108c5b87a13b7aef3fa4590d9a887c4cfd29f0d697eb9ca9a3693",
+    "build_os": "Debian GNU/Linux 12 (bookworm)",
+    "notices": [
+      "THIRD-PARTY.txt",
+      "COPYRIGHT-library.html",
+      "licenses/Apache-2.0.txt",
+      "licenses/BSD-2-Clause.txt",
+      "licenses/CC-BY-SA-4.0.txt",
+      "licenses/GCC-exception-3.1.txt",
+      "licenses/GPL-2.0-only.txt",
+      "licenses/GPL-3.0-or-later.txt",
+      "licenses/ISC.txt",
+      "licenses/LLVM-exception.txt",
+      "licenses/MIT.txt",
+      "licenses/NCSA.txt",
+      "licenses/OFL-1.1.txt",
+      "licenses/Unicode-3.0.txt"
+    ],
+    "libc": [
+      "glibc",
+      "2.36"
+    ],
+    "kernel": "6.12.76-linuxkit",
+    "cc": "cc (Debian 12.2.0-14+deb12u1) 12.2.0"
+  },
+  "installed_bytes": 19942448,
+  "kit_bytes": 28302706,
+  "build_repetitions": 5,
+  "run_repetitions": 11,
+  "workers": 0,
+  "builds": "cold: new output and Cargo target per sample; warm: immediate identical rebuild; OS/tool caches warm",
+  "startup": "launch to validated stdout and exit for a zero-iteration command",
+  "throughput": "monotonic wall time inside one process, after one warmup, including fresh command context and result flush per batch",
+  "batches_per_sample": {
+    "arithmetic": 4,
+    "resource": 32,
+    "bowling": 128
+  },
+  "memory": "GNU time %M for 2N, KiB multiplied by 1024",
+  "workloads": {
+    "bowling": {
+      "batch": 64,
+      "source_hashes": [
+        "1d7512e5ebd7c50e5bdae5333c6ee3a2efd46a2217d698d0a87c2aa33a212f1c",
+        "8f8686dc0256409c3db88aefb938690c967cfb3c7c8c24c99ecff859ee0e4755",
+        "842e4f490d6fccf494c09179163bb0dbefae82dcb92e812843fab5e643437828"
+      ],
+      "expected": [
+        0,
+        64,
+        128
+      ]
+    },
+    "arithmetic": {
+      "batch": 2000000,
+      "source_hashes": [
+        "7ee58b0b03792402a8f96c34e57d8721509ab08b7dc521e93658390a7721453a",
+        "f1d4419db9feb0ad5a453dc3a99765ee677d28a170aee9d8a688f7bad6096705",
+        "d8f05b444a7ca168fb4d1b15df3059fe2c9615a5133f21b9b5ac7243a33f6da7"
+      ],
+      "expected": [
+        1,
+        -513808587,
+        1597415905
+      ]
+    },
+    "resource": {
+      "batch": 100000,
+      "source_hashes": [
+        "f11d310d6dbdfc5d145640cbc510c9f212931ce03c145ab01c39ae76c2dfb430",
+        "cc7e7a0c44d871347297e5d3db8d709c4dbf080672a41b02edfc019a23b134fd",
+        "2d75830fe447b2f5a44fc29944a56747b3f944a7645d437bcbe38431c115914d"
+      ],
+      "expected": [
+        1,
+        289,
+        65
+      ]
+    }
+  },
+  "kernel": "6.12.76-linuxkit",
+  "libc": [
+    "glibc",
+    "2.36"
+  ],
+  "cpu": "Architecture:                            aarch64\nCPU op-mode(s):                          64-bit\nByte Order:                              Little Endian\nCPU(s):                                  12\nOn-line CPU(s) list:                     0-11\nVendor ID:                               Apple\nModel name:                              -\nModel:                                   0\nThread(s) per core:                      1\nCore(s) per cluster:                     12\nSocket(s):                               -\nCluster(s):                              1\nStepping:                                0x0\nBogoMIPS:                                48.00\nFlags:                                   fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 asimddp sha512 asimdfhm dit uscat ilrcpc flagm sb paca pacg dcpodp flagm2 frint i8mm bf16 bti afp rpres ebf16\nVulnerability Gather data sampling:      Not affected\nVulnerability Indirect target selection: Not affected\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Not affected\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Not affected\nVulnerability Spec rstack overflow:      Not affected\nVulnerability Spec store bypass:         Vulnerable\nVulnerability Spectre v1:                Mitigation; __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; CSV2, but not BHB\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Not affected\nVulnerability Tsx async abort:           Not affected\nVulnerability Vmscape:                   Not affected",
+  "cc": "cc (Debian 12.2.0-14+deb12u1) 12.2.0",
+  "linker": "GNU ld (GNU Binutils for Debian) 2.40"
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "source": "examples/math.kf",
+    "target": "arm64-linux-direct",
+    "exit": 0,
+    "stdout": "49\n",
+    "stderr": "",
+    "elf_machine": 183
+  },
+  {
+    "source": "tests/fixtures/staged.kf",
+    "target": "arm64-linux-direct",
+    "exit": 0,
+    "stdout": "43\n",
+    "stderr": "",
+    "elf_machine": 183
+  },
+  {
+    "source": "tests/fixtures/quotation.kf",
+    "target": "arm64-linux-direct",
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": "",
+    "elf_machine": 183
+  },
+  {
+    "source": "tests/fixtures/output.kf",
+    "target": "arm64-linux-direct",
+    "exit": 0,
+    "stdout": "A\n",
+    "stderr": "result: 7\n",
+    "elf_machine": 183
+  },
+  {
+    "source": "tests/fixtures/divide-zero.kf",
+    "target": "arm64-linux-direct",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 42: division by zero\n",
+    "elf_machine": 183
+  }
+]

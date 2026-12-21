@@ -1,0 +1,114 @@
+{
+  "compiler": {
+    "machine": "AArch64",
+    "loader": "/lib/ld-linux-aarch64.so.1",
+    "dependencies": [
+      "libgcc_s.so.1",
+      "libc.so.6"
+    ],
+    "stack": "RW",
+    "required_glibc": [
+      "2.17",
+      "2.18",
+      "2.25",
+      "2.28",
+      "2.29",
+      "2.30",
+      "2.32",
+      "2.33",
+      "2.34"
+    ]
+  },
+  "os": "Debian GNU/Linux 12 (bookworm)",
+  "architecture": "aarch64",
+  "kit": {
+    "runtime": {
+      "abi": "kf_linux_runtime_abi_v1",
+      "archive_bytes": 8789220,
+      "archive_sha256": "f12687e20b4e941d40e2f8f40e9d4ecff22b2783530466eb576fffebee1cc735",
+      "target": "aarch64-unknown-linux-gnu"
+    },
+    "compiler_sha256": "87c5bb5c8e8108c5b87a13b7aef3fa4590d9a887c4cfd29f0d697eb9ca9a3693",
+    "build_os": "Debian GNU/Linux 12 (bookworm)",
+    "notices": [
+      "THIRD-PARTY.txt",
+      "COPYRIGHT-library.html",
+      "licenses/Apache-2.0.txt",
+      "licenses/BSD-2-Clause.txt",
+      "licenses/CC-BY-SA-4.0.txt",
+      "licenses/GCC-exception-3.1.txt",
+      "licenses/GPL-2.0-only.txt",
+      "licenses/GPL-3.0-or-later.txt",
+      "licenses/ISC.txt",
+      "licenses/LLVM-exception.txt",
+      "licenses/MIT.txt",
+      "licenses/NCSA.txt",
+      "licenses/OFL-1.1.txt",
+      "licenses/Unicode-3.0.txt"
+    ],
+    "libc": [
+      "glibc",
+      "2.36"
+    ],
+    "kernel": "6.12.76-linuxkit",
+    "cc": "cc (Debian 12.2.0-14+deb12u1) 12.2.0"
+  },
+  "previous_receipt": "5e370148c1bf4f358a75c6417150886243340f46bbbb25274f741910372f544a",
+  "failed_upgrade_status": 1,
+  "programs": {
+    "math": {
+      "sha256": "c9f3d6b35a40bf21baa0d5d4d02acc40925835defaa0e9b94b4d961514514af4",
+      "machine": "AArch64",
+      "loader": "/lib/ld-linux-aarch64.so.1",
+      "dependencies": [
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "stack": "RW",
+      "required_glibc": [
+        "2.17",
+        "2.18",
+        "2.28",
+        "2.30",
+        "2.33",
+        "2.34"
+      ]
+    },
+    "buffer": {
+      "sha256": "503f5f34b50663bf7baafd43798f71f7ebaa9afc990b1035fd23f78908ef9445",
+      "machine": "AArch64",
+      "loader": "/lib/ld-linux-aarch64.so.1",
+      "dependencies": [
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "stack": "RW",
+      "required_glibc": [
+        "2.17",
+        "2.18",
+        "2.28",
+        "2.30",
+        "2.33",
+        "2.34"
+      ]
+    },
+    "project": {
+      "sha256": "1f4daf2e624fe8b0d690e458846dcce0dbaf9d7e1e7e50350938b33e751dce55",
+      "machine": "AArch64",
+      "loader": "/lib/ld-linux-aarch64.so.1",
+      "dependencies": [
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "stack": "RW",
+      "required_glibc": [
+        "2.17",
+        "2.18",
+        "2.28",
+        "2.30",
+        "2.33",
+        "2.34"
+      ]
+    }
+  }
+}

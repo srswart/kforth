@@ -6,21 +6,21 @@ advance:
   primary_component: "linux"
   components: ["linux", "arm64", "hosts"]
   started_at: "2026-12-21T19:14:26.734977+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: "2026-12-21T19:37:40.385441+00:00"
   review_time_estimate_minutes: 35
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: evaluation
   facets: [quality]
   work_products: [test_automation]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -41,9 +41,15 @@ Initialize the result slot to a sentinel. Require status zero and result 49, the
 
 Leave a platform gate open if the caller cannot validate every argument and the independent result slot.
 
+## Observed result
+
+The independent C caller invokes a volatile function pointer with a sentinel output slot, a live preserved register and depth ten. A nested checked word and an alignment observer at the emitted helper call return status zero and result 49. Substituting 49 for status fails the verifier on both CPUs. [Qualification and reproduction](../../../../docs/evaluations/linux-native-direct.md)
+
 ## Check for Understanding
 
-1. What should the sentinel hold after a successful call?
-2. Which argument carries caller depth on each ABI?
-3. How can a leaf pass while a callback corrupts the caller?
-4. What would readelf establish on a Mac cross-assembled object and what still needs a running Linux host?
+Use [tests/linux_direct/abi.c](../../../../tests/linux_direct/abi.c) and the linked evidence.
+
+1. Start with caller depth 10 and trace depth, subtraction by 3 and square. Which location receives 49?
+2. Which fourth argument register carries depth on each Linux CPU? Follow its spill across the nested call.
+3. Why does the x86 alignment observer add eight before masking the stack pointer?
+4. If the result and status checks pass but the saved-register sentinel changes, which part of the native calling convention broke?

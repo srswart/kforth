@@ -6,21 +6,21 @@ advance:
   primary_component: "linux"
   components: ["linux", "arm64", "runtime", "core"]
   started_at: "2026-12-21T19:14:26.728517+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: "2026-12-21T19:37:40.385168+00:00"
   review_time_estimate_minutes: 45
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -41,9 +41,15 @@ Link a fixture from a directory containing spaces. Replace the runtime with the 
 
 Keep the Linux linker internal until it rejects a wrong target archive and protects the previous artifact.
 
+## Observed result
+
+The Linux C driver links a host-matched, ABI-tagged archive in a private directory. A missing tool, a foreign ELF object and a same-machine archive with its ABI symbol changed all preserved the most recent executable on both targets. [Qualification and reproduction](../../../../docs/evaluations/linux-native-direct.md)
+
 ## Check for Understanding
 
-1. Where is the archive built and when is its digest known?
-2. Why can a correct CPU still supply an incompatible archive?
-3. Which file should survive a failed second link?
-4. What should a Linux x86-64 compiler report for a request to emit Linux ARM64?
+Use [src/driver/build/linux_direct.rs](../../../../src/driver/build/linux_direct.rs) and the linked evidence.
+
+1. Follow the link from checked assembly to the name printed by the CLI. At which operation does the new file become visible?
+2. Predict the result of building 99 after a working build of 11 when the archive advertises an old ABI.
+3. Why must a foreign object be pulled from the archive for the wrong-machine control to mean anything?
+4. Which tool and runtime identities would you record when adding a third GNU target?

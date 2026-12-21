@@ -1,7 +1,7 @@
 [
   {
     "file": "src/backend/arm64_macos/mod.rs",
-    "quote": "writeln!(out, \" cbnz w9, 1f\\n b L{id}_{otherwise}\\n1:\").unwrap();",
+    "quote": "out.jump(&format!(\"L{id}_{otherwise}\"));",
     "kind": "tried",
     "basis": "observed",
     "body": "With a 50,000-increment IF arm the assembler reported two out-of-range fixups. One was the branch to ELSE. The other was the status check of the helper call before IF, which targeted the distant word epilogue. Changing just the IF would have left this program unbuildable.",

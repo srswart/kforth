@@ -1,0 +1,11 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/lib.rs (target/debug/build/kforth/18008901e2168b32/out/kforth-18008901e2168b32)
+compiler revision efd17f0e666b2345bee32952f4f88a7e86947574
+consumer revision 7d0f1fd7e639cf712c99bf140359bcbcda782355
+scorer source sha256 e45185341fbb107d408d515c489f8270d8f2a70aafbe4e58e0767dd51baf4daf
+law `same-rolls-same-score` v1 --seed 42: 256 attempted, 0 discarded, 256 applicable
+law `score-stays-within-0-and-300` v1 --seed 42: 256 attempted, 0 discarded, 256 applicable
+law `rejected-roll-keeps-the-score` v1 --seed 42: 256 attempted, 0 discarded, 256 applicable
+129 passed, 0 failed
+arm64-linux-direct: 11 exact frames, sha256 fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5
+changed reply byte rejected

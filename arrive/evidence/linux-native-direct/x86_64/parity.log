@@ -1,0 +1,172 @@
+PASS x86_64-linux-direct tests/fixtures/algorithm-work.kf stdout = b'0\n'
+PASS x86_64-linux-direct tests/fixtures/binding-work.kf stdout = b'A', result = 0
+PASS x86_64-linux-direct tests/fixtures/text-work.kf stdout = b'A', result = 64
+PASS x86_64-linux-direct tests/fixtures/storage-work.kf stdout = b'1 ', result = 101
+PASS x86_64-linux-direct examples/format.kf stdout = b'A   B\nAB\n7 \n', result = 7
+PASS x86_64-linux-direct tests/fixtures/output.kf stdout = b'A\n', result = 7
+PASS x86_64-linux-direct tests/fixtures/output-trap.kf rejected with 'division by zero'
+PASS x86_64-linux-direct tests/fixtures/vocabulary.kf stdout = b'25000\n'
+PASS x86_64-linux-direct tests/fixtures/direct-branches.kf stdout = b'4\n'
+PASS x86_64-linux-direct tests/fixtures/direct.kf stdout = b'9\n'
+PASS x86_64-linux-direct examples/position.kf stdout = b'171\n'
+PASS x86_64-linux-direct tests/fixtures/direct-tasks.kf stdout = b'500\n'
+PASS x86_64-linux-direct tests/fixtures/direct-channels.kf stdout = b'221714\n'
+PASS x86_64-linux-direct examples/tasks.kf stdout = b'500\n'
+PASS x86_64-linux-direct examples/sequence-sum.kf stdout = b'8\n'
+PASS x86_64-linux-direct examples/word-frequency.kf stdout = b'2\n'
+PASS x86_64-linux-direct examples/map-demo.kf stdout = b'7\n'
+PASS x86_64-linux-direct examples/sequence-demo.kf stdout = b'7\n'
+PASS x86_64-linux-direct tests/fixtures/byte-span.kf stdout = b'2\n'
+PASS x86_64-linux-direct examples/ranges.kf stdout = b'2\n'
+PASS x86_64-linux-direct examples/clamp.kf stdout = b'10\n'
+PASS x86_64-linux-direct examples/library/combined.kf stdout = b'20\n'
+PASS x86_64-linux-direct examples/library/difference.kf stdout = b'4\n'
+PASS x86_64-linux-direct examples/modules.kf stdout = b'20\n'
+PASS x86_64-linux-direct tests/fixtures/direct-records.kf stdout = b'73\n'
+PASS x86_64-linux-direct tests/fixtures/direct-fields.kf stdout = b'10\n'
+PASS x86_64-linux-direct examples/generics.kf stdout = b'42\n'
+PASS x86_64-linux-direct examples/records.kf stdout = b'37\n'
+PASS x86_64-linux-direct examples/metaprogramming.kf stdout = b'42\n'
+PASS x86_64-linux-direct tests/fixtures/computed.kf stdout = b'43\n'
+PASS x86_64-linux-direct tests/fixtures/affine.kf stdout = b'-32\n'
+PASS x86_64-linux-direct tests/fixtures/quotation.kf stdout = b'42\n'
+PASS x86_64-linux-direct tests/fixtures/recipe.kf stdout = b'42\n'
+PASS x86_64-linux-direct examples/checksum.kf stdout = b'-873187034\n'
+PASS x86_64-linux-direct tests/fixtures/direct-bindings.kf stdout = b'255178\n'
+PASS x86_64-linux-direct tests/fixtures/direct-link.kf stdout = b'11\n'
+PASS x86_64-linux-direct tests/fixtures/direct-tokens.kf stdout = b'17\n'
+PASS x86_64-linux-direct examples/dispatch.kf stdout = b'43\n'
+PASS x86_64-linux-direct tests/fixtures/generated.kf stdout = b'17\n'
+PASS x86_64-linux-direct tests/fixtures/staged.kf stdout = b'43\n'
+PASS x86_64-linux-direct tests/fixtures/tokens.kf stdout = b'82\n'
+PASS x86_64-linux-direct examples/storage.kf stdout = b'10\n'
+PASS x86_64-linux-direct tests/fixtures/buffer.kf stdout = b'42\n'
+PASS x86_64-linux-direct tests/fixtures/cells.kf stdout = b'10\n'
+PASS x86_64-linux-direct examples/math.kf stdout = b'49\n'
+PASS x86_64-linux-direct examples/zed/loan.kf stdout = b'9\n'
+PASS x86_64-linux-direct tests/fixtures/owned.kf stdout = b'7\n'
+PASS x86_64-linux-direct examples/image.kf stdout = b'178\n'
+PASS x86_64-linux-direct examples/stack.kf stdout = b'13726\n'
+PASS x86_64-linux-direct examples/numbers.kf stdout = b'205255\n'
+PASS x86_64-linux-direct tests/fixtures/branch.kf stdout = b'937\n'
+PASS x86_64-linux-direct examples/guard.kf stdout = b'5\n'
+PASS x86_64-linux-direct tests/fixtures/loops.kf stdout = b'536\n'
+PASS x86_64-linux-direct tests/fixtures/direct-loops.kf stdout = b'6\n'
+PASS x86_64-linux-direct tests/fixtures/direct-depth.kf stdout = b'12\n'
+PASS x86_64-linux-direct examples/loops.kf stdout = b'10\n'
+PASS x86_64-linux-direct tests/fixtures/direct-strings.kf stdout = b'26\n'
+PASS x86_64-linux-direct examples/text.kf stdout = b'4\n'
+PASS x86_64-linux-direct tests/fixtures/borrowed.kf stdout = b'10\n'
+PASS x86_64-linux-direct tests/fixtures/channel-work.kf stdout = b'1\n'
+PASS x86_64-linux-direct tests/fixtures/task-work.kf stdout = b'0\n'
+PASS x86_64-linux-direct tests/fixtures/task-failure.kf rejected with 'division by zero'
+PASS x86_64-linux-direct tests/fixtures/map-work.kf stdout = b'42\n'
+PASS x86_64-linux-direct tests/fixtures/sequence-work.kf stdout = b'42\n'
+PASS x86_64-linux-direct tests/fixtures/range-work.kf stdout = b'230\n'
+PASS x86_64-linux-direct tests/fixtures/direct-storage.kf stdout = b'77\n'
+PASS x86_64-linux-direct tests/fixtures/retained.kf stdout = b'404\n'
+PASS x86_64-linux-direct tests/fixtures/branch-trap.kf rejected with 'division by zero'
+PASS x86_64-linux-direct tests/fixtures/image-bounds.kf rejected with 'pixel coordinates out of bounds'
+PASS x86_64-linux-direct tests/fixtures/divide-zero.kf rejected with 'division by zero'
+PASS x86_64-linux-direct tests/fixtures/invalid-shift.kf rejected with 'shift count'
+
+running 1 test
+test backend::arm64_macos::dictionaries::write_portable_test_dictionaries ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 120 filtered out; finished in 0.94s
+
+PASS native-direct exported calls tests/fixtures/algorithm-work.kf 10 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/binding-work.kf 19 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/text-work.kf 8 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/storage-work.kf 12 at 0 and 2 workers
+PASS native-direct exported calls examples/format.kf 8 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/output.kf 28 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/output-trap.kf 3 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/vocabulary.kf 19 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/direct-branches.kf 9 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/direct.kf 24 at 0 and 2 workers
+PASS native-direct exported calls examples/position.kf 5 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/direct-tasks.kf 11 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/direct-channels.kf 10 at 0 and 2 workers
+PASS native-direct exported calls examples/tasks.kf 5 at 0 and 2 workers
+PASS native-direct exported calls examples/sequence-sum.kf 3 at 0 and 2 workers
+PASS native-direct exported calls examples/word-frequency.kf 3 at 0 and 2 workers
+PASS native-direct exported calls examples/map-demo.kf 5 at 0 and 2 workers
+PASS native-direct exported calls examples/sequence-demo.kf 3 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/byte-span.kf 4 at 0 and 2 workers
+PASS native-direct exported calls examples/ranges.kf 15 at 0 and 2 workers
+PASS native-direct exported calls examples/clamp.kf 12 at 0 and 2 workers
+PASS native-direct exported calls examples/library/combined.kf 2 at 0 and 2 workers
+PASS native-direct exported calls examples/library/difference.kf 2 at 0 and 2 workers
+PASS native-direct exported calls examples/modules.kf 3 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/direct-records.kf 11 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/direct-fields.kf 4 at 0 and 2 workers
+PASS native-direct exported calls examples/generics.kf 4 at 0 and 2 workers
+PASS native-direct exported calls examples/records.kf 5 at 0 and 2 workers
+PASS native-direct exported calls examples/metaprogramming.kf 4 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/computed.kf 2 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/affine.kf 3 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/quotation.kf 3 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/recipe.kf 3 at 0 and 2 workers
+PASS native-direct exported calls examples/checksum.kf 4 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/direct-bindings.kf 9 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/direct-link.kf 5 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/direct-tokens.kf 9 at 0 and 2 workers
+PASS native-direct exported calls examples/dispatch.kf 3 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/generated.kf 2 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/staged.kf 2 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/tokens.kf 5 at 0 and 2 workers
+PASS native-direct exported calls examples/storage.kf 4 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/buffer.kf 14 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/cells.kf 4 at 0 and 2 workers
+PASS native-direct exported calls examples/math.kf 2 at 0 and 2 workers
+PASS native-direct exported calls examples/zed/loan.kf 2 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/owned.kf 2 at 0 and 2 workers
+PASS native-direct exported calls examples/image.kf 2 at 0 and 2 workers
+PASS native-direct exported calls examples/stack.kf 6 at 0 and 2 workers
+PASS native-direct exported calls examples/numbers.kf 13 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/branch.kf 16 at 0 and 2 workers
+PASS native-direct exported calls examples/guard.kf 4 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/loops.kf 17 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/direct-loops.kf 12 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/direct-depth.kf 8 at 0 and 2 workers
+PASS native-direct exported calls examples/loops.kf 6 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/direct-strings.kf 10 at 0 and 2 workers
+PASS native-direct exported calls examples/text.kf 2 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/borrowed.kf 4 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/channel-work.kf 35 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/task-work.kf 24 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/task-failure.kf 9 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/map-work.kf 29 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/sequence-work.kf 19 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/range-work.kf 19 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/direct-storage.kf 21 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/retained.kf 8 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/branch-trap.kf 3 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/image-bounds.kf 2 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/divide-zero.kf 3 at 0 and 2 workers
+PASS native-direct exported calls tests/fixtures/invalid-shift.kf 3 at 0 and 2 workers
+PASS native-direct exported calls /tmp/tmplmwpyrq_/contract-export.kf 5 at 0 and 2 workers
+PASS ARM retained contract state, trap mode True
+PASS native-direct exported calls /tmp/tmplmwpyrq_/contract-export.kf 3 at 0 and 2 workers
+PASS ARM retained contract state, trap mode False
+PASS 91 executed portable spellings
+PASS ARM 20 checker rejections and the UI host exclusion
+
+running 1 test
+test checker::coverage::portable_vocabulary ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 120 filtered out; finished in 0.63s
+
+PASS wrong callee, swapped fields, and worker contract locations at join, close and recv
+PASS Rust and ARM commands at 0 and 2 permits, including worker failure
+PASS assertions x86_64-linux-direct: 15 cases, 3 mutations, recovery, 2 rejections
+PASS goal oracle rejected a fabricated answer
+PASS independent goal 1 269e9e8ee889cdd0524bd0ddf4cc1062e6c994fa7091da123e108bbe1b5aa43c 6ab95ad9349cf722b26c3979c4c804b0c576190d9026712e9952c54286c7847a 6
+PASS independent goal 2 269e9e8ee889cdd0524bd0ddf4cc1062e6c994fa7091da123e108bbe1b5aa43c 6ab95ad9349cf722b26c3979c4c804b0c576190d9026712e9952c54286c7847a 6
+PASS verified goal x86_64-linux-direct 7 cases, unchanged lock
+PASS contract oracle rejected a false success
+PASS contracts x86_64-linux-direct: --seed 42, 5 faults, 3 passes, bounds site, replay, purity
+PASS x86_64-linux-direct ['default'] contract publication
+PASS x86_64-linux-direct ['--contracts=trap'] contract publication
+PASS x86_64-linux-direct ['--contracts=off'] contract publication

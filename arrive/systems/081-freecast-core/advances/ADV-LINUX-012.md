@@ -13,14 +13,14 @@ advance:
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: in_progress
 ---
 
 ## Objective
@@ -41,9 +41,15 @@ Run clean install, upgrade, rollback after failed verification and uninstall, re
 
 Retain the previous verified kit and limit the compatibility statement to the tested Linux combinations.
 
+## Observed result
+
+Both kits passed offline installation, upgrade, mismatch rejection, failed verification and uninstall. The copied compiler and three products ran in separate network-disabled Debian 12.15 userspaces. The x86-64 deployment run used QEMU and awaits a matching hardware rerun. [Qualification and reproduction](../../../../docs/evaluations/linux-native-direct.md)
+
 ## Check for Understanding
 
-1. Which tools belong on the build host and which on the run host?
-2. What could make an ELF fail to start despite the correct e_machine?
-3. How would a mismatched archive affect a staged upgrade?
-4. How would you demonstrate support for an older glibc userspace without claiming its host kernel was tested?
+Use [install.py](../../../../install.py) and the linked evidence.
+
+1. What must be installed on the machine building an application and what does the copied command need at launch?
+2. Trace the receipt and executable during an upgrade whose resource smoke test fails.
+3. Why is the highest referenced GLIBC version insufficient to claim a deployment floor?
+4. Which result would disprove independence from the builder after uninstall?

@@ -1,0 +1,11 @@
+test_calls_and_control (__main__.Commands.test_calls_and_control) ... ok
+test_checked_surface (__main__.Commands.test_checked_surface) ... ok
+test_entry_routes (__main__.Commands.test_entry_routes) ... ok
+test_integer_commands (__main__.Commands.test_integer_commands) ... ok
+test_large_frame (__main__.Commands.test_large_frame) ... ok
+test_publication (__main__.Commands.test_publication) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 46.432s
+
+OK

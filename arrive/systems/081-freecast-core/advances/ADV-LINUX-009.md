@@ -6,21 +6,21 @@ advance:
   primary_component: "linux"
   components: ["linux", "runtime", "checker", "hosts"]
   started_at: "2026-12-21T19:14:26.774395+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: "2026-12-21T19:37:40.386861+00:00"
   review_time_estimate_minutes: 45
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -41,9 +41,15 @@ Reuse the seeded contract/law corpus with --contracts=off/trap and worker permit
 
 Withhold worker or instrumented contract support for the affected target if failure state or delivery order differs.
 
+## Observed result
+
+Compiled contracts and laws passed at the host boundary. The worker test forced each completion order and observed -300 in both. Worker errors kept their clause and call location across join, close and receive, with zero and two permits. [Qualification and reproduction](../../../../docs/evaluations/linux-native-direct.md)
+
 ## Check for Understanding
 
-1. How does a discarded law draw differ from a predicate failure?
-2. Where can an earlier output byte disappear when a guarantee fails?
-3. Which observation proves that two workers overlapped?
-4. Why would checking only a sum miss an ordering bug?
+Use [src/backend/arm64_macos/workers.rs](../../../../src/backend/arm64_macos/workers.rs) and the linked evidence.
+
+1. Predict the difference when worker 20 completes before worker 10 in the difference fixture.
+2. Trace the seventh spawn argument from the x86 caller to its C helper. Which stack adjustment preserves alignment?
+3. Where should the diagnostic point if the worker precondition fails and the parent closes the channel?
+4. What would a serial-only test miss about resource ownership and delivery order?

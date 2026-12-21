@@ -1,0 +1,42 @@
+[
+  {
+    "source": "examples/math.kf",
+    "target": "native",
+    "exit": 0,
+    "stdout": "49\n",
+    "stderr": "",
+    "elf_machine": null
+  },
+  {
+    "source": "tests/fixtures/staged.kf",
+    "target": "native",
+    "exit": 0,
+    "stdout": "43\n",
+    "stderr": "",
+    "elf_machine": null
+  },
+  {
+    "source": "tests/fixtures/quotation.kf",
+    "target": "native",
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": "",
+    "elf_machine": null
+  },
+  {
+    "source": "tests/fixtures/output.kf",
+    "target": "native",
+    "exit": 0,
+    "stdout": "A\n",
+    "stderr": "result: 7\n",
+    "elf_machine": null
+  },
+  {
+    "source": "tests/fixtures/divide-zero.kf",
+    "target": "native",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (23629) panicked at program.rs:15:37:\ndivision by zero: \"division by zero\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+    "elf_machine": null
+  }
+]

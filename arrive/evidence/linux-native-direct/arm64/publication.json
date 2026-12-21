@@ -1,0 +1,68 @@
+{
+  "previous_sha256": "4f432208bac13260e209c1cfa7cd3b4d9d609c15fd71528d2726461833a9d785",
+  "failures": {
+    "missing_tool": {
+      "harness_exit": 101,
+      "expected_diagnostic": "cannot start",
+      "returned_path": false,
+      "after_sha256": "4f432208bac13260e209c1cfa7cd3b4d9d609c15fd71528d2726461833a9d785"
+    },
+    "incompatible_archive": {
+      "harness_exit": 101,
+      "expected_diagnostic": "kf_linux_runtime_abi_v1",
+      "returned_path": false,
+      "after_sha256": "4f432208bac13260e209c1cfa7cd3b4d9d609c15fd71528d2726461833a9d785"
+    },
+    "wrong_machine": {
+      "harness_exit": 101,
+      "expected_diagnostic": "link failed",
+      "returned_path": false,
+      "after_sha256": "4f432208bac13260e209c1cfa7cd3b4d9d609c15fd71528d2726461833a9d785"
+    }
+  },
+  "killed_compiler_status": -9,
+  "abandoned_linker_status": 0,
+  "abandoned_result": 33,
+  "installed_result": 22,
+  "replacement_sha256": "79758dc30cd873db1d8bace034c2d700ede2893c428527a1a1a9cb5821f91499",
+  "after_orphan_sha256": "79758dc30cd873db1d8bace034c2d700ede2893c428527a1a1a9cb5821f91499",
+  "public_missing_toolchain": {
+    "exit": 1,
+    "stdout": "",
+    "stderr_present": true,
+    "before_and_after": "55fd744a20b7689ce0a9b7de1cb93601eaa4318a3f08d35aa8540c133606b02d"
+  },
+  "concurrent_builds": 8,
+  "complete_identities": {
+    "off": "e0038b3045866df289887a367604a54d0a7a7ad563621ecb14d237a2e489be49",
+    "trap": "55fd744a20b7689ce0a9b7de1cb93601eaa4318a3f08d35aa8540c133606b02d"
+  },
+  "observed": {
+    "55fd744a20b7689ce0a9b7de1cb93601eaa4318a3f08d35aa8540c133606b02d": "trap",
+    "12575c43ae52a6a2602b2a568c0d883d96f2a2efdb3016ff641dd2a8ca383d5f": "off",
+    "84da17e82312d42aa6fbf7319ca209b30f351950a5603d2bf764ff4e548abc87": "trap",
+    "9cccae9f1781367158c1b50e2494e09e45881c19732365226856661ef3cc83a2": "off",
+    "91962944682361962bd92a86695d0b87ddd468115c25c409671f33e6c7593889": "trap",
+    "9782fb46a08f160128707443659ff70abfbc1213b628bee978a34dedadc9fde6": "off",
+    "9fa195397edf947cf8833d7ce888b24fed0840471a0ea108044e109efac0714a": "trap",
+    "1382139e0429017b602eb7060c3a58ca12f655c6dc4e6bfad539d368c855bc56": "off",
+    "2a99f50deca379a65846256a97aabe75a4f20cf795b086a2ada205ac10adb892": "trap"
+  },
+  "inspection": {
+    "machine": "AArch64",
+    "loader": "/lib/ld-linux-aarch64.so.1",
+    "dependencies": [
+      "libgcc_s.so.1",
+      "libc.so.6"
+    ],
+    "stack": "RW",
+    "required_glibc": [
+      "2.17",
+      "2.18",
+      "2.28",
+      "2.30",
+      "2.33",
+      "2.34"
+    ]
+  }
+}

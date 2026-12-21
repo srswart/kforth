@@ -1,0 +1,25 @@
+Cargo failed for native:
+error: process didn't exit successfully: `/usr/local/rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc -vV` (signal: 11, SIGSEGV: invalid memory reference)
+--- stderr
+qemu: uncaught target signal 11 (Segmentation fault) - core dumped
+compiler revision efd17f0e666b2345bee32952f4f88a7e86947574
+consumer revision 7d0f1fd7e639cf712c99bf140359bcbcda782355
+scorer source sha256 e45185341fbb107d408d515c489f8270d8f2a70aafbe4e58e0767dd51baf4daf
+Traceback (most recent call last):
+  File "/worktree/tests/arm64_macos/scorer.py", line 100, in <module>
+    main(parser.parse_args().project.resolve())
+  File "/worktree/tests/arm64_macos/scorer.py", line 66, in main
+    reports = [run(CLI, "test", "--project", project, "--seed", "42", "--target", target, cwd=d)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/worktree/tests/arm64_macos/scorer.py", line 66, in <listcomp>
+    reports = [run(CLI, "test", "--project", project, "--seed", "42", "--target", target, cwd=d)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/worktree/tests/arm64_macos/scorer.py", line 33, in run
+    return subprocess.check_output(args, timeout=180, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/subprocess.py", line 466, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '(PosixPath('/tmp/final-kit/kforth'), 'test', '--project', PosixPath('/scorer'), '--seed', '42', '--target', 'native')' returned non-zero exit status 1.

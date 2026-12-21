@@ -6,21 +6,21 @@ advance:
   primary_component: "linux"
   components: ["linux", "runtime", "hosts"]
   started_at: "2026-12-21T19:14:26.780888+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: "2026-12-21T19:37:40.387066+00:00"
   review_time_estimate_minutes: 35
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: evaluation
   facets: [quality]
   work_products: [test_automation]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -41,9 +41,15 @@ At the reference scorer revision 7d0f1fd, require the existing 129 body checks a
 
 Record a missing consumer checkout or mismatched source digest as an open scorer gate.
 
+## Observed result
+
+The unchanged scorer passed 129 assertions, three seeded laws and eleven independent status-and-byte comparisons on each CPU. The 1,719-byte and full-MiB requests succeeded. Flipping one byte of an otherwise successful reply failed the oracle. [Qualification and reproduction](../../../../docs/evaluations/linux-native-direct.md)
+
 ## Check for Understanding
 
-1. What result is lost if a test records only HTTP-like status?
-2. How does a request after a failure exercise retained state?
-3. Which adapter owns the reply buffer after handle returns?
-4. If the downstream scorer changes, which frozen input and expected-output evidence needs review?
+Use [tests/arm64_macos/scorer.py](../../../../tests/arm64_macos/scorer.py) and the linked evidence.
+
+1. Predict the reply to the full game and the padded zero game. Which two fields must the frame verifier compare?
+2. Trace a bad roll followed by a valid request in the same adapter. What leaked state could change the second output?
+3. What would a status-only test report for the one-byte mutation?
+4. How would you distinguish an oversized adapter input from a handled malformed JSON request?
