@@ -465,3 +465,27 @@ fn explicit_test_action_tracks_utf16_and_clears_on_edit() {
     assert_eq!(c.diagnostics(FILE, 3)[0]["source"], "kforth");
     c.shutdown();
 }
+
+#[test]
+fn solution_document_and_source_revisions_invalidate_origins(){
+ let source="goal: g ( i32 -- i32 ) using: 1+ T{ 2 g -> 3 }T ;\r\n: main ( -- i32 ) 2 g ;";
+ let lock="file:///kforth.solve.lock";
+ let saved=kforth::synth::solve(source,None,None,None,1,||false).unwrap().lock;
+ let mut c=Client::new();c.init(json!({}),json!({"pullDiagnostics":true}));c.open(FILE,source);
+ assert!(c.query("diagnostic",0,0)["items"][0]["message"].as_str().unwrap().contains("--goal g"));
+ c.open(lock,&saved);
+ assert_eq!(c.query("diagnostic",0,0)["items"],json!([]));
+ let locations=c.query("definition",1,20);
+ assert_eq!(locations[1]["uri"],lock,"{locations}");
+ assert_eq!(locations[1]["range"]["start"]["line"],1);
+ assert!(c.query("hover",1,20)["contents"]["value"].as_str().unwrap().contains("enumerate"));
+ c.change(FILE,2,json!([{"text":source.replace("-> 3","-> 5")}]));
+ assert!(c.query("diagnostic",0,0)["items"][0]["message"].as_str().unwrap().contains("stale"));
+ assert_eq!(c.query("definition",1,20)["uri"],FILE);
+ c.change(FILE,3,json!([{"text":source}]));
+ c.change(lock,2,json!([{"text":"garbage"}]));
+ assert_eq!(c.query("definition",1,20)["uri"],FILE);
+ c.change(lock,3,json!([{"text":saved}]));
+ assert_eq!(c.query("definition",1,20)[1]["uri"],lock);
+ c.shutdown();
+}

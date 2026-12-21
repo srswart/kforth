@@ -28,3 +28,10 @@ law: ok ( x i32 -- i32 ) assume{ x } x f ;
 (source_file
   (definition (word) (effect)) (word) (word) (word) (word) (word) (word)
   (definition (word) (word) (effect)) (word) (word) (word) (word) (word) (word))
+
+==================
+Goal header with a restricted vocabulary
+==================
+Goal: n ( i32 -- i32 ) "next" using: 1+ ;
+---
+(source_file (definition (word) (word) (effect)) (string) (word) (word) (word))
