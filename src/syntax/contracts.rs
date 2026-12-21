@@ -15,9 +15,17 @@ pub struct Clause<'a> {
 }
 
 pub(super) fn reserved(name: &str) -> bool {
-    ["law:", "requires{", "ensures{", "assume{"]
-        .iter()
-        .any(|s| name.eq_ignore_ascii_case(s))
+    [
+        "goal:",
+        "using:",
+        "loops:",
+        "law:",
+        "requires{",
+        "ensures{",
+        "assume{",
+    ]
+    .iter()
+    .any(|s| name.eq_ignore_ascii_case(s))
 }
 
 impl<'a> Parser<'a> {

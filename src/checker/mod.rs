@@ -874,6 +874,7 @@ pub(crate) fn check_submission<'a>(
     tokens: &[(usize, usize)],
 ) -> Result<Submission<'a>, Diagnostic> {
     let input = crate::syntax::parse_input(source, true)?;
+    input.require_closed()?;
     let definition_ends = input.definitions.iter().map(|d| d.end.end).collect();
     let mut budget = dictionary::Budget::default();
     let mut names = Names {
@@ -966,6 +967,7 @@ pub(crate) fn library_words() -> impl Iterator<Item = (&'static Word<'static>, &
 }
 
 pub(crate) fn lower(input: crate::syntax::Input<'_>) -> Result<CheckedModule<'_>, Diagnostic> {
+    input.require_closed()?;
     let mut names = Names {
         scopes: input.names,
         ..Names::default()

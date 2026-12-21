@@ -3,6 +3,7 @@
 mod contracts;
 pub use contracts::{Clause, Specification};
 mod assertions;
+pub(crate) mod goals;
 pub(crate) use assertions::Test;
 mod modules;
 pub(crate) use modules::{Namespaces, library_header};
@@ -245,7 +246,9 @@ pub fn parse(source: &str) -> Result<Vec<Definition<'_>>, Diagnostic> {
     Ok(parse_input(source, false)?.definitions)
 }
 
+#[derive(Clone)]
 pub(crate) struct Input<'a> {
+    pub goals: Vec<goals::Goal<'a>>,
     pub names: Namespaces,
     pub end: usize,
     pub laws: Vec<Definition<'a>>,
@@ -254,6 +257,20 @@ pub(crate) struct Input<'a> {
     pub expression: Vec<Spanned<Token<'a>>>,
 }
 
+impl Input<'_> {
+    pub(crate) fn require_closed(&self) -> Result<(), Diagnostic> {
+        if let Some(g) = self.goals.first() {
+            return Err(Diagnostic::new(
+                self.definitions[g.index].name.span.clone(),
+                format!(
+                    "open goal `{}`, run kforth solve FILE --goal {}",
+                    g.path, g.path
+                ),
+            ));
+        }
+        Ok(())
+    }
+}
 pub(crate) fn parse_input(source: &str, interactive: bool) -> Result<Input<'_>, Diagnostic> {
     parse_with_types(source, interactive, &[], &Namespaces::default())
 }
@@ -270,6 +287,7 @@ pub(crate) fn parse_with_types<'a>(
     };
     let mut end = 0;
     let mut parser = Parser { source, offset: 0 };
+    let mut goals = Vec::new();
     let mut laws = Vec::new();
     let mut tests = Vec::new();
     let mut definitions = Vec::new();
@@ -284,6 +302,7 @@ pub(crate) fn parse_with_types<'a>(
                 return Err(Diagnostic::new(first.span, "expected a word definition"));
             }
             return Ok(Input {
+                goals,
                 names: records.names,
                 end,
                 definitions,
@@ -317,10 +336,17 @@ pub(crate) fn parse_with_types<'a>(
                 "export a root wrapper, use pub inside a module",
             ));
         }
-        if expression.is_empty()
-            && let Some(def) =
-                parser.declaration(first.clone(), &mut records, interactive && !inside)?
-        {
+        let declaration = if !expression.is_empty() {
+            None
+        } else if first.value.eq_ignore_ascii_case("goal:") {
+            let (goal, def) =
+                parser.goal(first.span.clone(), &records, definitions.len(), interactive)?;
+            goals.push(goal);
+            Some(def)
+        } else {
+            parser.declaration(first.clone(), &mut records, interactive && !inside)?
+        };
+        if let Some(def) = declaration {
             if inside && def.name.value.eq_ignore_ascii_case("main") {
                 return Err(Diagnostic::new(def.name.span, "main belongs in the root"));
             }
