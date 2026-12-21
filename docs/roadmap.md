@@ -1,6 +1,6 @@
 # kforth roadmap
 
-**[Phase 20B](#phase-20b) is complete.** Try the [contracts example](../examples/contracts.kf), [five runners](development.md#replay-a-law) or [Lessons 111–121](learning/phase-20b.md). [Phase 20C](#phase-20c) remains planned. See the [evidence review](tech-direction/specifications-and-synthesis.md#evidence-review-before-implementation) for later decisions.
+**[Phase 20C](#phase-20c) is complete.** Try the [goal example](../examples/goal.kf), [offline solver](development.md#solve-a-goal-offline) or [Lessons 122–134](learning/phase-20c.md). [Phase 20D](#phase-20d) remains planned. See the [evidence review](tech-direction/specifications-and-synthesis.md#evidence-review-before-implementation) for later decisions.
 
 **[Phase 17](#phase-17) is complete.** Both playground builds passed the [offline compiler checks](evaluations/phase-17.md) on desktop and emulated touch viewports. [Try the compiler](development.md#try-the-browser-compiler) or work through [Lesson 87](learning/phase-17.md#87--can-a-working-download-be-wrong).
 
@@ -37,7 +37,7 @@
 | 20 | Language server, debugger and editor integration | Complete |
 | [20A](#phase-20a) | Named tests and isolated assertions | Complete |
 | [20B](#phase-20b) | Contracts, invariants and reproducible laws | Complete |
-| [20C](#phase-20c) | Goal words and offline synthesis | Planned |
+| [20C](#phase-20c) | Goal words and offline synthesis | Complete |
 | [20D](#phase-20d) | Model proposals and independent evaluation | Planned |
 | [20E](#phase-20e) | Host integration and trusted delivery | Conditional on 20D |
 | [21](#phase-21) | Small language model training and further evaluation | Future |
@@ -267,21 +267,21 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 ## Phase 20C
 
-**Goal words and offline synthesis.** Constrain each proposed body to the declaration scope. Enumerate or replay offline and revalidate every locked word through the same seven stages. [Experiment C](learning/roadmap-20a-20e.md#experiment-c).
+**Goal words and offline synthesis.** Enumerate or replay locally and recheck saved bodies in the declaration scope. The [verification report](evaluations/phase-20c.md) covers five runners, failure cases and browser controls. [Experiment C](learning/roadmap-20a-20e.md#experiment-c).
 
-1. [ADV-SYNTAX-010](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-010.md) · Parse goal declarations and vocabulary restrictions
-2. [ADV-CHECKER-020](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-020.md) · Resolve goals and confine candidate bodies
-3. [ADV-PACKAGES-004](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-004.md) · Share canonical lock handling without mixing trust
-4. [ADV-SYNTH-001](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-001.md) · Identify specifications and encode solution locks
-5. [ADV-SYNTH-002](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-002.md) · Reject candidates at the first failed gate
-6. [ADV-SYNTH-003](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-003.md) · Replay bounded proposals and redact repair messages
-7. [ADV-SYNTH-004](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-004.md) · Enumerate short bodies by effect in a stable order
-8. [ADV-CORE-015](../arrive/systems/081-freecast-core/advances/ADV-CORE-015.md) · Revalidate locked goals during offline project reads
-9. [ADV-CORE-016](../arrive/systems/081-freecast-core/advances/ADV-CORE-016.md) · Solve selected goals offline and publish changes atomically
-10. [ADV-REPL-006](../arrive/systems/081-freecast-core/advances/ADV-REPL-006.md) · Inspect and solve goals transactionally in the terminal
-11. [ADV-WEB-021](../arrive/systems/081-freecast-core/advances/ADV-WEB-021.md) · Enumerate goals locally in a cancellable browser worker
-12. [ADV-TOOLING-007](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-007.md) · Navigate open goals and accepted body origins in Zed
-13. [ADV-HOSTS-016](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-016.md) · Verify offline resolution, invalidation and isolation
+1. [ADV-SYNTAX-010](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-010.md) · Parse goal declarations and vocabulary restrictions · Complete · [Lesson 122](learning/phase-20c.md#122--where-is-the-body)
+2. [ADV-CHECKER-020](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-020.md) · Resolve goals and confine candidate bodies · Complete · [Lesson 123](learning/phase-20c.md#123--can-a-helper-hide-a-side-effect)
+3. [ADV-PACKAGES-004](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-004.md) · Share canonical lock handling without mixing trust · Complete · [Lesson 124](learning/phase-20c.md#124--which-lock-is-this)
+4. [ADV-SYNTH-001](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-001.md) · Identify specifications and encode solution locks · Complete · [Lesson 125](learning/phase-20c.md#125--what-makes-two-goals-the-same)
+5. [ADV-SYNTH-002](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-002.md) · Reject candidates at the first failed gate · Complete · [Lesson 126](learning/phase-20c.md#126--a-short-answer-can-be-wrong)
+6. [ADV-SYNTH-003](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-003.md) · Replay bounded proposals and redact repair messages · Complete · [Lesson 127](learning/phase-20c.md#127--what-can-the-next-attempt-learn)
+7. [ADV-SYNTH-004](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-004.md) · Enumerate short bodies by effect in a stable order · Complete · [Lesson 128](learning/phase-20c.md#128--two-stacks-in-a-breadth-first-search)
+8. [ADV-CORE-015](../arrive/systems/081-freecast-core/advances/ADV-CORE-015.md) · Revalidate locked goals during offline project reads · Complete · [Lesson 129](learning/phase-20c.md#129--when-a-helper-changes)
+9. [ADV-CORE-016](../arrive/systems/081-freecast-core/advances/ADV-CORE-016.md) · Solve selected goals offline and publish changes atomically · Complete · [Lesson 130](learning/phase-20c.md#130--publishing-one-answer)
+10. [ADV-REPL-006](../arrive/systems/081-freecast-core/advances/ADV-REPL-006.md) · Inspect and solve goals transactionally in the terminal · Complete · [Lesson 131](learning/phase-20c.md#131--what-survives-a-failed-search)
+11. [ADV-WEB-021](../arrive/systems/081-freecast-core/advances/ADV-WEB-021.md) · Enumerate goals locally in a cancellable browser worker · Complete · [Lesson 132](learning/phase-20c.md#132--which-browser-result-is-current)
+12. [ADV-TOOLING-007](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-007.md) · Navigate open goals and accepted body origins in Zed · Complete · [Lesson 133](learning/phase-20c.md#133--what-can-an-editor-promise)
+13. [ADV-HOSTS-016](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-016.md) · Verify offline resolution, invalidation and isolation · Complete · [Lesson 134](learning/phase-20c.md#134--could-the-test-accept-a-fabricated-success)
 
 ## Phase 20D
 

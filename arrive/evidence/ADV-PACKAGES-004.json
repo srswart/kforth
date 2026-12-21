@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/packages/lockfile.rs",
+    "quote": "        file.sync_all()?;",
+    "kind": "unverified",
+    "topic": "resilience",
+    "basis": "not-verified",
+    "advance": "ADV-PACKAGES-004",
+    "body": "I did not test loss of power after the new name becomes visible. The interruption exercise stops before the filesystem operation that changes the directory, so it gives no evidence of directory durability after a restart.",
+    "evidence": "Linux temporary-directory tests separate_headers_and_interrupted_publication and interrupted_or_racing_publication_preserves_the_prior_revision.",
+    "serves": {
+      "advance": "ADV-PACKAGES-004",
+      "question": 5
+    }
+  }
+]

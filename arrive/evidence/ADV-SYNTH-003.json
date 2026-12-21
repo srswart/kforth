@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/checker/goals.rs",
+    "quote": "        let offset = self.source.len() + 1;",
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "observed",
+    "advance": "ADV-SYNTH-003",
+    "body": "Mapping every generated operation to the declaration kept private names visible but collapsed the loan origin onto the failed drop. I had to separate source positions for diagnostics from the scope lookup position.",
+    "evidence": "The first module replay in acfbc8d reported only cannot drop a borrowed String. After the change the same candidate identified byte 7 and loan byte 0.",
+    "serves": {
+      "advance": "ADV-SYNTH-003",
+      "question": 3
+    }
+  }
+]

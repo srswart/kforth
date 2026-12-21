@@ -1,0 +1,16 @@
+[
+  {
+    "file": "web/compiler.js",
+    "quote": "  async function solve(file) {",
+    "kind": "reason",
+    "topic": "performance",
+    "basis": "measured",
+    "advance": "ADV-WEB-021",
+    "body": "Keeping direct execution in the local verifier increased the cost of the offline download. The complete browser Wasm grew from 1,763,436 bytes at the previous handoff to 3,540,979 bytes here. These sizes compare entire builds, so other phase changes contribute too.",
+    "evidence": "Compared the release byte counts from python3 web/build.py for Phase 20B and the final Phase 20C Linux build. These figures exclude the JavaScript wrapper and base64 expansion.",
+    "serves": {
+      "advance": "ADV-WEB-021",
+      "question": 4
+    }
+  }
+]

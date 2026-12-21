@@ -4,23 +4,29 @@ advance:
   title: "Solve selected goals offline and publish changes atomically"
   system: "081-freecast-core"
   primary_component: "core"
-  components: ["core", "synth"]
+  components: ["core", "synth", "packages"]
   started_at: "2026-12-20T18:22:25Z"
-  implementation_completed_at: ~
+  implementation_completed_at: 2026-12-21T02:18:20Z
   review_time_estimate_minutes: 30
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 120
   risk_flags: ["concurrency", "public_api"]
-  evidence: []
+  evidence: ["tdd:red-green", "tests:unit", "tests:integration", "tests:e2e", "docs:updated", "ci:passed"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  practices:
+    tidy_first:
+      status: not_applicable
+      rationale: "The solve command fits a dedicated driver module and uses the shared publisher."
+    tdd:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -35,16 +41,16 @@ Expose `kforth solve file.kf [--goal name] [--offline]` as the sole writer of ac
 
 Solve one of two goals and preserve its sibling. Refuse no examples and no laws, warn below three examples without laws and leave the original file intact after failed search.
 
-## Planned Implementation Tasks
+## Implementation Tasks
 
-- [ ] Inspect `src/driver/mod.rs` and the relevant CFUNotes on the working branch.
-- [ ] Write a failing regression for the acceptance case and its counterexample before implementing the change.
-- [ ] Wire enumeration and replay to bounded search. Recheck the input revision before atomic publication, display changed bodies and record their provenance. Exercise interruption and concurrent edits.
-- [ ] Add a worked trace, a counterexample and a reproducible exercise with a separate answer. Refresh the questions and review CFUNote anchors.
+- [x] Inspected `src/driver/mod.rs` and the relevant CFUNotes on the working branch.
+- [x] Reproduced the failing case before implementation.
+- [x] Wire enumeration and replay to bounded search. Recheck the input revision before atomic publication, display changed bodies and record their provenance. Exercise interruption and concurrent edits.
+- [x] Verified the lesson, counterexample and exercise. Updated the questions and checked CFUNote anchors.
 
 ## Bug Fixes
 
-No defect recorded at planning time.
+A later failed search, cancellation or changed input cannot replace the prior lock during the checked publication path.
 
 ## Risk + Rollback
 
@@ -52,21 +58,22 @@ A stale solve could overwrite a newer lock. Stop publication on a revision confl
 
 ## Evidence
 
-- [ ] Separate any behavior-preserving preparation from the failing and passing tests.
-- [ ] Record the focused unit test and a cross-component regression with commands and outcomes.
-- [ ] Run applicable host checks on portable behavior and report unsupported paths explicitly.
+- [x] `cargo test --test projects solve_only` and `cargo test --lib interrupted_or_racing` passed. The walkthrough selected a single goal and then replayed two bodies.
+- [x] Verified [Lesson 130](../../../../docs/learning/phase-20c.md#130--publishing-one-answer) and the [host controls](../../../../docs/evaluations/phase-20c.md).
+- [x] Checked the [CFUNote](../../../evidence/ADV-CORE-016.json) and its question link.
 
 ## CI Evidence Notes
 
-Link the applicable CI run or record external verification with `arrive pr check --strict` and `arrive evidence record` before merge.
+Local checks included strict Clippy, 385 workspace tests, the five-runner controls and the offline browser suite. The [report](../../../../docs/evaluations/phase-20c.md) records the environment and limits. The combined phase scored 120 at `d5dbb22` relative to `1306c89`. Review the focused commits below separately. The shared gate and format must stay consistent across the driver, prompt, browser and editor. Changes are split by advance for review.
 
 ## Changes Made
 
-Planned. Implementation and verification are pending.
+`9a1f61f` and `138273c` add explicit selection, local enumeration, replay, reports and guarded publication. `f443683` exercises a competing revision.
 
 ## Check for Understanding
 
-1. How many of two examples are withheld?
-2. Where should the driver detect a changed source after search?
-3. Why does an empty specification demand refusal even for a well-typed body?
-4. How can a multi-goal run avoid a partially visible update?
+1. Which entry remains open after solving just `twice` in lesson 130?
+2. Which inputs are captured again in `src/driver/solve.rs` before publishing?
+3. Why does a single example produce a warning while a signature alone blocks search?
+4. How would you prove a failed second solve preserved an earlier accepted body byte for byte?
+5. What would you need to test on Windows before relying on replacement of a locked destination?

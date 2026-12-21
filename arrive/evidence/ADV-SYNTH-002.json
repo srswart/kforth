@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/synth/gate.rs",
+    "quote": "        store.set_fuel(4_000_000).map_err(|e| e.to_string())?;",
+    "kind": "tried",
+    "topic": "performance",
+    "basis": "observed",
+    "advance": "ADV-SYNTH-002",
+    "body": "A single checksum over 56,000 identical bytes still passed. Reusing the same owner for four checksums reached the direct fuel limit without enlarging the example past the source budget.",
+    "evidence": "Compared one and four reads of the same string of z bytes on Linux. The latter gave an inconclusive result with four million fuel units in the direct store.",
+    "serves": {
+      "advance": "ADV-SYNTH-002",
+      "question": 4
+    }
+  }
+]

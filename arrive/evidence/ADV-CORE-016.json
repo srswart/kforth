@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/synth/mod.rs",
+    "quote": "        f.try_lock()",
+    "kind": "unverified",
+    "topic": "resilience",
+    "basis": "not-verified",
+    "advance": "ADV-CORE-016",
+    "body": "I did not exercise replacement of an open locked destination on Windows or on a network filesystem. File sharing and rename behavior there can differ from this Linux workspace.",
+    "evidence": "The local race control changed the prior revision on a Linux filesystem. It did not simulate a second Windows process holding the file.",
+    "serves": {
+      "advance": "ADV-CORE-016",
+      "question": 5
+    }
+  }
+]

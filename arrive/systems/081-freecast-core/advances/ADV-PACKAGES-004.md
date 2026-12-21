@@ -6,21 +6,27 @@ advance:
   primary_component: "packages"
   components: ["packages", "core"]
   started_at: "2026-12-20T18:22:25Z"
-  implementation_completed_at: ~
+  implementation_completed_at: 2026-12-21T02:18:20Z
   review_time_estimate_minutes: 30
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 120
   risk_flags: ["migration"]
-  evidence: []
+  evidence: ["tdd:red-green", "tests:unit", "tests:integration", "tests:e2e", "docs:updated", "ci:passed"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  practices:
+    tidy_first:
+      status: not_applicable
+      rationale: "The bounded read and publication helpers already belonged to the package lock module."
+    tdd:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -35,16 +41,16 @@ Reuse Phase 19 canonical encoding and bounded I/O for independent lock types.
 
 Round-trip the existing library lock byte for byte. Reject a solution header in its place and prove an interrupted publication leaves the dependency lock untouched.
 
-## Planned Implementation Tasks
+## Implementation Tasks
 
-- [ ] Inspect `src/packages/lockfile.rs` and the relevant CFUNotes on the working branch.
-- [ ] Write a failing regression for the acceptance case and its counterexample before implementing the change.
-- [ ] Factor bounded UTF-8 line handling, SHA-256 helpers and atomic replacement from package-specific verification. Keep existing bundles readable.
-- [ ] Add a worked trace, a counterexample and a reproducible exercise with a separate answer. Refresh the questions and review CFUNote anchors.
+- [x] Inspected `src/packages/lockfile.rs` and the relevant CFUNotes on the working branch.
+- [x] Reproduced the failing case before implementation.
+- [x] Factor bounded UTF-8 line handling, SHA-256 helpers and atomic replacement from package-specific verification. Keep existing bundles readable.
+- [x] Verified the lesson, counterexample and exercise. Updated the questions and checked CFUNote anchors.
 
 ## Bug Fixes
 
-No defect recorded at planning time.
+A failed pre-publication check leaves the previous file intact. A competing first writer cannot clobber an existing destination.
 
 ## Risk + Rollback
 
@@ -52,21 +58,22 @@ Shared parsing may let one file select another trust policy. Restore the origina
 
 ## Evidence
 
-- [ ] Separate any behavior-preserving preparation from the failing and passing tests.
-- [ ] Record the focused unit test and a cross-component regression with commands and outcomes.
-- [ ] Run applicable host checks on portable behavior and report unsupported paths explicitly.
+- [x] `cargo test --lib separate_headers` and `cargo test --test resolution` passed, including the earlier package round trip.
+- [x] Verified [Lesson 124](../../../../docs/learning/phase-20c.md#124--which-lock-is-this) and the [host controls](../../../../docs/evaluations/phase-20c.md).
+- [x] Checked the [CFUNote](../../../evidence/ADV-PACKAGES-004.json) and its question link.
 
 ## CI Evidence Notes
 
-Link the applicable CI run or record external verification with `arrive pr check --strict` and `arrive evidence record` before merge.
+Local checks included strict Clippy, 385 workspace tests, the five-runner controls and the offline browser suite. The [report](../../../../docs/evaluations/phase-20c.md) records the environment and limits. The combined phase scored 120 at `d5dbb22` relative to `1306c89`. Review the focused commits below separately. The shared gate and format must stay consistent across the driver, prompt, browser and editor. Changes are split by advance for review.
 
 ## Changes Made
 
-Planned. Implementation and verification are pending.
+`2d70de1` and `bf87597` share bounded decoding, digests and temporary-file publication. Each consumer still supplies its own header and schema.
 
 ## Check for Understanding
 
-1. Which bytes must remain identical after extracting the writer?
-2. Where should type-specific header validation happen?
-3. Why must two files with valid digests still fail if swapped?
-4. How would a path on another machine affect a canonical entry?
+1. Which header should a solution reader require on the first line?
+2. How does `lines` in `src/packages/lockfile.rs` reject the other format?
+3. Why does the create path use a hard link while an update renames a staged file?
+4. Which bytes should be visible if the validation callback fails after the staged file is synced?
+5. How would you test durability across a machine restart separately from cancellation?

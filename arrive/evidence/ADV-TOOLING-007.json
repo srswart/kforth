@@ -1,0 +1,16 @@
+[
+  {
+    "file": "editors/zed/languages/kforth/config.toml",
+    "quote": "path_suffixes = [\"kf\", \"kforth.solve.lock\"]",
+    "kind": "unverified",
+    "topic": "change-safety",
+    "basis": "not-verified",
+    "advance": "ADV-TOOLING-007",
+    "body": "I did not confirm automatic selection of the language for a compound lock filename in a live Zed installation. The protocol fixture explicitly opens the document and therefore bypasses that association.",
+    "evidence": "The extension built for wasm32-wasip2 and the LSP fixture used file:///kforth.solve.lock. A live client may require selecting the kforth language manually.",
+    "serves": {
+      "advance": "ADV-TOOLING-007",
+      "question": 4
+    }
+  }
+]

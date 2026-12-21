@@ -1,7 +1,7 @@
 [
   {
     "file": "arrive/systems/081-freecast-core/advances/ADV-REPL-006.md",
-    "quote": "- [ ] Check existing `solve` and `goals` definitions for collisions and document the dispatch rule. Never silently redirect a valid expression to search. Keep incomplete goal state separate from the executable dictionary. Reuse the submission transaction for final publication and display proposer, attempts and origin.",
+    "quote": "- [x] Check existing `solve` and `goals` definitions for collisions and document the dispatch rule. Never silently redirect a valid expression to search. Keep incomplete goal state separate from the executable dictionary. Reuse the submission transaction for final publication and display proposer, attempts and origin.",
     "kind": "reason",
     "basis": "observed",
     "topic": "change-safety",
@@ -11,6 +11,20 @@
     "serves": {
       "advance": "ADV-REPL-006",
       "question": 4
+    }
+  },
+  {
+    "file": "src/repl/mod.rs",
+    "quote": "        if !load_only",
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "advance": "ADV-REPL-006",
+    "body": "The first project prompt still diagnosed an open goal after inspection had verified it. Feeding project text through a second ordinary check forgot the verified body, and treating attached assertions as a prompt test submission would have discarded the definitions.",
+    "evidence": "During ADV-REPL-006 the project_inspection_checks_both_locks regression failed at tests/projects.rs line 337 on limit. Reusing the checked definitions with a load-only path preserved the prompt dictionary.",
+    "serves": {
+      "advance": "ADV-REPL-006",
+      "question": 3
     }
   }
 ]

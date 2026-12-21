@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/checker/goals.rs",
+    "quote": "        if contracts::reviewed(op) {",
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "advance": "ADV-CHECKER-020",
+    "body": "I first asked the instruction purity walker about each primitive by constructing an instruction without a surrounding word. The worker analysis assumed real call context and panicked before I could test the restriction.",
+    "evidence": "The first goal_scope_follows_calls_and_freezes_the_declaration run reached an Option unwrap at src/checker/workers.rs line 39. Querying the reviewed operation directly let the test reach the intended negative case.",
+    "serves": {
+      "advance": "ADV-CHECKER-020",
+      "question": 3
+    }
+  }
+]

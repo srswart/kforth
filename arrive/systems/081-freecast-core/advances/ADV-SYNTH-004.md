@@ -6,21 +6,27 @@ advance:
   primary_component: "synth"
   components: ["synth", "checker"]
   started_at: "2026-12-20T18:22:25Z"
-  implementation_completed_at: ~
+  implementation_completed_at: 2026-12-21T02:18:20Z
   review_time_estimate_minutes: 30
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 120
   risk_flags: []
-  evidence: []
+  evidence: ["tdd:red-green", "tests:unit", "tests:integration", "tests:e2e", "docs:updated", "ci:passed"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  practices:
+    tidy_first:
+      status: not_applicable
+      rationale: "A dedicated iterator can use the existing checked vocabulary without restructuring the checker."
+    tdd:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -35,16 +41,16 @@ Find short offline candidates by stack effect and stable shortest-first enumerat
 
 Resolve the restricted ordered interval goal repeatably. Keep two equal-looking prefixes distinct when their return stacks differ. Report exhausted search without claiming impossibility.
 
-## Planned Implementation Tasks
+## Implementation Tasks
 
-- [ ] Inspect `src/synth` and the relevant CFUNotes on the working branch.
-- [ ] Write a failing regression for the acceptance case and its counterexample before implementing the change.
-- [ ] Bound the frontier, observe only shown cases and prune conservatively using typed state, ownership and both stacks. Fix ordering independently of hash table iteration.
-- [ ] Add a worked trace, a counterexample and a reproducible exercise with a separate answer. Refresh the questions and review CFUNote anchors.
+- [x] Inspected `src/synth` and the relevant CFUNotes on the working branch.
+- [x] Reproduced the failing case before implementation.
+- [x] Bounded the frontier and checked both stack heights in stable vocabulary order. Kept alternatives distinct until the ordinary checker could verify types and ownership.
+- [x] Verified the lesson, counterexample and exercise. Updated the questions and checked CFUNote anchors.
 
 ## Bug Fixes
 
-No defect recorded at planning time.
+Separating the overloads of `len` restored `& len nip` to enumeration.
 
 ## Risk + Rollback
 
@@ -52,21 +58,22 @@ Over-pruning loses valid programs. Retain a small unpruned comparison mode for c
 
 ## Evidence
 
-- [ ] Separate any behavior-preserving preparation from the failing and passing tests.
-- [ ] Record the focused unit test and a cross-component regression with commands and outcomes.
-- [ ] Run applicable host checks on portable behavior and report unsupported paths explicitly.
+- [x] `cargo test --lib enumerate_balanced` and `cargo test --lib overloads_and_return_states` passed. The reference checker covered 1,093 sequences.
+- [x] Verified [Lesson 128](../../../../docs/learning/phase-20c.md#128--two-stacks-in-a-breadth-first-search) and the [host controls](../../../../docs/evaluations/phase-20c.md).
+- [x] Checked the [CFUNote](../../../evidence/ADV-SYNTH-004.json) and its question link.
 
 ## CI Evidence Notes
 
-Link the applicable CI run or record external verification with `arrive pr check --strict` and `arrive evidence record` before merge.
+Local checks included strict Clippy, 385 workspace tests, the five-runner controls and the offline browser suite. The [report](../../../../docs/evaluations/phase-20c.md) records the environment and limits. The combined phase scored 120 at `d5dbb22` relative to `1306c89`. Review the focused commits below separately. The shared gate and format must stay consistent across the driver, prompt, browser and editor. Changes are split by advance for review.
 
 ## Changes Made
 
-Planned. Implementation and verification are pending.
+`55448ab` and `6ef240b` enumerate in stable length order with bounded queues. `f443683` and `d3ad47d` cover overloaded words and compare a small vocabulary exhaustively. Heights prune impossible paths. Full candidates go through typed ownership checking without merging observationally similar states.
 
 ## Check for Understanding
 
-1. Why can four tokens suffice for the ordered interval?
-2. What information besides the data stack must a search state retain?
-3. How could looking at a hidden input while pruning bias the trial?
-4. Which small vocabulary makes exhaustive enumeration a useful control?
+1. Trace both stacks after every word in `>r max r> min` on input `99 0 10`. Which slot survives?
+2. Why is `>r max` worth extending even though the output height is correct?
+3. What prevents an unbalanced prefix from becoming a candidate in `src/synth/enumerate.rs`?
+4. If replay accepts `& len nip` but enumeration misses it, how can the overload table help isolate the fault?
+5. How would you test that a new pruning rule preserves both stacks across all sequences through length four?

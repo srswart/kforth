@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/synth/lock.rs",
+    "quote": "pub(super) fn identity(p: &Program<'_>, n: usize) -> (String, String) {",
+    "kind": "rejected",
+    "topic": "data",
+    "basis": "reasoned",
+    "advance": "ADV-SYNTH-001",
+    "body": "A digest of the entire file would make adding an independent caller reopen every goal. It would even make adding the host suite’s independent oracle after search invalidate the answer it was meant to examine.",
+    "evidence": "Compared invalidation for an appended test with an edit to an associated law. The host exercise appends three clamp checks to the previously solved source.",
+    "serves": {
+      "advance": "ADV-SYNTH-001",
+      "question": 3
+    }
+  }
+]

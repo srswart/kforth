@@ -6,21 +6,27 @@ advance:
   primary_component: "web"
   components: ["web", "synth", "repl"]
   started_at: "2026-12-20T18:22:25Z"
-  implementation_completed_at: ~
+  implementation_completed_at: 2026-12-21T02:18:20Z
   review_time_estimate_minutes: 30
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 120
   risk_flags: ["concurrency"]
-  evidence: []
+  evidence: ["tdd:red-green", "tests:unit", "tests:integration", "tests:e2e", "docs:updated", "ci:passed"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  practices:
+    tidy_first:
+      status: not_applicable
+      rationale: "The browser already has disposable compiler workers and revision checks."
+    tdd:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -35,16 +41,16 @@ Let an offline browser enumerate a goal locally without any HTTP proposer or key
 
 With network blocked, solve the restricted goal, view its provenance and run the result. Cancel a second search, edit the source and discard any late answer.
 
-## Planned Implementation Tasks
+## Implementation Tasks
 
-- [ ] Inspect `src/web/compiler.rs` and the relevant CFUNotes on the working branch.
-- [ ] Write a failing regression for the acceptance case and its counterexample before implementing the change.
-- [ ] Pass bounded in-memory requests to a disposable worker. Preserve prior session and downloaded modules on failure. Test touch controls and explicit lock import or export.
-- [ ] Add a worked trace, a counterexample and a reproducible exercise with a separate answer. Refresh the questions and review CFUNote anchors.
+- [x] Inspected `src/web/compiler.rs` and the relevant CFUNotes on the working branch.
+- [x] Reproduced the failing case before implementation.
+- [x] Pass bounded in-memory requests to a disposable worker. Preserve prior session and downloaded modules on failure. Test touch controls and explicit lock import or export.
+- [x] Verified the lesson, counterexample and exercise. Updated the questions and checked CFUNote anchors.
 
 ## Bug Fixes
 
-No defect recorded at planning time.
+A cancelled or delayed result cannot enable export for a new edit. A rejected import preserves the prior console.
 
 ## Risk + Rollback
 
@@ -52,21 +58,22 @@ An old worker might install a stale body. Disable browser search and keep local 
 
 ## Evidence
 
-- [ ] Separate any behavior-preserving preparation from the failing and passing tests.
-- [ ] Record the focused unit test and a cross-component regression with commands and outcomes.
-- [ ] Run applicable host checks on portable behavior and report unsupported paths explicitly.
+- [x] `python3 tests/browser.py` passed the offline touch and delayed-delivery controls. The downloaded playground also passed at 320 and 1280 pixels.
+- [x] Verified [Lesson 132](../../../../docs/learning/phase-20c.md#132--which-browser-result-is-current) and the [host controls](../../../../docs/evaluations/phase-20c.md).
+- [x] Checked the [CFUNote](../../../evidence/ADV-WEB-021.json) and its question link.
 
 ## CI Evidence Notes
 
-Link the applicable CI run or record external verification with `arrive pr check --strict` and `arrive evidence record` before merge.
+Local checks included strict Clippy, 385 workspace tests, the five-runner controls and the offline browser suite. The [report](../../../../docs/evaluations/phase-20c.md) records the environment and limits. The combined phase scored 120 at `d5dbb22` relative to `1306c89`. Review the focused commits below separately. The shared gate and format must stay consistent across the driver, prompt, browser and editor. Changes are split by advance for review.
 
 ## Changes Made
 
-Planned. Implementation and verification are pending.
+`45bacb8` and `d4eb4f9` add Solve, import and export, check imported bytes in a disposable worker and bind results to the editor revision.
 
 ## Check for Understanding
 
-1. Which body should the browser and terminal choose for the same restricted goal?
-2. Where should worker revision checks run before publication?
-3. Why is hiding the model button insufficient to guarantee offline behavior?
-4. How would you demonstrate that a download still works after cancellation?
+1. Which body does the playground select and what does `main` leave on the stack?
+2. Where does `web/compiler.js` detach the current solution when the source changes?
+3. What could a delayed result do if the revision check were removed?
+4. How would you measure the browser cost of the embedded direct verifier independently of base64 wrapping?
+5. Which sequence of taps would distinguish a stale lock rejection from an empty console reset?

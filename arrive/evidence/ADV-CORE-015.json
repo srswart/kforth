@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/synth/mod.rs",
+    "quote": "                let counts = gate::check(&p, n, &entry.body).map_err(|e| {",
+    "kind": "rejected",
+    "topic": "security",
+    "basis": "reasoned",
+    "advance": "ADV-CORE-015",
+    "body": "Caching by vocabulary digest would accept the old answer after an imported helper changed from doubling to incrementing. Pinning helper text instead would invalidate even behavior-preserving refactors. I kept behavioral rechecking for both cases.",
+    "evidence": "Compared dup + and 1+ behind the same typed helper on input 7. Neither the goal text nor the saved one-word candidate changes.",
+    "serves": {
+      "advance": "ADV-CORE-015",
+      "question": 3
+    }
+  }
+]

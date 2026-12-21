@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/syntax/goals.rs",
+    "quote": "pub(crate) fn body(source: &str) -> Result<Vec<Spanned<Token<'_>>>, Diagnostic> {",
+    "kind": "rejected",
+    "topic": "security",
+    "basis": "reasoned",
+    "advance": "ADV-SYNTAX-010",
+    "body": "Wrapping a proposal inside a synthetic colon definition would have given a stray semicolon a chance to close that wrapper. It would also shift every diagnostic by the length of an invented name and signature.",
+    "evidence": "Compared the file reader and instruction parser while deciding where to handle the body line. Tried a replay containing dup + ; : bad ( -- ) ; and got a Shape failure.",
+    "serves": {
+      "advance": "ADV-SYNTAX-010",
+      "question": 3
+    }
+  }
+]

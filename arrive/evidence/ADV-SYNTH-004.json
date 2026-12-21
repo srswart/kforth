@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/synth/enumerate.rs",
+    "quote": "            for variant in effect.split(\" | \") {",
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "advance": "ADV-SYNTH-004",
+    "body": "Replay accepted & len nip while enumeration exhausted after nine attempts. The last error about dropping a borrowed String was a distraction. Counting the overloads of len as one effect had already removed the legal prefix.",
+    "evidence": "The failing overloads_and_return_states_keep_possible_bodies run at f443683 ended on an unrelated loan error. Replaying the candidate isolated expansion from checking.",
+    "serves": {
+      "advance": "ADV-SYNTH-004",
+      "question": 4
+    }
+  }
+]
