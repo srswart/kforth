@@ -1,6 +1,7 @@
 """Exercise the resource ABI and compiled test protocol on Apple Silicon."""
 from pathlib import Path
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -60,6 +61,26 @@ class Resources(unittest.TestCase):
                          (0, b"trap division by zero\n[-1]\n" * 2, b""))
         malformed = subprocess.run([runner, "0", "1,"], capture_output=True)
         self.assertEqual((malformed.returncode, malformed.stdout), (2, b""))
+
+    def test_embedded_archive_and_loan_diagnostics(self):
+        moved = self.cwd / "compiler"
+        shutil.copy2(CLI, moved)
+        env = dict(os.environ, PATH="", CARGO="/missing/cargo", RUSTC="/missing/rustc")
+        p = subprocess.run([moved, "build", ROOT / "tests/fixtures/borrowed.kf",
+                            "--target", ARM], env=env, cwd=self.cwd, capture_output=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(subprocess.check_output([p.stdout.strip()], env=env), b"10\n")
+        env["DEVELOPER_DIR"] = "/missing/developer"
+        for fixture in ("loan-error", "stack-loan-error"):
+            errors = []
+            for target in ("native", ARM):
+                p = subprocess.run([moved, "build", ROOT / f"tests/fixtures/{fixture}.kf",
+                                    "--target", target], env=env, cwd=self.cwd, capture_output=True)
+                self.assertNotEqual(p.returncode, 0)
+                self.assertEqual(p.stdout, b"")
+                errors.append(p.stderr)
+            self.assertIn(b"borrow", errors[0])
+            self.assertEqual(*errors)
 
     def test_probes(self):
         for seed in (42, 179):
