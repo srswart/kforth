@@ -316,6 +316,10 @@ The three extension advances are implemented. The [model review](evaluations/pha
 
 **Small language model training and further evaluation.** Keep this phase number and objective. Plan the training advances after 20D has reported and 20E has shipped or been explicitly deferred. Carry forward the evaluation method and aggregate findings. Exclude the private goals, oracles, proposals and repairs from training and public practice.
 
+## Proposed Apple Silicon command target
+
+The [direct ARM64 technical direction](tech-direction/arm64-macos-direct.md) describes how to reuse checked kforth words to produce a macOS Mach-O executable. It includes a runnable ABI example and staged acceptance gates.
+
 ## Wasm component interfaces for HTTP applications
 
 The [design review and runnable baseline](tech-direction/wasm-components.md) trace the [bowling service request](kforth-extension-prompt.md) through a separate compiler workstream. Stage 1 is approved and implemented. [Run the owned export exercise](learning/wasm-exports.md). The later advances are planned. The decimal library work can run independently.

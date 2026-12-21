@@ -1,0 +1,118 @@
+# Direct ARM64 compilation for macOS
+
+**Proposed target:** `arm64-macos-direct`. Compile a checked kforth command to Apple ARM64 assembly, assemble and link it with Apple’s tools, and deliver one Mach-O executable. The intended user can copy that executable to a compatible Apple Silicon Mac and run it without kforth, Cargo, Rust, Wasmtime or a separately installed kforth runtime.
+
+The existing `native` target already produces a Mach-O executable on this Mac. The proposed change is to the build path: users would compile kforth applications without generating Rust or invoking Cargo. Keep `native` available as the reference implementation. The prototype below is runnable today. The CLI spelling, runtime interface and delivery stages in this document are proposals.
+
+## Reuse boundary
+
+The natural handoff is `CheckedModule`. Within each word, an instruction already records its operation, typed input and output value IDs, source span and local stack prefix. A call names an index in the linked dictionary. This is enough to implement a second emitter without parsing Forth again or discovering its stack effects a second time. [Checked representation](../../src/checker/mod.rs) · [Direct Wasm lowering](../../src/backend/direct.rs)
+
+| Existing logic | ARM64 implementation |
+| --- | --- |
+| Checking, specialization, linked call IDs, contract selection | Consume the same checked module and selected contract mode. Preserve linked IDs when filtering words. Share a pure walk of dependencies when both emitters need the same answer. |
+| Stack shuffles, branches and return-stack values | Use the checked IDs to plan moves and branch joins. Wasm locals, structured blocks and helper function indices belong to the Wasm emitter. The ARM emitter assigns frame slots, labels and calls. |
+| Arithmetic and storage rules | Reuse Rust runtime operations behind a small C-compatible interface where possible. Inline simple integers; compare both paths against the current native target. |
+| Storage transactions and work accounting | Reuse limits and runtime checks. If both targets later need the same analysis of possible writes, extract the existing call-graph analysis. A native command can start with one draft state for the entire invocation. |
+| Component export wrappers | The command starts at a private `main ( -- i32 )`. A bowling program can test its scorer logic directly. Its WIT exports, canonical allocator and HTTP host belong to its component packaging. |
+
+Add a `DirectArm64Macos` driver variant alongside `DirectWasm`, and a proposed `src/backend/arm64_macos/` emitter that accepts checked words and returns assembly or a diagnostic. The driver owns tool invocation and artifact publication. Extract shared decisions incrementally. A broad rewrite of the working Wasm emitter would add risk before a second target has demonstrated a need for it. [Build dispatch](../../src/driver/build/mod.rs) · [Command entry selection](../../src/backend/mod.rs)
+
+## From a checked word to machine code
+
+For `( i32 i32 -- i32 ) + dup *`, the checker identifies two input values, their sum, a duplicate of the sum, and the product. A leaf can add two 32-bit registers and multiply the sum by itself. A temporary emitter exercised this path on Apple Silicon: a C caller observed 49 for `(3,4)` and 9 for `(-2,5)`. That experiment covered three operations and a leaf call.
+
+Start the general emitter with **one home slot per live checked value**, using scratch registers for each instruction. A value ID is local to a word. Mapping each ID permanently to a same-numbered CPU register would break on a sufficiently long word or across a call. Reserve incoming parameters, result space, outgoing arguments and spill slots in the frame plan. Round frames to 16 bytes, preserve the frame pointer and link register in non-leaf calls, and leave Apple’s reserved `x18` alone. Use numeric internal symbol IDs so module paths and punctuation in word names never become assembler syntax. [Apple ARM64 calling convention](https://developer.apple.com/documentation/xcode/writing-arm64-code-for-apple-platforms)
+
+Lower a branch to labels and conditional branches. At each join or loop back-edge, move values into the entry slots expected by the checker. Schedule those moves as parallel assignments, using a temporary slot to break cycles. Carry the hidden caller depth through words that query `depth`. Keep the kforth return stack distinct from the machine call stack. Cover a nested call with values live across it, a loop that swaps two values, and a call with a nonempty stack prefix before attempting register allocation. [Depth fixture](../../tests/fixtures/direct-depth.kf) · [Branch fixture](../../tests/fixtures/direct-branches.kf)
+
+Use 32-bit arithmetic for wrapping add and multiply. Produce kforth true as `-1`. Check shift counts and a zero divisor before executing their machine operations. For scaled division, widen operands before multiplication and narrow only the final results. Compare quotient and remainder order, signs, and the `i32::MIN / -1` boundary with the existing helper. [Division contract in code](../../src/runtime/division.rs)
+
+## Word calls, runtime ownership and failures
+
+For the first implementation, use this **private, versioned call convention** for generated words. A uniform signature makes spills, wide kforth signatures and failure paths testable before optimizing calls.
+
+```c
+int32_t kf_word_N(struct kf_context *ctx, const uint32_t *args,
+                  uint32_t *result, uint32_t caller_depth);
+```
+
+The four arguments occupy `x0`, `x1`, `x2` and `w3` at entry. On return, `w0 == 0` means success. The caller owns the argument and result slot areas. A void word leaves the result untouched. Use 32-bit slots for integer bits and for opaque context-owned resource IDs. Native pointers cross this interface only in pointer-width fields. Keep Rust container layouts private. Defer records until their slot layout and move/drop behavior are specified.
+
+Build a runtime archive for `aarch64-apple-darwin` when releasing the compiler. Give it a versioned entry symbol so incompatible archives fail at link time. For example, a future `kf_bspan_v1` helper resolves two shared Buffer handles in the context, calls `Store::byte_span`, and writes a stopping offset on success. Moving an owner transfers its handle; cloning invokes the existing copy and charging rules. Use a fresh invocation context and release owned resources on both success and early failure. Return explicit error statuses across the assembly boundary. Retain the failing span or contract site in the context. [Buffer runtime](../../src/runtime/storage.rs) · [Meter boundary fixture](../../tests/fixtures/byte-span.kf)
+
+A command-entry shim calls the generated private `main`. A successful command with empty output prints the signed result and a newline on stdout. When the program emitted text, write those exact bytes on stdout and the result line on stderr. Exit successfully in both cases. On a language failure, discard pending output and state, report the diagnostic on stderr and exit nonzero. Charge the same resource budgets as the corresponding native mode; the interpreter, task-enabled code and ordinary scalar commands have different metering contexts. The test harness must distinguish a kforth trap from a process crash. [Command output](../../src/backend/command.rs) · [Test observations](../../src/driver/test.rs)
+
+## Producing and installing the Mach-O executable
+
+1. Reuse existing file, project and locked-bundle loading. Validate the private entry and supported operations before starting the toolchain. Name the offending word, operation and source location for an unsupported feature.
+2. Emit a `.s` file and the program’s entry descriptor in a staging directory. Use position-independent code, local labels for branches, and Mach-O symbol spelling for external functions. Put immutable literals in read-only sections. Let Apple’s toolchain handle relocations, load commands and final executable layout.
+3. Resolve the compiler and SDK via `xcrun --sdk macosx`. Invoke the compiler driver with an argument vector, fixed architecture and an explicit deployment minimum. Illustrative link command: `xcrun --sdk macosx clang -arch arm64 -mmacosx-version-min=13.0 program.s libkforth_rt_v1.a -o program`. The archive supplies the command-entry shim. Use the same deployment minimum for the runtime. macOS 13 is a candidate floor and needs an actual run on that version before publication. [Apple command-line tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools)
+4. For the local release, embed the matching archive in the installed compiler at packaging time and materialize it for linking. This keeps the existing single-file CLI install workflow. Build it once per runtime/architecture version. Check the compiler size increase and license contents before adopting this layout. Application builds use the local SDK and linker offline. [Current installer](../../install.py)
+5. Hold the existing per-input/target build lock through linking. Publish by same-filesystem rename only on success and print the absolute executable path. A failed rebuild returns an error and never reports an older executable as the result. Inspect `file`, `otool -hv`, `otool -l` and `otool -L` for ARM64, `MH_EXECUTE`, deployment version and system-only dynamic dependencies. Verify the local linker signature with `codesign --verify`. Separate release signing and notarization decisions from the local-build gate.
+
+## Runnable Mach-O boundary check
+
+Run this on an Apple Silicon Mac with the Command Line Tools or Xcode. It exercises the proposed status/result convention with hand-written assembly and a C caller. This isolates the platform boundary from the language emitter. It complements the earlier checked-word probe.
+
+```sh
+(
+  set -eu
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  cd "$work"
+  cat >word.s <<'ASM'
+.text
+.p2align 2
+.globl _kf_word_0
+_kf_word_0:
+    ldp w4, w5, [x1]
+    add w4, w4, w5
+    mul w4, w4, w4
+    str w4, [x2]
+    mov w0, #0
+    ret
+ASM
+  cat >caller.c <<'C'
+#include <stdint.h>
+#include <stdio.h>
+struct kf_context;
+extern int32_t kf_word_0(struct kf_context *, const uint32_t *, uint32_t *, uint32_t);
+int main(void) {
+    const uint32_t args[] = {3, 4};
+    uint32_t result = 0;
+    if (kf_word_0(NULL, args, &result, 0) || result != 49) return 1;
+    printf("%u\n", (unsigned)result);
+    return 0;
+}
+C
+  xcrun --sdk macosx clang -arch arm64 -mmacosx-version-min=13.0 word.s caller.c -o program
+  file program
+  otool -hv program
+  otool -L program
+  codesign --verify program
+  env -i PATH=/usr/bin:/bin ./program
+)
+```
+
+Verified on macOS 27.3 with SDK 27.3: `file` reported an arm64 Mach-O executable, `otool` reported `EXECUTE` and only the system `libSystem.B.dylib` dependency, signature verification succeeded, and stdout was `49`. Predict what the C caller sees if the emitter returns 49 in `w0` and omits the store through `x2`. In the negative control, the caller interpreted 49 as failure and exited 1. A test that only inspects the disassembly would miss the calling-convention error.
+
+## Delivery and acceptance
+
+| Stage | Scope | Gate before widening support |
+| --- | --- | --- |
+| 1. Integer command | Target dispatch, local Apple toolchain, integer words, private main, calls, stack moves, branches, loops, checked arithmetic, entry and output | Compare result, exit status, stdout and stderr with `--target native`. Exercise high register pressure, nested calls, loop joins, signed boundaries, rejected operations, a missing SDK and a failed rebuild. Copy only the executable to a clean directory and run it. |
+| 2. Resources and scorer | Runtime archive, cells, owned Buffer/String, checked byte access, `bspan`, output staging, error cleanup, native test-probe protocol | Run the byte-span assertions and seeded scorer body tests against both native targets. A host-side scorer fixture must supply owned input and compare exact result bytes and status, including a full 1 MiB padded game. The native test adapter supplies that entry; the downstream HTTP service continues to use WIT. |
+| 3. Broader parity | Records, collections, execution tokens, bindings, instrumented contracts, assertions/laws, tasks and channels | Publish a fixture-by-feature matrix against Rust-backed native. For tasks, test value ordering, limits, cleanup and actual worker overlap before claiming threaded parity. Exercise repeated failures and verify source diagnostics. |
+| 4. Distribution and performance | Runtime/CLI upgrade pairing, oldest supported OS, clean-machine execution and measurements | Verify installed builds without Cargo, inspect dependencies and signature, test concurrent rebuilds and mismatched runtime versions. Record cold/warm build time, startup, throughput, binary size and memory for identical workloads. Include the compiler/runtime distribution size. |
+
+Proposed Stage 1 acceptance from the checkout, after implementation:
+
+```sh
+exe=$(kforth build examples/math.kf --target arm64-macos-direct) &&
+  file "$exe" && "$exe"       # arm64 Mach-O, then 49
+```
+
+Use the existing [host comparison suite](../../tests/hosts.py) and [bowling measurements](../evaluations/direct-owned-exports.md) as starting points. A deliberately wrong flag value, a result sent to the wrong stream, and a scan that omits the nonmember charge should each fail a named test. Run the macOS gates on Apple Silicon; keep the existing Wasm host tests green as shared analyses move.
+
+**Planning estimate for one engineer familiar with kforth:** 1–2 weeks for Stage 1, 4–8 weeks cumulative for the scorer milestone, and roughly 3–6 months cumulative for broad parity and qualification. These are estimates. Owning a Mach-O writer or bundling a linker would be a separate project. Reassess the schedule after a nested-call build and the first resource-cleanup test; those cover the two largest gaps in the leaf prototype.
