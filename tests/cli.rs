@@ -279,3 +279,21 @@ fn test_command_checks_without_cargo_and_never_confuses_missing_tools_with_traps
     fails(&["test", path], "1 passed, 1 failed");
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn contract_flags_and_seed_replay(){
+    let path="examples/contracts.kf";
+    for args in [
+        vec!["test",path,"--contracts=off"],
+        vec!["test",path,"--seed","-1"],
+        vec!["test",path,"--seed","2","--seed","2"],
+        vec!["build",path,"--contracts=off","--contracts=trap"],
+        vec!["build",path,"--contracts=bogus"],
+        vec!["build",path,"--seed","1"],
+    ] {fails(&args,"Usage");}
+    let a=run(&["test",path,"--seed","18446744073709551615"]);
+    assert!(a.status.success(),"{a:?}");
+    let text=String::from_utf8(a.stdout).unwrap();
+    assert!(text.contains("--seed 18446744073709551615: 256 attempted"));
+    assert!(text.ends_with("3 passed, 0 failed\n"));
+}
