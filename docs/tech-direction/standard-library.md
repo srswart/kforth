@@ -207,7 +207,7 @@ Before adding a public word, check `words` in a fresh terminal, [the checker](..
 | User interface | `ui-button ui-label ui-canvas marker! text! on-click on-point` |
 | Tasks | `channel send recv close spawn join` |
 | Execution and staging | `execute param splice` |
-| Storage | `take-buffer buffer b@ b! bcopy @ !` |
+| Storage | `take-buffer buffer b@ b! bcopy bspan @ !` |
 | Output | `emit cr .` |
 | Return stack | `>r r> r@` |
 | Data stack | `dup swap drop over rot -rot nip tuck 2dup 2drop 2swap 2over depth` |

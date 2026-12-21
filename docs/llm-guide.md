@@ -104,7 +104,7 @@ Expect `"é"`. Use WIT `list<u8>` for a kforth `Buffer`; reversing the UTF-8 byt
 
 For a request handler, send the whole body to `handle ( Buffer -- Buffer )` in one call. On `wasm-direct`, an integer reader such as `status ( -- i32 ) code @` costs the same number of instructions as retained buffers grow. A possible writer still repacks all occupied named buffers on success, so sending one byte per writing call repeats that work.
 
-A compiled module with owned exports also meters execution. Each public call starts with 100,000 checked kforth instructions shared by the word and its helpers. A 1 MiB Buffer can fit the ABI even when walking its contents byte by byte would exceed that allowance. Test a valid input that requires the parser to read to the end as well as one it can reject early.
+A compiled module with owned exports also meters execution. Each public call starts with 100,000 checked kforth instructions shared by the word and its helpers. A 1 MiB Buffer can fit the ABI even when walking its contents byte by byte would exceed that allowance. For a run of bytes, use `bspan ( &Buffer &Buffer i32 -- i32 )`. Supply the data loan, a loan on a 256-byte class table, and the starting offset. A nonzero table entry selects that byte. The result is the first unselected offset or the length at EOF. Each byte inspected uses one unit of the existing 4 MiB buffer-work allowance. For JSON whitespace select exactly bytes 9, 10, 13 and 32. Test a padded valid input and a nearby nonmember such as byte 12.
 
 ## Keep project inputs reproducible
 

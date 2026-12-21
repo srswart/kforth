@@ -266,3 +266,5 @@
 {"id": "W68", "version": "0.12.0", "kind": "write", "prompt": "Write a kforth request fixture containing JSON quotes and an exact reply comparison. Predict the offset when rolls [7,4] becomes [7,3]."}
 {"id": "T69", "version": "0.12.0", "kind": "trace", "prompt": "A direct writer commits cell value 37. Another stores 99 then divides by zero. Predict the value and relative instruction cost of a helper reading the cell with 64 bytes versus 64 KiB in an unrelated named buffer."}
 {"id": "D69", "version": "0.12.0", "kind": "diagnose", "prompt": "A raw core host calls handle(Buffer -- Buffer), copies its reply, and calls status before releasing the return record. Diagnose the trap and give the correct call order."}
+{"id": "T70", "version": "0.12.0", "kind": "trace", "prompt": "A bspan class selects 0 and 255. For data [0,255,42,0], predict the stopping offset and inspected bytes from starts 1 and 4."}
+{"id": "D70", "version": "0.12.0", "kind": "diagnose", "prompt": "A JSON parser skips bytes 9 through 13 and 32. Diagnose the error and give an input that distinguishes the corrected class."}

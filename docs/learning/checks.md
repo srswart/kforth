@@ -634,3 +634,7 @@ Use the [bowling exercises](cockpit.md) and [worked answers, controls and runner
 ## T69 and D69 · Direct Wasm state and result lifetime
 
 Run the two commands in [Predict the next read](wasm-exports.md#predict-the-next-read). Check the rollback prediction against 37 and the premature scalar call against the raw host trap. Compare with the [worked answer](../evaluations/direct-owned-exports.md#worked-answer).
+
+## T70 and D70 · Metered byte spans
+
+Use the [scan exercise](byte-span.md) and [separate answers](byte-span-answers.md). Check both the returned offset and the charge for inspecting a nonmember.

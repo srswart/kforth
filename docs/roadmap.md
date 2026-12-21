@@ -330,4 +330,4 @@ The [design review and runnable baseline](tech-direction/wasm-components.md) tra
 
 ## Application fixtures and the first developer cockpit
 
-Signed decimal conversion, UTF-8 byte access and raw literals support a handwritten bowling fixture. The native terminal cockpit browses local projects and reviews checked word proposals. [Run the walkthrough](learning/cockpit.md) · [Executed cases and remaining questions](learning/cockpit-answers.md).
+Signed decimal conversion, UTF-8 byte access and raw literals support a handwritten bowling fixture. The [metered byte-scan exercise](learning/byte-span.md) follows the bowling parser across both Wasm targets. The native terminal cockpit browses local projects and reviews checked word proposals. [Run the walkthrough](learning/cockpit.md) · [Executed cases and remaining questions](learning/cockpit-answers.md).

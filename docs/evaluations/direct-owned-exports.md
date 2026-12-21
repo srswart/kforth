@@ -46,6 +46,12 @@ Temporary local diagnostic builds exposed `tasks::usage()[0]` on Rust-backed Was
 
 Each pass through `skip-space` calls the words that fetch the position, take the body from its slot, inspect it, restore it, test the byte and advance. The measured cost accounts for the reported boundary at the 100,000-step ceiling. A parser that rejects the first byte skips that loop. The empty HTTP 500 is the caller's observation. This diagnostic used successful core calls offline.
 
+### Parser repair
+
+The scorer now uses the metered `bspan` primitive for JSON whitespace, leading zeros and saturated digit runs. Its exact-reply fixture passes 10 cases on each Wasm target, including the original pair of padding lengths, mixed whitespace at the full 1 MiB boundary inside and after the object, and three non-JSON whitespace characters. A following normal game succeeds on the same instance. Run `node tests/scorer/byte-scan.cjs` in the updated bowling checkout with the updated compiler on PATH. The host timings above describe the earlier scorer revision. [Scan exercise and meter boundaries](../learning/byte-span.md)
+
+The normal service build was also wrapped, composed with the Rust HTTP handler, validated and served locally with `wasmtime serve -S cli=y`. The default component uses the Rust-backed scorer. HTTP POST requests of 15, 1,718, 1,719 and 1,048,576 bytes each returned 200 and exactly `{"score":0,"complete":false}`. A final unpadded request succeeded. The direct scorer was checked at the core and WIT boundaries.
+
 ## Reproduction
 
 Use the kforth checkout and sibling bowling checkout (consumer revision `57e3c7f`). The recorded run used Apple silicon, Node v26.13.1, a locally installed kforth 0.12.0, the Rust wasm32-unknown-unknown target, wasm-tools and Wasmtime. Commands below write artifacts in temporary directories.

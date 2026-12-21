@@ -1349,6 +1349,13 @@ passes:
             owner: 081-freecast
             dependencies: ["ADV-WIT-002"]
             notes: "Run the same WIT and bowling fixtures on both emitters and bound read-only calls with a fuel test."
+          - id: ADV-CORE-021
+            advance_id: ADV-CORE-021
+            title: "Scan byte classes under the buffer work meter"
+            status: done
+            owner: 081-freecast
+            dependencies: ["ADV-BACKEND-020"]
+            notes: "Use a shared byte-class scan for the downstream scorer on both Wasm targets."
       - id: phase-wit-imports
         title: Call a typed host and build a component
         order: 34

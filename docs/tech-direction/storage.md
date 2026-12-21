@@ -52,6 +52,7 @@ The [standard modules](standard-library.md#text-and-bytes) use two checked primi
 | Primitive | Effect | Checked access |
 | --- | --- | --- |
 | `utf8-prefix` | `&String i32 -- String` | Read through one shared loan. Validate the byte count and return independent owned text. |
+| `bspan` | `&Buffer &Buffer i32 -- i32` | Read the data using a 256-byte class table. The offset may equal the length. Charge one buffer-work byte per examined data byte, including a nonmember. At EOF charge zero. Both shared loans end, and owners may alias. |
 | `bcopy` | `&Buffer &mut Buffer i32 i32 i32 --` | Borrow distinct buffers for reading and writing. Consume both loans with source offset, destination offset and count. |
 
 **Text.** [The interpreter](../../src/runtime/mod.rs) and [generated Rust](../../src/backend/mod.rs) use checked `str::get`. [Direct Wasm](../../src/backend/direct/strings.rs) treats the count as unsigned for the length check, so a negative count also fails. Valid strings can be cut at the end or just before a byte whose top two bits are not `10`. No byte is read past the end. Combining marks and emoji sequences can span several Unicode scalars. The operation makes no guarantee about grapheme clusters. A successful prefix charges the copied length on hosts with a text meter, even when the result is dropped. The empty prefix still yields a distinct owner.

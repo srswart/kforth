@@ -130,6 +130,7 @@ User signatures permit `i32`, `String`, `Image`, `Buffer` and earlier [record](#
 | `utf8@` | `&String i32 → i32` | Read an unsigned byte and release the loan. |
 | `utf8-bytes` | `&String → Buffer` | Copy the UTF-8 bytes to an independent owner and release the loan. |
 | `utf8-prefix` | `&String i32 → String` | Copy a prefix ending at a valid UTF-8 boundary. End the loan. |
+| `bspan` | `&Buffer &Buffer i32 → i32` | Starting at the offset, skip bytes whose entry in the 256-byte class table is nonzero. Return the first nonmember’s index or the input length. Both loans end. |
 | `bcopy` | `&Buffer &mut Buffer i32 i32 i32 →` | Copy a [checked range](storage.md#checked-ranges) of bytes and end both loans. |
 
 A prefix of `2` operates on pairs of typed values. Each item occupies one stack position regardless of its memory size. Integers, execution tokens, typed locations and static text permit implicit copies. A record permits a copy when all its fields do. A sequence or map is always a single owner, even when every value is copyable. Rotating an owner, even while borrowed, keeps its identity. A drop of a reference releases exactly that loan. Thus `sample & 2drop` succeeds, while `sample & swap 2drop` attempts to drop the owner first and fails. A word can count entries below its arguments with `depth` but cannot access them. Native and Wasm callers start with an empty prefix.
