@@ -70,6 +70,9 @@ impl Solutions {
         checker::lower(input)
     }
 
+    pub(crate) fn static_input<'a>(&'a self, source: &'a str) -> Result<Input<'a>, Diagnostic> {
+        self.resolve(inspect(source)?, false)
+    }
     // Editor calls only the static half. A shape check is never executable evidence.
     fn resolve<'a>(&'a self, p: Program<'a>, run: bool) -> Result<Input<'a>, Diagnostic> {
         let mut input = p.input.clone();

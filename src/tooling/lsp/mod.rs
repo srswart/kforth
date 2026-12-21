@@ -54,7 +54,12 @@ impl Job {
             .collect::<Vec<_>>();
         let project = crate::libraries::assemble_project(snapshot.text(file).unwrap(), &libs)
             .map_err(|e| e.message)?;
-        let module = crate::check(&project.source).map_err(|e| e.message)?;
+        let solutions = crate::synth::Solutions::open(
+            &project.source,
+            snapshot.text(&super::solution_id(file)),
+        )
+        .map_err(|e| e.message)?;
+        let module = solutions.verify(&project.source).map_err(|e| e.message)?;
         if !module.has_tests() {
             return Err("No tests or laws found".into());
         }

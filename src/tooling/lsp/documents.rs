@@ -205,7 +205,10 @@ impl Documents {
                     .iter()
                     .any(|(caller, deps)| self.version(caller).is_some() && deps.contains(&uri));
             let deps = files.map(Vec::as_slice).unwrap_or_default();
-            let eligible = !as_library
+            let lock = super::super::solution_id(&uri);
+            let eligible = uri != lock
+                && !self.waiting.contains_key(&lock)
+                && !as_library
                 && !self.waiting.contains_key(&uri)
                 && !deps.iter().any(|id| self.waiting.contains_key(id));
             let active = self.workspace.0.roots.contains_key(&uri);

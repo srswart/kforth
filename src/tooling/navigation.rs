@@ -18,6 +18,7 @@ pub struct Completion {
 
 struct View<'a> {
     index: &'a Index,
+    analysis: &'a super::Analysis,
     caller: &'a str,
     root: &'a super::Root,
     layout: &'a [(usize, usize)],
@@ -63,6 +64,7 @@ impl Snapshot {
             };
             let &(start, _) = analysis.layout.iter().find(|(_, n)| *n == number)?;
             let next = f(View {
+                analysis,
                 index,
                 caller,
                 root,
@@ -81,7 +83,16 @@ impl Snapshot {
     /// The checked call effect, or a declaration when specialization is unavailable.
     pub fn hover(&self, file: &str, position: Position) -> Option<Hover> {
         self.query(file, position, |view| {
-            let info = view.index.info(view.byte)?;
+            let mut info = view.index.info(view.byte)?;
+            if let Some((_, detail)) = info
+                .origins
+                .first()
+                .and_then(|s| view.analysis.origins.get(&s.start))
+            {
+                info.description.push_str(&format!(
+                    "\nkforth.solve.lock · static check only · {detail}"
+                ));
+            }
             Some(Hover {
                 location: view.locate(self, info.span),
                 description: info.description,
@@ -96,7 +107,14 @@ impl Snapshot {
                 .info(view.byte)
                 .into_iter()
                 .flat_map(|info| info.origins)
-                .map(|span| view.locate(self, span))
+                .flat_map(|span| {
+                    let lock = view
+                        .analysis
+                        .origins
+                        .get(&span.start)
+                        .map(|(site, _)| site.clone());
+                    std::iter::once(view.locate(self, span)).chain(lock)
+                })
                 .collect::<Vec<_>>()
         })
         .unwrap_or_default()

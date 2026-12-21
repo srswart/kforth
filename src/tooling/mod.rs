@@ -79,8 +79,17 @@ fn first_change(text: &str, pinned: &str) -> Span {
     text.len()..text.len()
 }
 
+// Editor-provided identities only. Never open a path inferred from a URI.
+fn solution_id(file: &str) -> String {
+    file.rsplit_once('/').map_or_else(
+        || crate::synth::FILE.into(),
+        |(dir, _)| format!("{dir}/{}", crate::synth::FILE),
+    )
+}
+
 #[derive(Default)]
 struct Analysis {
+    origins: BTreeMap<usize, (Location, String)>,
     error: Option<Diagnostic>,
     index: Option<Index>,
     layout: Vec<(usize, usize)>,
@@ -186,7 +195,10 @@ impl Workspace {
     fn change_file(&mut self, file: &str) -> &mut Document {
         let state = self.change();
         for (caller, root) in &mut state.roots {
-            if caller == file || root.libraries.iter().any(|(id, _)| id == file) {
+            if caller == file
+                || solution_id(caller) == file
+                || root.libraries.iter().any(|(id, _)| id == file)
+            {
                 root.checked = Arc::default();
             }
         }
@@ -368,11 +380,34 @@ impl Snapshot {
         let source = &project.source;
         let start = source.len() - caller.len();
         let mut index = None;
+        let mut origins = BTreeMap::new();
         let result = syntax::parse_input(source, false).and_then(|input| {
             packages::check_imports(&root.hidden, &input.names, start)?;
             let symbols = index.insert(Index::declared(&input)?);
-            let module = crate::checker::lower(input)?;
-            symbols.checked(&module);
+            if input.goals.is_empty() {
+                symbols.checked(&crate::checker::lower(input)?);
+            } else {
+                let lock = solution_id(file);
+                let text = self.text(&lock);
+                let solutions = crate::synth::Solutions::open(source, text)?;
+                let module = crate::checker::lower(solutions.static_input(source)?)?;
+                symbols.checked(&module);
+                // Canonical line order equals the order of the validated lock map.
+                let mut offset = 0;
+                let mut lines = text.unwrap_or_default().split_inclusive('\n');
+                if let Some(header) = lines.next() {
+                    offset += header.len();
+                }
+                for ((name, detail), line) in solutions.origins().zip(lines) {
+                    if let Some(g) = input.goals.iter().find(|g| g.path == name) {
+                        let at = input.definitions[g.index].name.span.start;
+                        let body = offset + line.find("\"body\":").unwrap() + 7;
+                        let end = offset + line.find(",\"hash\":").unwrap();
+                        origins.insert(at, (self.location(&lock, body..end), detail));
+                    }
+                    offset += line.len();
+                }
+            }
             Ok(())
         });
         let error = result.err().map(|e| {
@@ -390,6 +425,7 @@ impl Snapshot {
             }
         });
         Analysis {
+            origins,
             error,
             index,
             layout: project.layout(),

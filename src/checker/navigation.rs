@@ -94,7 +94,7 @@ impl Index {
             symbols: BTreeMap::new(),
             sites: BTreeMap::new(),
         };
-        for def in &input.definitions {
+        for (number, def) in input.definitions.iter().enumerate() {
             let path = input.names.path(&def.name);
             let key = path.to_ascii_lowercase();
             let kind = match &def.form {
@@ -105,6 +105,7 @@ impl Index {
                 Form::Record(_) => "record",
                 Form::Sequence(_) => "collection",
                 Form::Computed(_) => "constant",
+                _ if input.goals.iter().any(|g| g.index == number) => "goal",
                 _ => "word",
             };
             let output = match def.declaration.as_ref().map(|d| d.value) {
@@ -176,6 +177,14 @@ impl Index {
             );
             index.body(&def.body);
             index.symbols.insert(key, symbol);
+        }
+        for goal in &input.goals {
+            for case in &goal.cases {
+                index.body(&case.actual);
+            }
+        }
+        for law in &input.laws {
+            index.body(&law.body);
         }
         Ok(index)
     }
