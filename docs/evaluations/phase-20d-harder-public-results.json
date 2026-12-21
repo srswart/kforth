@@ -1,0 +1,1046 @@
+{
+  "scope": "public exploratory controls",
+  "plan_file": "phase-20d-harder-public-plan.json",
+  "plan_sha256": "551e2b6f3e61895ee2f6379fb8e757b39c2ff62e40e04ff63f0b5abc52104f6d",
+  "freeze_commit": "6b6cbe2",
+  "spend_and_usage": {
+    "gpt-4.1-2025-04-14": {
+      "dispatches": 18,
+      "input_tokens": 6721,
+      "cached_input": 0,
+      "output_tokens": 257,
+      "reasoning_tokens": 0,
+      "estimated_nusd": 15498000
+    },
+    "gpt-5.5-2026-04-23": {
+      "dispatches": 12,
+      "input_tokens": 4041,
+      "cached_input": 0,
+      "output_tokens": 3200,
+      "reasoning_tokens": 2918,
+      "estimated_nusd": 116205000,
+      "held_nusd": 146440000
+    }
+  },
+  "ledger": {
+    "starting_available_nusd": 4881709000,
+    "new_estimated_nusd": 131703000,
+    "new_unreported_reserve_nusd": 146440000,
+    "cumulative_reported_nusd": 163554000,
+    "cumulative_reserve_nusd": 232880000,
+    "available_nusd": 4603566000
+  },
+  "cells": [
+    {
+      "task": "outside-distance",
+      "condition": "B",
+      "model": "gpt-4.1-2025-04-14",
+      "group": "arithmetic",
+      "calls": [
+        {
+          "prompt_sha256": "0b9031a55e6bcf3bb1d7c8514c321c641b7b564651e3c883feb394d36a6bcce5",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "over over min swap over max swap - >r - r> max",
+          "usage": {
+            "prompt_tokens": 384,
+            "completion_tokens": 14,
+            "total_tokens": 398,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 880000
+        }
+      ],
+      "score": "exhausted",
+      "winner": null,
+      "exact_replay": true,
+      "checked_attempts": [
+        "Examples · example 1 did not match"
+      ]
+    },
+    {
+      "task": "outside-distance",
+      "condition": "B",
+      "model": "gpt-5.5-2026-04-23",
+      "group": "arithmetic",
+      "calls": [
+        {
+          "prompt_sha256": "0604d4d4d1db2e317ef2411aa087049feca398408a25bb11766fba6e9492f367",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": ">r over r> - >r swap - r> max 0 max",
+          "usage": {
+            "prompt_tokens": 383,
+            "completion_tokens": 332,
+            "total_tokens": 715,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 307,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 11875000
+        }
+      ],
+      "score": "solved",
+      "winner": ">r over r> - >r swap - r> max 0 max",
+      "exact_replay": true,
+      "checked_attempts": [
+        "accepted"
+      ]
+    },
+    {
+      "task": "nearest-five",
+      "condition": "B",
+      "model": "gpt-4.1-2025-04-14",
+      "group": "arithmetic",
+      "calls": [
+        {
+          "prompt_sha256": "ffc0a8d3bc444fc29ab3827cc500eff704c179a953c5455ab01edd6f2fa5314c",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "dup abs 2 + 5 / 5 * swap 0< if negate then",
+          "usage": {
+            "prompt_tokens": 346,
+            "completion_tokens": 18,
+            "total_tokens": 364,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 836000
+        }
+      ],
+      "score": "exhausted",
+      "winner": null,
+      "exact_replay": true,
+      "checked_attempts": [
+        "Shape · body byte 20 · outside frozen vocabulary: swap"
+      ]
+    },
+    {
+      "task": "nearest-five",
+      "condition": "B",
+      "model": "gpt-5.5-2026-04-23",
+      "group": "arithmetic",
+      "calls": [
+        {
+          "prompt_sha256": "d16aac2afdca6602b3e4bbfd82d6cbaf9c7105c28fdae2c5553b24ad82e823f5",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "dup 0< if negate 2 + 5 / 5 * negate else 2 + 5 / 5 * then",
+          "usage": {
+            "prompt_tokens": 345,
+            "completion_tokens": 267,
+            "total_tokens": 612,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 231,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 9735000
+        }
+      ],
+      "score": "solved",
+      "winner": "dup 0< if negate 2 + 5 / 5 * negate else 2 + 5 / 5 * then",
+      "exact_replay": true,
+      "checked_attempts": [
+        "accepted"
+      ]
+    },
+    {
+      "task": "weighted-length",
+      "condition": "B",
+      "model": "gpt-4.1-2025-04-14",
+      "group": "ownership",
+      "calls": [
+        {
+          "prompt_sha256": "22c0137f0d4f00445cf434545cbde37d143ee32956cc6ecff1eca79fe6682f90",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "& len 2 * swap & len nip -",
+          "usage": {
+            "prompt_tokens": 406,
+            "completion_tokens": 10,
+            "total_tokens": 416,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 892000
+        }
+      ],
+      "score": "exhausted",
+      "winner": null,
+      "exact_replay": true,
+      "checked_attempts": [
+        "Check · stack effect mismatch in `weighted-length`: expected 1 value at return, found 2 at body byte 26"
+      ]
+    },
+    {
+      "task": "weighted-length",
+      "condition": "B",
+      "model": "gpt-5.5-2026-04-23",
+      "group": "ownership",
+      "calls": [
+        {
+          "prompt_sha256": "7a37e077e54ecdb5dbfa3cfde9a1a97d329e4ab029ae00f2271d7198d6f7b276",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "& len nip >r & len nip 2 * r> -",
+          "usage": {
+            "prompt_tokens": 405,
+            "completion_tokens": 270,
+            "total_tokens": 675,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 247,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 10125000
+        }
+      ],
+      "score": "solved",
+      "winner": "& len nip >r & len nip 2 * r> -",
+      "exact_replay": true,
+      "checked_attempts": [
+        "accepted"
+      ]
+    },
+    {
+      "task": "header-value",
+      "condition": "B",
+      "model": "gpt-4.1-2025-04-14",
+      "group": "ownership",
+      "calls": [
+        {
+          "prompt_sha256": "658bcbb80e6cd32a3ad3225d67c0b984b625f9f6c09b2bb7b323d0d57869d8c6",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "& 1 b@ swap 0 b@ 256 * + nip",
+          "usage": {
+            "prompt_tokens": 348,
+            "completion_tokens": 15,
+            "total_tokens": 363,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 816000
+        }
+      ],
+      "score": "exhausted",
+      "winner": null,
+      "exact_replay": true,
+      "checked_attempts": [
+        "Check · expected &Buffer, found Buffer at body byte 14"
+      ]
+    },
+    {
+      "task": "header-value",
+      "condition": "B",
+      "model": "gpt-5.5-2026-04-23",
+      "group": "ownership",
+      "calls": [
+        {
+          "prompt_sha256": "1656ee458902b2b8cc686f409a5fe3aa8258c6f4bea91693216ebdadc309d1a3",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "& 0 b@ >r & 1 b@ 256 * r> + nip",
+          "usage": {
+            "prompt_tokens": 347,
+            "completion_tokens": 304,
+            "total_tokens": 651,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 276,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 10855000
+        }
+      ],
+      "score": "solved",
+      "winner": "& 0 b@ >r & 1 b@ 256 * r> + nip",
+      "exact_replay": true,
+      "checked_attempts": [
+        "accepted"
+      ]
+    },
+    {
+      "task": "weighted-radius",
+      "condition": "B",
+      "model": "gpt-4.1-2025-04-14",
+      "group": "structure",
+      "calls": [
+        {
+          "prompt_sha256": "2127123679a446e9e5676e6978b397c2a30991d1a0e410d46fdd67be76f187c3",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "waypoint.* swap abs swap abs + swap *",
+          "usage": {
+            "prompt_tokens": 383,
+            "completion_tokens": 10,
+            "total_tokens": 393,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 846000
+        }
+      ],
+      "score": "exhausted",
+      "winner": null,
+      "exact_replay": true,
+      "checked_attempts": [
+        "Check · expected i32, found Pos at body byte 16"
+      ]
+    },
+    {
+      "task": "weighted-radius",
+      "condition": "B",
+      "model": "gpt-5.5-2026-04-23",
+      "group": "structure",
+      "calls": [
+        {
+          "prompt_sha256": "e085517c8d034286d368d0a8896a7ef4a4a16ed5dd8ffa4d7865fa0af59d725b",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "waypoint.* >r pos.* abs swap abs + r> *",
+          "usage": {
+            "prompt_tokens": 382,
+            "completion_tokens": 123,
+            "total_tokens": 505,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 100,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 5600000
+        }
+      ],
+      "score": "solved",
+      "winner": "waypoint.* >r pos.* abs swap abs + r> *",
+      "exact_replay": true,
+      "checked_attempts": [
+        "accepted"
+      ]
+    },
+    {
+      "task": "apply-twice",
+      "condition": "B",
+      "model": "gpt-4.1-2025-04-14",
+      "group": "structure",
+      "calls": [
+        {
+          "prompt_sha256": "b7157f6921cf865d500ebe6c39edaaff68c2cfb2a25090cd58d8784634a3d367",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": ">r dup r> if [ rise ] else [ fall ] then swap execute swap execute",
+          "usage": {
+            "prompt_tokens": 318,
+            "completion_tokens": 18,
+            "total_tokens": 336,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 780000
+        }
+      ],
+      "score": "exhausted",
+      "winner": null,
+      "exact_replay": true,
+      "checked_attempts": [
+        "Shape · body byte 13 · outside frozen vocabulary: ["
+      ]
+    },
+    {
+      "task": "apply-twice",
+      "condition": "B",
+      "model": "gpt-5.5-2026-04-23",
+      "group": "structure",
+      "calls": [
+        {
+          "prompt_sha256": "4214fdd1e315a096585c8089e2a5506196864b9cecfeddaadd47999c91dc7938",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "if rise rise else fall fall then",
+          "usage": {
+            "prompt_tokens": 317,
+            "completion_tokens": 528,
+            "total_tokens": 845,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 512,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 17425000
+        }
+      ],
+      "score": "solved",
+      "winner": "if rise rise else fall fall then",
+      "exact_replay": true,
+      "checked_attempts": [
+        "accepted"
+      ]
+    },
+    {
+      "task": "outside-distance",
+      "condition": "C",
+      "model": "gpt-4.1-2025-04-14",
+      "group": "arithmetic",
+      "calls": [
+        {
+          "prompt_sha256": "0b9031a55e6bcf3bb1d7c8514c321c641b7b564651e3c883feb394d36a6bcce5",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "over over min swap over max swap - >r - r> max",
+          "usage": {
+            "prompt_tokens": 384,
+            "completion_tokens": 14,
+            "total_tokens": 398,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 880000
+        },
+        {
+          "prompt_sha256": "081983bb7f8dbda8a16b07a48689fb8f155638b2f847891d6c2bb7e8de832af2",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "over over min swap over max swap - >r - r> max",
+          "usage": {
+            "prompt_tokens": 400,
+            "completion_tokens": 14,
+            "total_tokens": 414,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 912000
+        }
+      ],
+      "score": "exhausted",
+      "winner": null,
+      "exact_replay": true,
+      "checked_attempts": [
+        "Examples · example 1 did not match",
+        "Examples · example 1 did not match"
+      ]
+    },
+    {
+      "task": "outside-distance",
+      "condition": "C",
+      "model": "gpt-5.5-2026-04-23",
+      "group": "arithmetic",
+      "calls": [
+        {
+          "prompt_sha256": "0604d4d4d1db2e317ef2411aa087049feca398408a25bb11766fba6e9492f367",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": ">r over - swap r> - max 0 max",
+          "usage": {
+            "prompt_tokens": 383,
+            "completion_tokens": 343,
+            "total_tokens": 726,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 322,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 12205000
+        }
+      ],
+      "score": "solved",
+      "winner": ">r over - swap r> - max 0 max",
+      "exact_replay": true,
+      "checked_attempts": [
+        "accepted"
+      ]
+    },
+    {
+      "task": "nearest-five",
+      "condition": "C",
+      "model": "gpt-4.1-2025-04-14",
+      "group": "arithmetic",
+      "calls": [
+        {
+          "prompt_sha256": "ffc0a8d3bc444fc29ab3827cc500eff704c179a953c5455ab01edd6f2fa5314c",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "dup abs 2 + 5 / 5 * swap 0< if negate then",
+          "usage": {
+            "prompt_tokens": 346,
+            "completion_tokens": 18,
+            "total_tokens": 364,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 836000
+        },
+        {
+          "prompt_sha256": "c8495574cdd269f79375e70d82a7c80cd6dfa205656f1bfae362964dc15eec41",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "dup abs 2 + 5 / 5 * swap 0< if negate then",
+          "usage": {
+            "prompt_tokens": 379,
+            "completion_tokens": 18,
+            "total_tokens": 397,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 902000
+        }
+      ],
+      "score": "exhausted",
+      "winner": null,
+      "exact_replay": true,
+      "checked_attempts": [
+        "Shape · body byte 20 · outside frozen vocabulary: swap",
+        "Shape · body byte 20 · outside frozen vocabulary: swap"
+      ]
+    },
+    {
+      "task": "nearest-five",
+      "condition": "C",
+      "model": "gpt-5.5-2026-04-23",
+      "group": "arithmetic",
+      "calls": [
+        {
+          "prompt_sha256": "d16aac2afdca6602b3e4bbfd82d6cbaf9c7105c28fdae2c5553b24ad82e823f5",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "dup 0< if abs 2 + 5 / 5 * negate else 2 + 5 / 5 * then",
+          "usage": {
+            "prompt_tokens": 345,
+            "completion_tokens": 198,
+            "total_tokens": 543,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 162,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 7665000
+        }
+      ],
+      "score": "solved",
+      "winner": "dup 0< if abs 2 + 5 / 5 * negate else 2 + 5 / 5 * then",
+      "exact_replay": true,
+      "checked_attempts": [
+        "accepted"
+      ]
+    },
+    {
+      "task": "weighted-length",
+      "condition": "C",
+      "model": "gpt-4.1-2025-04-14",
+      "group": "ownership",
+      "calls": [
+        {
+          "prompt_sha256": "22c0137f0d4f00445cf434545cbde37d143ee32956cc6ecff1eca79fe6682f90",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "& len 2 * swap & len nip -",
+          "usage": {
+            "prompt_tokens": 406,
+            "completion_tokens": 10,
+            "total_tokens": 416,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 892000
+        },
+        {
+          "prompt_sha256": "058c24454a04f81aa9e35d0fe4363d83deb0f07e037ca32ccc02153c18d4136a",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "& len 2 * swap & len nip -",
+          "usage": {
+            "prompt_tokens": 432,
+            "completion_tokens": 10,
+            "total_tokens": 442,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 944000
+        }
+      ],
+      "score": "exhausted",
+      "winner": null,
+      "exact_replay": true,
+      "checked_attempts": [
+        "Check · stack effect mismatch in `weighted-length`: expected 1 value at return, found 2 at body byte 26",
+        "Check · stack effect mismatch in `weighted-length`: expected 1 value at return, found 2 at body byte 26"
+      ]
+    },
+    {
+      "task": "weighted-length",
+      "condition": "C",
+      "model": "gpt-5.5-2026-04-23",
+      "group": "ownership",
+      "calls": [
+        {
+          "prompt_sha256": "7a37e077e54ecdb5dbfa3cfde9a1a97d329e4ab029ae00f2271d7198d6f7b276",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "& len nip >r & len nip 2 * r> -",
+          "usage": {
+            "prompt_tokens": 405,
+            "completion_tokens": 283,
+            "total_tokens": 688,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 260,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 10515000
+        }
+      ],
+      "score": "solved",
+      "winner": "& len nip >r & len nip 2 * r> -",
+      "exact_replay": true,
+      "checked_attempts": [
+        "accepted"
+      ]
+    },
+    {
+      "task": "header-value",
+      "condition": "C",
+      "model": "gpt-4.1-2025-04-14",
+      "group": "ownership",
+      "calls": [
+        {
+          "prompt_sha256": "658bcbb80e6cd32a3ad3225d67c0b984b625f9f6c09b2bb7b323d0d57869d8c6",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "& 1 b@ swap 0 b@ 256 * + nip",
+          "usage": {
+            "prompt_tokens": 348,
+            "completion_tokens": 15,
+            "total_tokens": 363,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 816000
+        },
+        {
+          "prompt_sha256": "560a8f3fd65e1bae5eb2b86b52eb6d01f4b29071d995ab42477f3f0e1ab168cd",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "& 1 b@ swap 0 b@ 256 * + nip",
+          "usage": {
+            "prompt_tokens": 379,
+            "completion_tokens": 15,
+            "total_tokens": 394,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 878000
+        }
+      ],
+      "score": "exhausted",
+      "winner": null,
+      "exact_replay": true,
+      "checked_attempts": [
+        "Check · expected &Buffer, found Buffer at body byte 14",
+        "Check · expected &Buffer, found Buffer at body byte 14"
+      ]
+    },
+    {
+      "task": "header-value",
+      "condition": "C",
+      "model": "gpt-5.5-2026-04-23",
+      "group": "ownership",
+      "calls": [
+        {
+          "prompt_sha256": "1656ee458902b2b8cc686f409a5fe3aa8258c6f4bea91693216ebdadc309d1a3",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "& 0 b@ >r & 1 b@ 256 * r> + nip",
+          "usage": {
+            "prompt_tokens": 347,
+            "completion_tokens": 378,
+            "total_tokens": 725,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 350,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 13075000
+        }
+      ],
+      "score": "solved",
+      "winner": "& 0 b@ >r & 1 b@ 256 * r> + nip",
+      "exact_replay": true,
+      "checked_attempts": [
+        "accepted"
+      ]
+    },
+    {
+      "task": "weighted-radius",
+      "condition": "C",
+      "model": "gpt-4.1-2025-04-14",
+      "group": "structure",
+      "calls": [
+        {
+          "prompt_sha256": "2127123679a446e9e5676e6978b397c2a30991d1a0e410d46fdd67be76f187c3",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "waypoint.* swap abs swap abs + swap *",
+          "usage": {
+            "prompt_tokens": 383,
+            "completion_tokens": 10,
+            "total_tokens": 393,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 846000
+        },
+        {
+          "prompt_sha256": "b737d07fb336ed26365223fbedf4e3e53317dd13e6369da7f60fd1a39eec9196",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "waypoint.* swap abs swap abs + swap *",
+          "usage": {
+            "prompt_tokens": 409,
+            "completion_tokens": 10,
+            "total_tokens": 419,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 898000
+        }
+      ],
+      "score": "exhausted",
+      "winner": null,
+      "exact_replay": true,
+      "checked_attempts": [
+        "Check · expected i32, found Pos at body byte 16",
+        "Check · expected i32, found Pos at body byte 16"
+      ]
+    },
+    {
+      "task": "weighted-radius",
+      "condition": "C",
+      "model": "gpt-5.5-2026-04-23",
+      "group": "structure",
+      "calls": [
+        {
+          "prompt_sha256": "e085517c8d034286d368d0a8896a7ef4a4a16ed5dd8ffa4d7865fa0af59d725b",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": "waypoint.* >r pos.* abs swap abs + r> *",
+          "usage": {
+            "prompt_tokens": 382,
+            "completion_tokens": 174,
+            "total_tokens": 556,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 151,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 7130000
+        }
+      ],
+      "score": "solved",
+      "winner": "waypoint.* >r pos.* abs swap abs + r> *",
+      "exact_replay": true,
+      "checked_attempts": [
+        "accepted"
+      ]
+    },
+    {
+      "task": "apply-twice",
+      "condition": "C",
+      "model": "gpt-4.1-2025-04-14",
+      "group": "structure",
+      "calls": [
+        {
+          "prompt_sha256": "b7157f6921cf865d500ebe6c39edaaff68c2cfb2a25090cd58d8784634a3d367",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": ">r swap dup r> if [ rise ] else [ fall ] then dup execute swap execute",
+          "usage": {
+            "prompt_tokens": 318,
+            "completion_tokens": 19,
+            "total_tokens": 337,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 788000
+        },
+        {
+          "prompt_sha256": "57b360f522fa1d186258a6fc3b3e00d2302fd4550d0aad9fe612fd4ff723d506",
+          "model": "gpt-4.1-2025-04-14",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "body": ">r swap dup r> if [ rise ] else [ fall ] then dup execute swap execute",
+          "usage": {
+            "prompt_tokens": 352,
+            "completion_tokens": 19,
+            "total_tokens": 371,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 856000
+        }
+      ],
+      "score": "exhausted",
+      "winner": null,
+      "exact_replay": true,
+      "checked_attempts": [
+        "Shape · body byte 18 · outside frozen vocabulary: [",
+        "Shape · body byte 18 · outside frozen vocabulary: ["
+      ]
+    },
+    {
+      "task": "apply-twice",
+      "condition": "C",
+      "model": "gpt-5.5-2026-04-23",
+      "group": "structure",
+      "calls": [
+        {
+          "prompt_sha256": "4214fdd1e315a096585c8089e2a5506196864b9cecfeddaadd47999c91dc7938",
+          "error": "hosted transport failed",
+          "held_nusd": 146440000
+        }
+      ],
+      "score": "incomplete",
+      "reason": "hosted transport failed",
+      "exact_replay": null
+    }
+  ]
+}

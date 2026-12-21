@@ -7,12 +7,12 @@
 | Proposed formal primary D | `gpt-4.1-2025-04-14`, temperature 0, 48 output tokens | Snapshot lookup and native model listing succeeded. |
 | Separate exploratory candidate | `gpt-5.5-2026-04-23`, low reasoning effort, temperature omitted, 48 total output tokens | Snapshot lookup succeeded. The public comparisons below exercised 48- and 2,048-token output caps. |
 
-Both profiles replayed the same public correct body and false acceptance with synthetic responses. The formal collector also replayed a 480-cell synthetic matrix with a different registered fixture ID and nondefault per-model caps. These are machinery checks. The only measured synthesis results remain the [local pilot](phase-20d.md): enumeration and both hybrids solved 24/48, each standalone model solved 0/48, five of 29 accepted bodies failed independent tests, and 336/336 local runs replayed exactly.
+Both profiles replayed the same public correct body and false acceptance with synthetic responses. The formal collector also replayed a 480-cell synthetic matrix with a different registered fixture ID and nondefault per-model caps. These are machinery checks. The [local pilot](phase-20d.md) remains the baseline on its 48 synthetic goals: enumeration and both hybrids solved 24/48, each standalone model solved 0/48, five of 29 accepted bodies failed independent tests, and 336/336 local runs replayed exactly.
 
 ## Formal collection prerequisites
 
-1. Assemble a new restricted corpus with 16 goals in each of the three strata. Obtain independently human-written oracle cases and human validation of the intended answer and a plausible mutant for each goal. Verify exclusions against both earlier private trials and the original pilot.
-2. The user approved a **$5 USD total ceiling** for the Phase 20D OpenAI evaluation on 2026-12-21. Use the remaining budget when registering a run. After both public comparisons below, $4.881709 is available conservatively, so the current whole-dollar collector can register up to $4. Review the [formal profile](../../tests/synthesis/openai-profiles.json), exact snapshot, disclosure terms and current token prices before freezing. The ledger needs approved integer nanodollars per input and output token and reserves worst-case cost before each dispatch. The ceiling may stop collection early.
+1. Assemble a new restricted corpus with 16 goals in each of the three strata. Obtain independently human-written oracle cases and human validation of the intended answer and a plausible mutant for each goal. Verify exclusions against both earlier private trials, the original pilot, and the [published harder goals and oracles](phase-20d-harder-public-plan.json).
+2. The user approved a **$5 USD total ceiling** for the Phase 20D OpenAI evaluation on 2026-12-21. Use the remaining budget when registering a run. After the harder public controls below, $4.603566 is available conservatively, so the current whole-dollar collector can register up to $4. Review the [formal profile](../../tests/synthesis/openai-profiles.json), exact snapshot, disclosure terms and current token prices before freezing. The ledger needs approved integer nanodollars per input and output token and reserves worst-case cost before each dispatch. The ceiling may stop collection early.
 3. Freeze the fresh formal corpus, approval and settings using the [collector commands](../../tests/synthesis/README.md#register-a-separate-formal-comparison). Retain the new seal externally and authorize that seal only after review. Credentials stay in the runtime. A replacement primary requires separate preregistration before sampling.
 4. Collect the shared A baseline and matched B–D conditions on both pinned local models and the hosted primary. Replay all 480 cells, verify the separate oracle verdicts, and apply the existing rule to primary D alone. A go requires at least 29/48 solved, at most 5% wrong among accepted bodies, complete evidence and exact replay.
 
@@ -50,6 +50,29 @@ GPT-5.5 solved all six cells on the first call after increasing its cap from 48 
 
 GPT-5.5 used 59–74 output tokens per completed call. Every call used more than the old 48-token cap. The rerun establishes that 2,048 was sufficient for these three small controls. The minimum sufficient cap and performance on harder goals remain open.
 
-Estimated fees from reported usage across both comparisons now total **$0.031851**. Carrying forward **$0.086440** for the earlier HTTP 400 leaves **$4.881709** available under the single $5 ceiling.
+Estimated fees from reported usage through the higher-cap rerun totaled **$0.031851**. Carrying forward **$0.086440** for the earlier HTTP 400 left **$4.881709** available under the single $5 ceiling.
+
+### Harder public controls across three areas
+
+Six new public goals were frozen in commit `6b6cbe2` before sampling. Each had three gate examples, a separate set of scoring cases, a known solution and a plausible faulty body. All six known solutions passed and all six faulty bodies failed the scorer. Both models saw identical initial message content for each goal. GPT-4.1 retained temperature zero and a 48-token cap. GPT-5.5 retained low reasoning effort and a 2,048-token cap. Each model ran once per goal in B (single attempt) and C (up to eight attempts including repair). A solved cell required both gate acceptance and success on the separate scoring cases. [Frozen public inputs and settings](phase-20d-harder-public-plan.json) · [Per-cell results, model responses and usage](phase-20d-harder-public-results.json)
+
+| Area and goals | GPT-4.1 B | GPT-5.5 B | GPT-4.1 C | GPT-5.5 C |
+| --- | --- | --- | --- | --- |
+| Arithmetic — distance outside an interval, round signed integers to the nearest five | 0/2 | 2/2 | 0/2 | 2/2 |
+| Ownership — consume two UTF-8 strings, decode a little-endian buffer header | 0/2 | 2/2 | 0/2 | 2/2 |
+| Structured programs — score a nested record, apply a flag-selected transform twice | 0/2 | 2/2 | 0/2 | 1 solved, 1 transport failure |
+
+GPT-5.5 passed all six single-attempt cells and five repair-enabled cells on their first call. Its remaining dispatch for the flag-selected transform failed in transport and returned no usage or scorable body. GPT-4.1 returned a complete proposal on all 18 calls. Its six initial single-attempt failures included a wrong example result, two vocabulary violations and three stack or type errors. In each repair-enabled cell it repeated the rejected body on its second call, triggering the repeated-request stop. All 23 completed cells replayed exactly offline.
+
+The little-endian task illustrates the ownership check. Given bytes 1 and 2, the expected value is 513. GPT-5.5 borrowed the buffer separately for each byte read and released the owner with `nip` after combining the bytes. GPT-4.1's body tried a read with an owned `Buffer` where `b@` requires `&Buffer`; the checker rejected it before any numeric test ran.
+
+The flag-selected task illustrates a limit of behavioral scoring. GPT-5.5 returned `if rise rise else fall fall then` in B. It computed the expected results by calling the selected word directly twice, bypassing the requested execution-token technique. Under an additional manual requirement to use an execution token, GPT-5.5 met both behavior and technique on five of the six single-attempt controls. The published behavioral scores retain the frozen rule.
+
+| Model | Dispatches | Reported input / output tokens | Reasoning tokens in output | Estimated fee on reported usage |
+| --- | ---: | ---: | ---: | ---: |
+| GPT-4.1 | 18 | 6,721 / 257 | 0 | $0.015498 |
+| GPT-5.5 | 12 | 4,041 / 3,200 | 2,918 | $0.116205 |
+
+This comparison added **$0.131703** in estimated fees and a **$0.146440** reserve for the unreported call. Cumulative estimated fees are **$0.163554**. Reservations for the two calls without usage total **$0.232880**, leaving **$4.603566** under the shared $5 ceiling. These six assistant-authored public goals describe the behavior of the tested profiles on a small workload. They are excluded from formal scoring.
 
 The formal comparison remains at 0/480 pending independently human-reviewed oracles, the remaining registration inputs and the authorized freeze. Phase 20E stays on hold. The [offline exercise](../learning/model-profiles.md#142--which-experiment-owns-the-answer) reproduces the public selection and scoring controls without spending.
