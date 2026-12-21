@@ -6,21 +6,21 @@ advance:
   primary_component: "core"
   components: ["core"]
   started_at: "2026-12-21T04:45:00.415053206+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: 2026-12-21T04:46:47.682797+00:00
   review_time_estimate_minutes: 25
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["tests:integration", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -34,7 +34,7 @@ Resolve an explicit name, then KFORTH_MODEL, only after the caller opts into mod
 ## Planned Implementation Tasks
 
 - [x] Confirm the work branch and review existing annotations.
-- [ ] Implement and exercise the public positive and negative controls.
+- [x] Implement and exercise the public positive and negative controls.
 
 ## Risk + Rollback
 
@@ -42,7 +42,13 @@ Unreviewed settings could invalidate the comparison or disclose data. Use offlin
 
 ## Evidence
 
-Pending implementation controls.
+The new named selection control initially returned CLI usage. All three native model tests passed after the parser and configuration changes.
+
+[Worked exercise](../../../../docs/learning/model-profiles.md#140--which-profile-can-send-a-request).
+
+## Changes Made
+
+Added explicit profile selection, environment defaults, strict named configuration and legacy flat-file handling.
 
 ## Check for Understanding
 

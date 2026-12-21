@@ -1263,7 +1263,7 @@ passes:
           - id: ADV-CORE-019
             advance_id: ADV-CORE-019
             title: "Select a named model profile during an explicit native solve"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-CORE-017]
             notes: "Resolve an explicit name, then KFORTH_MODEL, only after the caller opts into model search. Retain flat settings and the four-field external trust pin."

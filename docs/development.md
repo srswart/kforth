@@ -212,6 +212,30 @@ kforth solve sample.kf --goal adjust --model
 
 Use the [sample goal](learning/phase-20d.md#135--who-can-see-which-examples) in an empty directory. The command can incur charges. The native client first attempts enumeration. Only if that search exhausts can it read the named credential and send a request. A successful response still needs the same seven checks. `kforth test sample.kf` subsequently rechecks the saved word offline. Changing providers does not require changing the source.
 
+To switch between configured services, use named tables in place of the flat file.
+
+```toml
+[models.openai]
+provider = "openai"
+endpoint = "https://api.openai.com/v1/chat/completions"
+model = "gpt-4.1"
+key_env = "OPENAI_API_KEY"
+
+[models.local]
+provider = "openai"
+endpoint = "http://127.0.0.1:11434/v1/chat/completions"
+model = "qwen3:8b"
+key_env = "OLLAMA_API_KEY"
+
+[models.anthropic]
+provider = "anthropic"
+endpoint = "https://api.anthropic.com/v1/messages"
+model = "YOUR_ANTHROPIC_MODEL"
+key_env = "ANTHROPIC_API_KEY"
+```
+
+Use `kforth solve sample.kf --model local` with the external pin for that exact profile. An explicit name takes precedence over `KFORTH_MODEL`. To select a default, set `KFORTH_MODEL=local` and pass bare `--model`. A plain solve or `--offline` continues to enumerate locally even with that variable set. A flat file supports bare `--model` with the variable unset. Missing and unknown names stop the model solve.
+
 For Anthropic Messages use `provider = "anthropic"`, endpoint `https://api.anthropic.com/v1/messages`, an enabled model ID and `key_env = "ANTHROPIC_API_KEY"`. Pin those exact values in the same order. The client sets `anthropic-version: 2023-06-01`. API key variables must use uppercase letters, digits and underscores and end in `_KEY`. Use HTTPS. For a local compatible service only, the client also permits HTTP to the literal IPv4 loopback address with an explicit port. Use a disposable local credential there.
 
 ### What leaves the computer

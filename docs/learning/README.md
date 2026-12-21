@@ -14,6 +14,8 @@ In [Lessons 122–134](phase-20c.md), constrain a goal, trace the search across 
 
 In [Lessons 135–139](phase-20d.md), inspect a repair request, compare a plausible mutant with a correct answer and compute false-accept risk.
 
+Continue with the [Phase 20D model profile exercises](model-profiles.md).
+
 Try [five experiments before Phase 21](roadmap-20a-20e.md) to see how a checked word can still be wrong. Compare the stacks with the [worked answers](roadmap-20a-20e-answers.md) before reading the proposed syntax.
 
 ## 1. From source text to a checked word

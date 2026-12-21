@@ -12,17 +12,21 @@ pub(super) fn run(args: &[OsString]) -> Result<(), String> {
         [file, rest @ ..] if valid(file) => (false, Path::new(file), rest),
         _ => return Err(HELP.into()),
     };
-    let mut args = rest.iter();
+    let mut args = rest.iter().peekable();
     let (mut goal, mut replay, mut offline) = (None, None, false);
-    let mut model = false;
+    let mut model = None;
     let mut libs = vec![];
     while let Some(flag) = args.next() {
         if flag == "--offline" && !offline {
             offline = true;
             continue;
         }
-        if flag == "--model" && !model {
-            model = true;
+        if flag == "--model" && model.is_none() {
+            model = Some(
+                args.next_if(|arg| valid(arg))
+                    .map(|arg| arg.to_str().ok_or(HELP))
+                    .transpose()?,
+            );
             continue;
         }
         let arg = args.next().filter(|s| valid(s)).ok_or(HELP)?;
@@ -33,7 +37,7 @@ pub(super) fn run(args: &[OsString]) -> Result<(), String> {
             _ => return Err(HELP.into()),
         }
     }
-    if model && (offline || replay.is_some()) {
+    if model.is_some() && (offline || replay.is_some()) {
         return Err("--model conflicts with --offline or --replay".into());
     }
     let dir = if project {
@@ -81,7 +85,7 @@ pub(super) fn run(args: &[OsString]) -> Result<(), String> {
         .duration_since(UNIX_EPOCH)
         .map_err(|e| e.to_string())?
         .as_secs();
-    let update = if model {
+    let update = if let Some(_profile) = model {
         #[cfg(target_arch = "wasm32")]
         return Err("models require native solve".into());
         #[cfg(not(target_arch = "wasm32"))]
@@ -91,7 +95,7 @@ pub(super) fn run(args: &[OsString]) -> Result<(), String> {
             goal,
             time,
             cancelled,
-            &mut super::provider::Client::open(dir, started)?,
+            &mut super::provider::Client::open(dir, started, _profile)?,
         )?
     } else {
         synth::solve(

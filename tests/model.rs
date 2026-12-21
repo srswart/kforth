@@ -169,3 +169,55 @@ fn cancellation_while_waiting_for_a_reply_discards_it() {
         .verify(source)
         .unwrap();
 }
+
+#[test]
+fn named_profiles_require_opt_in_and_preserve_the_trust_pin() {
+    let dir = std::env::temp_dir().join(format!("kf-profiles-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let endpoint = "http://127.0.0.1:11434/v1/chat/completions";
+    let config = format!(
+        "[models.local]\nprovider='openai'\nendpoint='{endpoint}'\nmodel='qwen3:8b'\nkey_env='OLLAMA_API_KEY'\n"
+    );
+    fs::write(dir.join("kforth.solve.toml"), &config).unwrap();
+    fs::write(
+        dir.join("goal.kf"),
+        "goal: f ( i32 -- i32 ) using: 1+ T{ 4 f -> 5 }T ;",
+    )
+    .unwrap();
+    let run = |args: &[&str], default: &str| {
+        Command::new(env!("CARGO_BIN_EXE_kforth"))
+            .current_dir(&dir)
+            .env("KFORTH_MODEL", default)
+            .env(
+                "KFORTH_MODEL_TRUST",
+                format!("openai {endpoint} qwen3:8b OLLAMA_API_KEY"),
+            )
+            .env_remove("OLLAMA_API_KEY")
+            .args(["solve", "goal.kf"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    for (flags, default) in [
+        (&["--model", "local"][..], "unknown"),
+        (&["--model"], "local"),
+        (&["--offline"], "unknown"),
+        (&[], "unknown"),
+    ] {
+        let output = run(flags, default);
+        assert!(output.status.success(), "{output:?}");
+    }
+    for flags in [
+        &["--model", "unknown"][..],
+        &["--model", "local", "--offline"],
+    ] {
+        assert!(!run(flags, "local").status.success());
+    }
+    fs::write(
+        dir.join("kforth.solve.toml"),
+        config.replace("qwen3:8b", "other"),
+    )
+    .unwrap();
+    assert!(String::from_utf8_lossy(&run(&["--model", "local"], "local").stderr).contains("trust"));
+    fs::remove_dir_all(dir).unwrap();
+}

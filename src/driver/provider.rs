@@ -2,6 +2,7 @@
 use kforth::synth::model::{Protocol, Transport};
 use serde::Deserialize;
 use std::{
+    collections::BTreeMap,
     fs::File,
     io::Read,
     path::Path,
@@ -17,6 +18,13 @@ struct Settings {
     key_env: String,
 }
 
+#[derive(Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+enum Config {
+    Named { models: BTreeMap<String, Settings> },
+    Flat(Settings),
+}
+
 pub(super) struct Client {
     config: Settings,
     start: Instant,
@@ -25,7 +33,7 @@ pub(super) struct Client {
     bytes: usize,
 }
 impl Client {
-    pub fn open(dir: &Path, start: Instant) -> Result<Self, String> {
+    pub fn open(dir: &Path, start: Instant, profile: Option<&str>) -> Result<Self, String> {
         let mut text = String::new();
         File::open(dir.join("kforth.solve.toml"))
             .and_then(|f| f.take(4097).read_to_string(&mut text))
@@ -33,7 +41,23 @@ impl Client {
         if text.len() > 4096 {
             return Err("oversized kforth.solve.toml".into());
         }
-        let cfg: Settings = toml::from_str(&text).map_err(|_| "invalid kforth.solve.toml")?;
+        let config: Config = toml::from_str(&text).map_err(|_| "invalid kforth.solve.toml")?;
+        let selected = match profile {
+            Some(name) => Some(name.to_owned()),
+            None => std::env::var_os("KFORTH_MODEL")
+                .map(|s| s.into_string().map_err(|_| "invalid KFORTH_MODEL"))
+                .transpose()?,
+        };
+        let cfg = match (config, selected) {
+            (Config::Flat(settings), None) => settings,
+            (Config::Named { mut models }, Some(name)) => {
+                models.remove(&name).ok_or("unknown model profile")?
+            }
+            (Config::Named { .. }, None) => {
+                return Err("select a named profile with --model NAME or KFORTH_MODEL".into());
+            }
+            (Config::Flat(_), Some(_)) => return Err("named profile requires [models.NAME]".into()),
+        };
         let uri = cfg
             .endpoint
             .parse::<ureq::http::Uri>()
