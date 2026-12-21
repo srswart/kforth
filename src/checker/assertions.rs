@@ -17,18 +17,32 @@ pub struct Case {
 
 #[derive(Debug)]
 pub(crate) struct Probe<'a> {
+    pub fields: Vec<usize>,
     pub instructions: Vec<Instruction<'a>>,
     pub outputs: Vec<Value>,
+}
+
+#[derive(Debug)]
+pub struct Law {
+    pub name: String,
+    pub span: Span,
+    pub assumption: Option<usize>,
+    pub body: usize,
+    pub width: usize,
 }
 
 #[derive(Default, Debug)]
 pub(crate) struct Suite<'a> {
     cases: Vec<Case>,
+    pub laws: Vec<Law>,
     pub probes: Vec<Probe<'a>>,
     pub helpers: Vec<Word<'a>>,
 }
 
 impl<'a> CheckedModule<'a> {
+    pub fn laws(&self) -> &[Law] {
+        &self.suite.laws
+    }
     pub fn cases(&self) -> &[Case] {
         &self.suite.cases
     }
@@ -48,6 +62,7 @@ impl<'a> CheckedModule<'a> {
     pub(super) fn check_tests(
         &mut self,
         tests: Vec<crate::syntax::Test<'a>>,
+        laws: Vec<Definition<'a>>,
         names: &Names,
     ) -> Result<(), Diagnostic> {
         let mut seen = std::collections::HashSet::new();
@@ -68,6 +83,7 @@ impl<'a> CheckedModule<'a> {
                         names,
                         &self.words,
                         Some(DefinitionContext {
+                            spec: None,
                             template: None,
                             budget: &mut budget,
                             prompt: false,
@@ -78,6 +94,7 @@ impl<'a> CheckedModule<'a> {
                     }
                     let id = self.suite.probes.len();
                     self.suite.probes.push(Probe {
+                        fields: vec![],
                         instructions,
                         outputs,
                     });
@@ -108,6 +125,7 @@ impl<'a> CheckedModule<'a> {
                 });
             }
         }
+        self.check_laws(laws, names, &mut budget, &mut seen)?;
         self.suite.helpers = budget.instances;
         Ok(())
     }

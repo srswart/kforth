@@ -629,20 +629,20 @@ fn contract_slots_are_private_affine_and_total() {
     check(": move-it ( s String -- r String ) requires{ s len } ensures{ r len } ;").unwrap();
     check(": f ( x i32 -- y i32 ) ensures{ Y x = } ;").unwrap();
     check("record: Pair ( a i32 b i32 ) ; law: p ( n Pair -- i32 ) n Pair.a n Pair.a = ;").unwrap();
-    for (src,reason) in [
-        (": f ( x i32 -- i32 ) ;","unused"),
-        (": f ( x i32 X i32 -- ) drop drop ;","duplicate"),
-        (": f ( dup i32 -- i32 ) ;","shadow"),
-        (": f ( -- r i32 ) requires{ r } 1 ;","result"),
-        (": f ( s String -- ) ensures{ s len } drop ;","entry"),
-        (": f ( x i32 -- i32 ) requires{ x } x ;","unknown"),
-        (": f ( -- ) requires{ 1 2 } ;","flag"),
-        ("law: p ( x String -- i32 ) x len ;","record"),
-        ("law: p ( i32 -- i32 ) 1 ;","named"),
-        ("law: p ( x i32 -- i32 ) x x ;","flag"),
-        ("law: p ( x i32 -- i32 ) assume{ x x } x ;","flag"),
+    for (src, reason) in [
+        (": f ( x i32 -- i32 ) ;", "unused"),
+        (": f ( x i32 X i32 -- ) drop drop ;", "duplicate"),
+        (": f ( dup i32 -- i32 ) ;", "shadow"),
+        (": f ( -- r i32 ) requires{ r } 1 ;", "result"),
+        (": f ( s String -- ) ensures{ s len } drop ;", "entry"),
+        (": f ( x i32 -- i32 ) requires{ x } x ;", "unknown"),
+        (": f ( -- ) requires{ 1 2 } ;", "flag"),
+        ("law: p ( x String -- i32 ) x len ;", "record"),
+        ("law: p ( i32 -- i32 ) 1 ;", "named"),
+        ("law: p ( x i32 -- i32 ) x x ;", "flag"),
+        ("law: p ( x i32 -- i32 ) assume{ x x } x ;", "flag"),
     ] {
-        let e=check(src).unwrap_err();
-        assert!(e.message.contains(reason),"{src}: {e:?}");
+        let e = check(src).unwrap_err();
+        assert!(e.message.contains(reason), "{src}: {e:?}");
     }
 }

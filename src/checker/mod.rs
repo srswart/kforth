@@ -1,6 +1,7 @@
 //! Check each definition with a fresh virtual stack and resolve calls to earlier words.
 
 mod assertions;
+mod contracts;
 #[cfg(test)]
 mod coverage;
 pub use assertions::{Assertion, Case};
@@ -881,13 +882,14 @@ pub(crate) fn check_submission<'a>(
         &names,
         module.linked_words(),
         Some(DefinitionContext {
+            spec: None,
             template: None,
             budget: &mut budget,
             prompt: true,
         }),
     )?;
     module.words.append(&mut budget.instances);
-    module.check_tests(input.tests, &names)?;
+    module.check_tests(input.tests, input.laws, &names)?;
     Ok(Submission {
         #[cfg(target_arch = "wasm32")]
         dictionary: &source[..input.end],
@@ -959,7 +961,7 @@ pub(crate) fn lower(input: crate::syntax::Input<'_>) -> Result<CheckedModule<'_>
         &mut dictionary::Budget::default(),
         &mut names,
     )?;
-    module.check_tests(input.tests, &names)?;
+    module.check_tests(input.tests, input.laws, &names)?;
     Ok(module)
 }
 
@@ -1536,6 +1538,7 @@ fn check_word<'a>(
         names,
         earlier,
         Some(DefinitionContext {
+            spec: Some(&def.spec),
             template,
             budget,
             prompt: false,
@@ -1642,6 +1645,7 @@ fn check_copy(value: Value, action: &str, span: &Span) -> Result<(), Diagnostic>
 }
 
 struct DefinitionContext<'a, 'c> {
+    spec: Option<&'c crate::syntax::Specification<'a>>,
     prompt: bool,
     template: Option<&'c [Capture<'c>]>,
     budget: &'c mut dictionary::Budget<'a>,
@@ -1661,7 +1665,9 @@ fn check_body<'a>(
         saved: Vec::new(),
         loans: loans::Loans::default(),
     };
+    let spec = context.as_ref().and_then(|c| c.spec);
     let mut checker = Body {
+        slots: vec![],
         template: context.as_ref().and_then(|c| c.template),
         prompt: context.as_ref().is_some_and(|c| c.prompt),
         budget: context.map(|c| c.budget),
@@ -1671,7 +1677,11 @@ fn check_body<'a>(
         next_id: inputs.len(),
         instructions: Vec::with_capacity(body.len()),
     };
-    checker.block(body, &mut state)?;
+    if let Some(spec) = spec {
+        checker.contracted(spec, body, &mut state)?;
+    } else {
+        checker.block(body, &mut state)?;
+    }
     if !state.saved.is_empty() {
         return Err(Diagnostic::new(
             end.clone(),
@@ -1765,6 +1775,7 @@ impl State {
 }
 
 struct Body<'a, 'ctx> {
+    slots: Vec<contracts::Slot<'a>>,
     template: Option<&'ctx [Capture<'ctx>]>,
     name: &'ctx str,
     names: &'ctx Names,
@@ -1957,6 +1968,9 @@ impl<'a> Body<'a, '_> {
             }
             if let Token::If(branch) = &token.value {
                 self.conditional(&token.span, branch, state)?;
+                continue;
+            }
+            if self.read_slot(token, state)? {
                 continue;
             }
             let mut op = resolve(
