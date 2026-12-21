@@ -20,6 +20,10 @@ jobs:
           cargo fmt --all --check
           cargo clippy --workspace --locked --all-targets -- -D warnings
           cargo test --workspace --locked
+      - name: Replay public synthesis controls offline
+        run: |
+          cargo build --release --locked --example synthesis_trial
+          python3 -m unittest discover -s tests/synthesis
       - name: Check benchmark controls
         run: node tests/perf/perf.test.mjs
       - name: Install Wasmtime and headless Chromium

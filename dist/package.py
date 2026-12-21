@@ -14,21 +14,35 @@ NAME = "kforth.exe" if os.name == "nt" else "kforth"
 
 
 def notices():
-    metadata = subprocess.check_output(
-        ["cargo", "metadata", "--locked", "--format-version", "1"], cwd=ROOT)
-    for package in json.loads(metadata)["packages"]:
-        if package["source"] is None:
-            continue
+    # Only the native host and browser artifacts are in this distribution.
+    host = next(line.split()[1] for line in subprocess.check_output(
+        ["rustc", "-vV"], text=True).splitlines() if line.startswith("host:"))
+    packages = {}
+    for target in (host, "wasm32-unknown-unknown"):
+        metadata = subprocess.check_output(
+            ["cargo", "metadata", "--locked", "--filter-platform", target,
+             "--format-version", "1"], cwd=ROOT)
+        for package in json.loads(metadata)["packages"]:
+            if package["source"] is not None:
+                packages[package["id"]] = package
+    for package in packages.values():
         folder = Path(package["manifest_path"]).parent
-        license_file = folder / "LICENSE-MIT"
         # The published wasm-tools crates omit the workspace license file.
         if package["name"] in {"wasm-encoder", "wasmparser"}:
             license_file = ROOT / "dist/wasm-tools.LICENSE-MIT"
-        elif package["name"] == "generic-array":
-            license_file = folder / "LICENSE"
-        elif not license_file.exists():
-            license_file = folder / "LICENSES/MIT.txt"
+        elif package["name"] in {"wasmi", "wasmi_core", "wasmi_collections", "wasmi_ir"}:
+            # wasmi-labs/wasmi at 50ac76771d631f642e8c4c61bf44c99546024461.
+            license_file = ROOT / "dist/wasmi.LICENSE-MIT"
+        else:
+            names = ["LICENSE-MIT", "LICENSES/MIT.txt", "LICENSE-MIT.txt",
+                     "license-mit", "LICENSE", "LICENSE.txt"]
+            license_file = next((folder / name for name in names if (folder / name).is_file()), None)
+            if license_file is None:
+                raise ValueError(f"Review the license for {package['id']}")
         yield f'{package["name"]} {package["version"]}\n{license_file.read_text(encoding="utf-8")}'
+        if package["name"] == "ring":
+            for name in ("LICENSE-BoringSSL", "LICENSE-other-bits"):
+                yield (folder / name).read_text(encoding="utf-8")
         unicode_license = folder / "LICENSE-UNICODE"
         if unicode_license.exists():
             yield unicode_license.read_text(encoding="utf-8")
