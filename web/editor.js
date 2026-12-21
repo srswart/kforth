@@ -178,7 +178,7 @@ function cursor() {
 }
 
 const declarations = new Set(["constant", "variable", "buffer:"]);
-const keywords = new Set(["law:", "requires{", "ensures{", "assume{", "test:", "t{", "}t", "->", "trap", "module:", ";module", "pub", "use:", "map:", "sequence:", "record:", "generic:", "compiler:", "literal", "postpone", "captures(", "code(", "{", "}", ":", ";", "export", "define:", "[", "]", "make", "'", ...declarations]);
+const keywords = new Set(["goal:", "using:", "loops:", "law:", "requires{", "ensures{", "assume{", "test:", "t{", "}t", "->", "trap", "module:", ";module", "pub", "use:", "map:", "sequence:", "record:", "generic:", "compiler:", "literal", "postpone", "captures(", "code(", "{", "}", ":", ";", "export", "define:", "[", "]", "make", "'", ...declarations]);
 
 export function setBuiltins(words) {
   for (const {name, user} of words) {
@@ -227,7 +227,7 @@ function highlight() {
         else if (token.startsWith('"')) span.className = "string";
         else if (/^[+-]?\d+$/.test(token)) span.className = "number";
         else if (keywords.has(token.toLowerCase())) span.className = "keyword";
-        expectSignature = [":", "law:", "record:", "generic:", "define:", "compiler:"].includes(name);
+        expectSignature = [":", "goal:", "law:", "record:", "generic:", "define:", "compiler:"].includes(name);
         if (token === ")") {
           if (captures && !signature) {
             captures = false;
@@ -237,7 +237,7 @@ function highlight() {
         }
         if (captures && lower === "code(") signature = true;
         if (name === "make") name = "generated";
-        else name = ["module:", "use:", ":", "test:", "law:", "map:", "sequence:", "record:", "generic:", "define:", "compiler:", "make", "'"].includes(lower) || declarations.has(lower) ? lower : false;
+        else name = ["module:", "use:", ":", "test:", "law:", "goal:", "map:", "sequence:", "record:", "generic:", "define:", "compiler:", "make", "'"].includes(lower) || declarations.has(lower) ? lower : false;
       }
       span.textContent = text.slice(start, tokens.lastIndex);
       line.append(span);

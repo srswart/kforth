@@ -104,17 +104,15 @@ pub(super) fn manage(args: &[OsString]) -> Result<(), String> {
                 _ => LockMode::Locked,
             };
             let (caller, graph) = project::resolve(dir, mode)?;
-            if action == "inspect" {
-                if caller.try_exists().map_err(|e| e.to_string())? {
-                    let (_, project) = project::open(dir)?;
-                    let source = project.assemble()?;
-                    let render = |e| source.render(e, "root");
-                    if kforth::synth::has_goals(&source).map_err(render)? {
-                        kforth::synth::Solutions::load(&source, &dir.join(kforth::synth::FILE))
-                            .map_err(render)?
-                            .verify(&source)
-                            .map_err(render)?;
-                    }
+            if action == "inspect" && caller.try_exists().map_err(|e| e.to_string())? {
+                let (_, project) = project::open(dir)?;
+                let source = project.assemble()?;
+                let render = |e| source.render(e, "root");
+                if kforth::synth::has_goals(&source).map_err(render)? {
+                    kforth::synth::Solutions::load(&source, &dir.join(kforth::synth::FILE))
+                        .map_err(render)?
+                        .verify(&source)
+                        .map_err(render)?;
                 }
             }
             print!("{}", graph.lock_text());

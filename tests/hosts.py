@@ -817,7 +817,7 @@ def inventory(cases):
     ui = INVENTORY["interactive"]
     graphs = INVENTORY["libraries"]
     libraries = {path for paths in graphs.values() for path in paths}
-    classified = [*roots, *rejected, *libraries, *INVENTORY["sessions"], INVENTORY["contracts"], INVENTORY["assertions"], ui]
+    classified = [*roots, *rejected, *libraries, *INVENTORY["sessions"], INVENTORY["goals"], INVENTORY["contracts"], INVENTORY["assertions"], ui]
     if len(set(classified)) != len(classified) or not graphs.keys() <= roots:
         raise RuntimeError("overlapping fixture roles or unused library graph")
     files = {p.relative_to(ROOT).as_posix() for d in ("examples", "tests/fixtures", "stdlib")
@@ -883,6 +883,84 @@ def check_assertions(compiler, work):
             assert result.returncode != 0 and "underflow" in result.stderr, result
             assert not result.stdout and "passed" not in result.stderr, result
         print(f"PASS assertions {target or 'interpreter'}: 15 cases, 3 mutations, recovery, 2 rejections")
+
+
+def check_goals(compiler, work):
+    import hashlib
+    source = (ROOT / INVENTORY["goals"]).read_text()
+    body = ">r max r> min"
+    answer = [min(10, max(0, n)) for n in (5, -3, 99)]
+
+    def oracle(row):
+        assert row["goal"] == "limit" and row["body"] == body
+        assert row["passed"] == [2, 1, 1]
+        assert row["hash"] == hashlib.sha256(body.encode()).hexdigest()
+
+    try:
+        oracle({"goal": "limit", "body": "drop drop", "passed": [2, 1, 1]})
+    except AssertionError:
+        print("PASS goal oracle rejected a fabricated answer")
+    else:
+        raise AssertionError("insensitive goal oracle")
+
+    def local(directory, *args, failure=None):
+        # No tools on PATH, disposable home and no remote provider settings.
+        env = dict(PATH="", HOME=str(directory), CARGO_NET_OFFLINE="true")
+        proc = subprocess.run([compiler, *args], cwd=directory, capture_output=True,
+                              env=env, text=True, timeout=40)
+        if failure is not None:
+            assert proc.returncode and failure in proc.stderr, (args, proc.stderr[:250])
+        else:
+            assert proc.returncode == 0 and not proc.stderr, (args, proc.stderr[:250])
+        return proc.stdout
+
+    first = None
+    for trial in (1, 2):
+        directory = work / f"goals-{trial}"
+        directory.mkdir()
+        goal = directory / "main.kf"
+        lock = directory / "kforth.solve.lock"
+        goal.write_text(source)
+        report = local(directory, "solve", goal, "--offline")
+        assert "0 HTTP calls" in report and "1 withheld" in report
+        original = lock.read_text()
+        entry = json.loads(original.splitlines()[1])
+        oracle(entry)
+        entry["origin"].pop("unix_seconds")
+        if first is not None:
+            assert entry == first
+        first = entry
+        print("PASS independent goal", trial, entry["spec"], entry["hash"], entry["origin"]["attempts"])
+        local(directory, "check", goal)
+        assert "4 passed" in local(directory, "test", goal)
+        goal.write_text(source.replace("-> 5", "-> 6"))
+        local(directory, "check", goal, failure="stale")
+        goal.write_text(source.replace("lo >=", "lo >"))
+        local(directory, "check", goal, failure="stale")
+        assert lock.read_text() == original
+        goal.write_text(source)
+        lock.write_text(original.replace(body, "drop drop"))
+        local(directory, "check", goal, failure="body hash")
+        lock.write_text(original)
+        goal.write_text(": hidden ( i32 -- i32 ) dup . ; goal: leak ( i32 -- i32 ) using: hidden T{ 3 leak -> 3 }T ;")
+        local(directory, "solve", goal, failure="unsafe")
+        payload = "z" * 56000
+        goal.write_text('goal: checksum ( String -- i32 ) using: & crc32 nip drop '
+                        f'T{{ "{payload}" string checksum -> {signed_crc(payload.encode())} }}T ;')
+        (directory / "body").write_text("& crc32 drop " * 3 + "& crc32 nip")
+        local(directory, "solve", goal, "--replay", "body", failure="inconclusive")
+        assert lock.read_text() == original
+
+    goal.write_text(source + "\ntest: oracle " + " ".join(
+        f"T{{ {n} clamp -> {r} }}T" for n, r in zip((5, -3, 99), answer)) + " ;")
+    for target in [None, "native", "wasi", *BROWSERS]:
+        args = [compiler, "test", goal]
+        if target:
+            args.extend(["--target", target])
+        got = run(args, directory, "goal replay", timeout=120).decode()
+        assert "7 passed, 0 failed" in got and "124 applicable" in got, (target, got)
+        assert lock.read_text() == original
+        print("PASS verified goal", target or "interpreter", "7 cases, unchanged lock")
 
 
 def check_contracts(compiler, work):
@@ -1008,6 +1086,7 @@ def main():
     failed = False
     with tempfile.TemporaryDirectory(prefix="kforth-hosts-") as tmp:
         work = Path(tmp).resolve()
+        check_goals(compiler, work)
         check_contracts(compiler, work)
         check_assertions(compiler, work)
         check_rejections(compiler, work, rejected, completed)

@@ -60,6 +60,15 @@ fn portable_vocabulary() {
                 .map(|v| fs::read_to_string(v.as_str().unwrap()).unwrap())
                 .collect();
             let source = fs::read_to_string(path).unwrap();
+            let source = if path == inventory["goals"].as_str().unwrap() {
+                let update = crate::synth::solve(&source, None, None, None, 0, || false).unwrap();
+                crate::synth::Solutions::open(&source, Some(&update.lock))
+                    .unwrap()
+                    .materialize(&source)
+                    .unwrap()
+            } else {
+                source
+            };
             libraries::assemble(
                 &source,
                 &libs.iter().map(String::as_str).collect::<Vec<_>>(),

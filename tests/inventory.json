@@ -1,4 +1,5 @@
 {
+  "goals": "examples/goal.kf",
   "contracts": "examples/contracts.kf",
   "assertions": "examples/assertions.kf",
   "libraries": {
