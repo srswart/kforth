@@ -728,18 +728,22 @@ impl Session {
         // A submitted suite is a probe of the current session. Keep even
         // successful definitions in this submission out of the saved dictionary.
         if project.is_none()
-            && checked
-                .module
-                .cases()
-                .iter()
-                .any(|c| c.span.start >= prefix)
+            && (checked.module.laws().iter().any(|l| l.span.start >= prefix)
+                || checked
+                    .module
+                    .cases()
+                    .iter()
+                    .any(|c| c.span.start >= prefix))
         {
             if !checked.instructions.is_empty() {
                 return Err("submit test declarations separately from prompt expressions".into());
             }
-            let report = checked
-                .module
-                .test_snapshot(prefix, &self.storage, &self.view)?;
+            let report = checked.module.test_snapshot(
+                prefix,
+                &self.storage,
+                &self.view,
+                crate::DEFAULT_SEED,
+            )?;
             let summary = report.summary();
             if report.failures.is_empty() {
                 return Ok(summary);

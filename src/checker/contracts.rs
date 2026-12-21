@@ -183,12 +183,17 @@ impl<'a> Body<'a, '_> {
         ty: Type,
         span: &Span,
         state: &mut State,
-        fields: &mut Vec<usize>,
+        fields: &mut Vec<Value>,
     ) -> Result<(), Diagnostic> {
         match ty {
             Type::I32 => {
-                fields.push(self.instructions.len());
-                self.apply(Op::Integer(0), span, state)
+                let field = Value {
+                    id: fields.len(),
+                    ty: Type::I32,
+                };
+                fields.push(field);
+                state.stack.push(field);
+                Ok(())
             }
             Type::Record(r) if ty.is_copy() => {
                 let id = self
@@ -238,6 +243,27 @@ impl<'a> CheckedModule<'a> {
                     "laws require named inputs and one anonymous i32 flag",
                 ));
             }
+            fn leaves(ty: Type, words: &[Word<'_>]) -> usize {
+                if !matches!(ty, Type::Record(_)) {
+                    return 1;
+                }
+                let record = words
+                    .iter()
+                    .find(|w| matches!(w.origin, Origin::Record(_)) && w.output.unwrap().ty == ty)
+                    .unwrap();
+                record.inputs.iter().map(|v| leaves(v.ty, words)).sum()
+            }
+            let width = def
+                .inputs
+                .iter()
+                .map(|t| leaves(t.value, &self.words))
+                .sum::<usize>();
+            if width > 1000 {
+                return Err(Diagnostic::new(
+                    def.name.span,
+                    "law exceeds 1000 generated fields",
+                ));
+            }
             let mut checker = Body {
                 template: None,
                 prompt: false,
@@ -245,7 +271,7 @@ impl<'a> CheckedModule<'a> {
                 name: &name,
                 names,
                 earlier: &self.words,
-                next_id: 0,
+                next_id: width,
                 instructions: vec![],
                 slots: vec![],
             };
@@ -262,7 +288,7 @@ impl<'a> CheckedModule<'a> {
             let setup = checker.instructions.clone();
             let mut probe = |body: &[Spanned<Token<'a>>], end: &Span, assumption: bool| {
                 checker.instructions = setup.clone();
-                checker.next_id = setup.len();
+                checker.next_id = width + setup.len();
                 let flag = checker.predicate(body, end)?;
                 if assumption {
                     pure(

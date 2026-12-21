@@ -4,7 +4,7 @@ mod assertions;
 mod contracts;
 #[cfg(test)]
 mod coverage;
-pub use assertions::{Assertion, Case};
+pub use assertions::{Assertion, Case, Law};
 mod dictionary;
 mod generic;
 mod loans;
@@ -1328,7 +1328,6 @@ fn take_inputs(
             records::check_field(&earlier[record], args[0], field, span)?;
             return Ok(args);
         }
-        Op::ContractCheck { .. } => unreachable!("private contract check"),
         Op::Cell(_) | Op::BufferCell(_) => unreachable!("generated cell declaration"),
         Op::Fetch => &[Type::Cell],
         Op::TakeBuffer => &[Type::BufferCell],
@@ -2213,7 +2212,6 @@ impl<'a> Body<'a, '_> {
                 args[0],
                 fresh(Type::Exclusive(args[0].ty.resource().unwrap())),
             ],
-            Op::ContractCheck { .. } => unreachable!("private contract check"),
             Op::Cell(_) | Op::BufferCell(_) => unreachable!("generated cell declaration"),
             Op::Buffer | Op::TakeBuffer => vec![fresh(Type::Buffer)],
             Op::WriteByte | Op::CopyBytes => vec![],

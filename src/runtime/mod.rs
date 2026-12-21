@@ -3,6 +3,7 @@ pub mod assertions;
 mod channel;
 pub mod debug;
 mod division;
+mod laws;
 pub(crate) mod output;
 #[cfg(target_arch = "wasm32")]
 pub mod remote;

@@ -17,7 +17,7 @@ pub struct Case {
 
 #[derive(Debug)]
 pub(crate) struct Probe<'a> {
-    pub fields: Vec<usize>,
+    pub fields: Vec<Value>,
     pub instructions: Vec<Instruction<'a>>,
     pub outputs: Vec<Value>,
 }
@@ -42,6 +42,9 @@ pub(crate) struct Suite<'a> {
 impl<'a> CheckedModule<'a> {
     pub fn laws(&self) -> &[Law] {
         &self.suite.laws
+    }
+    pub fn has_tests(&self) -> bool {
+        !self.cases().is_empty() || !self.laws().is_empty()
     }
     pub fn cases(&self) -> &[Case] {
         &self.suite.cases
