@@ -59,9 +59,7 @@ def qualify(kit, work):
     old = work / "previous kit"
     old.mkdir()
     shutil.copy2(kit / "install.py", old)
-    shutil.copy2(kit / "kforth", old)
     # Distinct, executable earlier candidate for the base CLI installation.
-    (old / "kforth").unlink()
     (old / "kforth").write_text('#!/bin/sh\ncase "$1" in --version) echo "kforth previous";; repl) echo "[ 49 ]";; *) exit 1;; esac\n')
     (old / "kforth").chmod(0o755)
     run([*install, "--uninstall"], work, env)
@@ -91,7 +89,7 @@ def qualify(kit, work):
     for name, answer in [("math", b"49\n"), ("buffer", b"42\n"), ("project", b"20\n")]:
         p = run([copied / name], copied, env)
         assert (p.stdout, p.stderr) == (answer, b"")
-    return dict(os=platform.mac_ver()[0], architecture=platform.machine(), runtime=info,
+    return dict(os=platform.mac_ver()[0], architecture=platform.machine(), kit=info,
                 previous_receipt=before, failed_upgrade_status=failed.returncode, programs=observed)
 
 

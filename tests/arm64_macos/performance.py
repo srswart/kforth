@@ -17,6 +17,7 @@ GAME = '{"rolls":[10,7,3,9,0,10,0,8,8,2,0,6,10,10,10,8,1]}'
 REPLY = b'{"score":167,"complete":true}'
 # Counts stay inside the independent buffer work budget per invocation.
 COUNTS = {"arithmetic": 2_000_000, "resource": 100_000, "bowling": 64}
+TIMED_BATCHES = {"arithmetic": 4, "resource": 32, "bowling": 128}
 BUILD_REPEATS = 5
 RUN_REPEATS = 11
 SOURCE_SHA = "e45185341fbb107d408d515c489f8270d8f2a70aafbe4e58e0767dd51baf4daf"
@@ -70,6 +71,35 @@ def verify(data, answer):
         raise ValueError(f"timing invalid: expected {answer}, got {data!r}")
 
 
+def timed_entries(work, sources, env):
+    raw = output(["cargo", "test", "--locked", "--bin", "kforth", "--no-run",
+                  "--message-format=json"], ROOT)
+    runner, = [e["executable"] for e in map(json.loads, raw.splitlines())
+               if e.get("target", {}).get("name") == "kforth" and e.get("executable")]
+    hosts = {}
+    for name in COUNTS:
+        folder = work / f"throughput-{name}"
+        folder.mkdir()
+        (folder / "batch.kf").write_bytes(sources[name, 1].read_bytes())
+        subprocess.run([runner, "--ignored", "--exact", "driver::build::arm64_macos::publication::time_command_entries"],
+                       env=dict(env, KF_PERF_WORK=str(folder)), cwd=ROOT, check=True, capture_output=True)
+        raw = output(["cargo", "build", "--release", "--frozen", "--message-format=json"], folder)
+        exe, = [e["executable"] for e in map(json.loads, raw.splitlines()) if e.get("executable")]
+        hosts[name, "native"] = Path(exe)
+        hosts[name, ARM] = folder / "arm/program"
+    return hosts
+
+
+def timed_batch(exe, name, answer, work, env):
+    count = TIMED_BATCHES[name]
+    p = subprocess.run([exe, str(count)], cwd=work, env=env, capture_output=True, check=True, timeout=90)
+    if p.stdout != f"{answer}\n".encode() * (count + 1):
+        raise ValueError("wrong batch output; discarded timing")
+    elapsed = int(p.stderr)
+    assert elapsed > 0
+    return elapsed
+
+
 def measure(kit, project, save):
     if platform.system() != "Darwin" or platform.machine() != "arm64":
         raise RuntimeError("requires Apple Silicon macOS")
@@ -105,7 +135,8 @@ def measure(kit, project, save):
                     build_repetitions=BUILD_REPEATS, run_repetitions=RUN_REPEATS, workers=0,
                     builds="cold: new output and Cargo target per sample; warm: immediate identical rebuild; OS/tool caches warm",
                     startup="launch to validated stdout and exit for a zero-iteration command",
-                    throughput="additional N items divided by paired wall-time difference between 2N and N in one process each",
+                    throughput="monotonic wall time inside one process, after one warmup, including fresh command context and result flush per batch",
+                    batches_per_sample=TIMED_BATCHES,
                     memory="maximum resident bytes from a separate Darwin time -l run of 2N",
                     workloads={name:dict(batch=COUNTS[name], source_hashes=[digest(sources[name,i]) for i in (0,1,2)],
                                          expected=[answers[name,i] for i in (0,1,2)]) for name in kernels})
@@ -137,6 +168,9 @@ def measure(kit, project, save):
         else:
             raise AssertionError("changed output accepted")
 
+        steady = timed_entries(work, sources, env)
+        for (name, target), exe in steady.items():
+            timed_batch(exe, name, answers[name, 1], work, env)
         rows = []
         for name in kernels:
             for trial in range(BUILD_REPEATS):
@@ -153,7 +187,8 @@ def measure(kit, project, save):
                     for units in ((0, 1, 2) if trial % 2 == 0 else (2, 1, 0)):
                         times[units] = run(name, units, binaries[name, target, units])
                         rows.append([name, target, ["startup_ns", "batch_ns", "double_batch_ns"][units], trial, times[units]])
-                    rows.append([name, target, "increment_ns", trial, times[2] - times[1]])
+                    elapsed = timed_batch(steady[name, target], name, answers[name, 1], work, env)
+                    rows.append([name, target, "steady_ns", trial, elapsed])
             for target in TARGETS:
                 exe = binaries[name, target, 2]
                 rows.append([name, target, "executable_bytes", 0, exe.stat().st_size])

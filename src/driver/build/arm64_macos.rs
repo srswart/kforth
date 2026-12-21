@@ -147,3 +147,7 @@ impl Drop for Stage {
         let _ = fs::remove_dir_all(&self.0);
     }
 }
+
+#[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
+#[path = "../../../tests/arm64_macos/publication.rs"]
+mod publication;

@@ -1,0 +1,161 @@
+"""Exercise compiler/linker failure and process races only inside a temporary build tree."""
+import argparse
+import hashlib
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+
+from delivery import ARM, ROOT, digest, inspect
+
+
+def wait_file(path, child=None):
+    deadline = time.monotonic() + 30
+    while not path.is_file():
+        if time.monotonic() > deadline or (child and child.poll() is not None):
+            raise RuntimeError(f"timed out waiting for {path.name}")
+        time.sleep(0.01)
+
+
+def harness():
+    raw = subprocess.check_output(["cargo", "test", "--locked", "--bin", "kforth", "--no-run",
+                                  "--message-format=json"], cwd=ROOT, text=True)
+    bins = [e["executable"] for e in map(json.loads, raw.splitlines())
+            if e.get("target", {}).get("name") == "kforth" and e.get("executable")]
+    runner, = bins
+    return [runner, "--ignored", "--exact", "driver::build::arm64_macos::publication::link_fixture", "--nocapture"]
+
+
+def qualify(cli, work):
+    test = harness()
+    env = dict(os.environ, KF_LINK_TEST_DIR=str(work))
+    main = work / "main.kf"
+    final = work / "published/program"
+    success = work / "success"
+
+    def build(n, **env_additions):
+        success.unlink(missing_ok=True)
+        main.write_text(f": main ( -- i32 ) {n} ;\n")
+        return subprocess.run(test, cwd=work, env=dict(env, **env_additions), capture_output=True, timeout=60)
+
+    def expect(n):
+        p = subprocess.run([final], capture_output=True, timeout=10)
+        assert (p.returncode, p.stdout, p.stderr) == (0, f"{n}\n".encode(), b""), p
+        return digest(final)
+
+    assert build(11).returncode == 0 and Path(success.read_text()) == final
+    previous = expect(11)
+    failures = {}
+    for name, options, needle in [
+            ("missing_tool", {"KF_TEST_XCRUN": str(work / "absent")}, b"cannot start Apple toolchain"),
+            ("incompatible_archive", {"KF_TEST_OLD_ABI": "1"}, b"_kf_arm64_runtime_abi_v1")]:
+        r = build(99, **options)
+        assert r.returncode and needle in r.stderr and not success.exists() and expect(11) == previous, r
+        assert not list(final.parent.glob(".link-*"))
+        failures[name] = dict(harness_exit=r.returncode, expected_diagnostic=needle.decode(),
+                              returned_path=False, after_sha256=digest(final))
+
+    # Pause only our test launcher. The real SDK lookup and the delayed clang link still run.
+    wrapper = work / "delayed tool"
+    wrapper.write_text('''#!/bin/sh
+for arg do
+    if [ "$arg" = "--show-sdk-path" ]; then exec /usr/bin/xcrun "$@"; fi
+done
+pwd > "$KF_LINK_TEST_DIR/stage"
+touch "$KF_LINK_TEST_DIR/ready"
+i=0
+while [ ! -e "$KF_LINK_TEST_DIR/release" ]; do
+    i=$((i+1)); [ "$i" -lt 600 ] || exit 2
+    sleep 0.05
+done
+/usr/bin/xcrun "$@"
+status=$?
+echo "$status" > "$KF_LINK_TEST_DIR/linker-exit.tmp"
+mv "$KF_LINK_TEST_DIR/linker-exit.tmp" "$KF_LINK_TEST_DIR/linker-exit"
+exit "$status"
+''')
+    wrapper.chmod(0o755)
+    main.write_text(": main ( -- i32 ) 33 ;")
+    with (work / "paused.log").open("wb") as log:
+        child = subprocess.Popen(test, cwd=work, env=dict(env, KF_TEST_XCRUN=str(wrapper)),
+                                 stdout=log, stderr=subprocess.STDOUT)
+        try:
+            wait_file(work / "ready", child)
+            child.kill()
+            killed = child.wait(timeout=5)
+            assert killed < 0 and not success.exists() and expect(11) == previous
+            assert build(22).returncode == 0 and Path(success.read_text()) == final
+            replacement = expect(22)
+        finally:
+            (work / "release").touch()
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=5)
+    wait_file(work / "linker-exit")
+    abandoned = Path((work / "stage").read_text().strip()) / "program.pending"
+    assert (work / "linker-exit").read_text().strip() == "0"
+    assert subprocess.check_output([abandoned]) == b"33\n"
+    assert expect(22) == replacement != previous
+
+    # The public entry points share one canonical source/output path across both modes.
+    main.write_text(": main ( -- r i32 ) ensures{ r 0= } 42 ;")
+    def command(mode, **options):
+        return subprocess.run([cli, "build", main, "--target", ARM, f"--contracts={mode}"], cwd=work,
+                              env=dict(env, **options), capture_output=True, timeout=90)
+    identities = {}
+    for mode in ("off", "trap"):
+        r = command(mode)
+        assert (r.returncode, r.stderr) == (0, b"")
+        path = Path(os.fsdecode(r.stdout.strip()))
+        identities[mode] = digest(path)
+    assert identities["off"] != identities["trap"]
+    last_good = digest(path)
+    failed = command("off", DEVELOPER_DIR=str(work / "missing SDK"))
+    assert failed.returncode and not failed.stdout and failed.stderr and digest(path) == last_good
+    snapshots = {}
+    def observe():
+        data = path.read_bytes()
+        snapshots.setdefault(hashlib.sha256(data).hexdigest(), data)
+    observe()
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        builds = [pool.submit(command, mode) for mode in ["off","trap"] * 4]
+        while not all(f.done() for f in builds):
+            # Read one open file descriptor per identity; rename may occur between observations.
+            observe()
+            time.sleep(0.003)
+        for f in builds:
+            r = f.result()
+            assert r.returncode == 0 and r.stdout.strip() == os.fsencode(path) and not r.stderr
+    observe()
+    observed = {}
+    for identity, data in snapshots.items():
+        sample = work / identity
+        sample.write_bytes(data)
+        sample.chmod(0o755)
+        inspect(sample, work, env)
+        p = subprocess.run([sample], capture_output=True, timeout=10)
+        if (p.returncode, p.stdout, p.stderr) == (0, b"42\n", b""):
+            observed[identity] = "off"
+        elif p.returncode == 101 and not p.stdout and b"postcondition failed" in p.stderr:
+            observed[identity] = "trap"
+        else:
+            raise AssertionError((identity, p))
+    assert set(observed.values()) == {"off", "trap"}
+    return dict(previous_sha256=previous, failures=failures, killed_compiler_status=killed,
+                abandoned_linker_status=0, abandoned_result=33, installed_result=22,
+                replacement_sha256=replacement, after_orphan_sha256=digest(final),
+                public_missing_sdk=dict(exit=failed.returncode, stdout=failed.stdout.decode(),
+                                        stderr_present=bool(failed.stderr), before_and_after=last_good),
+                concurrent_builds=len(builds), complete_identities=identities, observed=observed,
+                inspection=inspect(path, work, env))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("compiler", type=Path)
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as tmp:
+        print(json.dumps(qualify(args.compiler.resolve(), Path(tmp).resolve()), indent=2))
