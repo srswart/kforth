@@ -214,3 +214,19 @@ fn interrupted_or_racing_publication_preserves_the_prior_revision() {
     std::fs::remove_file(path).unwrap();
     std::fs::remove_dir(dir).unwrap();
 }
+
+#[test]
+fn reject_incomplete_or_unpublishable_specifications(){
+ let invalid="goal: f ( i32 -- i32 ) using: 1+ T{ 3 f -> 4 }T ; test: bad T{ 2 unknown -> 2 }T ;";
+ assert!(solve(invalid,None,None,None,0,||false).is_err());
+ let owner="goal: f ( String -- String ) using: dup drop T{ \"é\" string f & len nip -> 2 }T ;";
+ assert!(solve(owner,None,None,Some("dup drop"),0,||false).unwrap_err().contains("Check"));
+ let annotated="goal: f ( i32 -- i32 ) using: 1+ T{ 3 f -> 4 }T ;";
+ for body in ["1+ ;","goal: z","[ 1 ]","make x","compiler:","' f execute","1+ \\ comment"]{
+ assert!(solve(annotated,None,None,Some(body),0,||false).is_err(),"{body}");
+ }
+ let named="module: M pub goal: f ( i32 -- i32 ) using: 1+ T{ 3 f -> 4 }T ; ;module use: M law: ok ( v i32 -- i32 ) v M::f v 1+ = ;";
+ let answer=solve(named,None,Some("m::F"),None,0,||false).unwrap();
+ assert!(answer.lock.contains("m::f"));
+ assert!(Solutions::open(named,Some(&answer.lock)).unwrap().verify(named).is_ok());
+}
