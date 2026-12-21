@@ -91,10 +91,10 @@ fn checked_buffer_access_respects_ranges_copying_and_private_types() {
         "[ 0, 42, 0, 255, 1048576 ]"
     );
     assert!(
-        check("export : escape ( Buffer -- i32 ) & len nip ;")
+        check("export : escape ( Buffer -- Buffer ) & swap drop ;")
             .unwrap_err()
             .message
-            .contains("export")
+            .contains("borrow")
     );
 }
 

@@ -301,3 +301,32 @@ fn direct_contracts_leave_no_release_abi() {
             .any(|w| w == b"__kf_contract")
     );
 }
+
+#[test]
+fn only_owned_wasm_exports_add_canonical_entry_points() {
+    let plain = generate("export : cabi_realloc ( -- i32 ) 4 ;", Target::Wasm);
+    assert!(!plain.source.contains("mod exchange"));
+    let m = check("export : id ( String -- String ) ; : main ( -- i32 ) 0 ;").unwrap();
+    assert!(emit_wasm(&m).unwrap_err().contains("owned exports"));
+    for target in [Target::Native, Target::Wasi] {
+        assert!(emit(&m, target).unwrap_err().contains("--target wasm"));
+    }
+    for name in ["cabi_realloc", "cabi_post_id"] {
+        let code = format!("export : id ( Buffer -- Buffer ) ; export : {name} ( -- ) ;");
+        assert!(
+            emit(&check(&code).unwrap(), Target::Wasm)
+                .unwrap_err()
+                .contains("collision")
+        );
+    }
+    let wide = format!(
+        "export : many ( {} -- ) {} ;",
+        "Buffer ".repeat(9),
+        "drop ".repeat(9)
+    );
+    assert!(
+        emit(&check(&wide).unwrap(), Target::Wasm)
+            .unwrap_err()
+            .contains("16 flat")
+    );
+}

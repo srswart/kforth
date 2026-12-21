@@ -1250,10 +1250,10 @@ fn check_signature(def: &Definition<'_>) -> Result<(), Diagnostic> {
         ));
     }
     for ty in def.inputs.iter().chain(&def.output) {
-        if def.exported && ty.value != Type::I32 {
+        if def.exported && !matches!(ty.value, Type::I32 | Type::String | Type::Buffer) {
             return Err(Diagnostic::new(
                 ty.span.clone(),
-                "only i32 values can cross an export boundary",
+                "only i32, String and Buffer values can cross an export boundary",
             ));
         }
     }

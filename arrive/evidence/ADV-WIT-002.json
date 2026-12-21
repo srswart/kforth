@@ -1,0 +1,12 @@
+[
+  {
+    "file": "src/checker/tests.rs",
+    "quote": "    rejects(\"export : bad ( Image -- ) drop ;\", \"Image\", \"export\");",
+    "kind": "tried",
+    "basis": "observed",
+    "topic": "change-safety",
+    "body": "I first used str as the negative export case. The signature parser rejected it as an unknown user-signature type, so that fixture never reached the export rule. Image reached the checker.",
+    "evidence": "Observed during cargo test --locked --workspace while adapting rejects_name_and_host_contract_violations.",
+    "advance": "ADV-WIT-002"
+  }
+]

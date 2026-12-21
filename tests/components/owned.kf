@@ -12,3 +12,8 @@ test: boundaries
     T{ 2 buffer &mut 0 195 b! &mut 1 169 b! reverse-bytes & 0 b@ nip -> 169 }T
     T{ 0 buffer reverse-bytes & len nip -> 0 }T
     T{ "é" string echo-text & len nip -> 2 }T ;
+
+0 variable calls
+export : calls-so-far ( -- i32 ) calls @ ;
+export : remember-text ( String i32 -- String )
+    calls @ 1+ calls ! >r & r> utf8-prefix nip ;

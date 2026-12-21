@@ -1,5 +1,7 @@
 //! Lower checked words to a Rust package or an experimental Wasm module. No I/O.
 
+#[path = "../component/mod.rs"]
+mod component;
 mod dependencies;
 mod direct;
 mod harness;
@@ -160,7 +162,14 @@ fn emit_package(
         }
     }
     let (cells, lengths) = storage_declarations(words);
-    let concurrent = tests.is_some() || uses_tasks(words) || has_contracts(words);
+    let owned_exports = tests.is_none() && words.iter().any(component::owned);
+    if owned_exports && target != Target::Wasm {
+        return Err("owned exports require --target wasm".into());
+    }
+    if owned_exports {
+        component::runtime(&mut source);
+    }
+    let concurrent = owned_exports || tests.is_some() || uses_tasks(words) || has_contracts(words);
     if concurrent {
         source.push_str(include_str!("contracts.rs"));
         if target == Target::Wasm && has_contracts(words) {
@@ -293,8 +302,39 @@ pub extern "C" fn failed_call()->usize{__kf_call()}
                 if !words.iter().any(|w| w.exported) {
                     return Err("wasm requires at least one exported word".into());
                 }
+                let mut abi_names = HashSet::new();
+                if owned_exports {
+                    abi_names.insert(String::from("cabi_realloc"));
+                    for word in words.iter().filter(|w| w.exported) {
+                        if word
+                            .output
+                            .is_some_and(|v| matches!(v.ty, Type::String | Type::Buffer))
+                        {
+                            abi_names.insert(format!("cabi_post_{}", word.name));
+                        }
+                    }
+                }
                 for (index, word) in words.iter().enumerate().filter(|(_, w)| w.exported) {
-                    emit_export(&mut source, index, word, output, managed, concurrent)?;
+                    if abi_names.contains(word.name) {
+                        return Err(format!(
+                            "canonical ABI export name collision: {}",
+                            word.name
+                        ));
+                    }
+                    check_export_name(word.name)?;
+                    if component::owned(word) {
+                        component::emit(&mut source, index, word, output)?;
+                    } else {
+                        emit_export(
+                            &mut source,
+                            index,
+                            word,
+                            output,
+                            managed,
+                            concurrent,
+                            owned_exports,
+                        )?;
+                    }
                 }
                 "[lib]\ncrate-type = [\"cdylib\"]"
             }
@@ -978,9 +1018,9 @@ fn emit_export(
     output: bool,
     managed: bool,
     concurrent: bool,
+    owned_exports: bool,
 ) -> Result<(), String> {
     let name = word.name;
-    check_export_name(name)?;
     writeln!(out, "\n#[unsafe(export_name = {name:?})]").unwrap();
     writeln!(
         out,
@@ -989,6 +1029,9 @@ fn emit_export(
     )
     .unwrap();
     let args = arguments(&word.inputs, word.needs_depth.then(|| "0".into()));
+    if owned_exports {
+        out.push_str("    exchange::checked(exchange::ready());\n");
+    }
     if output {
         out.push_str("    start_output();\n");
     }

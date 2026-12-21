@@ -49,6 +49,9 @@ fn emit_module(
     words: &[Word<'_>],
     tests: Option<&super::harness::Harness<'_>>,
 ) -> Result<Vec<u8>, String> {
+    if tests.is_none() && words.iter().any(super::component::owned) {
+        return Err("wasm-direct: owned exports require --target wasm".into());
+    }
     let mut types = TypeSection::new();
     let mut funcs = FunctionSection::new();
     let mut public = Vec::new();

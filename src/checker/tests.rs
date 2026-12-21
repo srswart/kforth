@@ -98,8 +98,8 @@ fn rejects_name_and_host_contract_violations() {
     rejects(": w ( -- ) next ; : next ( -- ) ;", "next", "forward");
     rejects("export : main ( -- i32 ) 0 ;", "main", "private");
     rejects(": main ( i32 -- i32 ) ;", "main", "( -- i32 )");
-    rejects("export : bad ( String -- ) drop ;", "String", "export");
-    rejects("export : bad ( -- String ) ;", "String", "export");
+    check("export : consume ( String -- ) drop ;").unwrap();
+    rejects("export : bad ( Image -- ) drop ;", "Image", "export");
 }
 
 #[test]

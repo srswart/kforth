@@ -15,6 +15,7 @@ with tempfile.TemporaryDirectory() as scratch:
     shutil.copyfile(fixtures / "owned.kf", source)
     assert "3 passed, 0 failed" in run(cli, "test", source)
     core = run(cli, "build", source, "--target", "wasm")
+    run("node", fixtures / "core.cjs", core)
     for world, invocation, expected in [
         ("bytes", "reverse-bytes([195, 169])", "[169, 195]"),
         ("text", 'echo-text("é")', '"é"'),
