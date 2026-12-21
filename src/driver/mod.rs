@@ -1,5 +1,7 @@
 mod build;
 mod project;
+#[cfg(not(target_arch = "wasm32"))]
+mod provider;
 mod solve;
 mod terminal;
 mod test;
@@ -13,7 +15,7 @@ const HELP: &str = "Usage:
   kforth lsp [--stdio]
   kforth dap [--stdio]
   kforth repl [--lib module.kf | --stdlib NAME]...
-  kforth solve <file.kf> | --project DIR [--goal NAME] [--offline] [--replay FILE]
+  kforth solve <file.kf> | --project DIR [--goal NAME] [--offline | --model] [--replay FILE]
   kforth test <file.kf> [--seed U64] [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
   kforth check <file.kf> [--lib module.kf | --stdlib NAME]...
   kforth build <file.kf> [--contracts=off|trap] [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
@@ -30,6 +32,7 @@ Project reads require a matching kforth.lock. Only lock and update write pins.
 Use --target after the project selection for build or test. Do not mix with --lib or --stdlib.
 Project terminals load definitions. Enter main to run or .reload to reopen the project.
 
+Only --model permits requests, after enumeration and external provider trust.
 Tests always enforce contracts. Builds default to --contracts=off, including exports.
 Tests default to the interpreter. Compiled tests use Node for Wasm and Wasmtime for WASI.
 Print the resulting path on success. Native, wasm and wasi build through Cargo.

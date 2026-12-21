@@ -14,10 +14,15 @@ pub(super) fn run(args: &[OsString]) -> Result<(), String> {
     };
     let mut args = rest.iter();
     let (mut goal, mut replay, mut offline) = (None, None, false);
+    let mut model = false;
     let mut libs = vec![];
     while let Some(flag) = args.next() {
         if flag == "--offline" && !offline {
             offline = true;
+            continue;
+        }
+        if flag == "--model" && !model {
+            model = true;
             continue;
         }
         let arg = args.next().filter(|s| valid(s)).ok_or(HELP)?;
@@ -27,6 +32,9 @@ pub(super) fn run(args: &[OsString]) -> Result<(), String> {
             Some("--lib" | "--stdlib") if !project => libs.push((flag, arg)),
             _ => return Err(HELP.into()),
         }
+    }
+    if model && (offline || replay.is_some()) {
+        return Err("--model conflicts with --offline or --replay".into());
     }
     let dir = if project {
         path
@@ -73,14 +81,28 @@ pub(super) fn run(args: &[OsString]) -> Result<(), String> {
         .duration_since(UNIX_EPOCH)
         .map_err(|e| e.to_string())?
         .as_secs();
-    let update = synth::solve(
-        &before.0,
-        previous.as_deref(),
-        goal,
-        before.2.as_deref(),
-        time,
-        cancelled,
-    )?;
+    let update = if model {
+        #[cfg(target_arch = "wasm32")]
+        return Err("models require native solve".into());
+        #[cfg(not(target_arch = "wasm32"))]
+        synth::model::solve(
+            &before.0,
+            previous.as_deref(),
+            goal,
+            time,
+            cancelled,
+            &mut super::provider::Client::open(dir, started)?,
+        )?
+    } else {
+        synth::solve(
+            &before.0,
+            previous.as_deref(),
+            goal,
+            before.2.as_deref(),
+            time,
+            cancelled,
+        )?
+    };
     synth::publish(&lock, previous.as_deref(), &update, || {
         if snapshot()? != before || cancelled() {
             return Err("source changed or solve timed out".into());
