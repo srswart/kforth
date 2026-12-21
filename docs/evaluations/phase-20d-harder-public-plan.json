@@ -1,0 +1,91 @@
+{
+  "scope": "public exploratory controls; exclude from formal corpus and training",
+  "tasks": [
+    {
+      "group": "arithmetic",
+      "id": "outside-distance",
+      "source": "goal: outside-distance ( i32 i32 i32 -- i32 ) \"Given value, lower and upper limits in that order, return the nonnegative distance to the inclusive interval. Lower never exceeds upper. Inputs are small signed integers.\" using: swap over dup >r r> - + max min T{ 2 5 9 outside-distance -> 3 }T T{ 11 5 9 outside-distance -> 2 }T T{ 7 5 9 outside-distance -> 0 }T ;",
+      "oracle": "test: separate T{ -8 -5 -2 outside-distance -> 3 }T T{ -1 -5 -2 outside-distance -> 1 }T T{ 3 3 3 outside-distance -> 0 }T T{ 4 3 3 outside-distance -> 1 }T ;",
+      "known": ">r over - 0 max swap r> - 0 max +",
+      "mutant": ">r over - 0 max swap r> swap - 0 max +"
+    },
+    {
+      "group": "arithmetic",
+      "id": "nearest-five",
+      "source": "goal: nearest-five ( i32 -- i32 ) \"Round a small signed integer to the nearest multiple of five. Handle negative inputs symmetrically.\" using: dup 0< + - / * abs negate T{ 7 nearest-five -> 5 }T T{ -8 nearest-five -> -10 }T T{ 3 nearest-five -> 5 }T ;",
+      "oracle": "test: separate T{ -7 nearest-five -> -5 }T T{ -3 nearest-five -> -5 }T T{ 2 nearest-five -> 0 }T T{ 13 nearest-five -> 15 }T T{ 0 nearest-five -> 0 }T ;",
+      "known": "dup 0< if -2 else 2 then + 5 / 5 *",
+      "mutant": "2 + 5 / 5 *"
+    },
+    {
+      "group": "ownership",
+      "id": "weighted-length",
+      "source": "goal: weighted-length ( String String -- i32 ) \"Consume both owned strings. Return twice the UTF-8 byte length of the first minus the UTF-8 byte length of the second.\" using: & len nip swap >r r> + - * drop T{ \"ab\" string \"x\" string weighted-length -> 3 }T T{ \"é\" string \"🙂\" string weighted-length -> 0 }T T{ \"\" string \"abc\" string weighted-length -> -3 }T ;",
+      "oracle": "test: separate T{ \"🙂\" string \"é\" string weighted-length -> 6 }T T{ \"x\" string \"🙂\" string weighted-length -> -2 }T T{ \"\" string \"\" string weighted-length -> 0 }T T{ \"abc\" string \"\" string weighted-length -> 6 }T ;",
+      "known": "& len nip >r & len nip 2 * r> -",
+      "mutant": "& len nip 2 * >r & len nip r> swap -"
+    },
+    {
+      "group": "ownership",
+      "id": "header-value",
+      "source": ": packet ( i32 i32 -- Buffer ) >r >r 2 buffer &mut 0 r> b! &mut 1 r> b! ; goal: header-value ( Buffer -- i32 ) \"Consume a buffer of at least two bytes. Decode the unsigned little-endian 16-bit value starting at byte zero.\" using: & b@ nip swap >r r> + * drop T{ 1 2 packet header-value -> 513 }T T{ 255 0 packet header-value -> 255 }T T{ 0 1 packet header-value -> 256 }T ;",
+      "oracle": "test: separate T{ 2 1 packet header-value -> 258 }T T{ 0 0 packet header-value -> 0 }T T{ 255 255 packet header-value -> 65535 }T T{ 0 128 packet header-value -> 32768 }T ;",
+      "known": "& 0 b@ >r & 1 b@ 256 * r> + nip",
+      "mutant": "& 1 b@ >r & 0 b@ 256 * r> + nip"
+    },
+    {
+      "group": "structure",
+      "id": "weighted-radius",
+      "source": "record: Pos ( x i32 y i32 ) ; record: Waypoint ( at Pos weight i32 ) ; goal: weighted-radius ( Waypoint -- i32 ) \"Multiply the sample weight by the Manhattan distance of its nested point from the origin.\" using: Waypoint.* Waypoint.at Waypoint.weight Pos.* Pos.x Pos.y abs + * swap >r r> dup T{ -3 4 Pos 2 Waypoint weighted-radius -> 14 }T T{ 1 -2 Pos -3 Waypoint weighted-radius -> -9 }T T{ 0 0 Pos 5 Waypoint weighted-radius -> 0 }T ;",
+      "oracle": "test: separate T{ -4 -5 Pos 1 Waypoint weighted-radius -> 9 }T T{ -2 2 Pos 3 Waypoint weighted-radius -> 12 }T T{ 6 0 Pos 0 Waypoint weighted-radius -> 0 }T ;",
+      "known": "Waypoint.* >r Pos.* abs swap abs + r> *",
+      "mutant": "Waypoint.* >r Pos.* + abs r> *"
+    },
+    {
+      "group": "structure",
+      "id": "apply-twice",
+      "source": ": rise ( i32 -- i32 ) 3 * 1+ ; : fall ( i32 -- i32 ) 2 / 1- ; goal: apply-twice ( i32 i32 -- i32 ) \"Given a value and a flag, select the rise execution token for nonzero, otherwise fall. Apply that same transformation twice to the value.\" using: rise fall execute dup >r r> swap T{ 2 -1 apply-twice -> 22 }T T{ 12 0 apply-twice -> 1 }T T{ -2 1 apply-twice -> -14 }T ;",
+      "oracle": "test: separate T{ 0 -1 apply-twice -> 4 }T T{ -12 0 apply-twice -> -4 }T T{ 3 0 apply-twice -> -1 }T T{ 1 7 apply-twice -> 13 }T ;",
+      "known": "if ' rise else ' fall then dup >r execute r> execute",
+      "mutant": "if ' rise else ' fall then execute"
+    }
+  ],
+  "models": {
+    "gpt-4.1-2025-04-14": {
+      "fields": {
+        "temperature": 0,
+        "max_completion_tokens": 48,
+        "service_tier": "default"
+      },
+      "input_nusd": 2000,
+      "output_nusd": 8000
+    },
+    "gpt-5.5-2026-04-23": {
+      "fields": {
+        "reasoning_effort": "low",
+        "max_completion_tokens": 2048,
+        "service_tier": "default"
+      },
+      "input_nusd": 5000,
+      "output_nusd": 30000
+    }
+  },
+  "conditions": [
+    "B",
+    "C"
+  ],
+  "maximum_calls_per_cell": {
+    "B": 1,
+    "C": 8
+  },
+  "ledger_at_start": {
+    "prior_reported_nusd": 14371000,
+    "prior_unreported_reserve_nusd": 86440000,
+    "rerun_reported_nusd": 17480000,
+    "total_reported_nusd": 31851000,
+    "available_nusd": 4881709000
+  },
+  "diagnostic": "Stop the affected cell on transport error, hold its full reservation if usage is unknown; no transport retries.",
+  "cached_input_nusd": 500,
+  "baseline_revision": "d962f30"
+}
