@@ -43,6 +43,8 @@ class Report(unittest.TestCase):
     def test_incomplete_is_not_a_negative(self):
         for issue in ['infrastructure','unscorable','unsupported']:
             rows=[fake(i) for i in range(48)]
+            if issue == 'unscorable':
+                rows[-1]['attempts'][0]['outcome']='accepted'
             rows[-1].update(status='accepted' if issue=='unscorable' else issue,score=issue)
             self.assertEqual(disposition(aggregate(rows),True),'indeterminate')
         rows=[fake(i) for i in range(48)]
