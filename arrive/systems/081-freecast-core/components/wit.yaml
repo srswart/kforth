@@ -1,0 +1,25 @@
+component:
+  id: wit
+  name: "WebAssembly component interfaces and canonical ABI adapters"
+  type: library
+  owners:
+    - team: 081-freecast
+  stage: incubating
+
+selectors:
+  paths:
+    - "docs/tech-direction/wasm-components.md"
+    - "src/component/**"
+    - "tests/components/**"
+  build_modules: []
+  tags: []
+  contracts: []
+
+interfaces:
+  - "Selected WIT world and checked kforth word signatures"
+  - "Canonical core Wasm adapters and validated component artifact"
+
+invariants:
+  - "Only typed owners and checked values cross into application words."
+  - "Existing integer-only core modules retain their import and export surface."
+  - "The selected world determines the host capabilities a component can use."

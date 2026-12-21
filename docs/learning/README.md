@@ -14,9 +14,11 @@ In [Lessons 122–134](phase-20c.md), constrain a goal, trace the search across 
 
 In [Lessons 135–139](phase-20d.md), inspect a repair request, compare a plausible mutant with a correct answer and compute false-accept risk.
 
-Continue with the [Phase 20D model profile exercises](model-profiles.md).
+Continue with the [Phase 20D model profile exercises](model-profiles.md) and [start a project and generate a terminal word](terminal-projects.md).
 
 Try [five experiments before Phase 21](roadmap-20a-20e.md) to see how a checked word can still be wrong. Compare the stacks with the [worked answers](roadmap-20a-20e-answers.md) before reading the proposed syntax.
+
+For the first Wasm component interface, [trace an owned byte or text export](wasm-exports.md) across a real host call.
 
 ## 1. From source text to a checked word
 
@@ -119,6 +121,6 @@ With x set to zero, the second line leaves the image and 178. `see fresh` now sh
 
 ## Continue studying
 
-- Attempt the [260 practice prompts](practice.jsonl) before opening the [answer key and model evaluation guidance](checks.md). The same questions work for a human or a model.
+- Attempt the [261 practice prompts](practice.jsonl) before opening the [answer key and model evaluation guidance](checks.md). The same questions work for a human or a model.
 - Read the [advance questions](../../arrive/systems/081-freecast-core/advances/ADV-CORE-004.md#check-for-understanding). Find their linked experiments with `cfunote list src/runtime/mod.rs` or read the [saved annotations](../../arrive/evidence/ADV-CORE-004.json) in any checkout.
 - For a new concept, start with a minimal program, change one token, predict the failure and trace the responsible path. Record the explanation here and the observed decision or failed attempt at its source anchor. Link the relevant advance and test. Keep proposed words out of executable examples until they work.

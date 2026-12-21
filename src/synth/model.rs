@@ -34,6 +34,29 @@ impl WireOptions {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ReplyFormat {
+    Strict,
+    Interactive,
+}
+impl ReplyFormat {
+    fn body(self, text: &str) -> &str {
+        if self == Self::Strict {
+            return text;
+        }
+        let trimmed = text.trim();
+        if let Some((opening, rest)) = trimmed.split_once('\n')
+            && matches!(opening, "```" | "```forth" | "```kforth")
+            && let Some(body) = rest.strip_suffix("\n```")
+        {
+            return body;
+        }
+        trimmed
+            .strip_prefix('`')
+            .and_then(|s| s.strip_suffix('`'))
+            .unwrap_or(trimmed)
+    }
+}
 impl Protocol {
     pub fn name(self) -> &'static str {
         match self {
@@ -78,7 +101,7 @@ impl Protocol {
         }
         Ok(bytes)
     }
-    fn decode(self, bytes: &[u8]) -> Result<String, String> {
+    fn decode(self, bytes: &[u8], format: ReplyFormat) -> Result<String, String> {
         if bytes.len() > LIMIT {
             return Err("oversized model response".into());
         }
@@ -97,7 +120,11 @@ impl Protocol {
                     return Err("model refusal".into());
                 }
                 if c["finish_reason"] != "stop"
-                    || !c["message"]["tool_calls"].is_null()
+                    || !(c["message"]["tool_calls"].is_null()
+                        || (format == ReplyFormat::Interactive
+                            && c["message"]["tool_calls"]
+                                .as_array()
+                                .is_some_and(Vec::is_empty)))
                     || !c["message"]["function_call"].is_null()
                 {
                     return Err("incomplete or non-text model response".into());
@@ -117,6 +144,7 @@ impl Protocol {
         }
         .as_str()
         .ok_or("missing model text")?;
+        let text = format.body(text);
         if text.is_empty()
             || text.len() > 2048
             || text.contains(['`', ';', '\\'])
@@ -142,8 +170,9 @@ pub trait Transport {
     }
     fn send(&mut self, request: &[u8]) -> Result<Vec<u8>, String>;
 }
-pub(super) struct Remote<'a> {
+struct Remote<'a> {
     pub client: &'a mut dyn Transport,
+    format: ReplyFormat,
     pub prompt: String,
     pub calls: usize,
 }
@@ -154,7 +183,7 @@ impl Proposer for Remote<'_> {
         self.prompt = digest(&bytes);
         self.calls += 1;
         let response = self.client.send(&bytes)?;
-        Ok(vec![protocol.decode(&response)?])
+        Ok(vec![protocol.decode(&response, self.format)?])
     }
     fn stop_at_first(&self) -> bool {
         true
@@ -170,6 +199,41 @@ pub fn solve(
 ) -> Result<super::Update, String> {
     super::solve_inner(source, previous, goal, None, time, cancel, Some(transport))
 }
+/// Explicit interactive generation uses the model even for enumerable goals.
+pub(crate) fn word(
+    source: &str,
+    name: &str,
+    client: &mut dyn Transport,
+    cancel: impl Fn() -> bool,
+) -> Result<super::Update, String> {
+    let p = super::inspect(source).map_err(|e| e.render("input", source))?;
+    let i = p
+        .input
+        .goals
+        .iter()
+        .position(|g| g.path == name)
+        .ok_or("unknown open goal")?;
+    let found = generate_body(
+        &p,
+        i,
+        client,
+        0,
+        &cancel,
+        &mut super::propose::Audit::default(),
+        ReplyFormat::Interactive,
+    )?;
+    if cancel() {
+        return Err("model deadline exceeded".into());
+    }
+    let report = format!("{} · {}\n+ {}", name, client.settings().1, found.entry.body);
+    let entries = [(name.to_owned(), found.entry)].into_iter().collect();
+    Ok(super::Update {
+        report,
+        lock: super::lock::encode(&entries)?,
+        trace: vec![],
+    })
+}
+
 pub(super) fn generate(
     p: &crate::checker::goals::Program<'_>,
     n: usize,
@@ -178,8 +242,21 @@ pub(super) fn generate(
     cancel: impl Fn() -> bool,
     audit: &mut super::propose::Audit,
 ) -> Result<super::propose::Found, String> {
+    generate_body(p, n, client, time, cancel, audit, ReplyFormat::Strict)
+}
+
+fn generate_body(
+    p: &crate::checker::goals::Program<'_>,
+    n: usize,
+    client: &mut dyn Transport,
+    time: u64,
+    cancel: impl Fn() -> bool,
+    audit: &mut super::propose::Audit,
+    format: ReplyFormat,
+) -> Result<super::propose::Found, String> {
     let before = client.dispatched().unwrap_or_default();
     let mut remote = Remote {
+        format,
         client,
         prompt: String::new(),
         calls: 0,
@@ -263,6 +340,22 @@ mod tests {
             .unwrap();
     }
     #[test]
+    fn interactive_framing_never_accepts_multiple_lines_or_real_tool_calls() {
+        for (body, tools, finish) in [
+            ("```forth\n7 +\n8 +\n```", json!([]), "stop"),
+            ("Here is code: `7 +`", json!([]), "stop"),
+            ("7 +", json!([{"name":"other"}]), "stop"),
+            ("`7 +`", json!([]), "length"),
+        ] {
+            let reply = json!({"choices":[{"message":{"content":body,"tool_calls":tools},"finish_reason":finish}]});
+            assert!(
+                Protocol::Openai
+                    .decode(reply.to_string().as_bytes(), ReplyFormat::Interactive)
+                    .is_err()
+            );
+        }
+    }
+    #[test]
     fn framing_is_strict() {
         for text in [
             "7 +",
@@ -285,7 +378,9 @@ mod tests {
                 ),
             ] {
                 assert_eq!(
-                    provider.decode(data.to_string().as_bytes()).is_ok(),
+                    provider
+                        .decode(data.to_string().as_bytes(), ReplyFormat::Strict)
+                        .is_ok(),
                     text == "7 +",
                     "{text}"
                 );
@@ -297,7 +392,7 @@ mod tests {
             br#"{"choices":[{},{}]}"#,
             &vec![b' '; 65537],
         ] {
-            assert!(Protocol::Openai.decode(b).is_err());
+            assert!(Protocol::Openai.decode(b, ReplyFormat::Strict).is_err());
         }
     }
 }

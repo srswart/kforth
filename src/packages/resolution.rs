@@ -73,7 +73,7 @@ pub(super) fn select<P: AsRef<Path>>(
     paths: &[P],
     pins: Option<&BTreeMap<&str, &str>>,
 ) -> Result<Resolution, String> {
-    if roots.is_empty() || paths.len() > 128 || roots.len() > 128 {
+    if (roots.is_empty() && !paths.is_empty()) || paths.len() > 128 || roots.len() > 128 {
         return Err("supply at least one root and at most 128 roots and manifests".into());
     }
     let inputs = paths

@@ -80,6 +80,82 @@ fn save(path: &Path, mode: LockMode, data: &str) -> Result<(), String> {
     write(path, mode, data.as_bytes())
 }
 
+/// Publish the project descriptor last. A retry can reuse the starter files
+/// after an interruption, and creation never replaces existing user data.
+pub fn starter(dir: &Path) -> Result<(), String> {
+    fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    if dir.join(FILE).symlink_metadata().is_ok() {
+        return Err(format!("{} already exists", dir.join(FILE).display()));
+    }
+    let caller = dir.join("main.kf");
+    let lock = dir.join("kforth.lock");
+    // An existing caller is adopted. Only the canonical empty lock can be reused.
+    let existing_lock = match lockfile::read_lock(&lock) {
+        Ok(saved) if saved == lockfile::HEADER => true,
+        Ok(_) => {
+            return Err(format!(
+                "{} already contains package pins or incompatible data",
+                lock.display()
+            ));
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
+        Err(e) => return Err(format!("{}: {e}", lock.display())),
+    };
+    if caller.try_exists().map_err(|e| e.to_string())? {
+        text(&caller, LIMIT)?;
+    } else {
+        write(
+            &caller,
+            LockMode::Create,
+            b": main ( -- i32 ) 42 ;\n\ntest: starter T{ main -> 42 }T ;\n",
+        )?;
+    }
+    if !existing_lock {
+        write(&lock, LockMode::Create, lockfile::HEADER.as_bytes())?;
+    }
+    init(dir, "main.kf")
+}
+
+/// Install a reference once so projects can retain their own annotations.
+fn install_reference(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    match lockfile::publish(path, LockMode::Create, bytes) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && path.is_file() => Ok(()),
+        Err(e) => Err(format!("{}: {e}", path.display())),
+    }
+}
+
+fn install_guide(dir: &Path) -> Result<(), String> {
+    let references = dir.join("tech-direction");
+    match fs::create_dir(&references) {
+        Ok(()) => {}
+        Err(e)
+            if e.kind() == std::io::ErrorKind::AlreadyExists
+                && references.symlink_metadata().is_ok_and(|m| m.is_dir()) => {}
+        Err(e) => return Err(format!("{}: {e}", references.display())),
+    }
+    for (name, bytes) in [
+        (
+            "prototype-contract.md",
+            include_bytes!("../../docs/tech-direction/prototype-contract.md").as_slice(),
+        ),
+        (
+            "standard-library.md",
+            include_bytes!("../../docs/tech-direction/standard-library.md").as_slice(),
+        ),
+        (
+            "specifications-and-synthesis.md",
+            include_bytes!("../../docs/tech-direction/specifications-and-synthesis.md").as_slice(),
+        ),
+    ] {
+        install_reference(&references.join(name), bytes)?;
+    }
+    install_reference(
+        &dir.join("llm-guide.md"),
+        include_bytes!("../../docs/llm-guide.md"),
+    )
+}
+
 /// Initialize a project around an existing caller, without overwriting metadata.
 pub fn init(dir: &Path, caller: &str) -> Result<(), String> {
     if !relative(caller) {
@@ -87,6 +163,10 @@ pub fn init(dir: &Path, caller: &str) -> Result<(), String> {
     }
     fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     text(&dir.join(caller), LIMIT)?;
+    if dir.join(FILE).symlink_metadata().is_ok() {
+        return Err(format!("{} already exists", dir.join(FILE).display()));
+    }
+    install_guide(dir)?;
     save(
         &dir.join(FILE),
         LockMode::Create,

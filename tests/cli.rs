@@ -299,3 +299,41 @@ fn contract_flags_and_seed_replay() {
     assert!(text.contains("--seed 18446744073709551615: 256 attempted"));
     assert!(text.ends_with("3 passed, 0 failed\n"));
 }
+
+#[test]
+fn each_command_has_scoped_help() {
+    let cli = env!("CARGO_BIN_EXE_kforth");
+    for topic in [
+        "project",
+        "project init",
+        "project add",
+        "project lock",
+        "project update",
+        "project inspect",
+        "project bundle",
+        "model",
+        "model inspect",
+        "solve",
+        "check",
+        "build",
+        "test",
+        "repl",
+        "lsp",
+        "dap",
+    ] {
+        let args: Vec<_> = topic.split_whitespace().collect();
+        let result = Command::new(cli)
+            .args(&args)
+            .arg("--help")
+            .output()
+            .unwrap();
+        let alias = Command::new(cli).arg("help").args(&args).output().unwrap();
+        assert!(result.status.success() && alias.status.success(), "{topic}");
+        assert_eq!(result.stdout, alias.stdout);
+        let help = String::from_utf8(result.stdout).unwrap();
+        assert!(
+            help.contains(topic) && !help.contains("kforth --version"),
+            "{topic}"
+        );
+    }
+}

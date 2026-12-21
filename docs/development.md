@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [139 lessons and 260 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [lessons and 262 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -193,6 +193,8 @@ In the playground use **Examples → Goal words → Solve**, then **Run**, **Tes
 To see the complete request and repair path without a paid service, run `cargo test --locked --test model`. The test uses disposable HTTP servers bound to `127.0.0.1` and synthetic keys. It exercises both formats, a redirect, missing credentials, an escaped key echo, cancellation and eight failed attempts.
 
 ### Configure a native provider
+
+The native terminal can generate a declared word with `.ai WORD [PROFILE]`. See the [starter project and model-backed REPL walkthrough](learning/terminal-projects.md) for a runnable configuration.
 
 For OpenAI Chat Completions put these four fields in `kforth.solve.toml` next to the standalone source, or in the root of the selected project.
 

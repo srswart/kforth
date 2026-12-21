@@ -1,4 +1,5 @@
 mod build;
+mod help;
 mod project;
 #[cfg(not(target_arch = "wasm32"))]
 mod provider;
@@ -20,7 +21,8 @@ const HELP: &str = "Usage:
   kforth test <file.kf> [--seed U64] [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
   kforth check <file.kf> [--lib module.kf | --stdlib NAME]...
   kforth build <file.kf> [--contracts=off|trap] [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
-  kforth project init DIR CALLER
+  kforth init [DIR [CALLER]]
+  kforth project init [DIR [CALLER]]
   kforth project add DIR [--dependency] MANIFEST...
   kforth project lock|update|inspect DIR
   kforth project bundle DIR NEW.kfb
@@ -29,11 +31,11 @@ const HELP: &str = "Usage:
   kforth check|build|test|repl --bundle FILE.kfb --lock TRUSTED
 
 Caller and manifest paths are relative to DIR. Use --dependency for indirect packages.
-Project reads require a matching kforth.lock. Only lock and update write pins.
+Project reads require a matching kforth.lock. Starter projects include an empty lock.
 Use --target after the project selection for build or test. Do not mix with --lib or --stdlib.
 Project terminals load definitions. Enter main to run or .reload to reopen the project.
 
-Only --model permits requests, after enumeration and external provider trust.
+Use COMMAND --help for examples. Native REPL .ai and solve --model require external provider trust.
 Tests always enforce contracts. Builds default to --contracts=off, including exports.
 Tests default to the interpreter. Compiled tests use Node for Wasm and Wasmtime for WASI.
 Print the resulting path on success. Native, wasm and wasi build through Cargo.
@@ -65,6 +67,19 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
     if matches!(args, [arg] if arg == "--help" || arg == "-h") {
         println!("{HELP}");
         return Ok(());
+    }
+    if let Some((last, command)) = args.split_last()
+        && (last == "--help" || last == "-h")
+    {
+        return help::show(command);
+    }
+    if let [verb, command @ ..] = args
+        && verb == "help"
+    {
+        return help::show(command);
+    }
+    if args.first().is_some_and(|verb| verb == "init") {
+        return project::manage(args);
     }
     let Some((command, args)) = args.split_first() else {
         return Err(HELP.into());
@@ -190,7 +205,7 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
         if !libs.is_empty() {
             session.run_with_libraries("", &libs)?;
         }
-        return terminal::run(session, None).map_err(|e| e.to_string());
+        return terminal::run(session, None, Path::new(".")).map_err(|e| e.to_string());
     };
     let root = read(path)?;
     let source = libraries::assemble(&root, &libs)?;

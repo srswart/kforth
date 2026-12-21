@@ -63,6 +63,24 @@ impl Session {
         }
         let draft = self.drafts.get(name).ok_or("unknown open goal")?;
         let result = synth::solve(&draft.source, None, Some(name), None, 0, || false)?;
+        self.install_goal(name, result)
+    }
+
+    /// Generate a pending word with an explicitly supplied native transport.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn generate_goal(
+        &mut self,
+        name: &str,
+        client: &mut dyn synth::model::Transport,
+        cancel: impl Fn() -> bool,
+    ) -> Result<String, String> {
+        let draft = self.drafts.get(name).ok_or("unknown open goal")?;
+        let result = synth::model::word(&draft.source, name, client, cancel)?;
+        self.install_goal(name, result)
+    }
+
+    fn install_goal(&mut self, name: &str, result: synth::Update) -> Result<String, String> {
+        let draft = &self.drafts[name];
         let solutions =
             Solutions::open(&draft.source, Some(&result.lock)).map_err(|e| e.message)?;
         let parsed = syntax::parse_input(&draft.source, false).map_err(|e| e.message)?;

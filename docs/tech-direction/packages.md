@@ -129,12 +129,13 @@ Use `kforth check --project DIR`, `kforth build --project DIR [--target TARGET]`
 
 ### Project file
 
-`DIR/kforth.project` is a trusted local UTF-8 file up to 64 KiB. Place one field and one value per line separated by a single space. Blank lines and whole lines beginning with `#` are ignored. Values can contain interior spaces. Use `format 1` and one `caller PATH`. Each `root NAME` authorizes the public modules of a direct package. Each `manifest PATH` supplies one candidate to the resolver. The file permits up to 128 distinct roots and 128 distinct paths. Locking requires at least one root. Unknown fields and duplicate declarations are errors.
+`DIR/kforth.project` is a trusted local UTF-8 file up to 64 KiB. Place one field and one value per line separated by a single space. Blank lines and whole lines beginning with `#` are ignored. Values can contain interior spaces. Use `format 1` and one `caller PATH`. Each `root NAME` authorizes the public modules of a direct package. Each `manifest PATH` supplies one candidate to the resolver. The file permits up to 128 distinct roots and 128 distinct paths. A dependency-free starter uses a header-only lock. A nonempty catalog requires at least one root. Unknown fields and duplicate declarations are errors.
 
 **Resolve recorded paths from DIR.** This includes the caller and manifest arguments to `init` and `add`. They must be relative. A local project may name shared packages via `../`. Review a project file before opening it. The more restrictive [package source paths](#source-boundaries) still resolve inside each manifest's own directory. A portable bundle never uses these local project paths.
 
 | Command after `kforth project` | Effect |
 | --- | --- |
+| `init [DIR]` | Create a starter in DIR (default `.`) with `main.kf`, an assertion and an empty dependency lock. Reuse an existing caller without replacing it. |
 | `init DIR CALLER` | Create a project around an existing caller. Create the directory if needed. Refuse an existing project file. |
 | `add DIR FILE...` | Validate the manifests and append their relative paths and any new direct root names in one edit. |
 | `add DIR --dependency FILE...` | Add candidates without granting the caller direct visibility. |

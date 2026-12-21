@@ -75,7 +75,7 @@ fn exercise(protocol: &str) {
         profiled.push_str("legacy_max_tokens=true\nomit_temperature=true\n");
     }
     fs::write(&path, profiled).unwrap();
-    let check = |replies: Vec<(u16, &str)>| -> Output {
+    let exchange = |replies: Vec<(u16, &str)>, interactive: bool| -> Output {
         thread::scope(|scope| {
             let host=scope.spawn(||{
                 for &(code,body) in &replies {
@@ -102,7 +102,22 @@ fn exercise(protocol: &str) {
                     write!(stream,"HTTP/1.1 {code} Reply\r\nLocation: {endpoint}/redirect\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
                 }
             });
-            let r = run(&["--model", "fixture"], &trust);
+            let r = if interactive {
+                let mut child = Command::new(env!("CARGO_BIN_EXE_kforth"))
+                    .args(["repl", "--project", dir.to_str().unwrap()])
+                    .env("TEST_KEY", SECRET)
+                    .env("KFORTH_MODEL_TRUST", &trust)
+                    .env("KFORTH_MODEL", "unused")
+                    .stdin(std::process::Stdio::piped())
+                    .stdout(std::process::Stdio::piped())
+                    .stderr(std::process::Stdio::piped())
+                    .spawn()
+                    .unwrap();
+                child.stdin.take().unwrap().write_all(b"12\ngoal: bump ( i32 -- i32 ) \"add seven\" using: + T{ 4 bump -> 11 }T ;\n.ai bump fixture\ngoals\n4 bump\n").unwrap();
+                child.wait_with_output().unwrap()
+            } else {
+                run(&["--model", "fixture"], &trust)
+            };
             host.join().unwrap();
             r
         })
@@ -112,7 +127,31 @@ fn exercise(protocol: &str) {
     } else {
         r#"{"model":"unit-1","usage":{"input_tokens":20,"output_tokens":2},"stop_reason":"end_turn","content":[{"type":"text","text":"7 +"}]}"#
     };
-    let r = check(vec![(200, reply)]);
+
+    assert!(
+        Command::new(env!("CARGO_BIN_EXE_kforth"))
+            .args(["project", "init"])
+            .current_dir(&dir)
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    let failure = exchange(vec![(400, "bad request")], true);
+    assert!(String::from_utf8_lossy(&failure.stdout).contains("bump · open"));
+    let interactive_reply = if protocol == "openai" {
+        r#"{"choices":[{"message":{"content":"`7 +`","tool_calls":[]},"finish_reason":"stop"}]}"#
+    } else {
+        r#"{"content":[{"type":"text","text":"```forth\n7 +\n```"}],"stop_reason":"end_turn"}"#
+    };
+    let interactive = exchange(vec![(200, interactive_reply)], true);
+    let output = String::from_utf8_lossy(&interactive.stdout);
+    assert!(
+        output.contains("bump · accepted") && output.contains("[ 12, 11 ]"),
+        "{output}"
+    );
+    assert!(!String::from_utf8_lossy(&interactive.stderr).contains(SECRET));
+    let r = exchange(vec![(200, reply)], false);
     assert!(r.status.success(), "{r:?}");
     let event: serde_json::Value = serde_json::from_slice(&r.stderr).unwrap();
     assert_eq!(event["returned_model"], "unit-1");
@@ -123,22 +162,22 @@ fn exercise(protocol: &str) {
     let saved = fs::read_to_string(&lock).unwrap();
     assert!(saved.contains("7 +") && saved.contains("unit") && !saved.contains(SECRET));
     for code in [307, 401, 429, 500] {
-        assert!(!check(vec![(code, SECRET)]).status.success());
+        assert!(!exchange(vec![(code, SECRET)], false).status.success());
         assert!(listener.accept().is_err());
     }
     let wrong = reply.replace("7 +", "8 +");
-    let failed = check(vec![(200, &wrong); 8]);
+    let failed = exchange(vec![(200, &wrong); 8], false);
     assert!(
         String::from_utf8_lossy(&failed.stderr).contains("8 HTTP calls"),
         "{failed:?}"
     );
     assert!(
-        !check(vec![(200, &reply.replace("7 +", SECRET))])
+        !exchange(vec![(200, &reply.replace("7 +", SECRET))], false)
             .status
             .success()
     );
     let encoded = reply.replace("7 +", r"private-test-\u006bey");
-    let leak = check(vec![(200, &encoded)]);
+    let leak = exchange(vec![(200, &encoded)], false);
     assert!(String::from_utf8_lossy(&leak.stderr).contains("credential in model response"));
     fs::write(&path, format!(r#"{config}api_key = "{SECRET}""#)).unwrap();
     assert!(!run(&["--model"], &trust).status.success());

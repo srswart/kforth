@@ -52,7 +52,12 @@ impl<'a> Selection<'a> {
                 Session::from_solutions(&project, &solutions)
                     .map_err(|e| format!("{}: {e}", path.display()))
             };
-            return super::terminal::run(load()?, Some(&load)).map_err(|e| e.to_string());
+            let config_dir = match self {
+                Self::Local(dir) => dir,
+                Self::Bundle(_, _) => Path::new("."),
+            };
+            return super::terminal::run(load()?, Some(&load), config_dir)
+                .map_err(|e| e.to_string());
         }
         let (path, project) = self.open()?;
         let source = project.assemble()?;
@@ -65,6 +70,19 @@ impl<'a> Selection<'a> {
 }
 
 pub(super) fn manage(args: &[OsString]) -> Result<(), String> {
+    let starter_dir = match args {
+        [action] if action == "init" => Some(Path::new(".")),
+        [action, dir] if action == "init" && valid(dir) => Some(Path::new(dir)),
+        _ => None,
+    };
+    if let Some(dir) = starter_dir {
+        project::starter(dir)?;
+        println!(
+            "Created {}. From the project directory, run kforth test --project .",
+            dir.join("kforth.project").display()
+        );
+        return Ok(());
+    }
     let [action, dir, rest @ ..] = args else {
         return Err(HELP.into());
     };

@@ -340,3 +340,97 @@ fn project_inspection_checks_both_locks() {
     );
     lab.fails(&["project", "bundle", "project", "out.kfb"], "goal");
 }
+
+#[test]
+fn starter_is_ready_to_check_test_run_and_bundle() {
+    let lab = Lab::new("starter");
+    for args in [&["project", "init"][..], &["project", "init", "another"]] {
+        lab.ok(args);
+    }
+    for dir in [".", "another"] {
+        lab.ok(&["check", "--project", dir]);
+        let result = lab.ok(&["test", "--project", dir]);
+        assert!(result.contains("passed"), "{result}");
+        let out = lab.repl(&["repl", "--project", dir], "main\n");
+        assert!(String::from_utf8_lossy(&out.stdout).contains("42"));
+    }
+    lab.fails(&["project", "init"], "already exists");
+    lab.ok(&["project", "bundle", ".", "starter.kfb"]);
+    lab.ok(&["check", "--bundle", "starter.kfb", "--lock", "kforth.lock"]);
+    let help = lab.ok(&["project", "init", "--help"]);
+    assert!(help.contains("main.kf") && !help.contains("--stdlib"));
+}
+
+#[test]
+fn starter_adopts_existing_source_and_preserves_conflicting_files() {
+    let lab = Lab::new("starter-conflicts");
+    let dir = lab.0.join("app");
+    fs::create_dir(&dir).unwrap();
+    let main = dir.join("main.kf");
+    let lock = dir.join("kforth.lock");
+    fs::write(&lock, "existing pins").unwrap();
+    lab.fails(&["project", "init", "app"], "already contains");
+    assert!(!main.exists() && !dir.join("kforth.project").exists());
+    assert_eq!(fs::read_to_string(&lock).unwrap(), "existing pins");
+    fs::remove_file(lock).unwrap();
+    fs::write(&main, ": main ( -- i32 ) 17 ;").unwrap();
+    lab.ok(&["project", "init", "app"]);
+    assert_eq!(fs::read_to_string(main).unwrap(), ": main ( -- i32 ) 17 ;");
+    lab.ok(&["check", "--project", "app"]);
+}
+
+#[test]
+fn init_installs_the_embedded_application_guide() {
+    let lab = Lab::new("application-guide");
+    let expected = fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/llm-guide.md")).unwrap();
+    lab.ok(&["init"]);
+    lab.ok(&["project", "init", "starter"]);
+    lab.ok(&["init", "adopted", "../combined.kf"]);
+    for subdir in [".", "starter", "adopted"] {
+        assert_eq!(
+            fs::read(lab.0.join(subdir).join("llm-guide.md")).unwrap(),
+            expected
+        );
+    }
+    let guide = fs::read_to_string(lab.0.join("starter/llm-guide.md")).unwrap();
+    for name in [
+        "prototype-contract",
+        "standard-library",
+        "specifications-and-synthesis",
+    ] {
+        let relative = format!("tech-direction/{name}.md");
+        assert!(guide.contains(&format!("]({relative})")));
+        assert_eq!(
+            fs::read(lab.0.join("starter").join(&relative)).unwrap(),
+            fs::read(
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("docs")
+                    .join(relative)
+            )
+            .unwrap()
+        );
+    }
+    let (_, example) = guide.split_once("```forth\n").unwrap();
+    let (program, _) = example.split_once("\n```").unwrap();
+    fs::write(lab.0.join("starter/main.kf"), program).unwrap();
+    lab.ok(&["check", "--project", "starter"]);
+    assert!(
+        lab.ok(&["test", "--project", "starter"])
+            .contains("4 passed, 0 failed")
+    );
+    assert_eq!(
+        lab.ok(&["init", "--help"]),
+        lab.ok(&["project", "init", "--help"])
+    );
+    let custom = lab.0.join("custom");
+    fs::create_dir_all(custom.join("tech-direction")).unwrap();
+    let annotated = custom.join("tech-direction/standard-library.md");
+    fs::write(&annotated, "Local vocabulary").unwrap();
+    fs::write(custom.join("llm-guide.md"), "Project conventions").unwrap();
+    lab.ok(&["project", "init", "custom"]);
+    assert_eq!(fs::read_to_string(annotated).unwrap(), "Local vocabulary");
+    assert_eq!(
+        fs::read_to_string(custom.join("llm-guide.md")).unwrap(),
+        "Project conventions"
+    );
+}

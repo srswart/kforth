@@ -153,7 +153,10 @@ pub fn import(bytes: &[u8], expected_lock: &str) -> Result<Project, String> {
         .filter_map(|s| s.strip_prefix("root "))
         .take(129)
         .collect();
-    if roots.is_empty() || roots.len() > 128 || !roots.iter().all(|s| manifest::package_name(s)) {
+    if (roots.is_empty() && expected_lock != lockfile::HEADER)
+        || roots.len() > 128
+        || !roots.iter().all(|s| manifest::package_name(s))
+    {
         return Err("invalid roots in expected lock".into());
     }
     let pins = lockfile::pins(expected_lock)?;

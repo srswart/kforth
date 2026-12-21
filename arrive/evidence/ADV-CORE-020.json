@@ -1,0 +1,15 @@
+[
+  {
+    "file": "src/synth/model.rs",
+    "quote": "                        || (format == ReplyFormat::Interactive",
+    "kind": "tried",
+    "basis": "observed",
+    "advance": "ADV-CORE-020",
+    "body": "A live Qwen MLX increment completed with finish reason stop, an empty tool_calls array and a single backtick-wrapped 1+. The original decoder reported incomplete or non-text before it reached the body check. Changing the token allowance alone did not install the word.",
+    "evidence": "Local LM Studio increment experiment, followed by a one-call installation and 4 bump returning 5. The OpenAI branch of native_permission_and_limits reproduces the envelope.",
+    "serves": {
+      "advance": "ADV-CORE-020",
+      "question": 3
+    }
+  }
+]

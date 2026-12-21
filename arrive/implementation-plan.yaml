@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-21T03:18:06Z'
+  updated_at: '2026-12-21T12:27:04Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -1281,6 +1281,13 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-SYNTH-008]
             notes: "Register model identities and bounded generation settings before sampling. Exercise a complete matched matrix with synthetic providers and keep exploratory model selection separate from the formal primary."
+          - id: ADV-CORE-020
+            advance_id: ADV-CORE-020
+            title: "Start a runnable project and generate a checked word in the native terminal"
+            status: done
+            owner: 081-freecast
+            dependencies: [ADV-CORE-019]
+            notes: "Verify scoped help, empty package lock, local provider selection and transactional goal installation."
       - id: phase-020e
         title: Phase 20E · Host integration and trusted delivery
         order: 32
@@ -1313,3 +1320,104 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-CORE-018, ADV-SYNTH-007]
             notes: "Only after a recorded 20D go decision. Request a word twice and count one search and two full checks on a capable host. Verify a trusted delivery and explicit refusal of an altered or untrusted response on a constrained receiver."
+  - id: pass-020
+    title: Checked WebAssembly component interfaces
+    order: 20
+    phases:
+      - id: phase-wit-abi
+        title: Agree the ABI and ship owned byte exports
+        order: 33
+        items:
+          - id: ADV-WIT-001
+            advance_id: ADV-WIT-001
+            title: "Agree the owned-byte export ABI"
+            status: done
+            owner: 081-freecast
+            dependencies: []
+            notes: "Approve the Stage 1 memory and ownership contract with the kforth maintainer and the downstream caller."
+          - id: ADV-WIT-002
+            advance_id: ADV-WIT-002
+            title: "Export owned bytes and UTF-8 text through canonical adapters"
+            status: done
+            owner: 081-freecast
+            dependencies: ["ADV-WIT-001"]
+            notes: "Make a Buffer-to-Buffer application word callable by a generic host byte pump."
+      - id: phase-wit-imports
+        title: Call a typed host and build a component
+        order: 34
+        items:
+          - id: ADV-WIT-003
+            advance_id: ADV-WIT-003
+            title: "Call a declared integer host function"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-WIT-002"]
+            notes: "Resolve an explicitly named module/function pair through a checked word with an integer effect."
+          - id: ADV-WIT-004
+            advance_id: ADV-WIT-004
+            title: "Transfer bytes and text through host imports"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-WIT-003"]
+            notes: "Use the Stage 1 value types in the opposite direction across a host import."
+          - id: ADV-WIT-005
+            advance_id: ADV-WIT-005
+            title: "Build a validated component from a selected WIT world"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-WIT-004"]
+            notes: "Produce the component artifact in one explicit build from local WIT inputs."
+      - id: phase-wit-http
+        title: Serve and echo requests with checked resources
+        order: 35
+        items:
+          - id: ADV-WIT-006
+            advance_id: ADV-WIT-006
+            title: "Track imported resource owners, borrows and child lifetimes"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-WIT-005"]
+            notes: "Give a Wasm resource a distinct kforth type and consume or drop it exactly once."
+          - id: ADV-WIT-007
+            advance_id: ADV-WIT-007
+            title: "Lower the WIT value shapes reached by incoming HTTP"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-WIT-005"]
+            notes: "Implement the selected aggregate and scalar layouts needed for the HTTP calls in the design."
+          - id: ADV-WIT-008
+            advance_id: ADV-WIT-008
+            title: "Serve a fixed response from an incoming-handler component"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-WIT-006", "ADV-WIT-007"]
+            notes: "Serve GET / from kforth with the versioned incoming-handler interface."
+          - id: ADV-WIT-009
+            advance_id: ADV-WIT-009
+            title: "Echo a bounded streaming POST body"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-WIT-008"]
+            notes: "Read multiple request chunks and write their exact bytes from kforth."
+      - id: phase-wit-decimal
+        title: Convert decimal values in the portable library
+        order: 36
+        items:
+          - id: ADV-STDLIB-006
+            advance_id: ADV-STDLIB-006
+            title: "Parse signed decimal bytes and return formatted integer text"
+            status: planned
+            owner: 081-freecast
+            dependencies: []
+            notes: "Give application code checked decimal conversion over bytes and an owned String result."
+      - id: phase-wit-consumer
+        title: Qualify the downstream bowling service
+        order: 37
+        items:
+          - id: ADV-WIT-010
+            advance_id: ADV-WIT-010
+            title: "Qualify the wrapper-free bowling service on wasmCloud"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-WIT-009", "ADV-STDLIB-006"]
+            notes: "Run the downstream scoring contract through a kforth-only application under wash dev."

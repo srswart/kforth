@@ -102,7 +102,7 @@ The UTF-8 root file and any [explicit library files](#phase-12-modules-and-libra
 - At a token boundary, `\` skips the rest of the line. A parenthesized comment ends at the first `)`, may span lines and does not nest. Inside a string both markers are literal. The first `(` after a definition name opens its mandatory checked signature. Put explanatory comments before the definition or after the signature.
 - **Upgrade from v0.3** — Rename words that differ only by case or collide with new built-ins. Mixed tokens like `2abc` are now names. An unknown one fails lookup. An overflowing decimal still fails parsing.
 
-User signatures permit `i32`, `String`, `Image`, `Buffer` and earlier [record](#phase-11-records-and-generic-words), [sequence](standard-library.md#sequences) or [map types](standard-library.md#ordered-maps), with zero or one output. Generic signatures can also bind `T`, `U` and `V`. Exported inputs and outputs must be `i32` when present. The literal type `str` denotes static text. Reference types occur only in built-in effects. The letters below denote types in the table, with each occurrence of a letter representing the same type. `R` denotes an owned `String`, `Image` or `Buffer`.
+User signatures permit `i32`, `String`, `Image`, `Buffer` and earlier [record](#phase-11-records-and-generic-words), [sequence](standard-library.md#sequences) or [map types](standard-library.md#ordered-maps), with zero or one output. Generic signatures can also bind `T`, `U` and `V`. The Rust-backed Wasm emitter also accepts owned `String` and `Buffer` alongside `i32` in export signatures. See the [owned export example](../llm-guide.md#export-owned-bytes-or-text). Other compiled targets support integer-only exports. The literal type `str` denotes static text. Reference types occur only in built-in effects. The letters below denote types in the table, with each occurrence of a letter representing the same type. `R` denotes an owned `String`, `Image` or `Buffer`.
 
 | Word | Consumed → produced | Rule |
 | --- | --- | --- |
@@ -315,7 +315,7 @@ A `generic:` declaration uses one or more variables from `T`, `U` and `V` in its
 
 The checker resolves names at definition time and checks stack operations and ownership again for each distinct concrete input list on demand. An unused generic can therefore contain a type error discovered only by a later call. A generic word has no direct execution token. Quote a concrete wrapper instead. Staged expressions cannot run a generic specialization. A compiler recipe may emit a concrete call. The shared generation allowances include specializations and their checked instructions. Nested conditionals, loops and new specializations share a limit of 32 levels while the checker descends through their bodies. Repeated calls at the same types reuse a private word within a check.
 
-The export interface stays integer-only. Extract an integer inside a word before exporting it. A failed interactive call publishes neither its result nor a new checked effect.
+To expose part of a record, extract a supported boundary value inside the exported word. A failed interactive call publishes neither its result nor a new checked effect.
 
 ### Phase 12 modules and libraries
 
@@ -338,7 +338,7 @@ This program returns 8 and exposes only `twice` to a Wasm host. The [full exampl
 | `use: M` | Bring a loaded module's public names into this scope from this point forward. Repeating the same import is harmless. Imports are local to each scope. |
 | `M::word` | Select one word from the current module or a directly imported module. Works with `'`, `postpone` and `make` too. |
 | `M::Point.x` | Read a field of a public record. Ordinary dotted word names take priority over projections. |
-| `export :` | Expose an integer-only root wrapper to the host. A module's `pub` declarations alone add no Wasm exports. |
+| `export :` | Expose a typed root wrapper to the host. A module's `pub` declarations alone add no Wasm exports. |
 
 Modules use the record name convention of an ASCII letter followed by letters, digits or underscores, up to 24 bytes. Word names keep Forth punctuation. The separator `::` is valid only in references. All matching ignores ASCII case. Module and local type names both contribute to nominal identity. Public records make their constructors and projections available together. Ownership and borrow checks still apply.
 

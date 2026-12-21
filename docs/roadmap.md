@@ -301,6 +301,8 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 The three extension advances are implemented. The [model review](evaluations/phase-20d-model-review.md) summarizes the local pilot, public GPT-4.1 and GPT-5.5 results, spending and formal decision criteria. The formal primary remains `gpt-4.1-2025-04-14`. [OpenAI preparation record](evaluations/phase-20d-openai-preparation.md) · [Lessons 140–142](learning/model-profiles.md)
 
+[ADV-CORE-020](../arrive/systems/081-freecast-core/advances/ADV-CORE-020.md) extends the native CLI with a runnable project starter, command-specific help and model-backed REPL goals. [Exercise](learning/terminal-projects.md)
+
 ## Phase 20E
 
 **Host integration and trusted delivery.** **Conditional on a recorded 20D go decision.** Exchange checked bodies with a coordinator, revalidate cache hits and authenticate delivery to constrained devices. A hold defers this work. [Experiment E](learning/roadmap-20a-20e.md#experiment-e).
@@ -313,3 +315,15 @@ The three extension advances are implemented. The [model review](evaluations/pha
 ## Phase 21
 
 **Small language model training and further evaluation.** Keep this phase number and objective. Plan the training advances after 20D has reported and 20E has shipped or been explicitly deferred. Carry forward the evaluation method and aggregate findings. Exclude the private goals, oracles, proposals and repairs from training and public practice.
+
+## Wasm component interfaces for HTTP applications
+
+The [design review and runnable baseline](tech-direction/wasm-components.md) trace the [bowling service request](kforth-extension-prompt.md) through a separate compiler workstream. Stage 1 is approved and implemented. [Run the owned export exercise](learning/wasm-exports.md). The later advances are planned. The decimal library work can run independently.
+
+| Milestone | Advances in delivery order |
+| --- | --- |
+| Agree the ABI and ship owned byte exports | [ADV-WIT-001](../arrive/systems/081-freecast-core/advances/ADV-WIT-001.md), [ADV-WIT-002](../arrive/systems/081-freecast-core/advances/ADV-WIT-002.md) |
+| Call a typed host and build a component | [ADV-WIT-003](../arrive/systems/081-freecast-core/advances/ADV-WIT-003.md), [ADV-WIT-004](../arrive/systems/081-freecast-core/advances/ADV-WIT-004.md), [ADV-WIT-005](../arrive/systems/081-freecast-core/advances/ADV-WIT-005.md) |
+| Serve and echo requests with checked resources | [ADV-WIT-006](../arrive/systems/081-freecast-core/advances/ADV-WIT-006.md), [ADV-WIT-007](../arrive/systems/081-freecast-core/advances/ADV-WIT-007.md), [ADV-WIT-008](../arrive/systems/081-freecast-core/advances/ADV-WIT-008.md), [ADV-WIT-009](../arrive/systems/081-freecast-core/advances/ADV-WIT-009.md) |
+| Convert decimal values in the portable library | [ADV-STDLIB-006](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-006.md) |
+| Qualify the downstream bowling service | [ADV-WIT-010](../arrive/systems/081-freecast-core/advances/ADV-WIT-010.md) |

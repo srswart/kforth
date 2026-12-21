@@ -11,6 +11,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+pub(super) const INTERACTIVE_DEADLINE: Duration = Duration::from_secs(120);
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Settings {
@@ -20,6 +22,8 @@ struct Settings {
     key_env: String,
     #[serde(default)]
     max_tokens: Option<u32>,
+    #[serde(default)]
+    repl_max_tokens: Option<u32>,
     #[serde(default)]
     legacy_max_tokens: bool,
     #[serde(default)]
@@ -46,6 +50,8 @@ pub(super) struct Client {
     config: Settings,
     start: Instant,
     local: bool,
+    deadline: Duration,
+    request_timeout: Duration,
     calls: u8,
     bytes: usize,
 }
@@ -53,6 +59,20 @@ impl Client {
     pub fn open(dir: &Path, start: Instant, profile: Option<&str>) -> Result<Self, String> {
         let client = Self::load(dir, start, profile)?;
         client.check_pin(&client.config.endpoint)?;
+        Ok(client)
+    }
+
+    pub fn interactive(dir: &Path, start: Instant, profile: Option<&str>) -> Result<Self, String> {
+        let mut client = Self::open(dir, start, profile)?;
+        client.config.max_tokens = Some(
+            client
+                .config
+                .repl_max_tokens
+                .or(client.config.max_tokens)
+                .unwrap_or(2048),
+        );
+        client.deadline = INTERACTIVE_DEADLINE;
+        client.request_timeout = client.deadline;
         Ok(client)
     }
 
@@ -77,7 +97,7 @@ impl Client {
                 models.remove(&name).ok_or("unknown model profile")?
             }
             (Config::Named { .. }, None) => {
-                return Err("select a named profile with --model NAME or KFORTH_MODEL".into());
+                return Err("select a named profile explicitly or set KFORTH_MODEL".into());
             }
             (Config::Flat(_), Some(_)) => return Err("named profile requires [models.NAME]".into()),
         };
@@ -109,6 +129,12 @@ impl Client {
                 "invalid provider settings, require HTTPS or explicit IPv4 loopback".into(),
             );
         }
+        if cfg
+            .repl_max_tokens
+            .is_some_and(|n| !(1..=2048).contains(&n))
+        {
+            return Err("repl_max_tokens must be in 1..2048".into());
+        }
         if !(1..=128).contains(&cfg.max_tokens.unwrap_or(128))
             || (cfg.provider == Protocol::Anthropic && cfg.legacy_max_tokens)
         {
@@ -118,6 +144,8 @@ impl Client {
             config: cfg,
             start,
             local,
+            deadline: Duration::from_secs(30),
+            request_timeout: Duration::from_secs(12),
             calls: 0,
             bytes: 0,
         })
@@ -264,7 +292,8 @@ impl Transport for Client {
         if self.calls >= 8 || self.bytes > 65536 || request.len() > 16384 {
             return Err("model request budget exhausted".into());
         }
-        let remaining = Duration::from_secs(30)
+        let remaining = self
+            .deadline
             .checked_sub(self.start.elapsed())
             .ok_or("model deadline exceeded")?;
         let cfg = &self.config;
@@ -273,7 +302,7 @@ impl Transport for Client {
         if contains_key(request) {
             return Err("credential in model request".into());
         }
-        let http = self.agent(remaining.min(Duration::from_secs(12)))?;
+        let http = self.agent(remaining.min(self.request_timeout))?;
         let post = self.auth(
             http.post(&cfg.endpoint)
                 .header("Content-Type", "application/json"),

@@ -608,6 +608,12 @@ Use the [public controls](phase-20d.md). The pilot tasks are reserved and exclud
 | R65 | Keep only `Withheld` as failure feedback alongside the previous public proposal. Check that distinctive hidden values and locations are absent from both serialized prompts. | Deleting only the expected value leaves the input exposed. |
 | W65 | `test: negative T{ -6 adjust -> -5 }T ;` passes with `: adjust ( i32 -- i32 ) 1+ ;`. Risk is 2/31 or about 6.5%. | `drop 1` fails. Using 2/48 masks the risk. |
 
+## Native terminal projects
+
+| ID | Expected observation | Counterexample |
+| --- | --- | --- |
+| D66 | The goal remains open. Calling `bump` reports an unknown word and the stack remains `[ 42 ]`. Retry `.ai bump PROFILE` or use `solve bump`. | A verified `1+` installs the word; `4 bump` then leaves `[ 42, 5 ]`. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.
@@ -616,3 +622,7 @@ For the completed Phase 14 baseline see the [trial report](../evaluations/phase-
 2. Report prediction, diagnosis, repair and writing separately. For code, record syntax and type acceptance, then behavior on multiple inputs. For printing words retain raw UTF-8 bytes, including trailing whitespace, and record the final stack independently. A valid signature alone earns no behavioral pass. Keep the response and first failing input so a human can explain the mistake.
 3. Treat this public set as practice. For an independent evaluation, create new tasks after freezing the teaching materials. Hold back whole compositions of words, their tests and answers from the model. Changing a literal in a worked solution provides weak evidence of transfer.
 4. For example, a learner who has seen individual stack shuffles and shared reads can be asked to combine them on an unfamiliar resource. Require the caller's extra stack value to survive. Keep that specific program and expected stack private until the run is complete.
+
+## D67 · Owned Wasm export
+
+Use [the byte-order exercise and its separate answer](wasm-exports.md). The host must receive [169, 195] for reverse-bytes on UTF-8 é and the original character for echo-text. Character reversal leaves this input unchanged. Omitting post-return prevents the next normal export. Run `python3 tests/components/owned.py target/debug/kforth` after building the CLI.

@@ -32,6 +32,19 @@ exit
 
 The second line leaves `[ 49 ]`. The rightmost value is the top of the stack.
 
+## Start a project
+
+```sh
+kforth project init hello
+cd hello
+kforth test --project .
+kforth repl --project .
+```
+
+Enter `main` to see `[ 42 ]`. Edit the definition and its assertion in `main.kf`. Inside an existing directory, `kforth init` uses that directory. Both init spellings install the [application guide](docs/llm-guide.md) as `llm-guide.md` beside the project descriptor. Give it to a coding agent along with the caller and your acceptance tests. For command examples try `kforth project init --help` or `kforth repl --help`.
+
+To generate a word in the terminal, declare a goal with a description and example, then run `.ai WORD PROFILE`. The [worked REPL exercise](docs/learning/terminal-projects.md) includes local model configuration and an offline alternative.
+
 ## Try a locked project offline
 
 Open `kforth.html`. Select **Libraries → Combined → Done**, review the caller and press **Run** for `[ 20 ]`. Choose **Difference** the same way for `[ 4 ]`. Both samples share one verified set of libraries. Press **Compile** to call the exported word with your own input or download its Wasm module.
