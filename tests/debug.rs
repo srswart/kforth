@@ -404,3 +404,14 @@ fn keeping_detached_snapshots_does_not_charge_copy_on_write() {
         90
     );
 }
+
+#[test]
+fn stepping_contracts_keeps_private_slots_out_of_the_body_stack(){
+    let src=": step ( x i32 -- r i32 ) requires{ x 0> } ensures{ r x > } 1+ ; 4 step";
+    let (result,stops)=trace(&mut Session::default(),src);
+    assert_eq!(result,"[ 5 ]");
+    for (token,want) in [("0>",vec!["4"]),("1+",vec!["4"]),(">",vec!["5","4"])]{
+        let frame=stops.iter().map(|s|s.active()).find(|f|&src[f.at.span.clone()]==token).unwrap();
+        assert_eq!(values(&frame.data),want,"at {token}");
+    }
+}
