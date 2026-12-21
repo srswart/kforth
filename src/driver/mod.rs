@@ -16,6 +16,7 @@ const HELP: &str = "Usage:
   kforth dap [--stdio]
   kforth repl [--lib module.kf | --stdlib NAME]...
   kforth solve <file.kf> | --project DIR [--goal NAME] [--offline | --model [PROFILE]] [--replay FILE]
+  kforth model inspect PROFILE [--check-access]   (from the configuration directory)
   kforth test <file.kf> [--seed U64] [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
   kforth check <file.kf> [--lib module.kf | --stdlib NAME]...
   kforth build <file.kf> [--contracts=off|trap] [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
@@ -76,6 +77,23 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
     #[cfg(not(target_arch = "wasm32"))]
     if verb == "lsp" && (args.is_empty() || matches!(args, [flag] if flag == "--stdio")) {
         return kforth::tooling::lsp::run().map_err(|e| e.to_string());
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if verb == "model" {
+        let [action, name, rest @ ..] = args else {
+            return Err(HELP.into());
+        };
+        if action != "inspect"
+            || !valid(name)
+            || !(rest.is_empty() || matches!(rest, [f] if f=="--check-access"))
+        {
+            return Err(HELP.into());
+        }
+        return provider::Client::inspect(
+            Path::new("."),
+            name.to_str().ok_or(HELP)?,
+            !rest.is_empty(),
+        );
     }
     if verb == "solve" {
         return solve::run(args);

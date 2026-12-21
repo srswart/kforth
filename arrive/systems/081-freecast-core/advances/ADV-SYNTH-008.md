@@ -6,21 +6,21 @@ advance:
   primary_component: "synth"
   components: ["synth"]
   started_at: "2026-12-21T04:45:00.415053206+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: 2026-12-21T04:50:23.315576+00:00
   review_time_estimate_minutes: 25
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["tests:integration", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -34,7 +34,7 @@ Describe the selected wire contract and check model availability explicitly. Exe
 ## Planned Implementation Tasks
 
 - [x] Confirm the work branch and review existing annotations.
-- [ ] Implement and exercise the public positive and negative controls.
+- [x] Implement and exercise the public positive and negative controls.
 
 ## Risk + Rollback
 
@@ -42,7 +42,13 @@ Unreviewed settings could invalidate the comparison or disclose data. Use offlin
 
 ## Evidence
 
-Pending implementation controls.
+The original CLI failed the new inspection control. All four native tests now pass, covering discovery, two loopback wire formats, bounded repair and redacted per-call usage. The configured OpenAI snapshot appeared in a live read-only listing.
+
+[Worked exercise](../../../../docs/learning/model-profiles.md#141--does-a-listed-model-understand-the-request).
+
+## Changes Made
+
+Added offline inspection, a separately pinned model listing and configurable bounded request fields. Recorded per-dispatch identity, generation settings, prompt digest, usage and estimated fees.
 
 ## Check for Understanding
 

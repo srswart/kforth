@@ -27,6 +27,7 @@ fn exercise(protocol: &str) {
         let r = Command::new(env!("CARGO_BIN_EXE_kforth"))
             .current_dir(&dir)
             .env("TEST_KEY", SECRET)
+            .env_remove("KFORTH_MODEL")
             .env("KFORTH_MODEL_TRUST", policy)
             .args(["solve", "goal.kf"])
             .args(flags)
@@ -58,6 +59,7 @@ fn exercise(protocol: &str) {
     let missing = Command::new(env!("CARGO_BIN_EXE_kforth"))
         .current_dir(&dir)
         .env_remove("TEST_KEY")
+        .env_remove("KFORTH_MODEL")
         .env("KFORTH_MODEL_TRUST", &trust)
         .args(["solve", "goal.kf", "--model"])
         .output()
@@ -67,6 +69,12 @@ fn exercise(protocol: &str) {
         "{missing:?}"
     );
     assert!(listener.accept().is_err());
+    let mut profiled =
+        format!("[models.fixture]\n{config}max_tokens=48\nprices={{input_nusd=3,output_nusd=7}}\n");
+    if protocol == "openai" {
+        profiled.push_str("legacy_max_tokens=true\nomit_temperature=true\n");
+    }
+    fs::write(&path, profiled).unwrap();
     let check = |replies: Vec<(u16, &str)>| -> Output {
         thread::scope(|scope| {
             let host=scope.spawn(||{
@@ -83,6 +91,10 @@ fn exercise(protocol: &str) {
                             let len:usize=head.split_once("content-length: ").unwrap().1.lines().next().unwrap().parse().unwrap();
                             if data.len()>=len {
                                 assert!(head.contains(if protocol=="openai"{"authorization: bearer private-test-key"}else{"x-api-key: private-test-key"}));
+                                let sent: serde_json::Value = serde_json::from_str(data).unwrap();
+                                assert_eq!(sent["max_tokens"],48);
+                                assert!(sent.get("max_completion_tokens").is_none());
+                                assert_eq!(sent.get("temperature").is_none(),protocol=="openai");
                                 assert!(!data.contains(SECRET));break
                             }
                         }
@@ -90,18 +102,24 @@ fn exercise(protocol: &str) {
                     write!(stream,"HTTP/1.1 {code} Reply\r\nLocation: {endpoint}/redirect\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
                 }
             });
-            let r = run(&["--model"], &trust);
+            let r = run(&["--model", "fixture"], &trust);
             host.join().unwrap();
             r
         })
     };
     let reply = if protocol == "openai" {
-        r#"{"choices":[{"finish_reason":"stop","message":{"content":"7 +"}}]}"#
+        r#"{"model":"unit-1","usage":{"prompt_tokens":20,"completion_tokens":2},"choices":[{"finish_reason":"stop","message":{"content":"7 +"}}]}"#
     } else {
-        r#"{"stop_reason":"end_turn","content":[{"type":"text","text":"7 +"}]}"#
+        r#"{"model":"unit-1","usage":{"input_tokens":20,"output_tokens":2},"stop_reason":"end_turn","content":[{"type":"text","text":"7 +"}]}"#
     };
     let r = check(vec![(200, reply)]);
     assert!(r.status.success(), "{r:?}");
+    let event: serde_json::Value = serde_json::from_slice(&r.stderr).unwrap();
+    assert_eq!(event["returned_model"], "unit-1");
+    assert_eq!(event["estimated_nusd"], 74);
+    assert_eq!(event["endpoint"], endpoint);
+    assert_eq!(event["generation"]["max_tokens"], 48);
+    assert_eq!(event["prompt_sha256"].as_str().unwrap().len(), 64);
     let saved = fs::read_to_string(&lock).unwrap();
     assert!(saved.contains("7 +") && saved.contains("unit") && !saved.contains(SECRET));
     for code in [307, 401, 429, 500] {
@@ -219,5 +237,77 @@ fn named_profiles_require_opt_in_and_preserve_the_trust_pin() {
     )
     .unwrap();
     assert!(String::from_utf8_lossy(&run(&["--model", "local"], "local").stderr).contains("trust"));
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn inspect_checks_declared_capabilities_without_a_completion() {
+    let dir = std::env::temp_dir().join(format!("kf-inspect-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}/v1", listener.local_addr().unwrap());
+    let cfg = format!(
+        "[models.local]\nprovider='openai'\nendpoint='{base}/chat/completions'\nmodel='qwen3:8b'\nkey_env='TEST_KEY'\nlegacy_max_tokens=true\nmax_tokens=48"
+    );
+    let path = dir.join("kforth.solve.toml");
+    fs::write(&path, &cfg).unwrap();
+    let run = |args: &[&str], pin: &str| {
+        Command::new(env!("CARGO_BIN_EXE_kforth"))
+            .current_dir(&dir)
+            .env("TEST_KEY", SECRET)
+            .env("KFORTH_MODEL_TRUST", pin)
+            .args(["model", "inspect", "local"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let offline = run(&[], "");
+    assert!(offline.status.success(), "{offline:?}");
+    assert!(String::from_utf8_lossy(&offline.stdout).contains("max_tokens"));
+    let pin = format!("openai {base}/models qwen3:8b TEST_KEY");
+    assert!(
+        !run(
+            &["--check-access"],
+            &pin.replace("/models ", "/chat/completions ")
+        )
+        .status
+        .success()
+    );
+    thread::scope(|s| {
+        let child = s.spawn(|| run(&["--check-access"], &pin));
+        listener.set_nonblocking(true).unwrap();
+        let mut stream = (0..200)
+            .find_map(|_| {
+                thread::sleep(Duration::from_millis(10));
+                listener.accept().ok()
+            })
+            .expect("missing discovery GET")
+            .0;
+        let mut line = String::new();
+        let mut reader = std::io::BufReader::new(&stream);
+        std::io::BufRead::read_line(&mut reader, &mut line).unwrap();
+        assert_eq!(line, "GET /v1/models HTTP/1.1\r\n");
+        loop {
+            line.clear();
+            std::io::BufRead::read_line(&mut reader, &mut line).unwrap();
+            if line == "\r\n" {
+                break;
+            }
+        }
+        let body = r#"{"data":[{"id":"qwen3:8b"}]}"#;
+        write!(
+            stream,
+            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        )
+        .unwrap();
+        assert!(child.join().unwrap().status.success());
+    });
+    fs::write(
+        &path,
+        cfg.replace("provider='openai'", "provider='anthropic'"),
+    )
+    .unwrap();
+    assert!(!run(&[], "").status.success());
     fs::remove_dir_all(dir).unwrap();
 }

@@ -1270,7 +1270,7 @@ passes:
           - id: ADV-SYNTH-008
             advance_id: ADV-SYNTH-008
             title: "Discover provider capabilities and check compatibility"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-CORE-019]
             notes: "Describe the selected wire contract and check model availability explicitly. Exercise the two body-only formats and compatible local or hosted gateways against the existing gate."

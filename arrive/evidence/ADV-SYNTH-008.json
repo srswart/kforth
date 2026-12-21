@@ -1,0 +1,12 @@
+[
+  {
+    "file": "src/driver/provider.rs",
+    "quote": "            && let Some(path) = std::env::var_os(\"SSL_CERT_FILE\")",
+    "kind": "tried",
+    "basis": "observed",
+    "topic": "resilience",
+    "advance": "ADV-SYNTH-008",
+    "body": "Both the sandboxed and outer native listings failed while a read-only Python lookup of the same model succeeded. Loading the CA bundle supplied by the environment made the native lookup succeed without changing the endpoint, key binding or TLS verification.",
+    "evidence": "Native inspect --check-access returned model_listed=true for gpt-4.1-2025-04-14 on the managed Cloud proxy."
+  }
+]

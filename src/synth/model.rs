@@ -12,6 +12,28 @@ pub enum Protocol {
     Anthropic,
 }
 
+/// Optional wire differences for compatible Chat Completions servers.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WireOptions {
+    pub legacy_max_tokens: bool,
+    pub omit_temperature: bool,
+}
+
+impl WireOptions {
+    pub fn fields(self, protocol: Protocol, tokens: u32) -> Value {
+        let field = if protocol == Protocol::Anthropic || self.legacy_max_tokens {
+            "max_tokens"
+        } else {
+            "max_completion_tokens"
+        };
+        let mut fields = json!({field: tokens});
+        if !self.omit_temperature {
+            fields["temperature"] = json!(0);
+        }
+        fields
+    }
+}
+
 impl Protocol {
     pub fn name(self) -> &'static str {
         match self {
@@ -19,7 +41,13 @@ impl Protocol {
             Self::Anthropic => "anthropic",
         }
     }
-    fn encode(self, request: &Request, model: &str, tokens: u32) -> Result<Vec<u8>, String> {
+    fn encode(
+        self,
+        request: &Request,
+        model: &str,
+        tokens: u32,
+        options: WireOptions,
+    ) -> Result<Vec<u8>, String> {
         // Include short worked traces, never answers from the private corpus.
         let primer: Value =
             serde_json::from_str(include_str!("../../tests/evaluation/primer.json")).unwrap();
@@ -32,14 +60,18 @@ impl Protocol {
         );
         let data = request.public();
         let user = json!({"role":"user","content":serde_json::to_string(&data).unwrap()});
-        let message = match self {
+        let mut message = match self {
             Self::Openai => {
-                json!({"model":model,"messages":[{"role":"system","content":system},user],"max_completion_tokens":tokens,"temperature":0})
+                json!({"model":model,"messages":[{"role":"system","content":system},user]})
             }
             Self::Anthropic => {
-                json!({"model":model,"system":system,"messages":[user],"max_tokens":tokens,"temperature":0})
+                json!({"model":model,"system":system,"messages":[user]})
             }
         };
+        message
+            .as_object_mut()
+            .unwrap()
+            .extend(options.fields(self, tokens).as_object().unwrap().clone());
         let bytes = serde_json::to_vec(&message).unwrap();
         if bytes.len() > LIMIT {
             return Err("model request exceeds 64 KiB".into());
@@ -101,6 +133,9 @@ impl Protocol {
 /// knows the model identity but never needs its API key or endpoint.
 pub trait Transport {
     fn settings(&self) -> (Protocol, &str, u32);
+    fn wire_options(&self) -> WireOptions {
+        WireOptions::default()
+    }
     /// Network transports count dispatched calls separately from proposals.
     fn dispatched(&self) -> Option<usize> {
         None
@@ -115,7 +150,7 @@ pub(super) struct Remote<'a> {
 impl Proposer for Remote<'_> {
     fn propose(&mut self, request: &Request) -> Result<Vec<String>, String> {
         let (protocol, model, tokens) = self.client.settings();
-        let bytes = protocol.encode(request, model, tokens)?;
+        let bytes = protocol.encode(request, model, tokens, self.client.wire_options())?;
         self.prompt = digest(&bytes);
         self.calls += 1;
         let response = self.client.send(&bytes)?;
@@ -179,8 +214,12 @@ mod tests {
     fn protocols_share_only_public_fields() {
         let p = inspect(SOURCE).unwrap();
         let req = Request::new(&p, 0);
-        let a = Protocol::Openai.encode(&req, "trial", 32).unwrap();
-        let b = Protocol::Anthropic.encode(&req, "trial", 32).unwrap();
+        let a = Protocol::Openai
+            .encode(&req, "trial", 32, WireOptions::default())
+            .unwrap();
+        let b = Protocol::Anthropic
+            .encode(&req, "trial", 32, WireOptions::default())
+            .unwrap();
         let a: Value = serde_json::from_slice(&a).unwrap();
         let b: Value = serde_json::from_slice(&b).unwrap();
         assert_eq!(a["messages"][0]["content"], b["system"]);
