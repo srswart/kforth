@@ -101,6 +101,10 @@ impl Protocol {
 /// knows the model identity but never needs its API key or endpoint.
 pub trait Transport {
     fn settings(&self) -> (Protocol, &str, u32);
+    /// Network transports count dispatched calls separately from proposals.
+    fn dispatched(&self) -> Option<usize> {
+        None
+    }
     fn send(&mut self, request: &[u8]) -> Result<Vec<u8>, String>;
 }
 pub(super) struct Remote<'a> {
@@ -139,6 +143,7 @@ pub(super) fn generate(
     cancel: impl Fn() -> bool,
     audit: &mut super::propose::Audit,
 ) -> Result<super::propose::Found, String> {
+    let before = client.dispatched().unwrap_or_default();
     let mut remote = Remote {
         client,
         prompt: String::new(),
@@ -151,7 +156,11 @@ pub(super) fn generate(
             } else {
                 &e
             };
-            format!("{} HTTP calls · {reason}", remote.calls)
+            let sent = remote
+                .client
+                .dispatched()
+                .map_or(remote.calls, |n| n.saturating_sub(before));
+            format!("{} · {reason}", super::count(sent, "HTTP call"))
         })?;
     let (protocol, name, _) = remote.client.settings();
     found.entry.origin.proposer = protocol.name().to_owned();

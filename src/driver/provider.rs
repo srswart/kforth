@@ -85,6 +85,9 @@ impl Client {
     }
 }
 impl Transport for Client {
+    fn dispatched(&self) -> Option<usize> {
+        Some(self.calls.into())
+    }
     fn settings(&self) -> (Protocol, &str, u32) {
         (self.config.provider, &self.config.model, 128)
     }
@@ -135,7 +138,10 @@ impl Transport for Client {
             .limit(65536)
             .read_to_vec()
             .map_err(|_| "invalid or oversized model response")?;
-        if contains_key(&bytes) {
+        // Even an escaped echo in a JSON string must never become a stored body.
+        let decoded = serde_json::from_slice::<serde_json::Value>(&bytes)
+            .map_err(|_| "invalid model JSON")?;
+        if contains_key(&bytes) || contains_key(decoded.to_string().as_bytes()) {
             return Err("credential in model response".into());
         }
         Ok(bytes)

@@ -227,7 +227,7 @@ fn solve_inner(
         writeln!(report, "{}\n- {old}\n+ {}", g.path, e.body).unwrap();
         writeln!(
             report,
-            "{}{} · {} in {} · {} HTTP calls",
+            "{}{} · {} in {} · {}",
             e.origin.proposer,
             e.origin
                 .model
@@ -235,11 +235,14 @@ fn solve_inner(
                 .map_or_else(String::new, |s| format!(" {s}")),
             count(e.origin.attempts, "attempt"),
             count(e.origin.rounds, "round"),
-            if e.origin.model.is_some() {
-                e.origin.attempts
-            } else {
-                0
-            }
+            count(
+                if e.origin.model.is_some() {
+                    e.origin.attempts
+                } else {
+                    0
+                },
+                "HTTP call"
+            )
         )
         .unwrap();
         writeln!(
@@ -326,8 +329,12 @@ impl Solutions {
             (
                 name.as_str(),
                 format!(
-                    "{} · {} · {} · {}",
+                    "{}{} · {} · {} · {}",
                     e.origin.proposer,
+                    e.origin
+                        .model
+                        .as_ref()
+                        .map_or_else(String::new, |s| format!(" {s}")),
                     count(e.origin.attempts, "attempt"),
                     e.hash,
                     e.body
