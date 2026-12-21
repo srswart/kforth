@@ -98,7 +98,7 @@ The UTF-8 root file and any [explicit library files](#phase-12-modules-and-libra
 ### Phase 6A names and comments
 
 - Word lookup, type names, commands and `export` ignore ASCII case. The dictionary, source diagnostics, text literals and Wasm export names retain their spelling. For example, call `2-Times?` as `2-times?` in kforth and as `exports["2-Times?"](7)` in JavaScript.
-- Names consist of printable ASCII characters excluding whitespace, `:`, `;`, `(`, `)`, `"` and `\`. The delimiter `--` and signed decimal tokens are unavailable as names. A sign followed only by digits or a sequence of digits must fit i32. Thus `-2` is a number and `-rot`, `2dup`, `2*` and `positive?` are words. Double quotes enclose single-line UTF-8 strings without escapes.
+- Names consist of printable ASCII characters excluding whitespace, `:`, `;`, `(`, `)`, `"` and `\`. The delimiter `--` and signed decimal tokens are unavailable as names. A sign followed only by digits or a sequence of digits must fit i32. Thus `-2` is a number and `-rot`, `2dup`, `2*` and `positive?` are words. Double quotes enclose single-line UTF-8 strings without escapes. The opt-in raw form `r#"{"key":1}"#` allows interior quotes and ends at the first `"#`.
 - At a token boundary, `\` skips the rest of the line. A parenthesized comment ends at the first `)`, may span lines and does not nest. Inside a string both markers are literal. The first `(` after a definition name opens its mandatory checked signature. Put explanatory comments before the definition or after the signature.
 - **Upgrade from v0.3** — Rename words that differ only by case or collide with new built-ins. Mixed tokens like `2abc` are now names. An unknown one fails lookup. An overflowing decimal still fails parsing.
 
@@ -127,6 +127,8 @@ User signatures permit `i32`, `String`, `Image`, `Buffer` and earlier [record](#
 | `&mut` | `R → R &mut R` | Retain the owner and add a loan only if no other loan exists. Sequences and maps also support this operation. |
 | `push` | `&mut String str →` | Append through the exclusive reference and end the loan. |
 | `len` | `&String → i32` | Return UTF-8 byte length and end the loan. Trap if it exceeds i32 range. On a shared buffer loan count bytes, and on a shared sequence or map loan count live entries. |
+| `utf8@` | `&String i32 → i32` | Read an unsigned byte and release the loan. |
+| `utf8-bytes` | `&String → Buffer` | Copy the UTF-8 bytes to an independent owner and release the loan. |
 | `utf8-prefix` | `&String i32 → String` | Copy a prefix ending at a valid UTF-8 boundary. End the loan. |
 | `bcopy` | `&Buffer &mut Buffer i32 i32 i32 →` | Copy a [checked range](storage.md#checked-ranges) of bytes and end both loans. |
 

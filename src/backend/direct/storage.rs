@@ -388,11 +388,11 @@ impl<'a> Storage<'a> {
             Op::Buffer => {
                 out.local_get(arg(0)).i32_const(0).call(self.allocate);
             }
-            Op::Clone => {
+            Op::Clone | Op::Utf8Bytes => {
                 out.local_get(arg(0)).i32_load(mem(0));
                 out.local_get(arg(0)).i32_load(mem(4)).call(self.allocate);
             }
-            Op::ReadByte => {
+            Op::ReadByte | Op::Utf8Byte => {
                 bounds(out, arg(0), arg(1));
                 out.local_get(arg(0))
                     .i32_load(mem(4))

@@ -178,6 +178,8 @@ pub enum Op<'a> {
     WriteByte,
     CopyBytes,
     Utf8Prefix,
+    Utf8Byte,
+    Utf8Bytes,
     Store,
     Parameter(usize),
     Splice(usize),
@@ -808,6 +810,18 @@ pub(crate) const BUILTINS: &[Builtin] = &[
         Op::Push,
     ),
     (
+        "utf8@",
+        "&String i32 -- i32",
+        "Read one UTF-8 byte and end the loan.",
+        Op::Utf8Byte,
+    ),
+    (
+        "utf8-bytes",
+        "&String -- Buffer",
+        "Copy UTF-8 bytes into a fresh buffer and end the loan.",
+        Op::Utf8Bytes,
+    ),
+    (
         "utf8-prefix",
         "&String i32 -- String",
         "Copy the first n bytes at a UTF-8 boundary and end the loan.",
@@ -1354,7 +1368,8 @@ fn take_inputs(
             Type::I32,
             Type::I32,
         ],
-        Op::Utf8Prefix => &[Type::Shared(Resource::String), Type::I32],
+        Op::Utf8Bytes => &[Type::Shared(Resource::String)],
+        Op::Utf8Byte | Op::Utf8Prefix => &[Type::Shared(Resource::String), Type::I32],
         Op::WriteByte => &[Type::Exclusive(Resource::Buffer), Type::I32, Type::I32],
         Op::Store => &[Type::I32, Type::Cell],
         Op::Integer(_) | Op::Parameter(_) | Op::Text(_) | Op::Depth | Op::Cr => {
@@ -2227,9 +2242,11 @@ impl<'a> Body<'a, '_> {
                 fresh(Type::Exclusive(args[0].ty.resource().unwrap())),
             ],
             Op::Cell(_) | Op::BufferCell(_) => unreachable!("generated cell declaration"),
-            Op::Buffer | Op::TakeBuffer => vec![fresh(Type::Buffer)],
+            Op::Utf8Bytes | Op::Buffer | Op::TakeBuffer => vec![fresh(Type::Buffer)],
             Op::WriteByte | Op::CopyBytes => vec![],
-            Op::BufferLen | Op::ReadByte | Op::Fetch | Op::Len => vec![fresh(Type::I32)],
+            Op::Utf8Byte | Op::BufferLen | Op::ReadByte | Op::Fetch | Op::Len => {
+                vec![fresh(Type::I32)]
+            }
             Op::Store | Op::PutBuffer => vec![],
             Op::Drop | Op::Push | Op::Cr | Op::Emit | Op::Print => vec![],
             Op::Channel => {

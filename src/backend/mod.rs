@@ -70,7 +70,9 @@ fn uses_sequences(words: &[Word<'_>]) -> bool {
 fn uses_buffers(words: &[Word<'_>]) -> bool {
     words.iter().filter(|w| w.emitted()).any(|w| {
         w.inputs.iter().any(|v| v.ty == Type::Buffer)
-            || w.instructions.iter().any(|i| i.op == Op::Buffer)
+            || w.instructions
+                .iter()
+                .any(|i| matches!(i.op, Op::Buffer | Op::Utf8Bytes))
     })
 }
 
@@ -189,10 +191,11 @@ pub extern "C" fn failed_call()->usize{__kf_call()}
         source.push_str("}\n");
     }
     // A bad boundary must unwind owned strings before the export traps.
-    let prefixes = words
-        .iter()
-        .filter(|w| w.emitted())
-        .any(|w| w.instructions.iter().any(|i| i.op == Op::Utf8Prefix));
+    let prefixes = words.iter().filter(|w| w.emitted()).any(|w| {
+        w.instructions
+            .iter()
+            .any(|i| matches!(i.op, Op::Utf8Prefix | Op::Utf8Byte))
+    });
     let managed = concurrent
         || !cells.is_empty()
         || !lengths.is_empty()
@@ -788,6 +791,11 @@ fn emit_word(
             Op::ReadSlot { borrow: true, .. } | Op::Borrow => format!("&v{}", args[0].id),
             Op::BorrowMut => format!("&mut v{}", args[0].id),
             Op::Push => format!("v{}.push_str(v{})", args[0].id, args[1].id),
+            Op::Utf8Bytes => format!("state.copy_utf8(v{})?", args[0].id),
+            Op::Utf8Byte => format!(
+                "i32::from(*v{}.as_bytes().get(v{} as usize).ok_or(\"UTF-8 byte index out of bounds\")?)",
+                args[0].id, args[1].id
+            ),
             Op::Utf8Prefix => {
                 let charge = if concurrent {
                     "tasks::text(part.len())?;"

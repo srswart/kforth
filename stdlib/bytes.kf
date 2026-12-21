@@ -10,4 +10,27 @@ module: Bytes
     \ source from count -- source and a new buffer of exactly count bytes
     pub : slice ( Buffer i32 i32 -- CopyResult )
         dup buffer -rot 0 swap copy-range ;
+
+    pub : from-text ( String -- Buffer ) & utf8-bytes nip ;
+
+    \ Start with the shorter length for a length mismatch. Visit bytes from
+    \ right to left so the last difference recorded is the first in the body.
+    pub : first-difference ( Buffer Buffer -- i32 )
+        swap & len >r swap & len r>
+        2dup = >r min dup r> if drop -1 then swap
+        begin dup 0> while
+            1- swap >r >r
+            swap & r@ b@ rot & r@ b@ rot <>
+            r> r> rot if drop dup else swap then
+        repeat drop >r 2drop r> ;
+
+    pub record: Cursor ( body Buffer offset i32 ) ;
+    pub record: ReadResult ( cursor Cursor byte i32 ) ;
+
+    \ EOF returns -1 and preserves the position. Each successful read advances it.
+    pub : read-next ( Cursor -- ReadResult )
+        Cursor.* >r & len r@ >
+        if & r@ b@ r> 1+ swap >r
+        else r> -1 >r then
+        Cursor r> ReadResult ;
 ;module

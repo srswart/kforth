@@ -35,3 +35,10 @@ Goal header with a restricted vocabulary
 Goal: n ( i32 -- i32 ) "next" using: 1+ ;
 ---
 (source_file (definition (word) (word) (effect)) (string) (word) (word) (word))
+
+==================
+Raw JSON with spaces and backslashes
+==================
+r#"{"label": "two words", "path": "a\b"}"# string
+---
+(source_file (string) (word))

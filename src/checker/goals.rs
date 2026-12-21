@@ -296,7 +296,7 @@ pub(crate) fn shape<'a>(
                 && matches!(name.as_str(), "begin" | "while" | "repeat" | "until"));
         if !(control
             || name.parse::<i32>().is_ok()
-            || name.starts_with('"')
+            || crate::syntax::literal(t.value).is_some()
             || plan.vocab.contains_key(&name))
         {
             return Err(Diagnostic::new(
@@ -307,8 +307,8 @@ pub(crate) fn shape<'a>(
     }
     if parser
         .iter()
-        .filter(|t| t.value.starts_with('"'))
-        .map(|t| t.value.len() - 2)
+        .filter_map(|t| crate::syntax::literal(t.value))
+        .map(str::len)
         .sum::<usize>()
         > 512
     {

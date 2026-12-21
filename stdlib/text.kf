@@ -4,4 +4,47 @@ module: Text
     \ Count UTF-8 bytes from the start. Keep both independent owners.
     pub : prefix ( String i32 -- PrefixResult )
         >r & r> utf8-prefix PrefixResult ;
+
+    \ Keep the magnitude negative so the complete i32 range is representable.
+    : append-digit ( String i32 -- String )
+        dup 5 < if
+            dup 2 < if 0= if "0" else "1" then
+            else dup 2 = if drop "2" else 3 = if "3" else "4" then then then
+        else
+            dup 7 < if 5 = if "5" else "6" then
+            else dup 7 = if drop "7" else 8 = if "8" else "9" then then then
+        then append ;
+
+    pub : decimal ( i32 -- String )
+        dup 0< if "-" string swap else "" string swap negate then
+        1000000000
+        begin 2dup / 0= over 1 > and while 10 / repeat
+        begin dup 0> while
+            2dup / 10 mod negate swap >r swap >r append-digit r> r> 10 /
+        repeat 2drop ;
+
+    pub record: ParsedDecimal ( value i32 valid i32 ) ;
+
+    \ Accumulate negatively. Positive 1 is an internal invalid sentinel.
+    : next-digit ( i32 i32 -- i32 )
+        48 - dup 0 10 within 0= if 2drop 1
+        else over 0> if 2drop 1
+        else over -214748364 < if 2drop 1
+        else 2dup 8 > swap -214748364 = and if 2drop 1
+        else swap 10 * swap - then then then then ;
+
+    : magnitude ( Buffer i32 -- i32 )
+        >r & len r@ = if drop 1
+        else 0
+            begin swap & len r@ > >r swap r> while
+                swap & r@ b@ rot swap next-digit r> 1+ >r
+            repeat nip
+        then r> drop ;
+
+    pub : parse-decimal ( Buffer -- ParsedDecimal )
+        & len 0= if drop 0 0
+        else & 0 b@ dup 45 = >r 43 = r@ or if 1 else 0 then magnitude
+            dup 0<= over -2147483648 <> r@ or and
+            if r@ 0= if negate then -1 else drop 0 0 then r> drop
+        then ParsedDecimal ;
 ;module

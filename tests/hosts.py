@@ -101,7 +101,7 @@ CASES = [
     ]),
     ("examples/ranges.kf", 2, [
         ("prefix-size", [0], 0), ("prefix-size", [2], 2), ("prefix-size", [3], 3),
-        ("octet", [0], 195), ("octet", [1], 169), ("octet", [2], 33),
+        ("text-octet", [1], 169), ("octet", [0], 195), ("octet", [1], 169), ("octet", [2], 33),
     ]),
     ("examples/clamp.kf", 10, [
         ("clamp", [-2, 0, 10], 0), ("clamp", [0, 0, 10], 0), ("clamp", [5, 0, 10], 5),

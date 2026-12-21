@@ -154,3 +154,29 @@ fn full_buffer_copy_charges_the_count_and_detaches_only_nonempty_writes() {
         "[ 0, 13 ]"
     );
 }
+
+#[test]
+fn raw_literals_and_utf8_copies_preserve_bytes_and_loan_checks() {
+    let mut s = project();
+    for text in ["", "a\0b", "é", r#"{"rolls":[7,4]}"#, r"a\b"] {
+        let source = format!("r#\"{text}\"# string");
+        for (i, b) in text.bytes().enumerate() {
+            assert_eq!(
+                s.submit(&format!("{source} & {i} utf8@ nip")).unwrap(),
+                format!("[ {b} ]")
+            );
+            s.submit("drop").unwrap();
+            assert_eq!(
+                s.submit(&format!("{source} from-text & {i} b@ nip"))
+                    .unwrap(),
+                format!("[ {b} ]")
+            );
+            s.submit("drop").unwrap();
+        }
+    }
+    for bad in ["r#\"line\nbreak\"#", "r#\"open\"", "r#\"text\"#dup"] {
+        assert!(s.submit(bad).is_err());
+    }
+    assert!(s.submit("\"x\" string &mut utf8-bytes").is_err());
+    assert!(s.submit("\"x\" string & -1 utf8@").is_err());
+}

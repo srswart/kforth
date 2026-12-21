@@ -10,4 +10,34 @@ export : octet ( i32 -- i32 )
     >r 3 buffer &mut 0 195 b! &mut 1 169 b! &mut 2 33 b!
     r> 1 slice CopyResult.destination & 0 b@ nip ;
 
+export : text-octet ( i32 -- i32 ) >r "é!" string & r> utf8@ nip ;
+
 : main ( -- i32 ) 2 prefix-size ;
+
+test: json-bytes
+    T{ r#"{"rolls":[7,4]}"# string & utf8-bytes nip & 1 b@ nip -> 34 }T
+    T{ "é" string & 1 utf8@ nip -> 169 }T
+    T{ r#""# string & len nip -> 0 }T
+    T{ r#"a\b"# string & 1 utf8@ nip -> 92 }T
+    T{ "é" string & 2 utf8@ nip -> trap }T ;
+
+test: readable-json
+    T{ r#"{"rolls":[7,4]}"# string from-text
+       r#"{"rolls":[7,3]}"# string from-text first-difference -> 12 }T
+    T{ -2147483648 decimal from-text "-2147483648" string from-text first-difference -> -1 }T
+    T{ 2147483647 decimal from-text parse-decimal ParsedDecimal.* -> 2147483647 -1 }T
+    T{ "-2147483648" string from-text parse-decimal ParsedDecimal.* -> -2147483648 -1 }T
+    T{ "2147483648" string from-text parse-decimal ParsedDecimal.* -> 0 0 }T
+    T{ "+" string from-text parse-decimal ParsedDecimal.* -> 0 0 }T
+    T{ "é" string from-text 0 Cursor read-next ReadResult.* >r
+       read-next ReadResult.* >r read-next ReadResult.* nip r> r> -> -1 169 195 }T ;
+
+test: decimal-grammar
+    T{ 0 decimal from-text "0" string from-text first-difference -> -1 }T
+    T{ -12 decimal from-text "-12" string from-text first-difference -> -1 }T
+    T{ 2147483647 decimal from-text "2147483647" string from-text first-difference -> -1 }T
+    T{ "+007" string from-text parse-decimal ParsedDecimal.* -> 7 -1 }T
+    T{ "" string from-text parse-decimal ParsedDecimal.* -> 0 0 }T
+    T{ "-2147483649" string from-text parse-decimal ParsedDecimal.* -> 0 0 }T
+    T{ "3 " string from-text parse-decimal ParsedDecimal.* -> 0 0 }T
+    T{ "x" string from-text "xy" string from-text first-difference -> 1 }T ;

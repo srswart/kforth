@@ -38,10 +38,10 @@ impl<'a> Parser<'a> {
             cases: vec![],
         };
         let mut t = self.next()?;
-        if t.value.starts_with('"') {
+        if let Some(intent) = super::literal(t.value) {
             g.intent = Some(Spanned {
                 span: t.span,
-                value: &t.value[1..t.value.len() - 1],
+                value: intent,
             });
             t = self.next()?;
         }
@@ -162,7 +162,7 @@ pub(crate) fn canonical(text: &str) -> Vec<String> {
         if t.value.is_empty() {
             break;
         }
-        tokens.push(if t.value.starts_with('"') {
+        tokens.push(if super::literal(t.value).is_some() {
             t.value.to_string()
         } else {
             t.value.to_ascii_lowercase()

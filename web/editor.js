@@ -201,7 +201,7 @@ function highlight() {
     numbers.append(number);
     const line = document.createElement("span");
     line.className = "line";
-    const tokens = /"[^"]*"?|\s+|\S+/gyu;
+    const tokens = /r#".*?(?:"#|$)|"[^"]*"?|\s+|\S+/gyu;
     while (tokens.lastIndex < text.length) {
       const start = tokens.lastIndex;
       const span = document.createElement("span");
@@ -224,7 +224,7 @@ function highlight() {
         if (expectSignature && token === "(") signature = true;
         if (signature) span.className = "signature";
         else if (name) span.className = "name";
-        else if (token.startsWith('"')) span.className = "string";
+        else if (token.startsWith('"') || token.startsWith('r#"')) span.className = "string";
         else if (/^[+-]?\d+$/.test(token)) span.className = "number";
         else if (keywords.has(token.toLowerCase())) span.className = "keyword";
         expectSignature = [":", "goal:", "law:", "record:", "generic:", "define:", "compiler:"].includes(name);

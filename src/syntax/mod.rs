@@ -524,15 +524,26 @@ impl<'a> Parser<'a> {
     }
 
     fn scan(&mut self, rest: &'a str, start: usize) -> Result<Spanned<&'a str>, Diagnostic> {
-        let len = if let Some(text) = rest.strip_prefix('"') {
-            let stop = text.find(['"', '\n', '\r']).unwrap_or(text.len());
-            if !text[stop..].starts_with('"') {
+        let delimiter = if rest.starts_with("r#\"") {
+            Some(("r#\"", "\"#"))
+        } else if rest.starts_with('"') {
+            Some(("\"", "\""))
+        } else {
+            None
+        };
+        let len = if let Some((open, close)) = delimiter {
+            let text = &rest[open.len()..];
+            let stop = text
+                .match_indices(['"', '\n', '\r'])
+                .find(|(i, token)| *token != "\"" || text[*i..].starts_with(close))
+                .map_or(text.len(), |(i, _)| i);
+            if !text[stop..].starts_with(close) {
                 return Err(Diagnostic::new(
-                    start..start + 1 + stop,
+                    start..start + open.len() + stop,
                     "unterminated string literal",
                 ));
             }
-            let end = stop + 2;
+            let end = open.len() + stop + close.len();
             if !rest[end..].is_empty() && !rest[end..].starts_with(char::is_whitespace) {
                 return Err(Diagnostic::new(
                     start..start + end,
@@ -945,6 +956,14 @@ pub(crate) fn identifier(text: &str) -> bool {
             .all(|b| b.is_ascii_graphic() && !b":;()\"\\".contains(&b))
 }
 
+pub(crate) fn literal(text: &str) -> Option<&str> {
+    if let Some(raw) = text.strip_prefix("r#\"") {
+        raw.strip_suffix("\"#")
+    } else {
+        text.strip_prefix('"')?.strip_suffix('"')
+    }
+}
+
 impl<'a> Spanned<&'a str> {
     fn expect(self, token: &str) -> Result<(), Diagnostic> {
         if self.value != token {
@@ -992,7 +1011,7 @@ impl<'a> Spanned<&'a str> {
         let text = self.value;
         let value = match text {
             _ if reference(text) => Token::Word(text),
-            _ if text.starts_with('"') => Token::Text(&text[1..text.len() - 1]),
+            _ if let Some(value) = literal(text) => Token::Text(value),
             _ if decimal(text) => Token::Integer(text.parse().map_err(|_| {
                 Diagnostic::new(self.span.clone(), "expected a signed 32-bit integer (i32)")
             })?),

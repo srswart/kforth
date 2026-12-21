@@ -221,3 +221,18 @@ Before adding a public word, check `words` in a fresh terminal, [the checker](..
 - Control words `if else then begin while repeat until` and checker names `export image str i32 variable constant buffer: make ' [ ] { }` are reserved. The two default words already occupy `space spaces`. The program entry `main` must be private with effect `( -- i32 )`. Record, sequence and map types also exclude `buffer string i32 image str`.
 - The console interprets commands such as `.s help words clear reset see exit quit` in command position. Keep new names distinct from these commands.
 - For portable exports avoid the `__` prefix and the [linker names](../../src/backend/mod.rs) `memory _start _initialize memcpy memset memmove memcmp abort malloc free realloc calloc rust_eh_personality`.
+
+
+## Protocol text and exact bytes
+
+| Word | Effect | Result |
+| --- | --- | --- |
+| `utf8@` | `&String i32 -- i32` | Read one unsigned octet and end the loan. A negative offset or an offset at or beyond the length traps. |
+| `utf8-bytes` | `&String -- Buffer` | End the loan and copy all UTF-8 bytes to a new owner. The normal 1 MiB allocation limit and 4 MiB buffer work budget apply. |
+| `Bytes::from-text` | `String -- Buffer` | Convert and discard the input owner. |
+| `Bytes::first-difference` | `Buffer Buffer -- i32` | Consume both owners. Return the first differing byte offset, the shorter length for a prefix, or −1 for equality. |
+| `Bytes::read-next` | `Cursor -- ReadResult` | From a nonnegative byte offset, return the updated cursor and unsigned byte. At EOF the offset stays put and the byte is −1. |
+| `Text::decimal` | `i32 -- String` | Format signed ASCII decimal, including zero and both i32 endpoints, without printing. |
+| `Text::parse-decimal` | `Buffer -- ParsedDecimal` | Parse the whole input. Accept one optional ASCII sign and one or more digits. Unpack to value and −1 on success, or zero and zero on failure. |
+
+Select these opt-in modules with `--stdlib bytes --stdlib text` for standalone files. In locked projects supply the ordinary module sources inline or through a locked source package. Import each module in the calling scope. The two primitive names are globally reserved.

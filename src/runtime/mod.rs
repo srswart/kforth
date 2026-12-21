@@ -701,14 +701,22 @@ impl Machine<'_, '_, '_> {
                     _ => unreachable!(),
                 },
                 Op::ReadSlot { borrow: true, .. } | Op::Borrow | Op::BorrowMut => Reference(id(0)),
-                Op::Len | Op::Utf8Prefix => {
+                Op::Utf8Bytes | Op::Utf8Byte | Op::Len | Op::Utf8Prefix => {
                     let Reference(owner) = get(0) else {
                         unreachable!()
                     };
                     let Owned(s) = slots[*owner].as_ref().unwrap() else {
                         unreachable!()
                     };
-                    if inst.op == Op::Len {
+                    if inst.op == Op::Utf8Bytes {
+                        Buffer(self.storage.copy_utf8(s)?)
+                    } else if inst.op == Op::Utf8Byte {
+                        Int(i32::from(
+                            *s.as_bytes()
+                                .get(get(1).integer() as usize)
+                                .ok_or("UTF-8 byte index out of bounds")?,
+                        ))
+                    } else if inst.op == Op::Len {
                         Int(i32::try_from(s.len()).map_err(|_| "string length exceeds i32")?)
                     } else {
                         let part = s

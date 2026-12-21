@@ -68,6 +68,14 @@ impl Store {
         Ok(())
     }
 
+    pub fn copy_utf8(&mut self, text: &str) -> Result<Buffer, &'static str> {
+        if text.len() > MAX_BUFFER {
+            return Err("UTF-8 bytes exceed buffer limit");
+        }
+        self.charge(text.len())?;
+        Ok(Buffer(Rc::new(text.as_bytes().to_vec())))
+    }
+
     pub fn allocate(&mut self, length: i32) -> Result<Buffer, &'static str> {
         let bytes = byte_length(length)?;
         self.charge(bytes)?;

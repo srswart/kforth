@@ -90,6 +90,8 @@ impl Loans {
             | Op::ReadByte
             | Op::WriteByte
             | Op::BufferLen
+            | Op::Utf8Bytes
+            | Op::Utf8Byte
             | Op::Utf8Prefix
             | Op::Len
             | Op::Push

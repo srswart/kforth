@@ -430,6 +430,8 @@ pub(super) fn reviewed(op: Op<'_>) -> bool {
         | Op::SequenceLen
         | Op::BufferLen
         | Op::ReadByte
+        | Op::Utf8Bytes
+        | Op::Utf8Byte
         | Op::Utf8Prefix
         | Op::Quote(_)
         | Op::Execute
