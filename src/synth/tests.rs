@@ -160,39 +160,57 @@ fn verify_locks_even_when_effects_match() {
 }
 
 #[test]
-fn overloads_and_return_states_keep_possible_bodies(){
- let owner=r#"goal: bytes ( String -- i32 ) using: & len nip T{ "hé" string bytes -> 3 }T ;"#;
- let p=inspect(owner).unwrap();
- assert_eq!(propose::search(&p,0,&mut enumerate::Enumeration::new(&p,0),0,||false).unwrap().entry.body,"& len nip");
- // Compare all 1 + 3 + ... + 3^6 choices with ordinary checking.
- let p=inspect("goal: g ( i32 -- i32 ) using: >r r> drop T{ 1 g -> 1 }T ;").unwrap();
- let mut exhaustive=vec![];
- for depth in 0..=6{
- for mut i in 0..3_usize.pow(depth){
- let mut tokens=vec![];
- for _ in 0..depth{ tokens.push([">r","r>","drop"][i%3]);i/=3; }
- let text=tokens.join(" ");
- if crate::check(&format!(": f ( i32 -- i32 ) {text} ;")).is_ok(){exhaustive.push(text);}
- }
- }
- exhaustive.sort();
- let mut actual=enumerate::Enumeration::new(&p,0).collect::<Vec<_>>();
- actual.sort();assert_eq!(actual,exhaustive);
+fn overloads_and_return_states_keep_possible_bodies() {
+    let owner = r#"goal: bytes ( String -- i32 ) using: & len nip T{ "hé" string bytes -> 3 }T ;"#;
+    let p = inspect(owner).unwrap();
+    assert_eq!(
+        propose::search(&p, 0, &mut enumerate::Enumeration::new(&p, 0), 0, || false)
+            .unwrap()
+            .entry
+            .body,
+        "& len nip"
+    );
+    // Compare all 1 + 3 + ... + 3^6 choices with ordinary checking.
+    let p = inspect("goal: g ( i32 -- i32 ) using: >r r> drop T{ 1 g -> 1 }T ;").unwrap();
+    let mut exhaustive = vec![];
+    for depth in 0..=6 {
+        for mut i in 0..3_usize.pow(depth) {
+            let mut tokens = vec![];
+            for _ in 0..depth {
+                tokens.push([">r", "r>", "drop"][i % 3]);
+                i /= 3;
+            }
+            let text = tokens.join(" ");
+            if crate::check(&format!(": f ( i32 -- i32 ) {text} ;")).is_ok() {
+                exhaustive.push(text);
+            }
+        }
+    }
+    exhaustive.sort();
+    let mut actual = enumerate::Enumeration::new(&p, 0).collect::<Vec<_>>();
+    actual.sort();
+    assert_eq!(actual, exhaustive);
 }
 
 #[test]
-fn interrupted_or_racing_publication_preserves_the_prior_revision(){
- let dir=std::env::temp_dir().join(format!("kf-revision-{}",std::process::id()));
- std::fs::create_dir(&dir).unwrap();
- let path=dir.join(FILE);
- let update=solve(ID,None,None,None,0,||false).unwrap();
- assert!(solve(ID,None,None,None,0,||true).is_err());
- publish(&path,None,&update,||Ok(())).unwrap();
- let second=solve(ID,Some(&update.lock),None,None,1,||false).unwrap();
- assert!(publish(&path,Some(&update.lock),&second,||Err("source changed".into())).is_err());
- assert_eq!(read(&path).unwrap().as_deref(),Some(update.lock.as_str()));
- publish(&path,Some(&update.lock),&second,||Ok(())).unwrap();
- assert!(publish(&path,Some(&update.lock),&update,||Ok(())).is_err());
- assert_eq!(read(&path).unwrap().unwrap(),second.lock);
- std::fs::remove_file(path).unwrap();std::fs::remove_dir(dir).unwrap();
+fn interrupted_or_racing_publication_preserves_the_prior_revision() {
+    let dir = std::env::temp_dir().join(format!("kf-revision-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    let path = dir.join(FILE);
+    let update = solve(ID, None, None, None, 0, || false).unwrap();
+    assert!(solve(ID, None, None, None, 0, || true).is_err());
+    publish(&path, None, &update, || Ok(())).unwrap();
+    let second = solve(ID, Some(&update.lock), None, None, 1, || false).unwrap();
+    assert!(
+        publish(&path, Some(&update.lock), &second, || Err(
+            "source changed".into()
+        ))
+        .is_err()
+    );
+    assert_eq!(read(&path).unwrap().as_deref(), Some(update.lock.as_str()));
+    publish(&path, Some(&update.lock), &second, || Ok(())).unwrap();
+    assert!(publish(&path, Some(&update.lock), &update, || Ok(())).is_err());
+    assert_eq!(read(&path).unwrap().unwrap(), second.lock);
+    std::fs::remove_file(path).unwrap();
+    std::fs::remove_dir(dir).unwrap();
 }

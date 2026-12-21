@@ -42,11 +42,22 @@ impl Enumeration {
             let effect = effect
                 .split_once("( ")
                 .map_or(effect.as_str(), |(_, s)| s.trim_end_matches(')'));
-            if let Some((a, b)) = effect.split_once("--") {
+            // Overloads with identical heights (e.g. len on String and
+            // Buffer) describe one prefix, not a series of effects.
+            let mut heights = vec![];
+            for variant in effect.split(" | ") {
+                if let Some((a, b)) = variant.split_once("--") {
+                    let shape = (a.split_whitespace().count(), b.split_whitespace().count());
+                    if !heights.contains(&shape) {
+                        heights.push(shape);
+                    }
+                }
+            }
+            for (take, give) in heights {
                 words.push(Word {
-                    name,
-                    take: a.split_whitespace().count(),
-                    give: b.split_whitespace().count(),
+                    name: name.clone(),
+                    take,
+                    give,
                 });
             }
         }
