@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 pub(super) const BATCH: usize = 512;
 const ROUNDS: usize = 8;
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub(super) struct Request {
     goal: String,
     signature: String,
@@ -22,7 +22,43 @@ pub(super) struct Request {
     repair: Option<(String, String)>,
 }
 impl Request {
-    fn new(p: &Program<'_>, n: usize) -> Self {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn public(&self) -> Self {
+        use crate::syntax::goals::visible;
+        let mut data = self.clone();
+        data.signature = visible(&data.signature, true);
+        for text in data.examples.iter_mut().chain(&mut data.clauses) {
+            *text = visible(text, false);
+        }
+        for law in &mut data.laws {
+            *law = visible(law, true);
+        }
+        // Raw compiler errors can include spans, source names and law witnesses.
+        // Body-relative offsets are safe. Withheld feedback is just a stage.
+        if let Some((_, error)) = &mut data.repair {
+            let stage = error.split(" · ").next().unwrap_or_default();
+            let mut safe = stage.to_string();
+            if matches!(stage, "Shape" | "Check") {
+                safe.push_str(if stage == "Shape" {
+                    " · use only permitted words and balanced syntax"
+                } else {
+                    " · check stack types, loans and return stack"
+                });
+                for label in ["body byte ", "loan at byte "] {
+                    if let Some((_, suffix)) = error.split_once(label) {
+                        let digits: String =
+                            suffix.chars().take_while(char::is_ascii_digit).collect();
+                        if !digits.is_empty() {
+                            safe.push_str(&format!(" · {label}{digits}"))
+                        }
+                    }
+                }
+            }
+            *error = safe;
+        }
+        data
+    }
+    pub(super) fn new(p: &Program<'_>, n: usize) -> Self {
         let g = &p.input.goals[n];
         let plan = &p.plans[n];
         let def = &p.input.definitions[g.index];
@@ -64,6 +100,9 @@ impl Request {
 }
 pub(super) trait Proposer {
     fn propose(&mut self, request: &Request) -> Result<Vec<String>, String>;
+    fn stop_at_first(&self) -> bool {
+        self.ordered()
+    }
     fn ordered(&self) -> bool {
         false
     }
@@ -92,6 +131,9 @@ pub(super) struct Attempt {
     body: String,
     seed: u64,
     outcome: String,
+    inconclusive: bool,
+    #[cfg(not(target_arch = "wasm32"))]
+    gate_ns: u64,
 }
 #[derive(Debug)]
 pub(super) struct Found {
@@ -106,6 +148,22 @@ pub(super) fn search(
     time: u64,
     cancel: impl Fn() -> bool,
 ) -> Result<Found, String> {
+    record(p, n, proposer, time, cancel, &mut Audit::default())
+}
+
+#[derive(Default)]
+pub(super) struct Audit {
+    pub attempts: Vec<Attempt>,
+    pub exhausted: bool,
+}
+pub(super) fn record(
+    p: &Program<'_>,
+    n: usize,
+    proposer: &mut dyn Proposer,
+    time: u64,
+    cancel: impl Fn() -> bool,
+    audit: &mut Audit,
+) -> Result<Found, String> {
     let mut request = Request::new(p, n);
     if request.examples.is_empty() && request.laws.is_empty() {
         return Err("goal needs examples or a law".into());
@@ -115,7 +173,7 @@ pub(super) fn search(
         return Err("request exceeds 64 KiB".into());
     }
     let prompt = digest(bytes);
-    let mut trace = vec![];
+    let trace = &mut audit.attempts;
     let mut best = None;
     let mut rounds = 0;
     let mut last = String::new();
@@ -140,7 +198,11 @@ pub(super) fn search(
                 return Err("solve cancelled".into());
             }
             let attempt = trace.len() + 1;
+            #[cfg(not(target_arch = "wasm32"))]
+            let start = std::time::Instant::now();
             let result = gate::check(p, n, &body);
+            #[cfg(not(target_arch = "wasm32"))]
+            let gate_ns = start.elapsed().as_nanos() as u64;
             let outcome = match &result {
                 Ok(_) => "accepted".into(),
                 Err(e) => {
@@ -168,13 +230,16 @@ pub(super) fn search(
                 body: body.clone(),
                 seed: SEED,
                 outcome,
+                inconclusive: result.as_ref().is_err_and(|e| e.inconclusive),
+                #[cfg(not(target_arch = "wasm32"))]
+                gate_ns,
             });
             if let Ok(counts) = result {
                 let length = crate::syntax::goals::lexemes(&body).unwrap().len();
                 if best.as_ref().is_none_or(|(words, _, _)| length < *words) {
                     best = Some((length, body, counts));
                 }
-                if proposer.ordered() {
+                if proposer.stop_at_first() {
                     break 'rounds;
                 }
             }
@@ -184,6 +249,7 @@ pub(super) fn search(
         return Err("solve cancelled".into());
     }
     let Some((_, body, counts)) = best else {
+        audit.exhausted = true;
         let reason = limit.map_or(last, |m| format!("inconclusive · {m}"));
         return Err(format!(
             "search exhausted after {} in {}, 0 HTTP calls · {reason}",
@@ -202,9 +268,10 @@ pub(super) fn search(
         rounds,
         prompt,
         unix_seconds: time,
+        model: None,
     };
     Ok(Found {
         entry: Entry::record(&request.goal, &body, identity(p, n), origin, counts),
-        trace,
+        trace: std::mem::take(trace),
     })
 }

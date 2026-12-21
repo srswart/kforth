@@ -19,6 +19,8 @@ pub(super) struct Provenance {
     pub rounds: usize,
     pub prompt: String,
     pub unix_seconds: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -90,7 +92,13 @@ pub(super) fn decode(text: &str) -> Result<Lock, String> {
             || e.policy != POLICY
             || e.law_seed != SEED
             || e.split_seed != SPLIT
-            || !matches!(e.origin.proposer.as_str(), "enumerate" | "replay")
+            || !match (e.origin.proposer.as_str(), &e.origin.model) {
+                ("enumerate" | "replay", None) => true,
+                ("openai" | "anthropic", Some(id)) => {
+                    valid_model(id) && e.origin.attempts == e.origin.rounds
+                }
+                _ => false,
+            }
             || !(1..=8).contains(&e.origin.rounds)
             || !(1..=4096).contains(&e.origin.attempts)
         {
@@ -154,4 +162,12 @@ pub(super) fn identity(p: &Program<'_>, n: usize) -> (String, String) {
         digest(spec.to_string()),
         digest(serde_json::to_vec(&plan.vocab).unwrap()),
     )
+}
+
+pub(super) fn valid_model(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 128
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-._:/".contains(&b))
 }

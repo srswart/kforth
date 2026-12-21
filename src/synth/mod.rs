@@ -1,4 +1,4 @@
-//! Offline synthesis. The driver owns file access and publication.
+//! Checked synthesis. The driver owns file access and publication.
 mod enumerate;
 mod gate;
 mod lock;
@@ -140,6 +140,27 @@ pub fn solve(
     time: u64,
     cancel: impl Fn() -> bool,
 ) -> Result<Update, String> {
+    solve_inner(
+        source,
+        previous,
+        goal,
+        replay,
+        time,
+        cancel,
+        #[cfg(not(target_arch = "wasm32"))]
+        None,
+    )
+}
+
+fn solve_inner(
+    source: &str,
+    previous: Option<&str>,
+    goal: Option<&str>,
+    replay: Option<&str>,
+    time: u64,
+    cancel: impl Fn() -> bool,
+    #[cfg(not(target_arch = "wasm32"))] mut transport: Option<&mut dyn model::Transport>,
+) -> Result<Update, String> {
     use std::fmt::Write;
     if source.len() > 1024 * 1024 {
         return Err("solve input exceeds 1 MiB".into());
@@ -162,22 +183,39 @@ pub fn solve(
             )
             .unwrap();
         }
-        let found = if let Some(text) = replay {
+        let mut offline = propose::Audit::default();
+        let local = if let Some(text) = replay {
             if text.len() > 65536 || text.lines().count() > 8 {
                 return Err("replay expects up to eight body lines within 64 KiB".into());
             }
             let mut replay = propose::Replay::new(text.lines().map(|s| vec![s.into()]).collect());
             propose::search(&p, i, &mut replay, time, &cancel)
         } else {
-            propose::search(
+            propose::record(
                 &p,
                 i,
                 &mut enumerate::Enumeration::new(&p, i),
                 time,
                 &cancel,
+                &mut offline,
             )
-        }
-        .map_err(|e| format!("{} · {e}", g.path))?;
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        let local = if offline.exhausted
+            && let Some(client) = transport.as_deref_mut()
+        {
+            writeln!(
+                report,
+                "Enumeration exhausted after {}",
+                count(offline.attempts.len(), "attempt")
+            )
+            .unwrap();
+            trace.push(serde_json::to_string(&offline.attempts).unwrap());
+            model::generate(&p, i, client, time, &cancel, &mut propose::Audit::default())
+        } else {
+            local
+        };
+        let found = local.map_err(|e| format!("{} · {e}", g.path))?;
         let e = found.entry;
         let [shown, laws, hidden] = e.passed;
         let old = solutions
@@ -187,10 +225,19 @@ pub fn solve(
         writeln!(report, "{}\n- {old}\n+ {}", g.path, e.body).unwrap();
         writeln!(
             report,
-            "{} · {} in {} · 0 HTTP calls",
+            "{}{} · {} in {} · {} HTTP calls",
             e.origin.proposer,
+            e.origin
+                .model
+                .as_ref()
+                .map_or_else(String::new, |s| format!(" {s}")),
             count(e.origin.attempts, "attempt"),
-            count(e.origin.rounds, "round")
+            count(e.origin.rounds, "round"),
+            if e.origin.model.is_some() {
+                e.origin.attempts
+            } else {
+                0
+            }
         )
         .unwrap();
         writeln!(

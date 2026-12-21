@@ -170,3 +170,27 @@ pub(crate) fn canonical(text: &str) -> Vec<String> {
     }
     tokens
 }
+
+// Strip comments from public snippets without changing case or string contents.
+// Signatures retain their enclosing parentheses. Laws have one typed header.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn visible(source: &str, header: bool) -> String {
+    let mut p = Parser { source, offset: 0 };
+    let mut effect = false;
+    let mut pending = header;
+    let mut out = vec![];
+    while let Ok(t) = p.next_token(!pending && !effect) {
+        if t.value.is_empty() {
+            break;
+        }
+        if t.value == "(" {
+            pending = false;
+            effect = true
+        }
+        if t.value == ")" {
+            effect = false
+        }
+        out.push(t.value);
+    }
+    out.join(" ")
+}

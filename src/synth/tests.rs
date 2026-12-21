@@ -27,6 +27,7 @@ fn lock_identity_and_integrity() {
             rounds: 1,
             prompt: crate::packages::lockfile::digest("a"),
             unix_seconds: 0,
+            model: None,
         },
         [1, 1, 0],
     );
