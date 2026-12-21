@@ -1,0 +1,15 @@
+[
+  {
+    "file": "crates/kforth-arm64-runtime/src/lib.rs",
+    "quote": "let retained = if success && s.saved.is_some() {",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "My first probe runner checked retained bytes at every successful exit. An assertion calling exceed on the retained fixture then trapped on ARM, while both the interpreter and Rust-backed native returned [0]. The next assertion on all three observed the original cell.",
+    "advance": "ADV-ARM64-005",
+    "serves": {
+      "advance": "ADV-ARM64-005",
+      "question": 3
+    },
+    "evidence": "ADV-ARM64-005; see docs/evaluations/arm64-resources.md and tests/arm64_macos/"
+  }
+]

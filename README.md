@@ -220,7 +220,7 @@ On an Apple Silicon Mac with the Command Line Tools installed, build a standalon
 exe=$(cargo run --quiet --locked -- build examples/math.kf --target arm64-macos-direct) && "$exe"
 ```
 
-This prints 49. Integer arithmetic, branches, loops, staged words and UTF-8 output are supported. The resulting executable uses the macOS system library. [Trace the result and output paths](docs/learning/arm64-integer.md).
+This prints 49. Integer arithmetic, control flow, staged words, UTF-8 output, cells and owned strings and buffers are supported. Run compiled assertions and laws with `kforth test --project . --target arm64-macos-direct`. [Trace ownership through a call](docs/learning/arm64-resources.md). The resulting executable uses the macOS system library. [Trace the result and output paths](docs/learning/arm64-integer.md).
 
 ## Try direct WebAssembly generation
 

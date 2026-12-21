@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-21T18:06:30Z'
+  updated_at: '2026-12-21T18:22:44Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -1491,21 +1491,21 @@ passes:
           - id: "ADV-ARM64-004"
             advance_id: "ADV-ARM64-004"
             title: "Move and borrow resources through the native runtime ABI"
-            status: "planned"
+            status: "done"
             owner: "081-freecast"
             dependencies: ["ADV-ARM64-003", "ADV-CORE-021"]
             notes: "Cells, owned buffers and UTF-8 strings cross generated calls with checked ownership, work accounting and exactly one cleanup on success or failure."
           - id: "ADV-ARM64-005"
             advance_id: "ADV-ARM64-005"
             title: "Run compiled assertions and isolate a failed probe"
-            status: "planned"
+            status: "done"
             owner: "081-freecast"
             dependencies: ["ADV-ARM64-004"]
             notes: "kforth test can execute ARM64 examples, capture stack observations and distinguish a reported kforth trap from a crashed process."
           - id: "ADV-ARM64-006"
             advance_id: "ADV-ARM64-006"
             title: "Qualify the native bowling scorer with owned requests"
-            status: "planned"
+            status: "done"
             owner: "081-freecast"
             dependencies: ["ADV-ARM64-005"]
             notes: "A native test adapter invokes the actual downstream checked scorer and observes its reply bytes and status across repeated requests."

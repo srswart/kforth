@@ -270,3 +270,5 @@
 {"id": "D70", "version": "0.12.0", "kind": "diagnose", "prompt": "A JSON parser skips bytes 9 through 13 and 32. Diagnose the error and give an input that distinguishes the corrected class."}
 {"id":"T71","version":"0.12.0","kind":"trace","prompt":"Trace 2 3 < 42 and on the ARM64 integer target. Which wrong true value passes an IF test and fails this mask?"}
 {"id":"D71","version":"0.12.0","kind":"diagnose","prompt":"A command runs 65 emit before dividing by zero. Predict its exit status and output streams. Which part of the ARM64 command should decide when to publish the byte?"}
+{"id":"T72","version":"0.12.0","kind":"trace","prompt":"Trace 1 buffer clone mark drop read-first, where mark writes 7 to byte zero and read-first consumes a buffer and returns byte zero. Which allocation survives each call?"}
+{"id":"D72","version":"0.12.0","kind":"diagnose","prompt":"A native probe writes a variable, emits a byte and traps. Predict its record and the variable in the next tuple. How would a runner exit with no records differ?"}

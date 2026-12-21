@@ -64,7 +64,7 @@ Enter `solve bump` for offline enumeration, or `.ai bump local` to use a configu
 | --- | --- | --- |
 | `native` (default) | Host executable; private `: main ( -- i32 )` supplies its printed result. | kforth generates Rust and builds with Cargo and a native linker. Run the executable. |
 | `wasm` | WebAssembly module for a browser or JavaScript host. Provide at least one `export :` word and call it by name. | Rust/Cargo with `wasm32-unknown-unknown`. Instantiate the module in JavaScript. |
-| `arm64-macos-direct` | Standalone Apple Silicon Mach-O from a private integer `main`. Supports integer arithmetic, control flow, staged words and UTF-8 command output. | Build on Apple Silicon with Apple Command Line Tools. Run the printed path directly. Use the interpreter or `native` for assertions and laws. |
+| `arm64-macos-direct` | Standalone Apple Silicon Mach-O from a private integer `main`. Supports integer arithmetic, staged words, control flow, cells, owned strings and buffers, checked byte scans and UTF-8 output. | Build on Apple Silicon with Apple Command Line Tools. Run the printed path directly. Run assertions and seeded laws over supported words with `kforth test --project . --target arm64-macos-direct`. Instrumented contracts are planned. |
 | `wasi` | WASI Preview 1 command; same private `main` convention as native. | Rust/Cargo with `wasm32-wasip1`. Run the artifact with `wasmtime run`. |
 | `wasm-direct` | WebAssembly module emitted directly by kforth; uses the browser export convention. | The installed CLI emits this artifact without Cargo. This experimental backend supports a subset of the language. Build and test the features your application uses. |
 
@@ -77,7 +77,7 @@ wasm=$(kforth build --project . --target wasm-direct) && \
   node -e 'WebAssembly.instantiate(require("fs").readFileSync(process.argv[1]), {}).then(({instance}) => console.log(instance.exports.square(4)))' "$wasm"
 ```
 
-Substitute `--target wasm` in the last command to exercise Rust-backed browser Wasm. Install the Rust Wasm targets with `rustup target add wasm32-unknown-unknown wasm32-wasip1` when needed. For compiled assertions, pass `native`, `wasm`, `wasi`, or `wasm-direct` to `kforth test --project . --target TARGET`. Omitting the target runs the interpreter; compiled browser tests use Node, and compiled WASI tests use Wasmtime.
+Substitute `--target wasm` in the last command to exercise Rust-backed browser Wasm. Install the Rust Wasm targets with `rustup target add wasm32-unknown-unknown wasm32-wasip1` when needed. For compiled assertions, pass `native`, `wasm`, `wasi`, `wasm-direct`, or `arm64-macos-direct` to `kforth test --project . --target TARGET`. Omitting the target runs the interpreter; compiled browser tests use Node, and compiled WASI tests use Wasmtime.
 
 ## Export owned bytes or text
 

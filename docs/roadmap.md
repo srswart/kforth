@@ -318,7 +318,7 @@ The three extension advances are implemented. The [model review](evaluations/pha
 
 ## Proposed Apple Silicon command target
 
-The [direct ARM64 technical direction](tech-direction/arm64-macos-direct.md) describes how to reuse checked kforth words to produce a macOS Mach-O executable. It includes a runnable ABI example. The [ARM64 component](../arrive/systems/081-freecast-core/components/arm64.yaml) owns the target-specific emitter, runtime ABI and acceptance fixtures. The independent `pass-arm64-macos-direct` in the [implementation plan](../arrive/implementation-plan.yaml) schedules four phases. The integer phase is implemented and verified on Apple Silicon. Run the [integer command exercise](learning/arm64-integer.md). The resource, parity and delivery phases are planned.
+The [direct ARM64 technical direction](tech-direction/arm64-macos-direct.md) describes how to reuse checked kforth words to produce a macOS Mach-O executable. It includes a runnable ABI example. The [ARM64 component](../arrive/systems/081-freecast-core/components/arm64.yaml) owns the target-specific emitter, runtime ABI and acceptance fixtures. The independent `pass-arm64-macos-direct` in the [implementation plan](../arrive/implementation-plan.yaml) schedules four phases. The integer phase is implemented and verified on Apple Silicon. Run the [integer command exercise](learning/arm64-integer.md). The resource phase is implemented. The [scorer qualification](evaluations/arm64-resources.md) records the native body tests and exact-byte comparisons with both Wasm routes. Portable parity and delivery are planned.
 
 | Phase | Advances in delivery order |
 | --- | --- |

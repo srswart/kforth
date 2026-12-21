@@ -642,3 +642,7 @@ Use the [scan exercise](byte-span.md) and [separate answers](byte-span-answers.m
 ## T71 and D71 · ARM64 result and failure paths
 
 Use the [integer command exercise](arm64-integer.md) and [worked answers](arm64-integer-answers.md). Compare the flag through a bit mask and test output both before a successful return and before a zero divisor.
+
+## T72 and D72 · Owned native resources
+
+Use the [ownership exercise](arm64-resources.md) and [separate answers](arm64-resources-answers.md). Distinguish a moved handle from an independent clone, and a failed language probe from an absent runner record.

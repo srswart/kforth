@@ -128,3 +128,5 @@ With x set to zero, the second line leaves the image and 178. `see fresh` now sh
 - For a new concept, start with a minimal program, change one token, predict the failure and trace the responsible path. Record the explanation here and the observed decision or failed attempt at its source anchor. Link the relevant advance and test. Keep proposed words out of executable examples until they work.
 
 On Apple Silicon, [trace an integer command](arm64-integer.md) from checked values through its Mach-O entry and output streams.
+
+[Follow a buffer owner through a native call](arm64-resources.md), then predict what survives a failed probe.

@@ -11,6 +11,7 @@ selectors:
     - "src/backend/arm64_macos/**"
     - "src/driver/build/arm64_macos.rs"
     - "crates/kforth-arm64-runtime/**"
+    - "build.rs"
     - "tests/arm64_macos/**"
     - "docs/tech-direction/arm64-macos-direct.md"
   build_modules: []
