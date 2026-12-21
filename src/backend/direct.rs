@@ -28,7 +28,14 @@ struct Callee {
 
 /// Compile a checked program in the direct subset without invoking Cargo or emitting Rust.
 pub fn emit_wasm(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
-    emit_module(module.compiled_words(), None)
+    emit_wasm_checked(module, super::Contracts::Off)
+}
+
+pub fn emit_wasm_checked(
+    module: &CheckedModule<'_>,
+    contracts: super::Contracts,
+) -> Result<Vec<u8>, String> {
+    emit_module(contracts.select(module).compiled_words(), None)
 }
 
 /// Emit a single harness. Each probe runs in a fresh instance and publishes
@@ -70,7 +77,9 @@ fn emit_module(
         exports.export("memory", ExportKind::Memory, 0);
     }
 
-    let scheduler = (tests.is_some() || super::uses_tasks(words)).then(|| {
+    let sites =
+        super::has_contracts(words).then(|| (global(&mut globals, 0), global(&mut globals, 0)));
+    let scheduler = (tests.is_some() || sites.is_some() || super::uses_tasks(words)).then(|| {
         tasks::Scheduler::build(
             store.as_ref().is_some_and(|s| s.strings.is_some()),
             &mut types,
@@ -153,13 +162,18 @@ fn emit_module(
             .and_then(|s| s.sequences.as_ref())
             .map_or(0, sequences::Pool::temps);
         let locals = frame.end - word.inputs.len() as u32 + temps;
-        let mut body = Function::new([(locals, ValType::I32)]);
+        let mut body = Function::new([(locals + u32::from(sites.is_some()), ValType::I32)]);
+        let instrumentation = Instrumentation {
+            scheduler: scheduler.as_ref(),
+            sites,
+            caller: frame.end + temps + u32::from(word.needs_depth),
+        };
         lower(
             word,
             &callees,
             output,
             store.as_ref(),
-            scheduler.as_ref(),
+            instrumentation,
             &frame,
             &mut body.instructions(),
         )
@@ -190,6 +204,12 @@ fn emit_module(
             );
             let mut body = Function::new([]);
             let mut out = body.instructions();
+            if let Some((site, call)) = sites {
+                out.i32_const(0)
+                    .global_set(site)
+                    .i32_const(0)
+                    .global_set(call);
+            }
             if output.is_some() {
                 output::start(&mut out);
             }
@@ -232,6 +252,15 @@ fn emit_module(
         f.instructions().global_get(results + slot).end();
         code.function(&f);
         exports.export(&format!("__kf_slot_{slot}"), ExportKind::Func, get);
+    }
+    if let Some((site, call)) = sites {
+        for (name, id) in [("__kf_contract", site), ("__kf_call", call)] {
+            let get = declare(&mut types, &mut funcs, 0, true);
+            let mut f = Function::new([]);
+            f.instructions().global_get(id).end();
+            code.function(&f);
+            exports.export(name, ExportKind::Func, get);
+        }
     }
     let mut wasm = Module::new();
     wasm.section(&types).section(&funcs);
@@ -308,15 +337,30 @@ fn values<'a>(word: &'a Word<'_>) -> impl Iterator<Item = &'a Value> + Clone {
     )
 }
 
+struct Instrumentation<'a> {
+    scheduler: Option<&'a tasks::Scheduler>,
+    sites: Option<(u32, u32)>,
+    caller: u32,
+}
+
 fn lower(
     word: &Word<'_>,
     callees: &[Option<Callee>],
     output: Option<output::Helpers>,
     store: Option<&storage::Storage>,
-    scheduler: Option<&tasks::Scheduler>,
+    instrumentation: Instrumentation<'_>,
     frame: &records::Frame<'_>,
     out: &mut InstructionSink<'_>,
 ) -> Result<(), String> {
+    let Instrumentation {
+        scheduler,
+        sites,
+        caller,
+    } = instrumentation;
+    // Keep the incoming site across deeper calls, including typed dispatch.
+    if let Some((_, call)) = sites {
+        out.global_get(call).local_set(caller);
+    }
     let base = frame.end;
     // The trailing private parameter adds one slot. Save it beyond all value
     // IDs before the first temporary reuses its original parameter index.
@@ -342,6 +386,11 @@ fn lower(
         // instructions. BEGIN costs one tick before entering the loop.
         if let Some(tasks) = scheduler {
             out.call(tasks.tick);
+        }
+        if let Some((_, call)) = sites
+            && matches!(inst.op, Op::Call(_) | Op::Execute | Op::Spawn)
+        {
+            out.i32_const(inst.span.start as i32 + 1).global_set(call);
         }
         let arg = |i: usize| inst.inputs[i].id as u32;
         let release = |out: &mut InstructionSink<'_>, i: usize| {
@@ -519,7 +568,19 @@ fn lower(
             }
             // Moves only change which IDs the next instruction uses.
             Op::Swap | Op::ToReturn | Op::FromReturn => continue,
-            Op::ContractCheck { .. } => return Err("contract check".into()),
+            Op::ContractCheck { .. } => {
+                let (site, call) = sites.expect("instrumented word");
+                out.local_get(arg(0))
+                    .i32_eqz()
+                    .if_(BlockType::Empty)
+                    .i32_const(inst.span.start as i32 + 1)
+                    .global_set(site)
+                    .local_get(caller)
+                    .global_set(call)
+                    .unreachable()
+                    .end();
+                continue;
+            }
             Op::Drop => release(out, 0),
             Op::Dup | Op::PeekReturn | Op::Borrow | Op::BorrowMut => {
                 frame.transfer(out, inst.inputs[0], *inst.outputs.last().unwrap());

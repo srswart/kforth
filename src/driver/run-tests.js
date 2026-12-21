@@ -13,6 +13,8 @@ try {
     trap = error.message;
 }
 if (trap) {
+    const site = guest.__kf_contract?.();
+    if (site) trap = `contract ${site - 1} ${Math.max(0, guest.__kf_call() - 1)}`;
     console.log("trap " + trap);
 } else {
     const values = Array.from({length: Number(width)}, (_, i) =>
