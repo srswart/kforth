@@ -287,3 +287,11 @@ fn rust_contracts_are_mandatory_for_probes_and_erased_for_release() {
         );
     }
 }
+
+#[test]
+fn direct_contracts_leave_no_release_abi(){
+    let m=check("export : f ( x i32 -- r i32 ) ensures{ r x <> } ; test: t T{ 2 f -> trap }T ;").unwrap();
+    let plain=check("export : f ( i32 -- i32 ) ;").unwrap();
+    assert_eq!(emit_wasm(&m).unwrap(),emit_wasm(&plain).unwrap());
+    assert!(emit_wasm_tests(&m).unwrap().windows(13).any(|w|w==b"__kf_contract"));
+}
