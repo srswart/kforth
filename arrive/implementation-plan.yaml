@@ -1260,6 +1260,27 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-HOSTS-018]
             notes: "Recompute all condition and model counts offline. Verify 29 correct with one wrong among 30 accepted clears the proposed rule while two wrong among 31 does not."
+          - id: ADV-CORE-019
+            advance_id: ADV-CORE-019
+            title: "Select a named model profile during an explicit native solve"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CORE-017]
+            notes: "Resolve an explicit name, then KFORTH_MODEL, only after the caller opts into model search. Retain flat settings and the four-field external trust pin."
+          - id: ADV-SYNTH-008
+            advance_id: ADV-SYNTH-008
+            title: "Discover provider capabilities and check compatibility"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-CORE-019]
+            notes: "Describe the selected wire contract and check model availability explicitly. Exercise the two body-only formats and compatible local or hosted gateways against the existing gate."
+          - id: ADV-HOSTS-021
+            advance_id: ADV-HOSTS-021
+            title: "Freeze model profiles and prepare comparative evaluation"
+            status: planned
+            owner: 081-freecast
+            dependencies: [ADV-SYNTH-008]
+            notes: "Register model identities and bounded generation settings before sampling. Exercise a complete matched matrix with synthetic providers and keep exploratory model selection separate from the formal primary."
       - id: phase-020e
         title: Phase 20E · Host integration and trusted delivery
         order: 32

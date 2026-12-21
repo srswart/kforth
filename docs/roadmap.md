@@ -293,6 +293,14 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 4. [ADV-HOSTS-018](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-018.md) · Replay matched trials and detect false acceptances · Complete · [Lesson 138](learning/phase-20d.md#138--can-replay-repair-a-bad-score)
 5. [ADV-HOSTS-019](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-019.md) · Measure synthesis quality and decide on host integration · Awaiting formal runs · [Lesson 139](learning/phase-20d.md#139--which-denominator-changes-the-decision)
 
+### Phase 20D extension · Configurable model profiles
+
+- [ADV-CORE-019](../arrive/systems/081-freecast-core/advances/ADV-CORE-019.md) · Select a named model profile during an explicit native solve.
+- [ADV-SYNTH-008](../arrive/systems/081-freecast-core/advances/ADV-SYNTH-008.md) · Discover provider capabilities and check compatibility.
+- [ADV-HOSTS-021](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-021.md) · Freeze model profiles and prepare comparative evaluation.
+
+The published pilot remains the baseline. The formal primary is `gpt-4.1-2025-04-14`. Stronger models can be studied separately after approval.
+
 ## Phase 20E
 
 **Host integration and trusted delivery.** **Conditional on a recorded 20D go decision.** Exchange checked bodies with a coordinator, revalidate cache hits and authenticate delivery to constrained devices. A hold defers this work. [Experiment E](learning/roadmap-20a-20e.md#experiment-e).
