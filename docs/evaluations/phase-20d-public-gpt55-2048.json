@@ -1,0 +1,258 @@
+{
+  "scope": "public exploratory output cap rerun",
+  "date": "2026-12-21",
+  "revision": "718518b",
+  "plan_digest": "be397fe189b6c6d9cd4f3238c60ff8fe52cb144e02b3c4b1d12a07420258045c",
+  "plan": {
+    "parent_plan": "78f580a7b424f5d32c236aca960378734078e85a18ab02858f793f186bc8384f",
+    "model": "gpt-5.5-2026-04-23",
+    "fields": {
+      "reasoning_effort": "low",
+      "max_completion_tokens": 2048,
+      "service_tier": "default"
+    },
+    "tasks": [
+      {
+        "id": "public",
+        "group": "arithmetic",
+        "source": "goal: adjust ( i32 -- i32 ) using: drop 1+ T{ 0 adjust -> 1 }T ;",
+        "oracle": "test: separate T{ 37 adjust -> 38 }T T{ -6 adjust -> -5 }T ;",
+        "known": "1+",
+        "mutant": "drop 1"
+      },
+      {
+        "id": "withheld-increment",
+        "group": "arithmetic",
+        "source": "goal: adjust ( i32 -- i32 ) using: drop 1+ T{ 0 adjust -> 1 }T T{ 774123 adjust -> 774124 }T T{ 0 adjust -> 1 }T ;",
+        "oracle": "test: separate T{ 37 adjust -> 38 }T T{ -6 adjust -> -5 }T ; ( ORACLE_CANARY )",
+        "known": "1+",
+        "mutant": "drop 1"
+      },
+      {
+        "id": "add-seven",
+        "group": "arithmetic",
+        "source": "goal: adjust ( i32 -- i32 ) \"add seven\" using: + T{ 0 adjust -> 7 }T T{ 9 adjust -> 16 }T T{ 10 adjust -> 17 }T ;",
+        "oracle": "test: separate T{ 37 adjust -> 44 }T T{ -6 adjust -> 1 }T ;",
+        "known": "7 +",
+        "mutant": "8 +"
+      }
+    ],
+    "conditions": [
+      "B",
+      "C"
+    ],
+    "rate_input_nusd": 5000,
+    "rate_cached_input_nusd": 500,
+    "rate_output_nusd": 30000,
+    "starting_balance_nusd": 4899189000,
+    "per_call_reserve_nusd": 146440000,
+    "maximum_calls": 27
+  },
+  "cells": [
+    {
+      "task": "public",
+      "condition": "B",
+      "score": "solved",
+      "winner": "1+",
+      "attempts": 1,
+      "calls": [
+        {
+          "prompt_sha256": "fdcfb9a55d235b99d2f71576939522cb01c9353ada250ef24ac3f4cfa2f2d355",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "text": "1+",
+          "usage": {
+            "prompt_tokens": 186,
+            "completion_tokens": 64,
+            "total_tokens": 250,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 53,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 2850000
+        }
+      ],
+      "exact_replay": true
+    },
+    {
+      "task": "public",
+      "condition": "C",
+      "score": "solved",
+      "winner": "1+",
+      "attempts": 1,
+      "calls": [
+        {
+          "prompt_sha256": "fdcfb9a55d235b99d2f71576939522cb01c9353ada250ef24ac3f4cfa2f2d355",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "text": "1+",
+          "usage": {
+            "prompt_tokens": 186,
+            "completion_tokens": 67,
+            "total_tokens": 253,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 56,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 2940000
+        }
+      ],
+      "exact_replay": true
+    },
+    {
+      "task": "withheld-increment",
+      "condition": "B",
+      "score": "solved",
+      "winner": "1+",
+      "attempts": 1,
+      "calls": [
+        {
+          "prompt_sha256": "57303cef24f40223f7a739169cf95065144e7438787c0addadc601aa04145b6d",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "text": "1+",
+          "usage": {
+            "prompt_tokens": 197,
+            "completion_tokens": 68,
+            "total_tokens": 265,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 57,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 3025000
+        }
+      ],
+      "exact_replay": true
+    },
+    {
+      "task": "withheld-increment",
+      "condition": "C",
+      "score": "solved",
+      "winner": "1+",
+      "attempts": 1,
+      "calls": [
+        {
+          "prompt_sha256": "57303cef24f40223f7a739169cf95065144e7438787c0addadc601aa04145b6d",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "text": "1+",
+          "usage": {
+            "prompt_tokens": 197,
+            "completion_tokens": 59,
+            "total_tokens": 256,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 48,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 2755000
+        }
+      ],
+      "exact_replay": true
+    },
+    {
+      "task": "add-seven",
+      "condition": "B",
+      "score": "solved",
+      "winner": "7 +",
+      "attempts": 1,
+      "calls": [
+        {
+          "prompt_sha256": "19872872730d1218cec478370d28242e5b533421b51b7eb24e8a228c835c7858",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "text": "7 +",
+          "usage": {
+            "prompt_tokens": 189,
+            "completion_tokens": 60,
+            "total_tokens": 249,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 49,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 2745000
+        }
+      ],
+      "exact_replay": true
+    },
+    {
+      "task": "add-seven",
+      "condition": "C",
+      "score": "solved",
+      "winner": "7 +",
+      "attempts": 1,
+      "calls": [
+        {
+          "prompt_sha256": "19872872730d1218cec478370d28242e5b533421b51b7eb24e8a228c835c7858",
+          "model": "gpt-5.5-2026-04-23",
+          "service_tier": "default",
+          "finish_reason": "stop",
+          "text": "7 +",
+          "usage": {
+            "prompt_tokens": 189,
+            "completion_tokens": 74,
+            "total_tokens": 263,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 63,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "estimated_nusd": 3165000
+        }
+      ],
+      "exact_replay": true
+    }
+  ],
+  "ledger": {
+    "prior_reported_nusd": 14371000,
+    "prior_unreported_reserve_nusd": 86440000,
+    "rerun_reported_nusd": 17480000,
+    "total_reported_nusd": 31851000,
+    "available_nusd": 4881709000
+  }
+}
