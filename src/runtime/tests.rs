@@ -446,3 +446,22 @@ fn shrinking_revisits_record_fields_after_later_changes() {
         "{report:?}"
     );
 }
+
+#[test]
+fn law_discard_threshold_counts_real_batches() {
+    let module = crate::check("law: limit ( n i32 -- i32 ) assume{ n } 1 ;").unwrap();
+    let law = &module.laws()[0];
+    for count in [230, 231, 256] {
+        let report = module
+            .compare_seeded(42, |id, rows| {
+                let predicate = Some(id) == law.assumption;
+                assert_eq!(rows.len(), if predicate { 256 } else { 256 - count });
+                Ok((0..rows.len())
+                    .map(|i| crate::Observation::Stack(vec![i32::from(!predicate || i >= count)]))
+                    .collect())
+            })
+            .unwrap();
+        assert_eq!(report.passed, usize::from(count == 230));
+        assert!(report.summary().contains(&format!("{count} discarded")));
+    }
+}

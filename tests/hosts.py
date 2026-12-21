@@ -919,13 +919,19 @@ law: random ( n i32 -- i32 ) n -1109970394 <> ;
         args = [compiler, "test", path, "--seed", "42"]
         if target:
             args.extend(["--target", target])
-        for text in (bad, good, bad, ": f ( -- ) requires{ 1 . 1 } ;"):
+        reversed_bounds = good.replace("-> trap", "-> 0")
+        for text in (bad, good, reversed_bounds, bad, ": f ( -- ) requires{ 1 . 1 } ;"):
             path.write_text(text, encoding="utf-8")
             r = subprocess.run(args, cwd=work, text=True, capture_output=True, timeout=120)
             if text == good:
                 assert r.returncode == 0 and not r.stderr, r
                 assert r.stdout == ("law `inside` v1 --seed 42: 256 attempted, 132 discarded, "
                                     "124 applicable\n3 passed, 0 failed\n"), r
+            elif text == reversed_bounds:
+                assert r.returncode == 1 and not r.stdout, r
+                for marker in ("laws.kf:3:5: error at `requires{`", "laws.kf:9:14: note: called here",
+                               "precondition failed", "2 passed, 1 failed"):
+                    assert marker in r.stderr, r
             elif text == bad:
                 assert r.returncode == 1 and not r.stdout, r
                 verify(r.stderr)
@@ -934,7 +940,7 @@ law: random ( n i32 -- i32 ) n -1109970394 <> ;
                 assert reference == r.stderr, (target, reference, r.stderr)
             else:
                 assert r.returncode == 1 and "impure" in r.stderr and "attempted" not in r.stderr, r
-        print(f"PASS contracts {target or 'interpreter'}: --seed 42, 5 faults, 3 passes, replay, purity")
+        print(f"PASS contracts {target or 'interpreter'}: --seed 42, 5 faults, 3 passes, bounds site, replay, purity")
 
     exported = """7 variable saved
 : write ( x i32 -- r i32 ) requires{ x 0> } ensures{ r x <> } 9 saved ! 65 emit ;

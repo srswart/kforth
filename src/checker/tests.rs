@@ -652,6 +652,9 @@ fn contract_purity_follows_helpers_and_token_flow() {
     check(": ok ( i32 -- i32 ) 0> ; : f ( x i32 -- i32 ) requires{ x ' ok execute } ;").unwrap();
     for src in [
         ": loud ( -- i32 ) 65 emit 1 ; : f ( -- ) requires{ loud } ;",
+        ": f ( -- ) requires{ 42 ui-label text! 1 } ;",
+        ": f ( -- ) requires{ sample & width nip } ;",
+        ": run ( i32 -- i32 ) ; : f ( -- ) requires{ 1 ' run spawn channel 2 ' run spawn send >r recv swap r> join close recv swap close - } ;",
         "0 variable a : read ( -- i32 ) a @ ; : f ( -- ) ensures{ 1 if 1 else read then } ;",
         "0 variable a law: p ( x i32 -- i32 ) assume{ x a ! 1 } x ;",
         ": loud ( -- i32 ) cr 1 ; : ok ( -- i32 ) 1 ; : f ( -- ) requires{ 1 if ' ok else ' loud then execute } ;",
