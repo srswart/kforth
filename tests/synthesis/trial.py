@@ -43,7 +43,13 @@ class Runner:
             packet = json.loads(self.proc.stdout.readline())
             if 'request' in packet:
                 require(ask is not None, 'unexpected model request')
-                value = ask(packet['request'])
+                try:
+                    value = ask(packet['request'])
+                except Exception:
+                    # Finish the outstanding turn before a subsequent control.
+                    print('null', file=self.proc.stdin, flush=True)
+                    self.proc.stdout.readline()
+                    raise
                 continue
             if 'error' in packet:
                 raise ValueError(packet['error'])
