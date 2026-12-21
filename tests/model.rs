@@ -55,6 +55,17 @@ fn exercise(protocol: &str) {
             "{r:?}"
         );
     }
+    let missing = Command::new(env!("CARGO_BIN_EXE_kforth"))
+        .current_dir(&dir)
+        .env_remove("TEST_KEY")
+        .env("KFORTH_MODEL_TRUST", &trust)
+        .args(["solve", "goal.kf", "--model"])
+        .output()
+        .unwrap();
+    assert!(
+        String::from_utf8_lossy(&missing.stderr).contains("0 HTTP calls"),
+        "{missing:?}"
+    );
     assert!(listener.accept().is_err());
     let check = |replies: Vec<(u16, &str)>| -> Output {
         thread::scope(|scope| {
@@ -108,6 +119,12 @@ fn exercise(protocol: &str) {
             .status
             .success()
     );
+    let encoded = reply.replace("7 +", r"private-test-\u006bey");
+    let leak = check(vec![(200, &encoded)]);
+    assert!(String::from_utf8_lossy(&leak.stderr).contains("credential in model response"));
+    fs::write(&path, format!(r#"{config}api_key = "{SECRET}""#)).unwrap();
+    assert!(!run(&["--model"], &trust).status.success());
+    assert!(listener.accept().is_err());
     assert_eq!(fs::read_to_string(lock).unwrap(), saved);
     fs::remove_dir_all(dir).unwrap();
 }
