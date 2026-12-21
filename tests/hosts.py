@@ -885,6 +885,104 @@ def check_assertions(compiler, work):
         print(f"PASS assertions {target or 'interpreter'}: 15 cases, 3 mutations, recovery, 2 rejections")
 
 
+def check_contracts(compiler, work):
+    good = (ROOT / INVENTORY["contracts"]).read_text(encoding="utf-8")
+    bad = """: guard ( x i32 -- r i32 ) ensures{ r x 1+ = } ;
+: via ( i32 -- i32 ) ' guard execute ;
+test: fail T{ 4 via -> 4 }T ;
+law: shrink ( v i32 -- i32 ) assume{ v 0> } v 1 < ;
+law: none ( v i32 -- i32 ) assume{ v drop 0 } 1 ;
+record: Pair ( a i32 b i32 ) ;
+law: fields ( p Pair -- i32 ) p Pair.a p Pair.b <= ;
+law: random ( n i32 -- i32 ) n -1109970394 <> ;
+"""
+    path = work / "laws.kf"
+    # Draw 182 is the high signed half of SplitMix64(42), 0xbdd73226.
+    # The first 181 draws are fixed boundaries. Check individual observations
+    # before comparing whole traces, so a common bug cannot earn a pass.
+    def verify(text):
+        for marker in ("laws.kf:1:28: error at `ensures{`", "laws.kf:2:30: note: called here",
+                       "original [2147483647], reduced [1]", "131 discarded, 125 applicable",
+                       "vacuous law `none`: 256 discarded", "original [2147483647, 127], reduced [1, 0]",
+                       "draw 182, original [-1109970394]", "0 passed, 5 failed"):
+            if marker not in text:
+                raise AssertionError((marker, text))
+
+    try:
+        verify("5 passed, 0 failed")
+    except AssertionError:
+        print("PASS contract oracle rejected a false success")
+    else:
+        raise AssertionError("insensitive contract oracle")
+    reference = None
+    for target in [None, "native", "wasi", *BROWSERS]:
+        args = [compiler, "test", path, "--seed", "42"]
+        if target:
+            args.extend(["--target", target])
+        for text in (bad, good, bad, ": f ( -- ) requires{ 1 . 1 } ;"):
+            path.write_text(text, encoding="utf-8")
+            r = subprocess.run(args, cwd=work, text=True, capture_output=True, timeout=120)
+            if text == good:
+                assert r.returncode == 0 and not r.stderr, r
+                assert r.stdout == ("law `inside` v1 --seed 42: 256 attempted, 132 discarded, "
+                                    "124 applicable\n3 passed, 0 failed\n"), r
+            elif text == bad:
+                assert r.returncode == 1 and not r.stdout, r
+                verify(r.stderr)
+                if reference is None:
+                    reference = r.stderr
+                assert reference == r.stderr, (target, reference, r.stderr)
+            else:
+                assert r.returncode == 1 and "impure" in r.stderr and "attempted" not in r.stderr, r
+        print(f"PASS contracts {target or 'interpreter'}: --seed 42, 5 faults, 3 passes, replay, purity")
+
+    exported = """7 variable saved
+: write ( x i32 -- r i32 ) requires{ x 0> } ensures{ r x <> } 9 saved ! 65 emit ;
+export : call ( i32 -- i32 ) ' write execute ;
+export : read ( -- i32 ) saved @ ;
+: main ( -- i32 ) 3 call ;
+"""
+    path.write_text(exported, encoding="utf-8")
+    for host in ("native", "wasi", *BROWSERS):
+        for flags in ([], ["--contracts=trap"], ["--contracts=off"]):
+            artifact = run([compiler, "build", path, "--target", host, *flags], work,
+                           "contract build", timeout=120, env=build_env(host, work)).decode().strip()
+            checked = flags == ["--contracts=trap"]
+            if host in BROWSERS:
+                js = r"""
+const assert = require("node:assert/strict");
+const bytes = require("node:fs").readFileSync(process.argv[1]);
+const e = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+assert(!Object.keys(e).some(k => k.startsWith("__kf_test")));
+assert.equal(e.read(), 7);
+if (process.argv[2] === "trap") {
+    for (const [arg, site] of [[0, process.argv[3]], [3, process.argv[4]]]) {
+        assert.throws(() => e.call(arg), WebAssembly.RuntimeError);
+        assert.equal(e.__kf_contract(), Number(site) + 1);
+        assert.equal(e.__kf_call(), Number(process.argv[5]) + 1);
+        assert.equal(e.__kf_output_len(), 0);
+        assert.equal(e.read(), 7);
+        assert.equal(e.__kf_contract(), 0);
+    }
+} else {
+    assert.equal(e.__kf_contract, undefined);
+    assert.equal(e.call(3), 3);
+    assert.equal(e.__kf_output_len(), 1);
+    assert.equal(e.read(), 9);
+}"""
+                run(["node", "-e", js, artifact, "trap" if checked else "off",
+                     *[str(exported.index(s)) for s in ("requires{", "ensures{", "execute")]],
+                    work, "contract export")
+            else:
+                cmd = [artifact] if host == "native" else ["wasmtime", "run", artifact]
+                r = subprocess.run(cmd, cwd=work, capture_output=True, timeout=20)
+                if checked:
+                    assert r.returncode and not r.stdout and b"postcondition failed" in r.stderr, r
+                else:
+                    assert (r.returncode, r.stdout, r.stderr) == (0, b"A", b"result: 3\n"), r
+            print(f"PASS {host} {flags or ['default']} contract publication")
+
+
 def main():
     print(run(["rustc", "-Vv"], ROOT, "startup").decode().strip())
     compiler = build_compiler()
@@ -904,6 +1002,7 @@ def main():
     failed = False
     with tempfile.TemporaryDirectory(prefix="kforth-hosts-") as tmp:
         work = Path(tmp).resolve()
+        check_contracts(compiler, work)
         check_assertions(compiler, work)
         check_rejections(compiler, work, rejected, completed)
         check_projects(compiler, work)
