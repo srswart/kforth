@@ -132,3 +132,5 @@ On Apple Silicon, [trace an integer command](arm64-integer.md) from checked valu
 [Follow a buffer owner through a native call](arm64-resources.md), then predict what survives a failed probe.
 
 Trace a record through a runtime-selected native word and force two worker completion orders in the [Apple Silicon parity exercise](arm64-parity.md).
+
+[Build, copy and replace an Apple Silicon command](arm64-delivery.md). Use the build status, stdout and old executable to diagnose a failed rebuild.

@@ -62,10 +62,18 @@ jobs:
           rustup default stable
           rustup target add wasm32-unknown-unknown
           cargo fetch --locked
+      - name: Include the Rust library notices in the Mac kit
+        if: runner.os == 'macOS' && runner.arch == 'ARM64'
+        run: rustup component add rust-docs
       - name: Test installation and prepare offline kit
         run: |
           python tests/installer.py -v
           python dist/package.py target/kit
+      - name: Qualify the Apple Silicon kit selected for upload
+        if: runner.os == 'macOS' && runner.arch == 'ARM64'
+        run: |
+          python3 tests/arm64_macos/delivery.py target/kit
+          python3 tests/arm64_macos/publication.py target/kit/kforth
       - uses: actions/upload-artifact@v4
         with:
           name: kforth-${{ runner.os }}-${{ runner.arch }}

@@ -6,6 +6,8 @@ Stages 1 and 2 support integer words, control flow, staged definitions, UTF-8 ou
 
 Stage 3 adds records, ordered collections, checked indirect calls, portable bindings, contract sites and native worker transfers. The [parity report](../evaluations/arm64-parity.md) records the tested host policies and reproducible controls.
 
+Stage 4 qualifies the offline Apple Silicon kit on macOS 27.3. A staged install can link and run a buffer command before replacing the previous compiler. A failed link preserves the last successful executable. Rust-backed native remains the default. The release record includes installation and interruption controls, six measured target/workload pairs and the outstanding macOS 13 device check. [Delivery report](../evaluations/arm64-delivery.md)
+
 ## Reuse boundary
 
 The natural handoff is `CheckedModule`. Within each word, an instruction already records its operation, typed input and output value IDs, source span and local stack prefix. A call names an index in the linked dictionary. This is enough to implement a second emitter without parsing Forth again or discovering its stack effects a second time. [Checked representation](../../src/checker/mod.rs) · [Direct Wasm lowering](../../src/backend/direct.rs)

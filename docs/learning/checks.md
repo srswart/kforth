@@ -650,3 +650,7 @@ Use the [ownership exercise](arm64-resources.md) and [separate answers](arm64-re
 ## T73 and D73 · Checked choices on Apple Silicon
 
 Run both branches in the [portable vocabulary exercise](arm64-parity.md), change one quotation and compare with the [worked answers](arm64-parity-answers.md). The qualification gate also swaps the field weights and forces both worker completion orders.
+
+## T74 and D74 · Installing and replacing a Mach-O command
+
+Run the [offline kit exercise](arm64-delivery.md) and compare the old, failed and repaired builds with the [worked trace](arm64-delivery-answers.md).

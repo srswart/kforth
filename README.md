@@ -214,13 +214,17 @@ The [example](examples/bundle.rs) lists Base, Double and Triple at 1.0.0 without
 
 ## Build a direct Apple Silicon command
 
-On an Apple Silicon Mac with the Command Line Tools installed, build a standalone Mach-O from the checkout:
+On Apple Silicon, run these commands in the extracted Mac kit with the Xcode Command Line Tools installed. The kit includes the matching runtime and builds applications offline.
 
 ```sh
-exe=$(cargo run --quiet --locked -- build examples/math.kf --target arm64-macos-direct) && "$exe"
+python3 install.py --verify-arm64 --prefix "$PWD/tools"
+tools/bin/kforth build --runtime-info arm64-macos-direct
+exe=$(tools/bin/kforth build math.kf --target arm64-macos-direct) && "$exe"
 ```
 
-This prints 49. The same target supports checked records and collections, runtime-selected words, portable image and checksum bindings, and native workers and channels. Add `--contracts=trap` to a build to enforce contracts. Run assertions and seeded laws with `kforth test --project . --target arm64-macos-direct`. [Worked exercise](docs/learning/arm64-parity.md) · [Qualification results](docs/evaluations/arm64-parity.md)
+The executable prints 49 and can be copied and run on its own. From a checkout, use `examples/math.kf` as the input. The kit and generated programs passed on macOS 27.3. The linker targets 13.0 and execution on that release is still open. [Offline installation and performance results](docs/evaluations/arm64-delivery.md)
+
+The same target supports checked records and collections, runtime-selected words, portable image and checksum bindings, and native workers and channels. Add `--contracts=trap` to a build to enforce contracts. Run assertions and seeded laws with `kforth test --project . --target arm64-macos-direct`. [Worked exercise](docs/learning/arm64-parity.md) · [Qualification results](docs/evaluations/arm64-parity.md)
 
 ## Try direct WebAssembly generation
 
