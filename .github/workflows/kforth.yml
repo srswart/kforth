@@ -72,7 +72,7 @@ jobs:
           path: target/kit/
           if-no-files-found: error
 
-  arm64-integer:
+  arm64-commands:
     runs-on: macos-15
     timeout-minutes: 15
     steps:
@@ -80,3 +80,4 @@ jobs:
       - run: rustup update stable --no-self-update && rustup default stable
       - run: cargo build --locked
       - run: python3 tests/arm64_macos/integer.py -v
+      - run: python3 tests/arm64_macos/resources.py -v

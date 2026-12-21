@@ -2,7 +2,6 @@
 // A host pointer is an allocation lookup key. It is never dereferenced by us.
 use super::{Buffer, MAX_BUFFER, SAVED, Store, WORK, tasks};
 use std::cell::RefCell;
-use std::rc::Rc;
 
 type Boundary<T> = Result<T, &'static str>;
 
@@ -24,8 +23,7 @@ impl Inputs {
 
     pub(super) fn buffer(&mut self, state: &mut Store, ptr: usize, len: usize) -> Boundary<Buffer> {
         let bytes = self.take(ptr, len)?;
-        state.charge(len)?;
-        Ok(Buffer(Rc::new(bytes.to_vec())))
+        state.import_bytes(&bytes)
     }
 
     pub(super) fn string(&mut self, ptr: usize, len: usize) -> Boundary<String> {
@@ -108,8 +106,7 @@ pub extern "C" fn cabi_realloc(ptr: usize, old: usize, align: usize, new: usize)
 }
 
 pub(super) fn return_buffer(word: usize, state: &mut Store, value: Buffer) -> Boundary<usize> {
-    state.charge(value.0.len())?;
-    publish(word, &value.0)
+    publish(word, state.bytes_for_copy(&value)?)
 }
 
 pub(super) fn return_string(word: usize, value: String) -> Boundary<usize> {

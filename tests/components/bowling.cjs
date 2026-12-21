@@ -14,6 +14,17 @@ function request(bytes) {
   api.cabi_post_handle(record);
   return [api.status(), reply];
 }
+if (process.argv[3] === "--files") {
+  for (const file of process.argv.slice(4)) {
+    const [status, reply] = request(fs.readFileSync(file));
+    const header = Buffer.alloc(8);
+    header.writeUInt32LE(status);
+    header.writeUInt32LE(reply.length, 4);
+    process.stdout.write(header);
+    process.stdout.write(reply);
+  }
+  return;
+}
 for (const [body, status, reply] of [
   [game, 200, '{"score":167,"complete":true}'],
   ['{"rolls":[7,4]}', 422, '{"error":"too_many_pins","roll":1}'],

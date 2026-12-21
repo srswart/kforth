@@ -1,4 +1,7 @@
-//! Lower the reachable, checked integer dictionary to Darwin AArch64 assembly.
+//! Lower the reachable, checked command and probe dictionaries to Darwin AArch64 assembly.
+#[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
+#[path = "../../../tests/arm64_macos/adapter.rs"]
+mod adapter;
 mod frame;
 mod integer;
 mod resources;
@@ -18,7 +21,7 @@ pub fn emit_arm64_macos(
         .position(|w| w.path.eq_ignore_ascii_case("main"))
         .ok_or("arm64-macos-direct requires a private main ( -- i32 )")?;
     let mut assembly = String::from(".text\n.p2align 2\n.globl _kf_entry_v1\n_kf_entry_v1:\n");
-    emit_reachable(&mut assembly, words, vec![main], None)?;
+    emit_reachable(&mut assembly, words, vec![main], None, false)?;
     Ok(assembly)
 }
 
@@ -31,6 +34,7 @@ pub fn emit_arm64_tests(module: &CheckedModule<'_>) -> Result<String, String> {
         &harness.words,
         probes.clone().collect(),
         Some(&harness),
+        true,
     )?;
     writeln!(
         assembly,
@@ -57,6 +61,7 @@ fn emit_reachable<'a>(
     words: &[Word<'a>],
     mut pending: Vec<usize>,
     harness: Option<&super::harness::Harness<'a>>,
+    metered: bool,
 ) -> Result<(), String> {
     let mut literals = Literals::default();
     let mut emitted = vec![false; words.len()];
@@ -65,7 +70,10 @@ fn emit_reachable<'a>(
             continue;
         }
         let word = &words[id];
-        emit_word(assembly, id, word, &mut literals, harness)?;
+        let results = harness
+            .and_then(|h| h.results(id))
+            .unwrap_or(word.output.as_slice());
+        emit_word(assembly, id, word, &mut literals, results, metered)?;
         pending.extend(word.instructions.iter().filter_map(|i| match i.op {
             Op::Call(target) => Some(target),
             _ => None,
@@ -79,14 +87,15 @@ fn emit_word<'a>(
     id: usize,
     word: &Word<'a>,
     literals: &mut Literals<'a>,
-    harness: Option<&super::harness::Harness<'a>>,
+    results: &[crate::checker::Value],
+    metered: bool,
 ) -> Result<(), String> {
     writeln!(out, "Lword{id}:").unwrap();
     let frame = Frame::new(word);
     frame.enter(out, &word.inputs);
     for (pc, inst) in word.instructions.iter().enumerate() {
         writeln!(out, "L{id}_{pc}:").unwrap();
-        if harness.is_some() {
+        if metered {
             resources::helper(out, "tick", inst.span.start, id);
         }
         let inputs = &inst.inputs;
@@ -197,9 +206,6 @@ fn emit_word<'a>(
         }
     }
     writeln!(out, "L{id}_{}:", word.instructions.len()).unwrap();
-    let results = harness
-        .and_then(|h| h.results(id))
-        .unwrap_or(word.output.as_slice());
     if !results.is_empty() {
         out.push_str(" ldur x2, [x29, #-8]\n");
         for (index, value) in results.iter().enumerate() {

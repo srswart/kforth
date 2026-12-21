@@ -85,6 +85,9 @@ fn probe(
     if text.lines().count() != tuples.len() {
         return Err("test runner returned the wrong observation count".into());
     }
+    if !text.ends_with('\n') {
+        return Err("truncated test runner response".into());
+    }
     text.lines().map(|line| decode(line, width)).collect()
 }
 fn decode(text: &str, width: usize) -> Result<Observation, String> {
@@ -113,7 +116,11 @@ fn invoke(mut command: Command) -> Result<String, String> {
     // the external deadline. It is independent of the guest instruction budget.
     let reader = std::thread::spawn(move || {
         let mut text = String::new();
-        stdout.take(1024 * 1024).read_to_string(&mut text)?;
+        const LIMIT: u64 = 1024 * 1024;
+        stdout.take(LIMIT + 1).read_to_string(&mut text)?;
+        if text.len() as u64 > LIMIT {
+            return Err(std::io::Error::other("test runner output exceeds 1 MiB"));
+        }
         Ok::<_, std::io::Error>(text)
     });
     let start = Instant::now();

@@ -94,12 +94,25 @@ impl Store {
         Ok(index as i32)
     }
 
+    /// Charge the owned byte exchange independently of work in the checked body.
+    pub fn import_bytes(&mut self, bytes: &[u8]) -> Result<Buffer, &'static str> {
+        if bytes.len() > MAX_BUFFER {
+            return Err("input exceeds 1 MiB");
+        }
+        self.charge(bytes.len())?;
+        Ok(Buffer(Rc::new(bytes.to_vec())))
+    }
+
+    pub fn bytes_for_copy<'a>(&mut self, value: &'a Buffer) -> Result<&'a [u8], &'static str> {
+        self.charge(value.0.len())?;
+        Ok(&value.0)
+    }
+
     pub fn copy_utf8(&mut self, text: &str) -> Result<Buffer, &'static str> {
         if text.len() > MAX_BUFFER {
             return Err("UTF-8 bytes exceed buffer limit");
         }
-        self.charge(text.len())?;
-        Ok(Buffer(Rc::new(text.as_bytes().to_vec())))
+        self.import_bytes(text.as_bytes())
     }
 
     pub fn allocate(&mut self, length: i32) -> Result<Buffer, &'static str> {
@@ -140,8 +153,7 @@ impl Store {
     }
 
     pub fn copy_buffer(&mut self, buffer: &Buffer) -> Result<Buffer, &'static str> {
-        self.charge(buffer.0.len())?;
-        Ok(Buffer(Rc::new(buffer.0.as_ref().clone())))
+        Ok(Buffer(Rc::new(self.bytes_for_copy(buffer)?.to_vec())))
     }
 
     pub fn copy_range(

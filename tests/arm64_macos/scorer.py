@@ -49,6 +49,11 @@ def verify(target, data):
 
 
 def main(project):
+    for name, directory in [("compiler", ROOT), ("consumer", project)]:
+        revision = run("git", "rev-parse", "HEAD", cwd=directory).decode().strip()
+        print(f"{name} revision {revision}")
+    source = project / "src/scorer/main.kf"
+    print("scorer source sha256", hashlib.sha256(source.read_bytes()).hexdigest())
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
         paths = []
@@ -66,8 +71,13 @@ def main(project):
             "backend::arm64_macos::adapter::build_checked_scorer", cwd=ROOT,
             env={**os.environ, "KF_SCORER_PROJECT": str(project), "KF_SCORER_OUTPUT": str(adapter)})
         observations = {ARM: run(adapter, *paths)}
+        oversize = d / "oversize"
+        oversize.write_bytes(bytes((1 << 20) + 1))
+        refused = subprocess.run([adapter, oversize], capture_output=True, timeout=10)
+        if refused.returncode != 2 or refused.stdout:
+            raise ValueError("adapter did not refuse oversized input before publishing")
         for target in ("wasm", "wasm-direct"):
-            core = run(CLI, "build", "--project", project, "--target", target, cwd=d).decode().strip()
+            core = run(CLI, "build", "--project", project, "--contracts=off", "--target", target, cwd=d).decode().strip()
             observations[target] = run("node", ROOT / "tests/components/bowling.cjs", core, "--files", *paths)
         for target, data in observations.items():
             verify(target, data)

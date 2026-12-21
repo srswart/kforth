@@ -167,7 +167,8 @@ extern "C" fn kf_begin_v1(s: &mut State, snapshot: bool, metered: bool) {
 
 #[unsafe(no_mangle)]
 extern "C" fn kf_end_v1(s: &mut State, success: bool) -> i64 {
-    let retained = if success {
+    // Only a committing command/export retains storage. A probe discards its whole state.
+    let retained = if success && s.saved.is_some() {
         s.store.check_retained(std::iter::empty())
     } else {
         Ok(())
@@ -183,6 +184,37 @@ extern "C" fn kf_end_v1(s: &mut State, success: bool) -> i64 {
 #[unsafe(no_mangle)]
 extern "C" fn kf_reason_v1(s: &State) -> *const c_char {
     s.error.as_ptr()
+}
+
+// The test host owns these byte slices. Only the checked handle crosses a word frame.
+#[unsafe(no_mangle)]
+unsafe extern "C" fn kf_import_v1(s: &mut State, data: *const u8, len: usize) -> i64 {
+    if len > storage::MAX_BUFFER {
+        return s.outcome(Err("input exceeds 1 MiB"));
+    }
+    let bytes = unsafe { slice::from_raw_parts(data, len) };
+    let result = s
+        .store
+        .import_bytes(bytes)
+        .map(|b| s.owners.insert(Owner::Buffer(b)));
+    s.outcome(result)
+}
+
+#[unsafe(no_mangle)]
+unsafe extern "C" fn kf_export_v1(s: &mut State, id: u32, dst: *mut u8, capacity: usize) -> i64 {
+    let Owner::Buffer(buffer) = s.owners.take(id) else {
+        unreachable!("checked Buffer result")
+    };
+    let result = s.store.bytes_for_copy(&buffer).and_then(|bytes| {
+        if bytes.len() > capacity {
+            return Err("export result exceeds host buffer");
+        }
+        unsafe {
+            std::ptr::copy_nonoverlapping(bytes.as_ptr(), dst, bytes.len());
+        }
+        Ok(bytes.len() as u32)
+    });
+    s.outcome(result)
 }
 
 // Symbols encode the checked operation. Generated calls pass integer bits and handle IDs.

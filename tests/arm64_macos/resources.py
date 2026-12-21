@@ -28,6 +28,39 @@ class Resources(unittest.TestCase):
                     self.assertEqual(p.returncode, 0, p.stderr)
                     self.assertEqual(subprocess.check_output([p.stdout.strip()]), f"{expected}\n".encode())
 
+    def test_discarded_state_has_no_commit_limit(self):
+        src = self.cwd / "discard.kf"
+        body = (ROOT / "tests/fixtures/retained.kf").read_text()
+        src.write_text(body + "\ntest: local T{ exceed -> 0 }T T{ n @ -> 3 }T ;")
+        for target in ("native", ARM):
+            p = self.cli("test", src, "--target", target)
+            self.assertEqual((p.returncode, p.stdout), (0, b"2 passed, 0 failed\n"), p.stderr)
+
+    def test_owned_text(self):
+        src = self.cwd / "text.kf"
+        src.write_text(': bytes ( -- Buffer ) "é!" string & utf8-bytes nip ;\n'
+                       ': prefix ( i32 -- String ) >r "é!" string & r> utf8-prefix nip ;\n'
+                       'test: text T{ bytes & 1 b@ nip -> 169 }T T{ 1 prefix drop -> trap }T '
+                       'T{ 2 prefix & 0 utf8@ nip -> 195 }T ;')
+        for target in ("native", ARM):
+            p = self.cli("test", src, "--target", target)
+            self.assertEqual((p.returncode, p.stdout), (0, b"3 passed, 0 failed\n"), p.stderr)
+
+    def test_trap_then_success_in_one_batch(self):
+        src = self.cwd / "batch.kf"
+        src.write_text("0 variable n\nlaw: clean ( x i32 -- i32 ) x 0= IF "
+                       "9 n ! 65 emit 1 buffer >r 1 0 / r> drop ELSE n @ 0= THEN ;")
+        # Build via the actual test dispatcher. The seeded zero is a counterexample.
+        p = self.cli("test", src, "--target", ARM, "--seed", "42")
+        self.assertEqual(p.returncode, 1, p.stdout)
+        self.assertIn(b"division by zero", p.stderr)
+        runner, = self.cwd.glob("target/kforth/*/test-arm64-macos-direct/harness/program")
+        batch = subprocess.run([runner, "0", "0", "1", "0", "1"], capture_output=True)
+        self.assertEqual((batch.returncode, batch.stdout, batch.stderr),
+                         (0, b"trap division by zero\n[-1]\n" * 2, b""))
+        malformed = subprocess.run([runner, "0", "1,"], capture_output=True)
+        self.assertEqual((malformed.returncode, malformed.stdout), (2, b""))
+
     def test_probes(self):
         for seed in (42, 179):
             for name in ("byte-span", "isolation"):
