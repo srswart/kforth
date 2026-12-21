@@ -432,6 +432,10 @@ helper!(kf_store_v1, store, value, slot);
 helper!(kf_take_v1, take_buffer, slot);
 helper!(kf_put_v1, put_buffer, id, slot);
 
+// Every new command and probe requires this link-time compatibility marker.
+#[unsafe(no_mangle)]
+pub extern "C" fn kf_arm64_runtime_abi_v1() {}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -493,7 +497,3 @@ mod tests {
         );
     }
 }
-
-// Every new command and probe requires this link-time compatibility marker.
-#[unsafe(no_mangle)]
-pub extern "C" fn kf_arm64_runtime_abi_v1() {}

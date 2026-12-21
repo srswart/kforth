@@ -131,6 +131,23 @@ class Installer(unittest.TestCase):
         self.install("--uninstall")
         self.assertEqual(list(self.exe.parent.iterdir()), [other])
 
+    @unittest.skipUnless(sys.platform == "darwin", "macOS upgrade recovery")
+    def test_interrupted_publication_recovers_either_owned_identity(self):
+        old = b"previous installation"
+        new = b"next installation"
+        self.exe.parent.mkdir(parents=True)
+        receipt = self.exe.with_name(".kforth.sha256")
+        intent = f"kforth-pending\n{hashlib.sha256(old).hexdigest()}\n{hashlib.sha256(new).hexdigest()}\n"
+        for contents in (old, new):
+            self.exe.write_bytes(contents)
+            receipt.write_text(intent)
+            self.install("--uninstall")
+            self.assertFalse(self.exe.exists() or receipt.exists())
+        self.exe.write_bytes(b"unrelated")
+        receipt.write_text(intent)
+        self.install("--uninstall", error="refusing")
+        self.assertEqual(self.exe.read_bytes(), b"unrelated")
+
     def test_unrelated_file_is_never_overwritten_or_deleted(self):
         self.exe.parent.mkdir(parents=True)
         self.exe.write_bytes(b"another application")
