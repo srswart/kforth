@@ -24,7 +24,7 @@ fn run(cmd: &mut Command) -> Result<Vec<u8>, String> {
     Ok(output.stdout)
 }
 
-pub(super) fn link(dir: &Path, assembly: &str) -> Result<PathBuf, String> {
+pub(super) fn link(dir: &Path, assembly: &str, entry: &str) -> Result<PathBuf, String> {
     if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         return Err("arm64-macos-direct builds require Apple Silicon macOS and the Apple Command Line Tools".into());
     }
@@ -36,9 +36,23 @@ pub(super) fn link(dir: &Path, assembly: &str) -> Result<PathBuf, String> {
         .trim_end();
     let pending = dir.join("program.pending");
     fs::write(dir.join("words.s"), assembly).map_err(|e| e.to_string())?;
+    for (name, contents) in [
+        ("entry.c", entry),
+        (
+            "context.c",
+            include_str!("../../backend/arm64_macos/context.c"),
+        ),
+        (
+            "runtime.h",
+            include_str!("../../backend/arm64_macos/runtime.h"),
+        ),
+    ] {
+        fs::write(dir.join(name), contents).map_err(|e| e.to_string())?;
+    }
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     fs::write(
-        dir.join("command.c"),
-        include_str!("../../backend/arm64_macos/command.c"),
+        dir.join("libkf_resource_v1.a"),
+        include_bytes!(concat!(env!("OUT_DIR"), "/libkf_resource_v1.a")),
     )
     .map_err(|e| e.to_string())?;
     run(xcrun()
@@ -52,7 +66,10 @@ pub(super) fn link(dir: &Path, assembly: &str) -> Result<PathBuf, String> {
             "-mmacosx-version-min=13.0",
             "-std=c11",
             "words.s",
-            "command.c",
+            "entry.c",
+            "context.c",
+            "libkf_resource_v1.a",
+            "-Wl,-dead_strip",
             "-o",
         ])
         .arg(&pending))?;

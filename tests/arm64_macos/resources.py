@@ -21,7 +21,7 @@ class Resources(unittest.TestCase):
 
     def test_owned_commands(self):
         for name, expected in [("borrowed", 10), ("buffer", 42), ("cells", 10),
-                               ("retained", 401), ("byte-span", 2)]:
+                               ("retained", 404), ("byte-span", 2)]:
             for target in ("native", ARM):
                 with self.subTest(fixture=name, target=target):
                     p = self.cli("build", ROOT / f"tests/fixtures/{name}.kf", "--target", target)

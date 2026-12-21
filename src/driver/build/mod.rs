@@ -58,7 +58,11 @@ pub(super) fn run(
         Backend::DirectArm64Macos => {
             let assembly =
                 kforth::backend::emit_arm64_macos(module, contracts).map_err(diagnostic)?;
-            arm64_macos::link(&output_dir(input, backend.name())?, &assembly)
+            arm64_macos::link(
+                &output_dir(input, backend.name())?,
+                &assembly,
+                include_str!("../../backend/arm64_macos/command.c"),
+            )
         }
         Backend::Rust(target) => {
             let package = emit_checked(module, target, contracts).map_err(diagnostic)?;

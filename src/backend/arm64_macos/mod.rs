@@ -1,9 +1,11 @@
 //! Lower the reachable, checked integer dictionary to Darwin AArch64 assembly.
 mod frame;
 mod integer;
+mod resources;
 use super::Contracts;
 use crate::checker::{CheckedModule, Op, Word};
 use frame::{Frame, address, constant, load, store};
+use resources::Literals;
 use std::fmt::Write;
 
 pub fn emit_arm64_macos(
@@ -15,39 +17,74 @@ pub fn emit_arm64_macos(
         .iter()
         .position(|w| w.path.eq_ignore_ascii_case("main"))
         .ok_or("arm64-macos-direct requires a private main ( -- i32 )")?;
-    let mut assembly = String::from(".text\n.p2align 2\n.globl _kf_entry_v1\n");
-    let mut pending = vec![main];
+    let mut assembly = String::from(".text\n.p2align 2\n.globl _kf_entry_v1\n_kf_entry_v1:\n");
+    emit_reachable(&mut assembly, words, vec![main], None)?;
+    Ok(assembly)
+}
+
+fn emit_reachable<'a>(
+    assembly: &mut String,
+    words: &[Word<'a>],
+    mut pending: Vec<usize>,
+    harness: Option<&super::harness::Harness<'a>>,
+) -> Result<(), String> {
+    let mut literals = Literals::default();
     let mut emitted = vec![false; words.len()];
     while let Some(id) = pending.pop() {
         if std::mem::replace(&mut emitted[id], true) {
             continue;
         }
-        if id == main {
-            assembly.push_str("_kf_entry_v1:\n");
-        }
         let word = &words[id];
-        emit_word(&mut assembly, id, word)?;
+        emit_word(assembly, id, word, &mut literals, harness)?;
         pending.extend(word.instructions.iter().filter_map(|i| match i.op {
             Op::Call(target) => Some(target),
             _ => None,
         }));
     }
-    Ok(assembly)
+    literals.descriptors(assembly, words);
+    Ok(())
 }
-
-fn emit_word(out: &mut String, id: usize, word: &Word<'_>) -> Result<(), String> {
+fn emit_word<'a>(
+    out: &mut String,
+    id: usize,
+    word: &Word<'a>,
+    literals: &mut Literals<'a>,
+    harness: Option<&super::harness::Harness<'a>>,
+) -> Result<(), String> {
     writeln!(out, "Lword{id}:").unwrap();
     let frame = Frame::new(word);
     frame.enter(out, &word.inputs);
     for (pc, inst) in word.instructions.iter().enumerate() {
         writeln!(out, "L{id}_{pc}:").unwrap();
+        if harness.is_some() {
+            resources::helper(out, "tick", inst.span.start, id);
+        }
         let inputs = &inst.inputs;
         let outputs = &inst.outputs;
         match inst.op {
             Op::Integer(n) => constant(out, 9, n as u32),
-            Op::Swap | Op::ToReturn | Op::FromReturn | Op::Drop | Op::Begin { .. } => continue,
-            Op::Dup | Op::PeekReturn => load(out, 9, inputs[0].id),
+            Op::Swap | Op::ToReturn | Op::FromReturn | Op::Begin { .. } => continue,
+            Op::Drop => {
+                resources::release(out, inputs[0], inst.span.start, id);
+                continue;
+            }
+            Op::Cell(slot) | Op::BufferCell(slot) => constant(out, 9, slot as u32),
+            Op::Text(text) => {
+                constant(out, 1, literals.intern(text) as u32);
+                resources::helper(out, "literal", inst.span.start, id);
+            }
+            Op::Borrow
+            | Op::BorrowMut
+            | Op::ReadSlot {
+                borrow: false,
+                snapshot: false,
+            }
+            | Op::Dup
+            | Op::PeekReturn => load(out, 9, inputs[0].id),
             Op::Stack(rule) => {
+                for &i in rule.discard {
+                    resources::release(out, inputs[i], inst.span.start, id);
+                }
                 for (&source, dest) in rule.copy.iter().zip(&outputs[rule.keep.len()..]) {
                     load(out, 9, inputs[source].id);
                     store(out, 9, dest.id);
@@ -117,6 +154,7 @@ fn emit_word(out: &mut String, id: usize, word: &Word<'_>) -> Result<(), String>
             | Op::Divide { .. } => {
                 integer::lower(out, inst, id);
             }
+            _ if resources::lower(out, inst, id) => {}
             op => {
                 return Err(format!(
                     "arm64-macos-direct: {} at bytes {}..{}: unsupported {op:?}",
@@ -124,7 +162,9 @@ fn emit_word(out: &mut String, id: usize, word: &Word<'_>) -> Result<(), String>
                 ));
             }
         }
-        store(out, 9, outputs.last().expect("checked result").id);
+        if let Some(value) = outputs.last() {
+            store(out, 9, value.id);
+        }
     }
     writeln!(out, "L{id}_{}:", word.instructions.len()).unwrap();
     if let Some(result) = word.output {

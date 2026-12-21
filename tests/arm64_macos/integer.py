@@ -60,11 +60,11 @@ class Commands(unittest.TestCase):
         self.assertNotEqual(failed.returncode, 0)
         self.assertEqual(failed.stdout, b"")
         self.assertEqual(path.read_bytes(), moved.read_bytes())
-        self.src.write_text(': main ( -- i32 ) "x" string & len nip ;')
+        self.src.write_text(": one ( -- i32 ) 1 ; : main ( -- i32 ) ' one execute ;")
         rejected = self.build(env=bad_env)
         self.assertNotEqual(rejected.returncode, 0)
         self.assertEqual(rejected.stdout, b"")
-        for part in (b"main", b"Text", b"byte"):
+        for part in (b"main", b"Quote", b"byte"):
             self.assertIn(part, rejected.stderr)
 
     def test_entry_routes(self):

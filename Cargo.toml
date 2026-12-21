@@ -6,7 +6,7 @@ description = "A checked Forth-inspired compiler and interactive interpreter"
 publish = false
 
 [workspace]
-members = ["crates/kforth-image"]
+members = ["crates/kforth-image", "crates/kforth-arm64-runtime"]
 resolver = "3"
 
 [dependencies]
