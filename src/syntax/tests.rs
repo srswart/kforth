@@ -262,13 +262,20 @@ fn specification_sites_and_delimiters() {
     let file = ": f ( x i32 -- r i32 ) requires{ x } ensures{ r\n } ; law: p ( n i32 -- i32 ) assume{ n } n f ;";
     assert_eq!(parse(file).unwrap().len(), 1);
     let prompt = ": f ( -- i32 ) ensures{ 1";
-    assert_eq!(parse_input(prompt,true).err().unwrap().span.start, prompt.len());
+    assert_eq!(
+        parse_input(prompt, true).err().unwrap().span.start,
+        prompt.len()
+    );
     let bad = "law: p ( n i32 -- i32 ) assume{ n";
     assert_eq!(&bad[parse(bad).unwrap_err().span], "assume{");
     for name in ["law:", "requires{", "ensures{", "assume{"] {
         assert!(parse(&format!(": {name} ( -- ) ;")).is_err());
     }
-    for bad in [": f ( -- ) 1 requires{ 1 } ;", ": f ( -- ) assume{ 1 } ;", "law: p ( -- i32 ) ensures{ 1 } 0 ;"] {
+    for bad in [
+        ": f ( -- ) 1 requires{ 1 } ;",
+        ": f ( -- ) assume{ 1 } ;",
+        "law: p ( -- i32 ) ensures{ 1 } 0 ;",
+    ] {
         assert!(parse(bad).is_err());
     }
 }

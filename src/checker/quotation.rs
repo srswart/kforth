@@ -74,6 +74,7 @@ pub(super) fn bind<'a>(
                 ));
             };
             let def = Definition {
+                spec: Default::default(),
                 name: Spanned {
                     value: "{ quotation }",
                     span: span.clone(),

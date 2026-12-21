@@ -111,6 +111,7 @@ impl<'a> Parser<'a> {
         records.types.insert(path.to_ascii_lowercase(), ty);
         let span = name.span.clone();
         Ok(Definition {
+            spec: Default::default(),
             form: Form::Sequence(item.value),
             name,
             inputs: vec![Spanned {
@@ -188,6 +189,7 @@ impl<'a> Parser<'a> {
             span: name.span.clone(),
         });
         Ok(Definition {
+            spec: Default::default(),
             form: Form::Record(fields),
             name,
             inputs,

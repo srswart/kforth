@@ -1,5 +1,7 @@
 //! Parse one source file, borrowing names and literal text from the input.
 
+mod contracts;
+pub use contracts::{Clause, Specification};
 mod assertions;
 pub(crate) use assertions::Test;
 mod modules;
@@ -228,6 +230,7 @@ pub enum Form<'a> {
 
 #[derive(Debug, Clone)]
 pub struct Definition<'a> {
+    pub spec: Specification<'a>,
     pub form: Form<'a>,
     pub declaration: Option<Spanned<Declaration>>,
     pub exported: bool,
@@ -245,6 +248,7 @@ pub fn parse(source: &str) -> Result<Vec<Definition<'_>>, Diagnostic> {
 pub(crate) struct Input<'a> {
     pub names: Namespaces,
     pub end: usize,
+    pub laws: Vec<Definition<'a>>,
     pub tests: Vec<Test<'a>>,
     pub definitions: Vec<Definition<'a>>,
     pub expression: Vec<Spanned<Token<'a>>>,
@@ -266,6 +270,7 @@ pub(crate) fn parse_with_types<'a>(
     };
     let mut end = 0;
     let mut parser = Parser { source, offset: 0 };
+    let mut laws = Vec::new();
     let mut tests = Vec::new();
     let mut definitions = Vec::new();
     let mut expression = Vec::new();
@@ -275,7 +280,7 @@ pub(crate) fn parse_with_types<'a>(
             if records.names.inside() {
                 return Err(Diagnostic::new(first.span, "expected `;module`"));
             }
-            if definitions.is_empty() && tests.is_empty() && !interactive {
+            if definitions.is_empty() && laws.is_empty() && tests.is_empty() && !interactive {
                 return Err(Diagnostic::new(first.span, "expected a word definition"));
             }
             return Ok(Input {
@@ -283,6 +288,7 @@ pub(crate) fn parse_with_types<'a>(
                 end,
                 definitions,
                 tests,
+                laws,
                 expression,
             });
         }
@@ -293,6 +299,11 @@ pub(crate) fn parse_with_types<'a>(
         }
         if expression.is_empty() && first.value.eq_ignore_ascii_case("test:") {
             tests.push(parser.test(first.span, interactive)?);
+            end = parser.offset;
+            continue;
+        }
+        if expression.is_empty() && first.value.eq_ignore_ascii_case("law:") {
+            laws.push(parser.definition(false, Form::Plain, &mut records, true, interactive)?);
             end = parser.offset;
             continue;
         }
@@ -345,7 +356,13 @@ impl<'a> Parser<'a> {
         interactive: bool,
     ) -> Result<Option<Definition<'a>>, Diagnostic> {
         if first.value.eq_ignore_ascii_case("generic:") {
-            return Ok(Some(self.definition(false, Form::Generic, records)?));
+            return Ok(Some(self.definition(
+                false,
+                Form::Generic,
+                records,
+                false,
+                false,
+            )?));
         }
         let keyed = first.value.eq_ignore_ascii_case("map:");
         if keyed || first.value.eq_ignore_ascii_case("sequence:") {
@@ -362,6 +379,8 @@ impl<'a> Parser<'a> {
                 false,
                 Form::Template(Vec::new()),
                 records,
+                false,
+                false,
             )?));
         }
         if first.value == "[" {
@@ -427,6 +446,7 @@ impl<'a> Parser<'a> {
                 })?;
                 let name = self.name()?;
                 return Ok(Some(Definition {
+                    spec: Default::default(),
                     form: Form::Plain,
                     declaration: Some(Spanned {
                         value: make(number),
@@ -450,7 +470,8 @@ impl<'a> Parser<'a> {
         } else {
             first.expect(":")?;
         }
-        self.definition(exported, Form::Plain, records).map(Some)
+        self.definition(exported, Form::Plain, records, false, interactive)
+            .map(Some)
     }
 
     // An empty slice at EOF gives missing delimiters an exact insertion point.
@@ -508,6 +529,12 @@ impl<'a> Parser<'a> {
         token: Spanned<&'a str>,
         depth: usize,
     ) -> Result<Spanned<Token<'a>>, Diagnostic> {
+        if contracts::reserved(token.value) {
+            return Err(Diagnostic::new(
+                token.span,
+                "misplaced law or contract clause",
+            ));
+        }
         if assertions::reserved(token.value) {
             return Err(Diagnostic::new(
                 token.span,
@@ -634,6 +661,9 @@ impl<'a> Parser<'a> {
 
     fn reference(&mut self) -> Result<Spanned<&'a str>, Diagnostic> {
         let name = self.next()?;
+        if contracts::reserved(name.value) {
+            return Err(Diagnostic::new(name.span, "reserved contract word"));
+        }
         if assertions::reserved(name.value) {
             return Err(Diagnostic::new(name.span, "reserved test word name"));
         }
@@ -658,6 +688,7 @@ impl<'a> Parser<'a> {
     fn named(&mut self, form: Form<'a>) -> Result<Definition<'a>, Diagnostic> {
         let name = self.name()?;
         Ok(Definition {
+            spec: Default::default(),
             form,
             declaration: None,
             exported: false,
@@ -779,6 +810,7 @@ impl<'a> Parser<'a> {
             }
         };
         Ok(Definition {
+            spec: Default::default(),
             form: Form::Compiler,
             name,
             inputs,
@@ -795,6 +827,8 @@ impl<'a> Parser<'a> {
         exported: bool,
         mut form: Form<'a>,
         records: &Records,
+        law: bool,
+        interactive: bool,
     ) -> Result<Definition<'a>, Diagnostic> {
         let name = self.name()?;
         let mut open = self.next_token(false)?;
@@ -809,7 +843,14 @@ impl<'a> Parser<'a> {
             *captures = slots;
         }
         open.expect("(")?;
-        let Effect { inputs, output } = self.effect(records, matches!(form, Form::Generic))?;
+        let mut spec = Specification::default();
+        let Effect { inputs, output } = if matches!(form, Form::Plain) {
+            let effect = self.typed_effect(records, &mut spec)?;
+            self.clauses(&mut spec, law, interactive)?;
+            effect
+        } else {
+            self.effect(records, matches!(form, Form::Generic))?
+        };
         let mut body = Vec::new();
         let end = loop {
             let token = self.next()?;
@@ -831,6 +872,7 @@ impl<'a> Parser<'a> {
             }
         };
         Ok(Definition {
+            spec,
             form,
             declaration: None,
             exported,
