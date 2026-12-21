@@ -23,8 +23,8 @@ RUN_REPEATS = 11
 SOURCE_SHA = "e45185341fbb107d408d515c489f8270d8f2a70aafbe4e58e0767dd51baf4daf"
 
 
-def output(args, cwd=None):
-    return subprocess.check_output(args, cwd=cwd, text=True, timeout=60).strip()
+def output(args, cwd=None, env=None):
+    return subprocess.check_output(args, cwd=cwd, env=env, text=True, timeout=60).strip()
 
 
 def workloads(project):
@@ -73,7 +73,7 @@ def verify(data, answer):
 
 def timed_entries(work, sources, env):
     raw = output(["cargo", "test", "--locked", "--bin", "kforth", "--no-run",
-                  "--message-format=json"], ROOT)
+                  "--message-format=json"], ROOT, env)
     runner, = [e["executable"] for e in map(json.loads, raw.splitlines())
                if e.get("target", {}).get("name") == "kforth" and e.get("executable")]
     hosts = {}
@@ -83,7 +83,8 @@ def timed_entries(work, sources, env):
         (folder / "batch.kf").write_bytes(sources[name, 1].read_bytes())
         subprocess.run([runner, "--ignored", "--exact", "driver::build::arm64_macos::publication::time_command_entries"],
                        env=dict(env, KF_PERF_WORK=str(folder)), cwd=ROOT, check=True, capture_output=True)
-        raw = output(["cargo", "build", "--release", "--frozen", "--message-format=json"], folder)
+        raw = output(["cargo", "build", "--release", "--frozen", "--target", "host-tuple",
+                      "--target-dir", folder / "target", "--message-format=json"], folder, env)
         exe, = [e["executable"] for e in map(json.loads, raw.splitlines()) if e.get("executable")]
         hosts[name, "native"] = Path(exe)
         hosts[name, ARM] = folder / "arm/program"
@@ -201,8 +202,10 @@ def measure(kit, project, save):
                         raise ValueError("missing Darwin peak resident bytes")
                     rows.append([name, target, "peak_rss_bytes", trial, int(rss[1])])
             print("measured", name, flush=True)
-        (save / "samples.json").write_text(json.dumps(dict(columns=["workload","target","metric","trial","value"], rows=rows),
-                                                      separators=(",", ":")) + "\n")
+        lines = ",\n".join("    " + json.dumps(row) for row in rows)
+        (save / "samples.json").write_text(
+            '{"columns": ["workload", "target", "metric", "trial", "value"],\n'
+            ' "rows": [\n' + lines + '\n ]}\n')
 
 
 if __name__ == "__main__":
