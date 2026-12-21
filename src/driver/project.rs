@@ -38,7 +38,7 @@ impl<'a> Selection<'a> {
         }
     }
 
-    pub(super) fn run(&self, verb: &str, target: Option<super::Backend>) -> Result<(), String> {
+    pub(super) fn run(&self, verb: &str, opts: super::Options) -> Result<(), String> {
         if verb == "repl" {
             let load = || {
                 let (path, project) = self.open()?;
@@ -52,7 +52,7 @@ impl<'a> Selection<'a> {
             Self::Local(dir) => dir,
             Self::Bundle(file, _) => file,
         };
-        super::finish(verb, &path, key, &source, target)
+        super::finish(verb, &path, key, &source, opts)
     }
 }
 

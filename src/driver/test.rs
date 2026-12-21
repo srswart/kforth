@@ -14,16 +14,25 @@ pub(super) fn run(
     path: &Path,
     key: &Path,
     target: Option<Backend>,
+    seed: u64,
 ) -> Result<(), String> {
-    if module.cases().is_empty() {
+    if !module.has_tests() {
         return Err(format!("{}: no tests found", path.display()));
     }
     let report = if let Some(target) = target {
         let (_lock, artifact) = build::harness(key, module, &target)?;
         let widths = module.probe_arities().collect::<Vec<_>>();
-        module.compare_tests(|id| probe(&artifact, &target, id, widths[id]))?
+        module.compare_seeded(seed, |id, tuples| {
+            // Stay below the command-line size limit even for wide records.
+            let count = (2000 / tuples[0].len().max(1)).max(1);
+            let mut observations = vec![];
+            for batch in tuples.chunks(count) {
+                observations.extend(probe(&artifact, &target, id, widths[id], batch)?);
+            }
+            Ok(observations)
+        })?
     } else {
-        module.run_tests()?
+        module.run_tests_seeded(seed)?
     };
     let summary = report.summary();
     if report.failures.is_empty() {
@@ -39,7 +48,13 @@ pub(super) fn run(
     Err(messages.join("\n"))
 }
 
-fn probe(file: &Path, target: &Backend, id: usize, width: usize) -> Result<Observation, String> {
+fn probe(
+    file: &Path,
+    target: &Backend,
+    id: usize,
+    width: usize,
+    tuples: &[Vec<i32>],
+) -> Result<Vec<Observation>, String> {
     let mut command = match target {
         Backend::Rust(Target::Native) => Command::new(file),
         Backend::Rust(Target::Wasi) => {
@@ -57,14 +72,26 @@ fn probe(file: &Path, target: &Backend, id: usize, width: usize) -> Result<Obser
     if matches!(target, Backend::Rust(Target::Wasm) | Backend::DirectWasm) {
         command.arg(width.to_string()).arg(target.name());
     }
+    for tuple in tuples {
+        command.arg(
+            tuple
+                .iter()
+                .map(i32::to_string)
+                .collect::<Vec<_>>()
+                .join(","),
+        );
+    }
     let text = invoke(command)?;
+    text.lines().map(|line| decode(line, width)).collect()
+}
+fn decode(text: &str, width: usize) -> Result<Observation, String> {
     if let Some(reason) = text.trim().strip_prefix("trap ")
         && !reason.is_empty()
     {
         return Ok(Observation::Trap(reason.into()));
     }
     let values: Vec<i32> =
-        serde_json::from_str(&text).map_err(|_| "invalid test runner response")?;
+        serde_json::from_str(text).map_err(|_| "invalid test runner response")?;
     if values.len() != width {
         return Err("test runner returned the wrong stack height".into());
     }

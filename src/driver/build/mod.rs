@@ -1,5 +1,5 @@
 use kforth::{
-    backend::{Package, Target, emit, emit_wasm},
+    backend::{Contracts, Package, Target, emit_checked, emit_wasm_checked},
     checker::CheckedModule,
 };
 use serde_json::Value;
@@ -46,15 +46,16 @@ pub(super) fn run(
     input: &Path,
     module: &CheckedModule<'_>,
     backend: Backend,
+    contracts: Contracts,
 ) -> Result<PathBuf, String> {
     let diagnostic = |e: String| format!("{}: {e}", input.display());
     match backend {
         Backend::Rust(target) => {
-            let package = emit(module, target).map_err(diagnostic)?;
+            let package = emit_checked(module, target, contracts).map_err(diagnostic)?;
             build(&output_dir(input, target.name())?, &package, target)
         }
         Backend::DirectWasm => {
-            let bytes = emit_wasm(module).map_err(diagnostic)?;
+            let bytes = emit_wasm_checked(module, contracts).map_err(diagnostic)?;
             let dir = output_dir(input, "wasm-direct")?;
             write_module(&dir, &bytes).map_err(|e| format!("{}: {e}", dir.display()))
         }

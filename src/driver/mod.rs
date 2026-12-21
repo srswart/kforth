@@ -12,9 +12,9 @@ const HELP: &str = "Usage:
   kforth lsp [--stdio]
   kforth dap [--stdio]
   kforth repl [--lib module.kf | --stdlib NAME]...
-  kforth test <file.kf> [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
+  kforth test <file.kf> [--seed U64] [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
   kforth check <file.kf> [--lib module.kf | --stdlib NAME]...
-  kforth build <file.kf> [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
+  kforth build <file.kf> [--contracts=off|trap] [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
   kforth project init DIR CALLER
   kforth project add DIR [--dependency] MANIFEST...
   kforth project lock|update|inspect DIR
@@ -28,12 +28,20 @@ Project reads require a matching kforth.lock. Only lock and update write pins.
 Use --target after the project selection for build or test. Do not mix with --lib or --stdlib.
 Project terminals load definitions. Enter main to run or .reload to reopen the project.
 
+Tests always enforce contracts. Builds default to --contracts=off, including exports.
 Tests default to the interpreter. Compiled tests use Node for Wasm and Wasmtime for WASI.
 Print the resulting path on success. Native, wasm and wasi build through Cargo.
 Experimental wasm-direct builds integer programs with branches, loops, modules,
 generated words, typed tokens, UTF-8 output, cells, buffers, strings, records and\nconcrete generic words without Cargo. It supports crc32, image words and\nscoped tasks with capacity-one channels.
 Use --stdlib numeric, --stdlib text, --stdlib bytes, --stdlib sequences or --stdlib maps to supply bundled modules.
 Import each in your program, e.g. use: Text. The default build target is native.";
+
+#[derive(Default)]
+struct Options {
+    target: Option<Backend>,
+    seed: Option<u64>,
+    contracts: Option<kforth::backend::Contracts>,
+}
 
 fn read(path: &Path) -> Result<String, String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
@@ -84,20 +92,42 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
     };
 
     let mut libraries = Vec::new();
-    let mut target = None;
-    for pair in options.chunks(2) {
-        match pair {
-            [flag, name]
+    let mut opts = Options::default();
+    let mut options = options.iter();
+    while let Some(flag) = options.next() {
+        if let Some(mode) = flag.to_str().and_then(|s| s.strip_prefix("--contracts=")) {
+            if verb != "build" || opts.contracts.is_some() {
+                return Err(HELP.into());
+            }
+            opts.contracts = Some(match mode {
+                "trap" => kforth::backend::Contracts::Trap,
+                "off" => kforth::backend::Contracts::Off,
+                _ => return Err(HELP.into()),
+            });
+            continue;
+        }
+        let value = options.next().ok_or(HELP)?;
+        match (flag, value) {
+            (flag, value) if verb == "test" && flag == "--seed" && opts.seed.is_none() => {
+                let raw = value
+                    .to_str()
+                    .filter(|s| s.bytes().all(|b| b.is_ascii_digit()))
+                    .ok_or(HELP)?;
+                opts.seed = Some(raw.parse().map_err(|_| HELP)?);
+            }
+            (flag, name)
                 if selection.is_none()
                     && (flag == "--lib" || flag == "--stdlib")
                     && valid(name) =>
             {
                 libraries.push((flag, name));
             }
-            [flag, t]
-                if matches!(verb, "build" | "test") && flag == "--target" && target.is_none() =>
+            (flag, t)
+                if matches!(verb, "build" | "test")
+                    && flag == "--target"
+                    && opts.target.is_none() =>
             {
-                target = Some(match t.to_str() {
+                opts.target = Some(match t.to_str() {
                     Some("native") => Backend::Rust(Target::Native),
                     Some("wasm") => Backend::Rust(Target::Wasm),
                     Some("wasm-direct") => Backend::DirectWasm,
@@ -114,7 +144,7 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
         }
     }
     if let Some(input) = selection {
-        return input.run(verb, target);
+        return input.run(verb, opts);
     }
     let files = libraries
         .into_iter()
@@ -138,7 +168,7 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
     };
     let root = read(path)?;
     let source = libraries::assemble(&root, &libs)?;
-    finish(verb, path, path, &source, target)
+    finish(verb, path, path, &source, opts)
 }
 
 fn finish(
@@ -146,12 +176,19 @@ fn finish(
     path: &Path,
     build_key: &Path,
     source: &libraries::Source<'_>,
-    target: Option<Backend>,
+    opts: Options,
 ) -> Result<(), String> {
     let module =
         kforth::check(source).map_err(|e| source.render(e, &path.display().to_string()))?;
     if verb == "test" {
-        return test::run(&module, source, path, build_key, target);
+        return test::run(
+            &module,
+            source,
+            path,
+            build_key,
+            opts.target,
+            opts.seed.unwrap_or(kforth::DEFAULT_SEED),
+        );
     }
     if verb == "check" {
         let count = module.words().len();
@@ -161,7 +198,8 @@ fn finish(
         let artifact = build::run(
             build_key,
             &module,
-            target.unwrap_or(Backend::Rust(Target::Native)),
+            opts.target.unwrap_or(Backend::Rust(Target::Native)),
+            opts.contracts.unwrap_or_default(),
         )?;
         println!("{}", artifact.display());
     }
