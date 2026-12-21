@@ -104,7 +104,7 @@ CASES = [
     ]),
     ("examples/ranges.kf", 2, [
         ("prefix-size", [0], 0), ("prefix-size", [2], 2), ("prefix-size", [3], 3),
-        ("text-octet", [1], 169), ("octet", [0], 195), ("octet", [1], 169), ("octet", [2], 33),
+        ("encoded-octet", [0], 195), ("encoded-octet", [1], 169), ("text-octet", [1], 169), ("octet", [0], 195), ("octet", [1], 169), ("octet", [2], 33),
     ]),
     ("examples/clamp.kf", 10, [
         ("clamp", [-2, 0, 10], 0), ("clamp", [0, 0, 10], 0), ("clamp", [5, 0, 10], 5),
@@ -857,14 +857,14 @@ def check_rejections(compiler, work, rejected, completed):
             print(f"PASS {host} {source}: {'UI exclusion' if source == ui else 'source rejection'}")
 
 
-def check_assertions(compiler, work):
+def check_assertions(compiler, work, targets=(None, "native", "wasi", *BROWSERS)):
     original = (ROOT / INVENTORY["assertions"]).read_text(encoding="utf-8")
     source = work / "assertion checks.kf"
     # Three independent faults in one suite also check that a failed assertion
     # does not skip later probes. Reuse the path to detect stale harnesses.
     mutant = original.replace("-> 49", "-> 48").replace("-> 2 1", "-> 1 2").replace(
         "6 square -> 36", "6 square -> 1 0 /")
-    for target in [None, "native", "wasi", *BROWSERS]:
+    for target in targets:
         args = [compiler, "test", source]
         if target:
             args.extend(["--target", target])
@@ -888,7 +888,7 @@ def check_assertions(compiler, work):
         print(f"PASS assertions {target or 'interpreter'}: 15 cases, 3 mutations, recovery, 2 rejections")
 
 
-def check_goals(compiler, work):
+def check_goals(compiler, work, targets=(None, "native", "wasi", *BROWSERS)):
     import hashlib
     source = (ROOT / INVENTORY["goals"]).read_text()
     body = ">r max r> min"
@@ -956,7 +956,7 @@ def check_goals(compiler, work):
 
     goal.write_text(source + "\ntest: oracle " + " ".join(
         f"T{{ {n} clamp -> {r} }}T" for n, r in zip((5, -3, 99), answer)) + " ;")
-    for target in [None, "native", "wasi", *BROWSERS]:
+    for target in targets:
         args = [compiler, "test", goal]
         if target:
             args.extend(["--target", target])
@@ -966,7 +966,7 @@ def check_goals(compiler, work):
         print("PASS verified goal", target or "interpreter", "7 cases, unchanged lock")
 
 
-def check_contracts(compiler, work):
+def check_contracts(compiler, work, targets=(None, "native", "wasi", *BROWSERS)):
     good = (ROOT / INVENTORY["contracts"]).read_text(encoding="utf-8")
     bad = """: guard ( x i32 -- r i32 ) ensures{ r x 1+ = } ;
 : via ( i32 -- i32 ) ' guard execute ;
@@ -996,7 +996,7 @@ law: random ( n i32 -- i32 ) n -1109970394 <> ;
     else:
         raise AssertionError("insensitive contract oracle")
     reference = None
-    for target in [None, "native", "wasi", *BROWSERS]:
+    for target in targets:
         args = [compiler, "test", path, "--seed", "42"]
         if target:
             args.extend(["--target", target])
@@ -1030,7 +1030,7 @@ export : read ( -- i32 ) saved @ ;
 : main ( -- i32 ) 3 call ;
 """
     path.write_text(exported, encoding="utf-8")
-    for host in ("native", "wasi", *BROWSERS):
+    for host in filter(None, targets):
         for flags in ([], ["--contracts=trap"], ["--contracts=off"]):
             artifact = run([compiler, "build", path, "--target", host, *flags], work,
                            "contract build", timeout=120, env=build_env(host, work)).decode().strip()
@@ -1061,7 +1061,7 @@ if (process.argv[2] === "trap") {
                      *[str(exported.index(s)) for s in ("requires{", "ensures{", "execute")]],
                     work, "contract export")
             else:
-                cmd = [artifact] if host == "native" else ["wasmtime", "run", artifact]
+                cmd = ["wasmtime", "run", artifact] if host == "wasi" else [artifact]
                 r = subprocess.run(cmd, cwd=work, capture_output=True, timeout=20)
                 if checked:
                     assert r.returncode and not r.stdout and b"postcondition failed" in r.stderr, r

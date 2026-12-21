@@ -3,6 +3,9 @@
 #[path = "../../../tests/arm64_macos/adapter.rs"]
 mod adapter;
 mod aggregate;
+#[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
+#[path = "../../../tests/arm64_macos/dictionaries.rs"]
+mod dictionaries;
 mod frame;
 mod integer;
 mod resources;
@@ -23,11 +26,14 @@ pub fn emit_arm64_macos(
         .position(|w| w.path.eq_ignore_ascii_case("main"))
         .ok_or("arm64-macos-direct requires a private main ( -- i32 )")?;
     let mut assembly = String::from(".text\n.p2align 2\n.globl _kf_entry_v1\n_kf_entry_v1:\n");
-    let meter = super::uses_tasks(words)
-        || super::has_contracts(words)
-        || words.iter().any(super::component::owned);
-    emit_reachable(&mut assembly, words, vec![main], None, meter)?;
+    emit_reachable(&mut assembly, words, vec![main], None, command_meter(words))?;
     Ok(assembly)
+}
+
+fn command_meter(words: &[Word<'_>]) -> bool {
+    super::uses_tasks(words)
+        || super::has_contracts(words)
+        || words.iter().any(super::component::owned)
 }
 
 pub fn emit_arm64_tests(module: &CheckedModule<'_>) -> Result<String, String> {

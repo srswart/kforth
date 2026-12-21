@@ -12,6 +12,9 @@ export : octet ( i32 -- i32 )
 
 export : text-octet ( i32 -- i32 ) >r "é!" string & r> utf8@ nip ;
 
+export : encoded-octet ( i32 -- i32 )
+    >r "é!" string & utf8-bytes nip & r> b@ nip ;
+
 : main ( -- i32 ) 2 prefix-size ;
 
 test: json-bytes
