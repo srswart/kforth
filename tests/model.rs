@@ -1,0 +1,118 @@
+#![cfg(not(target_arch = "wasm32"))]
+use std::{
+    fs,
+    io::{Read, Write},
+    net::TcpListener,
+    process::{Command, Output},
+    thread,
+    time::Duration,
+};
+
+const SECRET: &str = "private-test-key";
+fn exercise(protocol: &str) {
+    let dir = std::env::temp_dir().join(format!("kf-model-{}-{protocol}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let endpoint = format!("http://{}/chat", listener.local_addr().unwrap());
+    let config = format!(
+        "provider = \"{protocol}\"\nendpoint = \"{endpoint}\"\nmodel = \"unit\"\nkey_env = \"TEST_KEY\"\n"
+    );
+    let path = dir.join("kforth.solve.toml");
+    fs::write(&path, &config).unwrap();
+    let source = dir.join("goal.kf");
+    let lock = dir.join("kforth.solve.lock");
+    let trust = format!("{protocol} {endpoint} unit TEST_KEY");
+    let run = |flags: &[&str], policy: &str| {
+        let r = Command::new(env!("CARGO_BIN_EXE_kforth"))
+            .current_dir(&dir)
+            .env("TEST_KEY", SECRET)
+            .env("KFORTH_MODEL_TRUST", policy)
+            .args(["solve", "goal.kf"])
+            .args(flags)
+            .output()
+            .unwrap();
+        for bytes in [&r.stdout, &r.stderr] {
+            assert!(!String::from_utf8_lossy(bytes).contains(SECRET));
+        }
+        r
+    };
+    fs::write(&source, "goal: f ( i32 -- i32 ) using: 1+ T{ 4 f -> 5 }T ;").unwrap();
+    assert!(run(&["--model"], &trust).status.success());
+    fs::write(&source, "goal: f ( i32 -- i32 ) using: + T{ 4 f -> 11 }T ;").unwrap();
+    for flags in [&[][..], &["--offline"], &["--model", "--offline"]] {
+        assert!(!run(flags, &trust).status.success())
+    }
+    for spoof in [
+        "",
+        &trust.replace("TEST_KEY", "OTHER"),
+        &trust.replace("unit", "evil"),
+        &trust.replace("/chat", "/other"),
+    ] {
+        let r = run(&["--model"], spoof);
+        assert!(
+            !r.status.success() && String::from_utf8_lossy(&r.stderr).contains("trust"),
+            "{r:?}"
+        );
+    }
+    assert!(listener.accept().is_err());
+    let check = |replies: Vec<(u16, &str)>| -> Output {
+        thread::scope(|scope| {
+            let host=scope.spawn(||{
+                for &(code,body) in &replies {
+                    let mut stream=(0..300).find_map(|_|{thread::sleep(Duration::from_millis(10));listener.accept().ok()}).expect("no model request").0;
+                    stream.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+                    let mut req=vec![];
+                    let mut buf=[0;4096];
+                    loop{
+                        let n=stream.read(&mut buf).unwrap();assert!(n>0);
+                        req.extend(&buf[..n]);
+                        let txt=String::from_utf8_lossy(&req).to_lowercase();
+                        if let Some((head,data))=txt.split_once("\r\n\r\n"){
+                            let len:usize=head.split_once("content-length: ").unwrap().1.lines().next().unwrap().parse().unwrap();
+                            if data.len()>=len {
+                                assert!(head.contains(if protocol=="openai"{"authorization: bearer private-test-key"}else{"x-api-key: private-test-key"}));
+                                assert!(!data.contains(SECRET));break
+                            }
+                        }
+                    }
+                    write!(stream,"HTTP/1.1 {code} Reply\r\nLocation: {endpoint}/redirect\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
+                }
+            });
+            let r = run(&["--model"], &trust);
+            host.join().unwrap();
+            r
+        })
+    };
+    let reply = if protocol == "openai" {
+        r#"{"choices":[{"finish_reason":"stop","message":{"content":"7 +"}}]}"#
+    } else {
+        r#"{"stop_reason":"end_turn","content":[{"type":"text","text":"7 +"}]}"#
+    };
+    let r = check(vec![(200, reply)]);
+    assert!(r.status.success(), "{r:?}");
+    let saved = fs::read_to_string(&lock).unwrap();
+    assert!(saved.contains("7 +") && saved.contains("unit") && !saved.contains(SECRET));
+    for code in [307, 401, 429, 500] {
+        assert!(!check(vec![(code, SECRET)]).status.success());
+        assert!(listener.accept().is_err());
+    }
+    let wrong = reply.replace("7 +", "8 +");
+    let failed = check(vec![(200, &wrong); 8]);
+    assert!(
+        String::from_utf8_lossy(&failed.stderr).contains("8 HTTP calls"),
+        "{failed:?}"
+    );
+    assert!(
+        !check(vec![(200, &reply.replace("7 +", SECRET))])
+            .status
+            .success()
+    );
+    assert_eq!(fs::read_to_string(lock).unwrap(), saved);
+    fs::remove_dir_all(dir).unwrap();
+}
+#[test]
+fn native_permission_and_limits() {
+    exercise("openai");
+    exercise("anthropic");
+}
