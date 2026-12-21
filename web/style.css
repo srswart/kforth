@@ -394,3 +394,16 @@ h3:first-child { margin-top: 0; }
   #choices { left: 0; }
   #test { padding: 0 6px; font-size: 13px; }
 }
+
+#solve-tools:not([hidden]) {
+  display: flex; align-items: center; gap: 6px; flex: none;
+  padding: 5px 10px; border-bottom: 1px solid var(--line);
+}
+#solve-tools button { font-size: 13px; padding: 0 9px; min-height: 34px; }
+#solve { background: #a2e9c9; color: #141d21; font-weight: 650; }
+#build[data-state="solved"] strong { color: var(--green); }
+#build[data-state="solved"]:not([hidden]) { max-height: 146px; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  main:has(#solve-tools:not([hidden])) { --editor-height: 495px; }
+  #solve-tools button { min-height: 38px; }
+}

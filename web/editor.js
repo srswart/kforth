@@ -11,6 +11,7 @@ const samples = {
 7 square
 "Hello, kforth" string greet
 & len`,
+  "Goal words": demo["goal.kf"],
   "Contracts and laws": demo["contracts.kf"],
   "Click counter": demo["counter.kf"],
   "Moving marker": ["marker.kf", "grid.kf"],

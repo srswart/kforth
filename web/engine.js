@@ -87,7 +87,7 @@ export async function connect(available = () => []) {
     const decoder = new TextDecoder("utf-8", { fatal: true });
     const ptr = wasm.prepare_compile(input.length);
     if (ptr) new Uint8Array(wasm.memory.buffer, ptr, input.length).set(input);
-    const out = seed === undefined ? wasm.compile_project() : wasm.test_project(BigInt(seed));
+    const out = seed === "solve" ? wasm.solve_project(BigInt(Math.floor(Date.now() / 1000))) : seed === undefined ? wasm.compile_project() : wasm.test_project(BigInt(seed));
     const metadata = new Uint8Array(wasm.memory.buffer, out, wasm.compile_reply_size());
     const result = JSON.parse(decoder.decode(metadata));
     if (!result.error && seed === undefined) {
@@ -308,7 +308,7 @@ function isolatedJobs(module, compileProject) {
     });
   }
 
-  async function compile(source, libraries = [], seed) {
+  async function compile(source, libraries = [], seed, lock) {
     cancel();
     // Bound the clone before posting. Rust checks the decoded UTF-8 source,
     // including separators, and caps metadata at 512 KiB and Wasm at 1 MiB.
@@ -317,7 +317,8 @@ function isolatedJobs(module, compileProject) {
     }
     const size = libraries.reduce((n, text) => n + text.length + 1, source.length);
     if (size > 65536) throw Error("Project source exceeds 64 KiB");
-    const input = new TextEncoder().encode(JSON.stringify([source, libraries]));
+    if (lock != null && (typeof lock !== "string" || lock.length > 65536)) throw Error("Invalid solution lock");
+    const input = new TextEncoder().encode(JSON.stringify([source, libraries, lock ?? null]));
     if (input.length > 6 * 65536 + 16) throw Error("Project source exceeds 64 KiB");
     return launch({kind: "compile", module, input, seed}, [input.buffer], compileLimitMs);
   }

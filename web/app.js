@@ -168,7 +168,7 @@ async function run() {
   print("Run " + names[0], "sent");
   let reply;
   try {
-    reply = bundle ? bundle.play(root, libraries) : engine.play(root, libraries);
+    reply = bundle ? bundle.play(root, libraries) : engine.play(compiler.resolved ?? root, libraries);
   } catch (error) {
     print(error.message, "error");
     return;

@@ -62,9 +62,10 @@ export function setupCompiler(project, reveal, jobs) {
   }
 
   function changed() {
+    invalidateSolution();
     revision++;
-    if (panel.hidden) return;
     discard();
+    if (panel.hidden) return;
     show("changed", "Edited · Compile again");
   }
 
@@ -72,7 +73,7 @@ export function setupCompiler(project, reveal, jobs) {
     const {message, truncated, stage} = diagnostic;
     const titles = {
       input: "Invalid project", link: "Library error", check: "Check failed",
-      test: "Test failed", emit: "Wasm generation failed", limit: "Size limit exceeded",
+      solve: "Goal still open", test: "Test failed", emit: "Wasm generation failed", limit: "Size limit exceeded",
     };
     show("error", titles[stage] ?? "Compile failed", message + (truncated ? "…" : ""));
     sites(diagnostic, names);
@@ -128,7 +129,7 @@ export function setupCompiler(project, reveal, jobs) {
     button("Stop", () => {
       request++;
       jobs().cancel();
-      show("stopped", state === "testing" ? "Tests stopped" : current ? "Call stopped" : "Compile stopped");
+      show("stopped", state === "solving" ? "Solve stopped" : state === "testing" ? "Tests stopped" : current ? "Call stopped" : "Compile stopped");
       if (current) actions();
     }).id = "stop-build";
     button("Reset build", reset).id = "reset-build";
@@ -190,7 +191,7 @@ export function setupCompiler(project, reveal, jobs) {
     pending("pending", "Compiling…");
     try {
       bundle?.check(root, libraries);
-      const result = await jobs().compile(root, libraries);
+      const result = await jobs().compile(root, libraries, undefined, solution?.lock);
       if (id !== request) return;
       if (result.error) {
         report(result.diagnostic, names);
@@ -204,6 +205,59 @@ export function setupCompiler(project, reveal, jobs) {
     }
   }
 
+  const tools = document.querySelector("#solve-tools");
+  const save = document.querySelector("#export-solution");
+  const picker = document.querySelector("#solution-file");
+  let solution = null;
+
+  function invalidateSolution() {
+    solution = null;
+    save.disabled = true;
+    const {root, bundle} = project();
+    tools.hidden = !!bundle || !/\bgoal:/i.test(root);
+  }
+
+  async function solve(file) {
+    const id = ++request;
+    jobs()?.cancel();
+    const {root, libraries, names, bundle} = project();
+    if (bundle) return;
+    pending("solving", file ? "Verifying lock…" : "Solving offline…");
+    try {
+      if (file?.size > 65536) throw Error("Solution lock exceeds 64 KiB");
+      const lock = file ? new TextDecoder("utf-8", {fatal: true}).decode(await file.arrayBuffer()) : null;
+      if (id !== request) return;
+      const result = await jobs().compile(root, libraries, "solve", lock);
+      if (id !== request) return;
+      if (result.error) {
+        report(result.diagnostic, names);
+        if (current) actions();
+        return;
+      }
+      releaseBuild();
+      solution = result;
+      save.disabled = false;
+      show("solved", file ? "Lock verified" : "Solved offline", result.report);
+    } catch (error) {
+      if (id === request) failure(error);
+    }
+  }
+  document.querySelector("#solve").onclick = () => solve();
+  document.querySelector("#import-solution").onclick = () => picker.click();
+  picker.onchange = () => {
+    const file = picker.files[0];
+    picker.value = "";
+    if (file) solve(file);
+  };
+  save.onclick = () => {
+    if (!solution) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([solution.lock], {type: "text/plain"}));
+    link.download = "kforth.solve.lock";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 0);
+  };
+
   let seed = "42";
   async function test() {
     const id = ++request;
@@ -212,7 +266,7 @@ export function setupCompiler(project, reveal, jobs) {
     pending("testing", "Running tests and laws…");
     try {
       bundle?.check(root, libraries);
-      const result = await jobs().compile(root, libraries, seed);
+      const result = await jobs().compile(root, libraries, seed, solution?.lock);
       if (id !== request) return;
       if (result.error) return report(result.diagnostic, names);
       const {summary, failures} = result;
@@ -264,7 +318,7 @@ export function setupCompiler(project, reveal, jobs) {
     }
   }
 
-  return {compile, test, changed, reset, get current() { return current; }};
+  return {compile, test, changed, reset, get current() { return current; }, get resolved() { return solution?.resolved; }};
 }
 
 // Keep the selected word and arguments across calls to the same build.

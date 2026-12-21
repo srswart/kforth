@@ -1,9 +1,9 @@
 //! One-shot compiler requests. This adapter never borrows the interpreter session.
 use kforth::{
     backend::emit_wasm,
-    check,
     libraries::{Site, assemble_project},
     repl::MAX_INPUT,
+    synth::{self, Solutions},
 };
 use serde_json::{Value, json};
 use std::cell::RefCell;
@@ -39,16 +39,62 @@ fn diagnostic(stage: &str, message: &str, site: Option<Site>) -> Value {
     })
 }
 
-fn compile(input: &[u8], seed: Option<u64>) -> Result<(Value, Vec<u8>), Value> {
-    let (root, libs): (String, Vec<String>) = serde_json::from_slice(input)
-        .map_err(|_| diagnostic("input", "Expected root and library source strings", None))?;
+fn compile(
+    input: &[u8],
+    seed: Option<u64>,
+    action: Option<u64>,
+) -> Result<(Value, Vec<u8>), Value> {
+    let (root, libs, saved) =
+        serde_json::from_slice::<(String, Vec<String>, Option<String>)>(input)
+            .or_else(|_| {
+                serde_json::from_slice::<(String, Vec<String>)>(input).map(|(s, v)| (s, v, None))
+            })
+            .map_err(|_| diagnostic("input", "Expected root and library source strings", None))?;
+    if saved.as_ref().is_some_and(|s| s.len() > 65536) {
+        return Err(diagnostic("input", "Solution lock exceeds 64 KiB", None));
+    }
     if root.len() + libs.iter().map(|s| s.len() + 1).sum::<usize>() > MAX_INPUT {
         return Err(too_large());
     }
     let files = libs.iter().map(String::as_str).collect::<Vec<_>>();
     let project = assemble_project(&root, &files)
         .map_err(|e| diagnostic("link", &e.message, Some(e.site)))?;
-    let module = check(&project.source).map_err(|e| {
+    if let Some(time) = action {
+        let fail = |message: String| diagnostic("solve", &message, None);
+        let input = &project.source;
+        let offset = input.len() - root.len();
+        if synth::has_goals(&input[..offset]).map_err(|e| fail(e.message))?
+            || !synth::has_goals(&root).unwrap_or(true)
+        {
+            return Err(fail("Place goals in the editor root".into()));
+        }
+        let (lock, report) = if let Some(lock) = saved {
+            let solutions = Solutions::open(input, Some(&lock)).map_err(|e| fail(e.message))?;
+            let origins = solutions
+                .origins()
+                .map(|(n, s)| format!("{n} · {s}"))
+                .collect::<Vec<_>>()
+                .join("\n");
+            (lock, origins)
+        } else {
+            let update = synth::solve(input, None, None, None, time, || false).map_err(fail)?;
+            (update.lock, update.report)
+        };
+        if lock.len() > 65536 {
+            return Err(fail("Solution lock exceeds 64 KiB".into()));
+        }
+        let resolved = Solutions::open(input, Some(&lock))
+            .map_err(|e| fail(e.message))?
+            .materialize(input)
+            .map_err(fail)?;
+        return Ok((
+            json!({"error":false,"lock":lock,"report":report,"resolved":&resolved[offset..]}),
+            vec![],
+        ));
+    }
+    let solutions = Solutions::open(&project.source, saved.as_deref())
+        .map_err(|e| diagnostic("check", &e.message, Some(project.locate(&e.span))))?;
+    let module = solutions.verify(&project.source).map_err(|e| {
         let mut error = diagnostic("check", &e.message, Some(project.locate(&e.span)));
         if let Some(span) = e.borrow_span {
             error["borrow"] = location(project.locate(&span));
@@ -126,22 +172,27 @@ pub extern "C" fn prepare_compile(size: usize) -> *mut u8 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn compile_project() -> *const u8 {
-    reply(None)
+    reply(None, None)
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn test_project(seed: u64) -> *const u8 {
-    reply(Some(seed))
+    reply(Some(seed), None)
 }
 
-fn reply(seed: Option<u64>) -> *const u8 {
+#[unsafe(no_mangle)]
+pub extern "C" fn solve_project(seconds: u64) -> *const u8 {
+    reply(None, Some(seconds))
+}
+
+fn reply(seed: Option<u64>, action: Option<u64>) -> *const u8 {
     COMPILER.with_borrow_mut(|state| {
         state.artifact.clear();
         let result = state
             .input
             .take()
             .ok_or_else(too_large)
-            .and_then(|input| compile(&input, seed));
+            .and_then(|input| compile(&input, seed, action));
         let error = match result {
             Ok((reply, bytes)) => {
                 let metadata = serde_json::to_vec(&reply).unwrap();
