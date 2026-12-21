@@ -657,7 +657,7 @@ fn contract_purity_follows_helpers_and_token_flow() {
         ": loud ( -- i32 ) cr 1 ; : ok ( -- i32 ) 1 ; : f ( -- ) requires{ 1 if ' ok else ' loud then execute } ;",
         ": run ( i32 -- i32 ) ; : f ( -- ) requires{ 1 ' run spawn join } ;",
     ] {
-        let e=check(src).unwrap_err();
-        assert!(e.message.contains("impure"),"{src}: {e:?}");
+        let e = check(src).unwrap_err();
+        assert!(e.message.contains("impure"), "{src}: {e:?}");
     }
 }

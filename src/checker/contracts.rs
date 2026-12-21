@@ -157,7 +157,13 @@ impl<'a> Body<'a, '_> {
     }
 
     fn clause(&mut self, c: &crate::syntax::Clause<'a>) -> Result<(), Diagnostic> {
+        let start = self.instructions.len();
         let value = self.predicate(&c.body, &c.end)?;
+        pure(
+            &self.instructions[start..],
+            self.earlier,
+            self.budget.as_deref(),
+        )?;
         self.instructions.push(Instruction {
             op: Op::Drop,
             inputs: vec![value],
@@ -252,10 +258,17 @@ impl<'a> CheckedModule<'a> {
             }
             checker.bind(&def.spec, &inputs.stack, true)?;
             let setup = checker.instructions.clone();
-            let mut probe = |body: &[Spanned<Token<'a>>], end: &Span| {
+            let mut probe = |body: &[Spanned<Token<'a>>], end: &Span, assumption: bool| {
                 checker.instructions = setup.clone();
                 checker.next_id = setup.len();
                 let flag = checker.predicate(body, end)?;
+                if assumption {
+                    pure(
+                        &checker.instructions,
+                        &self.words,
+                        checker.budget.as_deref(),
+                    )?;
+                }
                 workers::validate(
                     &checker.instructions,
                     &self.words,
@@ -274,9 +287,9 @@ impl<'a> CheckedModule<'a> {
                 .spec
                 .clauses
                 .first()
-                .map(|c| probe(&c.body, &c.end))
+                .map(|c| probe(&c.body, &c.end, true))
                 .transpose()?;
-            let body = probe(&def.body, &def.end)?;
+            let body = probe(&def.body, &def.end, false)?;
             checker.used()?;
             self.suite.laws.push(Law {
                 name,
@@ -288,4 +301,82 @@ impl<'a> CheckedModule<'a> {
         }
         Ok(())
     }
+}
+
+// Worker safety alone permits private mutation. Even that is excluded here.
+// Unknown operations, including new crate bindings, require a separate review.
+fn pure(
+    code: &[Instruction<'_>],
+    words: &[Word<'_>],
+    budget: Option<&dictionary::Budget<'_>>,
+) -> Result<(), Diagnostic> {
+    let mut pending = vec![code];
+    let mut visited = HashSet::new();
+    while let Some(body) = pending.pop() {
+        let mut targets = workers::targets(body, Op::Execute, &[])?;
+        for i in body {
+            match i.op {
+                Op::Call(id) => targets.push(id),
+                Op::Binding(b)
+                    if matches!(
+                        b.op,
+                        Operation::Crc32
+                            | Operation::Image(ImageOp::Width | ImageOp::Height | ImageOp::Red)
+                    ) => {}
+                Op::Sequence {
+                    method:
+                        SequenceOp::At
+                        | SequenceOp::Has
+                        | SequenceOp::Get
+                        | SequenceOp::Capacity
+                        | SequenceOp::KeyAt,
+                    ..
+                }
+                | Op::Pack
+                | Op::Field { .. }
+                | Op::SequenceLen
+                | Op::BufferLen
+                | Op::ReadByte
+                | Op::Utf8Prefix
+                | Op::Quote(_)
+                | Op::Execute
+                | Op::Integer(_)
+                | Op::Text(_)
+                | Op::MakeString
+                | Op::Borrow
+                | Op::Len
+                | Op::Dup
+                | Op::Swap
+                | Op::ToReturn
+                | Op::FromReturn
+                | Op::PeekReturn
+                | Op::Stack(_)
+                | Op::Drop
+                | Op::Add
+                | Op::Multiply
+                | Op::Unary(_)
+                | Op::Binary(_)
+                | Op::Within
+                | Op::Divide { .. }
+                | Op::If { .. }
+                | Op::Else { .. }
+                | Op::Then
+                | Op::Begin { .. }
+                | Op::Repeat { .. }
+                | Op::LoopTest { .. } => {}
+                _ => {
+                    return Err(Diagnostic::new(
+                        i.span.clone(),
+                        format!("impure or unreviewed operation in predicate: {:?}", i.op),
+                    ));
+                }
+            }
+        }
+        for id in targets {
+            if visited.insert(id) {
+                pending.push(&callee(id, words, budget).instructions);
+            }
+        }
+    }
+    Ok(())
 }

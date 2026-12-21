@@ -11,6 +11,19 @@ pub(super) fn validate(
     if !code.iter().any(|i| i.op == Op::Spawn) {
         return Ok(());
     }
+    let prior = if prompt {
+        budget.unwrap().tokens.as_slice()
+    } else {
+        &[]
+    };
+    validate_targets(targets(code, Op::Spawn, prior)?.into_iter(), words, budget)
+}
+
+pub(super) fn targets(
+    code: &[Instruction<'_>],
+    action: Op<'_>,
+    prior: &[(usize, usize)],
+) -> Result<Vec<usize>, Diagnostic> {
     let mut edges = HashMap::<usize, Vec<usize>>::new();
     let mut quotes = Vec::new();
     let mut pending = Vec::new();
@@ -21,7 +34,7 @@ pub(super) fn validate(
             }
         };
         match i.op {
-            Op::Spawn => pending.push(i.inputs[1].id),
+            op if op == action => pending.push(i.inputs.last().unwrap().id),
             Op::Quote(id) => quotes.push((i.outputs[0].id, id)),
             Op::Dup | Op::PeekReturn => link(i.outputs.last().unwrap(), &i.inputs[0]),
             Op::Stack(rule) => {
@@ -38,19 +51,24 @@ pub(super) fn validate(
             _ => {}
         }
     }
-    if prompt {
-        quotes.extend_from_slice(&budget.unwrap().tokens);
-    }
+    quotes.extend_from_slice(prior);
     let mut reached = HashSet::new();
+    let mut targets = vec![];
     while let Some(slot) = pending.pop() {
         if reached.insert(slot) {
-            pending.extend(edges.remove(&slot).unwrap_or_default());
+            if let Some(children) = edges.remove(&slot) {
+                pending.extend(children);
+            } else if let Some((_, id)) = quotes.iter().find(|(v, _)| *v == slot) {
+                targets.push(*id);
+            } else {
+                return Err(Diagnostic::new(
+                    code.iter().find(|i| i.op == action).unwrap().span.clone(),
+                    "unresolved execution token",
+                ));
+            }
         }
     }
-    let targets = quotes
-        .into_iter()
-        .filter_map(|(slot, id)| reached.contains(&slot).then_some(id));
-    validate_targets(targets, words, budget)
+    Ok(targets)
 }
 
 pub(super) fn validate_targets(
