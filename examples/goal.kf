@@ -1,0 +1,15 @@
+goal: limit ( v i32 lo i32 hi i32 -- r i32 )
+    "Limit v to the ordered interval"
+    using: >r max r> min
+    requires{ lo hi <= }
+    ensures{ lo r <= r hi <= and v lo >= v hi <= and 0= r v = or and }
+    T{ 5 0 10 limit -> 5 }T
+    T{ -3 0 10 limit -> 0 }T
+    T{ 99 0 10 limit -> 10 }T ;
+
+law: inside ( v i32 lo i32 hi i32 -- i32 )
+    assume{ lo hi <= }
+    v lo hi limit dup lo >= swap hi <= and ;
+
+export : clamp ( i32 -- i32 ) 0 10 limit ;
+: main ( -- i32 ) 99 clamp ;
