@@ -26,6 +26,18 @@ pub fn has_goals(source: &str) -> Result<bool, Diagnostic> {
     Ok(!syntax::parse_input(source, true)?.goals.is_empty())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn public_goal_fields(source: &str, name: &str) -> Result<String, String> {
+    let p = inspect(source).map_err(|e| e.message)?;
+    let n = p
+        .input
+        .goals
+        .iter()
+        .position(|g| g.path.eq_ignore_ascii_case(name))
+        .ok_or("unknown goal")?;
+    serde_json::to_string_pretty(&propose::Request::new(&p, n).public()).map_err(|e| e.to_string())
+}
+
 pub fn read(path: &Path) -> Result<Option<String>, String> {
     match lockfile::read_lock(path) {
         Ok(text) => Ok(Some(text)),
@@ -77,6 +89,88 @@ impl Solutions {
     pub(crate) fn static_input<'a>(&'a self, source: &'a str) -> Result<Input<'a>, Diagnostic> {
         self.resolve(inspect(source)?, false)
     }
+    fn validate_entry(
+        p: &Program<'_>,
+        n: usize,
+        entry: &lock::Entry,
+        run: bool,
+    ) -> Result<(), Diagnostic> {
+        let g = &p.input.goals[n];
+        let fail = |reason: &str| {
+            open_goal(
+                p.input.definitions[g.index].name.span.clone(),
+                &g.path,
+                reason,
+            )
+        };
+        let (spec, vocab) = lock::identity(p, n);
+        if entry.spec != spec {
+            return Err(fail("stale specification"));
+        }
+        if run {
+            let counts = gate::check(p, n, &entry.body).map_err(|e| {
+                let detail = if e.hidden { String::new() } else { e.reason };
+                fail(&format!(
+                    "{}{:?} {detail}",
+                    if e.inconclusive { "inconclusive " } else { "" },
+                    e.stage
+                ))
+            })?;
+            if counts != entry.passed {
+                return Err(fail("incorrect verification counts"));
+            }
+        } else {
+            if entry.vocabulary != vocab {
+                return Err(fail("changed vocabulary"));
+            }
+            p.candidate(n, &entry.body).map_err(|e| fail(&e.message))?;
+        }
+        Ok(())
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn contains(&self, name: &str) -> bool {
+        self.0.contains_key(name)
+    }
+
+    /// Replay each present solution. Erase missing declarations only in the
+    /// disposable dictionary, which the caller must check before execution.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn review_dictionary(&self, p: &Program<'_>) -> Result<String, Diagnostic> {
+        let mut out = p.source.to_owned();
+        for (n, g) in p.input.goals.iter().enumerate().rev() {
+            let def = &p.input.definitions[g.index];
+            if let Some(entry) = self.0.get(&g.path) {
+                Self::validate_entry(p, n, entry, true)?;
+                out.replace_range(
+                    p.input.starts[g.index]..def.end.end,
+                    &resolved_word(p.source, p.input.starts[g.index], g, def, &entry.body),
+                );
+            } else {
+                let span = p.input.starts[g.index]..def.end.end;
+                let blank: String = out[span.clone()]
+                    .bytes()
+                    .map(|b| if b == b'\n' { '\n' } else { ' ' })
+                    .collect();
+                out.replace_range(span, &blank);
+            }
+        }
+        Ok(out)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn merge_proposal(
+        mut self,
+        update: &mut Update,
+        name: &str,
+    ) -> Result<String, String> {
+        let mut generated = lock::decode(&update.lock)?;
+        let entry = generated.remove(name).ok_or("missing generated word")?;
+        let body = entry.body.clone();
+        self.0.insert(name.into(), entry);
+        update.lock = lock::encode(&self.0)?;
+        Ok(body)
+    }
     // Editor calls only the static half. A shape check is never executable evidence.
     fn resolve<'a>(&'a self, p: Program<'a>, run: bool) -> Result<Input<'a>, Diagnostic> {
         let mut input = p.input.clone();
@@ -87,28 +181,7 @@ impl Solutions {
                 .0
                 .get(&g.path)
                 .ok_or_else(|| fail("missing solution"))?;
-            let (spec, vocab) = lock::identity(&p, n);
-            if entry.spec != spec {
-                return Err(fail("stale specification"));
-            }
-            if run {
-                let counts = gate::check(&p, n, &entry.body).map_err(|e| {
-                    let detail = if e.hidden { String::new() } else { e.reason };
-                    fail(&format!(
-                        "{}{:?} {detail}",
-                        if e.inconclusive { "inconclusive " } else { "" },
-                        e.stage
-                    ))
-                })?;
-                if counts != entry.passed {
-                    return Err(fail("incorrect verification counts"));
-                }
-            } else {
-                if entry.vocabulary != vocab {
-                    return Err(fail("changed vocabulary"));
-                }
-                p.candidate(n, &entry.body).map_err(|e| fail(&e.message))?;
-            }
+            Self::validate_entry(&p, n, entry, run)?;
             def.body = syntax::goals::body(&entry.body).map_err(|e| fail(&e.message))?;
             checker::goals::locate(&mut def.body, &def.name.span);
             if !g.cases.is_empty() {
@@ -313,14 +386,9 @@ impl Solutions {
         let mut out = source.to_string();
         for g in input.goals.iter().rev() {
             let def = &input.definitions[g.index];
-            let mut word = format!(": {} {} ", def.name.value, &source[g.signature.clone()]);
-            for clause in syntax::goals::Goal::clauses(def) {
-                word.push_str(&source[clause]);
-                word.push(' ');
-            }
-            word.push_str(&self.0[&g.path].body);
-            word.push_str(" ;");
-            out.replace_range(g.start.start..def.end.end, &word);
+            let start = input.starts[g.index];
+            let word = resolved_word(source, start, g, def, &self.0[&g.path].body);
+            out.replace_range(start..def.end.end, &word);
         }
         Ok(out)
     }
@@ -342,4 +410,26 @@ impl Solutions {
             )
         })
     }
+}
+
+fn resolved_word(
+    source: &str,
+    item_start: usize,
+    g: &syntax::goals::Goal,
+    def: &syntax::Definition,
+    body: &str,
+) -> String {
+    let prefix = &source[item_start..g.start.start];
+    let mut word = format!(
+        "{prefix}: {} {} ",
+        def.name.value,
+        &source[g.signature.clone()]
+    );
+    for clause in syntax::goals::Goal::clauses(def) {
+        word.push_str(&source[clause]);
+        word.push(' ');
+    }
+    word.push_str(body);
+    word.push_str(" ;");
+    word
 }

@@ -248,6 +248,7 @@ pub fn parse(source: &str) -> Result<Vec<Definition<'_>>, Diagnostic> {
 
 #[derive(Clone)]
 pub(crate) struct Input<'a> {
+    pub starts: Vec<usize>,
     pub goals: Vec<goals::Goal<'a>>,
     pub names: Namespaces,
     pub end: usize,
@@ -290,6 +291,7 @@ pub(crate) fn parse_with_types<'a>(
     let mut goals = Vec::new();
     let mut laws = Vec::new();
     let mut tests = Vec::new();
+    let mut starts = Vec::new();
     let mut definitions = Vec::new();
     let mut expression = Vec::new();
     loop {
@@ -302,6 +304,7 @@ pub(crate) fn parse_with_types<'a>(
                 return Err(Diagnostic::new(first.span, "expected a word definition"));
             }
             return Ok(Input {
+                starts,
                 goals,
                 names: records.names,
                 end,
@@ -326,6 +329,7 @@ pub(crate) fn parse_with_types<'a>(
             end = parser.offset;
             continue;
         }
+        let item_start = first.span.start;
         let public = inside && first.value.eq_ignore_ascii_case("pub");
         if public {
             first = parser.next()?;
@@ -352,6 +356,7 @@ pub(crate) fn parse_with_types<'a>(
             }
             records.names.declare(&def.name, public);
             end = def.end.end;
+            starts.push(item_start);
             definitions.push(def);
         } else {
             // In `see IF` the second token is a name, not the start of a block.

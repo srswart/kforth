@@ -171,12 +171,25 @@ pub(crate) fn commit(
     bytes: &[u8],
     before: impl FnOnce() -> io::Result<()>,
 ) -> io::Result<()> {
+    commit_with_permissions(path, mode, bytes, None, before)
+}
+
+pub(crate) fn commit_with_permissions(
+    path: &Path,
+    mode: LockMode,
+    bytes: &[u8],
+    permissions: Option<fs::Permissions>,
+    before: impl FnOnce() -> io::Result<()>,
+) -> io::Result<()> {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let tmp = path.with_file_name(format!(".kforth-{}-{id}.tmp", std::process::id()));
     let mut file = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
     let result = (|| {
         file.write_all(bytes)?;
+        if let Some(permissions) = permissions {
+            file.set_permissions(permissions)?;
+        }
         file.sync_all()?;
         drop(file);
         before()?;

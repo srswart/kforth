@@ -28,6 +28,8 @@ crate-type = ["cdylib"]
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ureq = { version = "3.6", default-features = false, features = ["rustls"] }
 toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
+crossterm = { version = "=0.29.0", default-features = false, features = ["events", "windows", "bracketed-paste"] }
+unicode-width = "=0.2.2"
 
 [[example]]
 name = "synthesis_trial"

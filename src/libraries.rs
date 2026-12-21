@@ -42,7 +42,7 @@ impl Deref for Source<'_> {
 }
 
 impl Source<'_> {
-    fn part(&self, offset: usize) -> (usize, &str) {
+    pub(crate) fn part(&self, offset: usize) -> (usize, &str) {
         let i = self.parts.partition_point(|(start, _)| *start <= offset);
         self.parts[i - 1]
     }

@@ -31,6 +31,9 @@ pub(super) fn show(path: &[OsString]) -> Result<(), String> {
         ["model"] | ["model", "inspect"] => {
             "kforth model inspect PROFILE [--check-access]\nShow a named profile from kforth.solve.toml in the current directory. --check-access probes its separately trusted model-list endpoint."
         }
+        ["cockpit"] => {
+            "kforth cockpit [--project DIR]\nOpen a locked local project in the terminal (default current directory). Arrow keys browse, / searches, Tab filters, e runs an isolated example and p previews a replacement body. Press ? for all keys, q to quit."
+        }
         ["repl"] => {
             println!(
                 "kforth repl [--lib FILE | --stdlib NAME]...\nkforth repl --project DIR\nkforth repl --bundle FILE --lock TRUSTED\nEnter expressions or define words. Type help in the session, or exit to leave.\n{AI}\nDefine PROFILE in kforth.solve.toml in the project root (otherwise the current directory). Set KFORTH_MODEL_TRUST in the shell to the provider, endpoint, model ID and key variable separated by spaces. Set the named key variable. With KFORTH_MODEL set, .ai WORD uses that profile."

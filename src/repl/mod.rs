@@ -1,4 +1,6 @@
 //! Stateful interactive checking and execution for both the CLI and WebAssembly.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod cockpit;
 mod goals;
 use crate::bindings::ui::{Controls, Event, Handler, View, check_point};
 use crate::{

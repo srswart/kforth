@@ -23,6 +23,11 @@ impl Buffer {
         self.0.len() as i32
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn bytes(&self) -> &[u8] {
+        &self.0
+    }
+
     pub fn preview(&self) -> Vec<u8> {
         self.0.iter().take(16).copied().collect()
     }

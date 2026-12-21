@@ -1,0 +1,12 @@
+\ One rack, with at most ten pins. A rejected roll leaves pins unchanged.
+0 variable down
+: standing ( -- i32 ) 10 down @ - ;
+: roll ( i32 -- i32 )
+    dup 0< over standing > or if drop -2 else down @ + down ! 0 then ;
+: after-seven ( i32 -- i32 ) 7 roll drop roll ;
+goal: double-pins ( i32 -- i32 ) "Return twice the pin count."
+    using: dup + T{ 3 double-pins -> 6 }T T{ 5 double-pins -> 10 }T ;
+
+test: rack
+    T{ 4 after-seven down @ -> -2 7 }T
+    T{ 3 after-seven down @ -> 0 10 }T ;

@@ -1,4 +1,6 @@
 mod build;
+#[cfg(not(target_arch = "wasm32"))]
+mod cockpit;
 mod help;
 mod project;
 #[cfg(not(target_arch = "wasm32"))]
@@ -14,6 +16,7 @@ use std::{ffi::OsString, fs, path::Path};
 const HELP: &str = "Usage:
   kforth --version
   kforth lsp [--stdio]
+  kforth cockpit [--project DIR]
   kforth dap [--stdio]
   kforth repl [--lib module.kf | --stdlib NAME]...
   kforth solve <file.kf> | --project DIR [--goal NAME] [--offline | --model [PROFILE]] [--replay FILE]
@@ -85,6 +88,10 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
         return Err(HELP.into());
     };
     let verb = command.to_str().ok_or(HELP)?;
+    #[cfg(not(target_arch = "wasm32"))]
+    if verb == "cockpit" {
+        return cockpit::run(args);
+    }
     #[cfg(not(target_arch = "wasm32"))]
     if verb == "dap" && (args.is_empty() || matches!(args, [flag] if flag == "--stdio")) {
         return kforth::tooling::dap::run().map_err(|e| e.to_string());
