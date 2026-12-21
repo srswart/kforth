@@ -133,3 +133,39 @@ fn native_permission_and_limits() {
     exercise("openai");
     exercise("anthropic");
 }
+
+#[test]
+fn cancellation_while_waiting_for_a_reply_discards_it() {
+    use kforth::synth::{
+        self,
+        model::{Protocol, Transport},
+    };
+    use std::cell::Cell;
+    struct Delayed<'a>(&'a Cell<bool>);
+    impl Transport for Delayed<'_> {
+        fn settings(&self) -> (Protocol, &str, u32) {
+            (Protocol::Openai, "delayed", 48)
+        }
+        fn send(&mut self, _: &[u8]) -> Result<Vec<u8>, String> {
+            self.0.set(true);
+            Ok(br#"{"choices":[{"finish_reason":"stop","message":{"content":"7 +"}}]}"#.to_vec())
+        }
+    }
+    let source = "goal: f ( i32 -- i32 ) using: + T{ 4 f -> 11 }T ;";
+    let old = synth::solve(source, None, None, Some("7 +"), 0, || false).unwrap();
+    let flag = Cell::new(false);
+    let result = synth::model::solve(
+        source,
+        Some(&old.lock),
+        None,
+        1,
+        || flag.get(),
+        &mut Delayed(&flag),
+    );
+    assert!(flag.get());
+    assert!(result.is_err_and(|msg| msg.contains("cancelled")));
+    synth::Solutions::open(source, Some(&old.lock))
+        .unwrap()
+        .verify(source)
+        .unwrap();
+}
