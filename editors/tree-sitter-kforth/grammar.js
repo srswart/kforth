@@ -8,7 +8,7 @@ module.exports = grammar({
       $.definition, $.comment, $.number, $.string, $.word,
     )),
     // Parse just the header. Keep the following words visible during an edit.
-    definition: $ => seq(":", field("name", $.word), $.effect),
+    definition: $ => seq(choice(":", alias(/[Ll][Aa][Ww]:/, $.word)), field("name", $.word), $.effect),
     effect: _ => /\([^)]*\)/,
     comment: _ => /\([^)]*\)/,
     line_comment: _ => /\\[^\n\r]*/,

@@ -1,7 +1,7 @@
 //! Language Server Protocol over local standard input and output.
 mod documents;
 
-use super::{Report, Snapshot, wire};
+use super::{Diagnostic, Report, Snapshot, wire};
 use documents::{Documents, Query, Update};
 use serde_json::{Value, json};
 use std::{
@@ -16,18 +16,73 @@ use std::{
 
 enum Event {
     Frame(io::Result<Option<Vec<u8>>>),
-    Checked(Option<Report>),
+    Checked(Option<Completed>),
+}
+
+struct Completed {
+    report: Report,
+    tests: Option<Result<(String, Vec<Diagnostic>), String>>,
 }
 
 struct Job {
+    test: Option<String>,
     snapshot: Snapshot,
     cancelled: Arc<AtomicBool>,
 }
 
 impl Job {
-    fn execute(self) -> Option<Report> {
-        self.snapshot
-            .check_until(|| self.cancelled.load(Ordering::Relaxed))
+    fn execute(self) -> Option<Completed> {
+        let report = self
+            .snapshot
+            .check_until(|| self.cancelled.load(Ordering::Relaxed))?;
+        let tests = self.test.as_deref().map(|file| self.run_tests(file));
+        Some(Completed { report, tests })
+    }
+
+    // Only an explicit command reaches this point. Static analysis already
+    // checked the same immutable snapshot, including pins and hidden imports.
+    fn run_tests(&self, file: &str) -> Result<(String, Vec<Diagnostic>), String> {
+        let snapshot = &self.snapshot;
+        let root = &snapshot.0.roots[file];
+        if let Some(e) = &snapshot.checked(file, root).error {
+            return Err(e.message.clone());
+        }
+        let libs = root
+            .libraries
+            .iter()
+            .map(|(id, _)| snapshot.text(id).unwrap())
+            .collect::<Vec<_>>();
+        let project = crate::libraries::assemble_project(snapshot.text(file).unwrap(), &libs)
+            .map_err(|e| e.message)?;
+        let module = crate::check(&project.source).map_err(|e| e.message)?;
+        if !module.has_tests() {
+            return Err("No tests or laws found".into());
+        }
+        let report = module.test_snapshot(
+            0,
+            &Default::default(),
+            &Default::default(),
+            crate::DEFAULT_SEED,
+            || self.cancelled.load(Ordering::Relaxed),
+        )?;
+        let summary = report.summary();
+        let locate = |span: crate::Span| {
+            let site = project.locate(&span);
+            snapshot.location(root.file(file, site.file), site.span)
+        };
+        let failures = report
+            .failures
+            .into_iter()
+            .map(|e| Diagnostic {
+                root: file.into(),
+                primary: locate(e.span),
+                message: e.message,
+                call: e.call_span.map(locate),
+                borrow: None,
+                expansion: None,
+            })
+            .collect();
+        Ok((summary, failures))
     }
 }
 
@@ -102,6 +157,8 @@ struct Server {
     docs: Option<Documents>,
     running: Option<Arc<AtomicBool>>,
     dirty: bool,
+    test: Option<(Value, String)>,
+    failures: Vec<Diagnostic>,
     requests: Vec<(Value, String, Query)>,
     out: Vec<Value>,
 }
@@ -164,6 +221,35 @@ impl Server {
                 self.result(id, Value::Null);
             }
             (Phase::Starting, _) => self.error(id, -32002, "Waiting for initialized"),
+            (_, "textDocument/codeAction") => {
+                let docs = self.docs.as_ref().unwrap();
+                let actions = if let Some(uri) = params["textDocument"]["uri"].as_str()
+                    && let Some(version) = docs.version(uri)
+                    && docs.workspace.0.roots.contains_key(uri)
+                {
+                    json!([{"title":"Run kforth tests and laws","command":"kforth.test","arguments":[uri,version,docs.workspace.0.revision]}])
+                } else {
+                    json!([])
+                };
+                self.result(id, actions);
+            }
+            (_, "workspace/executeCommand") if params["command"] == "kforth.test" => {
+                let docs = self.docs.as_ref().unwrap();
+                let args = &params["arguments"];
+                let Some(uri) = args[0].as_str() else {
+                    return self.error(id, -32602, "Expected test action");
+                };
+                if !docs.workspace.0.roots.contains_key(uri)
+                    || args[1] != json!(docs.version(uri))
+                    || args[2] != docs.workspace.0.revision
+                {
+                    self.error(id, -32801, "Content modified");
+                } else if self.test.is_some() || self.requests.iter().any(|(key, ..)| *key == id) {
+                    self.error(id, -32602, "Test request already pending");
+                } else {
+                    self.test = Some((id, uri.to_owned()));
+                }
+            }
             (_, "textDocument/diagnostic") if !self.docs.as_ref().unwrap().pull => {
                 self.error(id, -32601, "Method not found")
             }
@@ -194,6 +280,17 @@ impl Server {
 
     fn notify(&mut self, method: &str, params: &Value) {
         if method == "$/cancelRequest" {
+            if self
+                .test
+                .as_ref()
+                .is_some_and(|(id, _)| *id == params["id"])
+            {
+                self.stop_worker();
+                self.dirty = !self.docs.as_ref().unwrap().pull;
+                let (id, _) = self.test.take().unwrap();
+                self.error(id, -32800, "Request cancelled");
+                return;
+            }
             if let Some(index) = self
                 .requests
                 .iter()
@@ -202,7 +299,10 @@ impl Server {
                 let (id, ..) = self.requests.remove(index);
                 self.error(id, -32800, "Request cancelled");
                 // A push also belongs to the edit that started it.
-                if self.requests.is_empty() && self.docs.as_ref().unwrap().pull {
+                if self.test.is_none()
+                    && self.requests.is_empty()
+                    && self.docs.as_ref().unwrap().pull
+                {
                     self.stop_worker();
                 }
             }
@@ -234,6 +334,10 @@ impl Server {
     fn invalidate(&mut self, code: i32, message: &str) {
         self.stop_worker();
         self.dirty = false;
+        self.failures.clear();
+        if let Some((id, _)) = self.test.take() {
+            self.error(id, code, message);
+        }
         for (id, ..) in self.requests.drain(..) {
             self.out.push(failure(id, code, message));
         }
@@ -242,7 +346,9 @@ impl Server {
     // At most one worker job is outstanding. Edits arriving during a check
     // coalesce into the next snapshot, even if the old check already finished.
     fn start(&mut self) -> Option<Job> {
-        if self.running.is_some() || (!self.dirty && self.requests.is_empty()) {
+        if self.running.is_some()
+            || (!self.dirty && self.test.is_none() && self.requests.is_empty())
+        {
             return None;
         }
         let snapshot = self.docs.as_ref()?.workspace.snapshot();
@@ -250,20 +356,42 @@ impl Server {
         self.running = Some(cancelled.clone());
         self.dirty = false;
         Some(Job {
+            test: self.test.as_ref().map(|(_, uri)| uri.clone()),
             snapshot,
             cancelled,
         })
     }
 
-    fn complete(&mut self, report: Option<Report>) {
+    fn complete(&mut self, report: Option<Completed>) {
         if self.running.take().unwrap().load(Ordering::Relaxed) {
             return;
         }
         let docs = self.docs.as_mut().unwrap();
-        let Some(current) = report.and_then(|r| docs.workspace.accept(r)) else {
+        let Some(done) = report else { return };
+        let Some(current) = docs.workspace.accept(done.report) else {
             return;
         };
-        let groups = docs.collect(current.diagnostics);
+        if let Some(result) = done.tests
+            && let Some((id, _)) = self.test.take()
+        {
+            match result {
+                Ok((summary, failures)) => {
+                    self.failures = failures;
+                    self.out
+                        .push(json!({"jsonrpc":"2.0","id":id,"result":{"summary":summary}}));
+                }
+                Err(message) => self.out.push(failure(id, -32001, &message)),
+            }
+        }
+        let mut groups = docs.collect(current.diagnostics);
+        if !self.failures.is_empty() {
+            for (uri, issues) in docs.collect(self.failures.clone()) {
+                for mut issue in issues {
+                    issue["source"] = json!("kforth test");
+                    groups.entry(uri.clone()).or_default().push(issue);
+                }
+            }
+        }
         let snapshot = docs.workspace.snapshot();
         for (id, uri, query) in self.requests.drain(..) {
             let items = groups.get(&uri).map(Vec::as_slice).unwrap_or_default();

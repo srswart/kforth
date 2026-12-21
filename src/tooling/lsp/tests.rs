@@ -163,3 +163,31 @@ fn pending_definition_is_superseded_and_broken_edits_have_no_query_base() {
     assert_eq!(s.out.last().unwrap()["error"]["code"], -32602);
     assert!(s.start().is_none());
 }
+
+#[test]
+fn late_law_results_cannot_overwrite_a_repair() {
+    let mut s = open(false);
+    let edit = |version, text: &str| json!({"textDocument":{"uri":FILE,"version":version},"contentChanges":[{"text":text}]});
+    s.notify(
+        "textDocument/didChange",
+        &edit(2, "law: bad ( n i32 -- i32 ) n 0= ;"),
+    );
+    s.request(
+        json!(3),
+        "textDocument/codeAction",
+        &json!({"textDocument":{"uri":FILE}}),
+    );
+    let action = s.out.pop().unwrap()["result"][0].clone();
+    s.request(json!(4), "workspace/executeCommand", &action);
+    let late = s.start().unwrap().execute();
+    s.notify(
+        "textDocument/didChange",
+        &edit(3, "law: fixed ( n i32 -- i32 ) n n = ;"),
+    );
+    s.complete(late);
+    assert_eq!(s.out.len(), 1);
+    assert_eq!(s.out[0]["error"]["code"], -32801);
+    let current = s.start().unwrap().execute();
+    s.complete(current);
+    assert_eq!(s.out[1]["params"]["diagnostics"], json!([]));
+}

@@ -162,7 +162,7 @@ impl CheckedModule<'_> {
     }
 
     pub fn run_tests_seeded(&self, seed: u64) -> Result<TestReport, String> {
-        self.test_snapshot(0, &Store::default(), &View::default(), seed)
+        self.test_snapshot(0, &Store::default(), &View::default(), seed, || false)
     }
 
     pub(crate) fn test_snapshot(
@@ -171,16 +171,20 @@ impl CheckedModule<'_> {
         storage: &Store,
         view: &View,
         seed: u64,
+        cancelled: impl Fn() -> bool,
     ) -> Result<TestReport, String> {
         let words = self.test_words();
         self.compare_since(prefix, seed, |id, tuples| {
             tuples
                 .iter()
                 .map(|tuple| {
+                    if cancelled() {
+                        return Err("test run cancelled".into());
+                    }
                     let args = tuple.iter().copied().map(Value::Int).collect::<Vec<_>>();
                     let probe = &self.suite.probes[id];
                     let mut failure = None;
-                    let mut run = || {
+                    let run = || {
                         execute_frame(
                             Expression {
                                 words: &words,
@@ -197,6 +201,8 @@ impl CheckedModule<'_> {
                     // A test is synchronous. Do not replay or consume the editor's worker batch.
                     #[cfg(target_arch = "wasm32")]
                     let run = || remote::local(run);
+                    #[cfg(not(target_arch = "wasm32"))]
+                    let mut run = run;
                     match run() {
                         Ok((values, _)) => Ok(Observation::Stack(
                             values.iter().map(Value::integer).collect(),

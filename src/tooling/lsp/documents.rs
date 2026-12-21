@@ -90,7 +90,8 @@ impl Documents {
         }
         let mut offered = json!({
             "positionEncoding":name,
-            "hoverProvider":true,
+            "hoverProvider":true, "codeActionProvider":true,
+            "executeCommandProvider":{"commands":["kforth.test"]},
             "definitionProvider":true,
             "completionProvider":{"triggerCharacters":[":","."]},
             "textDocumentSync":{"openClose":true, "change":if full {1} else {2}}
@@ -249,6 +250,9 @@ impl Documents {
                 };
                 issue["range"] = range(&zero, &zero);
                 note(primary, "library error");
+            }
+            if let Some(site) = error.call {
+                note(&site, "called here");
             }
             if let Some(site) = error.borrow {
                 note(&site, "borrow starts here");

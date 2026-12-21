@@ -33,6 +33,7 @@ pub struct Diagnostic {
     pub primary: Location,
     pub borrow: Option<Location>,
     pub expansion: Option<Location>,
+    pub call: Option<Location>,
 }
 
 #[derive(Debug)]
@@ -337,6 +338,7 @@ impl Snapshot {
                 primary,
                 borrow: None,
                 expansion: None,
+                call: None,
             })
         };
         let missing = |id| error(self.location(id, 0..0), format!("missing source: {id}"));
@@ -384,6 +386,7 @@ impl Snapshot {
                 primary: site(e.span),
                 borrow: e.borrow_span.map(site),
                 expansion: e.expansion_span.map(site),
+                call: e.call_span.map(site),
             }
         });
         Analysis {

@@ -743,6 +743,7 @@ impl Session {
                 &self.storage,
                 &self.view,
                 crate::DEFAULT_SEED,
+                || false,
             )?;
             let summary = report.summary();
             if report.failures.is_empty() {

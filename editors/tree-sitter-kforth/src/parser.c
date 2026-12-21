@@ -9,9 +9,9 @@
 #define LANGUAGE_VERSION 15
 #define STATE_COUNT 10
 #define LARGE_STATE_COUNT 7
-#define SYMBOL_COUNT 12
+#define SYMBOL_COUNT 13
 #define ALIAS_COUNT 0
-#define TOKEN_COUNT 7
+#define TOKEN_COUNT 8
 #define EXTERNAL_TOKEN_COUNT 0
 #define FIELD_COUNT 1
 #define MAX_ALIAS_SEQUENCE_LENGTH 3
@@ -21,21 +21,23 @@
 
 enum ts_symbol_identifiers {
   anon_sym_COLON = 1,
-  aux_sym_effect_token1 = 2,
-  sym_line_comment = 3,
-  sym_string = 4,
-  sym_number = 5,
-  sym_word = 6,
-  sym_source_file = 7,
-  sym_definition = 8,
-  sym_effect = 9,
-  sym_comment = 10,
-  aux_sym_source_file_repeat1 = 11,
+  aux_sym_definition_token1 = 2,
+  aux_sym_effect_token1 = 3,
+  sym_line_comment = 4,
+  sym_string = 5,
+  sym_number = 6,
+  sym_word = 7,
+  sym_source_file = 8,
+  sym_definition = 9,
+  sym_effect = 10,
+  sym_comment = 11,
+  aux_sym_source_file_repeat1 = 12,
 };
 
 static const char * const ts_symbol_names[] = {
   [ts_builtin_sym_end] = "end",
   [anon_sym_COLON] = ":",
+  [aux_sym_definition_token1] = "word",
   [aux_sym_effect_token1] = "effect_token1",
   [sym_line_comment] = "line_comment",
   [sym_string] = "string",
@@ -51,6 +53,7 @@ static const char * const ts_symbol_names[] = {
 static const TSSymbol ts_symbol_map[] = {
   [ts_builtin_sym_end] = ts_builtin_sym_end,
   [anon_sym_COLON] = anon_sym_COLON,
+  [aux_sym_definition_token1] = sym_word,
   [aux_sym_effect_token1] = aux_sym_effect_token1,
   [sym_line_comment] = sym_line_comment,
   [sym_string] = sym_string,
@@ -71,6 +74,10 @@ static const TSSymbolMetadata ts_symbol_metadata[] = {
   [anon_sym_COLON] = {
     .visible = true,
     .named = false,
+  },
+  [aux_sym_definition_token1] = {
+    .visible = true,
+    .named = true,
   },
   [aux_sym_effect_token1] = {
     .visible = false,
@@ -159,34 +166,38 @@ static bool ts_lex(TSLexer *lexer, TSStateId state) {
   switch (state) {
     case 0:
       if (eof) ADVANCE(4);
-      if (lookahead == '"') ADVANCE(1);
-      if (lookahead == '(') ADVANCE(2);
-      if (lookahead == ':') ADVANCE(5);
-      if (lookahead == '\\') ADVANCE(7);
-      if (lookahead == '+' ||
-          lookahead == '-') ADVANCE(10);
+      ADVANCE_MAP(
+        '"', 1,
+        '(', 2,
+        ':', 5,
+        '\\', 8,
+        '+', 14,
+        '-', 14,
+        'L', 12,
+        'l', 12,
+      );
       if (('\t' <= lookahead && lookahead <= '\r') ||
           lookahead == ' ') SKIP(0);
-      if (('0' <= lookahead && lookahead <= '9')) ADVANCE(9);
-      if (lookahead != 0) ADVANCE(11);
+      if (('0' <= lookahead && lookahead <= '9')) ADVANCE(10);
+      if (lookahead != 0) ADVANCE(15);
       END_STATE();
     case 1:
-      if (lookahead == '"') ADVANCE(8);
+      if (lookahead == '"') ADVANCE(9);
       if (lookahead != 0 &&
           lookahead != '\n' &&
           lookahead != '\r') ADVANCE(1);
       END_STATE();
     case 2:
-      if (lookahead == ')') ADVANCE(6);
+      if (lookahead == ')') ADVANCE(7);
       if (lookahead != 0) ADVANCE(2);
       END_STATE();
     case 3:
-      if (lookahead == '\\') ADVANCE(7);
+      if (lookahead == '\\') ADVANCE(8);
       if (('\t' <= lookahead && lookahead <= '\r') ||
           lookahead == ' ') SKIP(3);
       if (lookahead != 0 &&
           lookahead != '"' &&
-          lookahead != '(') ADVANCE(11);
+          lookahead != '(') ADVANCE(15);
       END_STATE();
     case 4:
       ACCEPT_TOKEN(ts_builtin_sym_end);
@@ -195,39 +206,68 @@ static bool ts_lex(TSLexer *lexer, TSStateId state) {
       ACCEPT_TOKEN(anon_sym_COLON);
       if (lookahead != 0 &&
           (lookahead < '\t' || '\r' < lookahead) &&
-          lookahead != ' ') ADVANCE(11);
+          lookahead != ' ') ADVANCE(15);
       END_STATE();
     case 6:
-      ACCEPT_TOKEN(aux_sym_effect_token1);
+      ACCEPT_TOKEN(aux_sym_definition_token1);
+      if (lookahead != 0 &&
+          (lookahead < '\t' || '\r' < lookahead) &&
+          lookahead != ' ') ADVANCE(15);
       END_STATE();
     case 7:
+      ACCEPT_TOKEN(aux_sym_effect_token1);
+      END_STATE();
+    case 8:
       ACCEPT_TOKEN(sym_line_comment);
       if (lookahead != 0 &&
           lookahead != '\n' &&
-          lookahead != '\r') ADVANCE(7);
-      END_STATE();
-    case 8:
-      ACCEPT_TOKEN(sym_string);
+          lookahead != '\r') ADVANCE(8);
       END_STATE();
     case 9:
-      ACCEPT_TOKEN(sym_number);
-      if (('0' <= lookahead && lookahead <= '9')) ADVANCE(9);
-      if (lookahead != 0 &&
-          (lookahead < '\t' || '\r' < lookahead) &&
-          lookahead != ' ') ADVANCE(11);
+      ACCEPT_TOKEN(sym_string);
       END_STATE();
     case 10:
-      ACCEPT_TOKEN(sym_word);
-      if (('0' <= lookahead && lookahead <= '9')) ADVANCE(9);
+      ACCEPT_TOKEN(sym_number);
+      if (('0' <= lookahead && lookahead <= '9')) ADVANCE(10);
       if (lookahead != 0 &&
           (lookahead < '\t' || '\r' < lookahead) &&
-          lookahead != ' ') ADVANCE(11);
+          lookahead != ' ') ADVANCE(15);
       END_STATE();
     case 11:
       ACCEPT_TOKEN(sym_word);
+      if (lookahead == ':') ADVANCE(6);
       if (lookahead != 0 &&
           (lookahead < '\t' || '\r' < lookahead) &&
-          lookahead != ' ') ADVANCE(11);
+          lookahead != ' ') ADVANCE(15);
+      END_STATE();
+    case 12:
+      ACCEPT_TOKEN(sym_word);
+      if (lookahead == 'A' ||
+          lookahead == 'a') ADVANCE(13);
+      if (lookahead != 0 &&
+          (lookahead < '\t' || '\r' < lookahead) &&
+          lookahead != ' ') ADVANCE(15);
+      END_STATE();
+    case 13:
+      ACCEPT_TOKEN(sym_word);
+      if (lookahead == 'W' ||
+          lookahead == 'w') ADVANCE(11);
+      if (lookahead != 0 &&
+          (lookahead < '\t' || '\r' < lookahead) &&
+          lookahead != ' ') ADVANCE(15);
+      END_STATE();
+    case 14:
+      ACCEPT_TOKEN(sym_word);
+      if (('0' <= lookahead && lookahead <= '9')) ADVANCE(10);
+      if (lookahead != 0 &&
+          (lookahead < '\t' || '\r' < lookahead) &&
+          lookahead != ' ') ADVANCE(15);
+      END_STATE();
+    case 15:
+      ACCEPT_TOKEN(sym_word);
+      if (lookahead != 0 &&
+          (lookahead < '\t' || '\r' < lookahead) &&
+          lookahead != ' ') ADVANCE(15);
       END_STATE();
     default:
       return false;
@@ -251,6 +291,7 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
   [STATE(0)] = {
     [ts_builtin_sym_end] = ACTIONS(1),
     [anon_sym_COLON] = ACTIONS(1),
+    [aux_sym_definition_token1] = ACTIONS(1),
     [aux_sym_effect_token1] = ACTIONS(1),
     [sym_line_comment] = ACTIONS(3),
     [sym_string] = ACTIONS(1),
@@ -264,6 +305,7 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
     [aux_sym_source_file_repeat1] = STATE(2),
     [ts_builtin_sym_end] = ACTIONS(5),
     [anon_sym_COLON] = ACTIONS(7),
+    [aux_sym_definition_token1] = ACTIONS(7),
     [aux_sym_effect_token1] = ACTIONS(9),
     [sym_line_comment] = ACTIONS(3),
     [sym_string] = ACTIONS(11),
@@ -276,6 +318,7 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
     [aux_sym_source_file_repeat1] = STATE(3),
     [ts_builtin_sym_end] = ACTIONS(15),
     [anon_sym_COLON] = ACTIONS(7),
+    [aux_sym_definition_token1] = ACTIONS(7),
     [aux_sym_effect_token1] = ACTIONS(9),
     [sym_line_comment] = ACTIONS(3),
     [sym_string] = ACTIONS(17),
@@ -288,6 +331,7 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
     [aux_sym_source_file_repeat1] = STATE(3),
     [ts_builtin_sym_end] = ACTIONS(21),
     [anon_sym_COLON] = ACTIONS(23),
+    [aux_sym_definition_token1] = ACTIONS(23),
     [aux_sym_effect_token1] = ACTIONS(26),
     [sym_line_comment] = ACTIONS(3),
     [sym_string] = ACTIONS(29),
@@ -297,6 +341,7 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
   [STATE(4)] = {
     [ts_builtin_sym_end] = ACTIONS(35),
     [anon_sym_COLON] = ACTIONS(37),
+    [aux_sym_definition_token1] = ACTIONS(37),
     [aux_sym_effect_token1] = ACTIONS(35),
     [sym_line_comment] = ACTIONS(3),
     [sym_string] = ACTIONS(35),
@@ -306,6 +351,7 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
   [STATE(5)] = {
     [ts_builtin_sym_end] = ACTIONS(39),
     [anon_sym_COLON] = ACTIONS(41),
+    [aux_sym_definition_token1] = ACTIONS(41),
     [aux_sym_effect_token1] = ACTIONS(39),
     [sym_line_comment] = ACTIONS(3),
     [sym_string] = ACTIONS(39),
@@ -315,6 +361,7 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
   [STATE(6)] = {
     [ts_builtin_sym_end] = ACTIONS(43),
     [anon_sym_COLON] = ACTIONS(45),
+    [aux_sym_definition_token1] = ACTIONS(45),
     [aux_sym_effect_token1] = ACTIONS(43),
     [sym_line_comment] = ACTIONS(3),
     [sym_string] = ACTIONS(43),
