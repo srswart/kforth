@@ -61,6 +61,11 @@ fn analyze<'a>(
         &mut dictionary::Budget::default(),
         &mut names,
     )?;
+    // At declaration time, check the entire file. During a proposal only
+    // the selected examples and linked laws may influence acceptance.
+    if selected.is_none() {
+        tests.extend(input.tests);
+    }
     module.check_tests(tests, input.laws, &names)?;
     Ok(module)
 }
@@ -75,6 +80,13 @@ pub(crate) fn inspect(source: &str) -> Result<Program<'_>, Diagnostic> {
     }
     let mut plans = vec![];
     if !input.goals.is_empty() {
+        if source.len() > 1024 * 1024 {
+            return Err(Diagnostic::new(
+                input.goals[0].start.clone(),
+                "goal source exceeds 1 MiB",
+            ));
+        }
+
         if input.goals.len() > 64 {
             return Err(Diagnostic::new(
                 input.goals[64].start.clone(),
@@ -333,7 +345,7 @@ impl Program<'_> {
         // Retain table indices, but drop unrelated code and assumed signatures
         // before compiling a private harness for this one goal.
         for (id, w) in module.words.iter_mut().enumerate() {
-            if !live.contains(&id) {
+            if !live.contains(&id) && !matches!(w.origin, Origin::Record(_) | Origin::Sequence(_)) {
                 w.instructions.clear();
                 w.inputs.clear();
                 w.output = None;

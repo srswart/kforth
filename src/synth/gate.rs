@@ -119,7 +119,8 @@ pub(super) fn with_direct(
     use Stage::*;
     let goal = &p.input.goals[n];
     let plan = &p.plans[n];
-    shape(body, plan, goal).map_err(|d| Failure::new(Shape, d.message))?;
+    shape(body, plan, goal)
+        .map_err(|d| Failure::new(Shape, format!("body byte {} · {}", d.span.start, d.message)))?;
     if goal.cases.is_empty() && plan.laws.is_empty() {
         return Err(Failure::new(Shape, "goal needs examples or a law"));
     }
@@ -141,7 +142,7 @@ pub(super) fn with_direct(
             .enumerate()
             .filter(|(i, _)| withheld.contains(i) == private)
         {
-            let verify = || {
+            let mut verify = || {
                 let mut probe = |id| {
                     let mut result =
                         interpreter(id, &[vec![]]).map_err(|e| Failure::limit(stage, e))?;
@@ -179,7 +180,6 @@ pub(super) fn with_direct(
                     ))
                 }
             };
-            let mut verify = verify;
             verify().map_err(|mut e| {
                 e.hidden = private;
                 e
