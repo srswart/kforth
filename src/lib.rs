@@ -108,3 +108,4 @@ fn coordinates(source: &str, offset: usize) -> (usize, usize) {
     let column = prefix.rsplit('\n').next().unwrap().chars().count() + 1;
     (line, column)
 }
+pub mod synth;
