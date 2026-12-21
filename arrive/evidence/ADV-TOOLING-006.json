@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/runtime/debug.rs",
+    "quote": "                self.current.suspended = std::mem::take(&mut self.current.data);",
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "observed",
+    "advance": "ADV-TOOLING-006",
+    "body": "The first implementation passed all execution checks but showed two copies of 4 before 0>. Treating a private slot read as an ordinary dup fooled the debugger even though the checker had already hidden the original. The final numeric result was 5 in both versions.",
+    "evidence": "At bc32eca the new stepping_contracts regression saw [\"4\",\"4\"] at 0>. The trace in 0f6834d shows [\"4\"].",
+    "serves": {
+      "advance": "ADV-TOOLING-006",
+      "question": 3
+    }
+  }
+]

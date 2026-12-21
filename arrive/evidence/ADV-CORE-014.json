@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/driver/test.rs",
+    "quote": "            let count = (2000 / tuples[0].len().max(1)).max(1);",
+    "kind": "unverified",
+    "topic": "resilience",
+    "basis": "not-verified",
+    "advance": "ADV-CORE-014",
+    "body": "I allowed about 24,000 characters for the numbers and separators in one launch. I have not measured the remaining space for a long interpreter path plus the Node script on Windows. On a machine with a smaller command line limit, reduce the batch size first.",
+    "evidence": "The local exercise used Linux x86-64. A signed minimum needs 11 characters before its separator.",
+    "serves": {
+      "advance": "ADV-CORE-014",
+      "question": 4
+    }
+  }
+]

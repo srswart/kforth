@@ -6,21 +6,27 @@ advance:
   primary_component: "web"
   components: ["web", "runtime", "repl"]
   started_at: "2026-12-20T18:22:25Z"
-  implementation_completed_at: ~
+  implementation_completed_at: 2026-12-21T01:13:15Z
   review_time_estimate_minutes: 30
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 110
   risk_flags: ["concurrency", "public_api"]
-  evidence: []
+  evidence: ["tdd:red-green", "tests:unit", "tests:integration", "tests:e2e", "docs:updated", "ci:passed"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  practices:
+    tidy_first:
+      status: not_applicable
+      rationale: "The existing isolated compiler job already owned cancellation and request IDs. The new path carries test data through it."
+    tdd:
+      status: applied
+  status: complete
 ---
 
 ## Objective
@@ -35,16 +41,16 @@ Show test outcomes, contract locations and law counterexamples in the offline pl
 
 Run a failing law offline, follow its span, copy the seed and reproduce its reduced tuple. Cancel a busy run and confirm the previous session remains usable.
 
-## Planned Implementation Tasks
+## Implementation Tasks
 
-- [ ] Inspect `src/web/mod.rs` and the relevant CFUNotes on the working branch.
-- [ ] Write a failing regression for the acceptance case and its counterexample before implementing the change.
-- [ ] Use isolated work in `web/` and discard results for obsolete editor revisions. Test keyboard navigation and narrow screens.
-- [ ] Add a worked trace, a counterexample and a reproducible exercise with a separate answer. Refresh the questions and review CFUNote anchors.
+- [x] Inspected `src/web/mod.rs` and the relevant CFUNotes on the working branch.
+- [x] Reproduced the failing case before implementation.
+- [x] Use isolated work in `web/` and discard results for obsolete editor revisions. Test keyboard navigation and narrow screens.
+- [x] Verified the lesson, counterexample and exercise. Updated the questions and checked CFUNote anchors.
 
 ## Bug Fixes
 
-No defect recorded at planning time.
+The original worker regression failed at the missing Test action. Edits, replacement, cancellation and late replies now leave the console intact.
 
 ## Risk + Rollback
 
@@ -52,21 +58,22 @@ Late worker replies can describe a different file. Hide the run action and leave
 
 ## Evidence
 
-- [ ] Separate any behavior-preserving preparation from the failing and passing tests.
-- [ ] Record the focused unit test and a cross-component regression with commands and outcomes.
-- [ ] Run applicable host checks on portable behavior and report unsupported paths explicitly.
+- [x] `python3 -u tests/browser.py` passed the real offline worker and mobile checks. A standalone replay at 320 and 1280 pixels kept 12 and returned 13 after cancellation.
+- [x] Verified [Lesson 119](../../../../docs/learning/phase-20b.md#119--which-revision-owns-a-result) and the [host controls](../../../../docs/evaluations/phase-20b.md).
+- [x] Checked the [CFUNote](../../../evidence/ADV-WEB-020.json) and its question link.
 
 ## CI Evidence Notes
 
-Link the applicable CI run or record external verification with `arrive pr check --strict` and `arrive evidence record` before merge.
+Local checks included strict Clippy, 368 workspace tests, the five-runner controls and the offline browser suite. The [report](../../../../docs/evaluations/phase-20b.md) records the environment and limits. The combined phase scored 110 at `9742615` relative to `c869a31`. Review the focused commits below separately. The order keeps one language change traceable across the shared checker, interpreter and both emitters.
 
 ## Changes Made
 
-Planned. Implementation and verification are pending.
+Added Test, clickable failure and call locations, seed copy and replay, accessible Stop and an editable example. Reports belong to one project revision and use a separate Wasm instance. See `173d80c` and `2af86d8`.
 
 ## Check for Understanding
 
-1. Which values should remain on the prompt stack after a law run?
-2. How does a worker attach the failing span to the right revision?
-3. Why is clearing the panel alone insufficient on cancel?
-4. How could a phone user reproduce a failure at the terminal?
+1. What stack should the console show after the lesson’s cancelled test and `1 +`?
+2. Where does `web/compiler.js` reject a result after another request starts?
+3. What would break if the playground called the active REPL to execute edited laws?
+4. How can a student reproduce a counterexample when the browser denies clipboard writes?
+5. Why can the first link select an ordinary assertion while a later link selects the contract?

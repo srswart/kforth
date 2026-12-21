@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-20T18:47:37Z'
+  updated_at: '2026-12-21T01:13:15Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -1052,77 +1052,77 @@ passes:
           - id: ADV-SYNTAX-009
             advance_id: ADV-SYNTAX-009
             title: "Parse named effects, contract clauses and laws"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-HOSTS-014]
             notes: "Parse an ordinary anonymous effect unchanged. Continue a multiline `ensures{` and reject an unclosed `assume{` or misplaced clause at the correct token."
           - id: ADV-CHECKER-018
             advance_id: ADV-CHECKER-018
             title: "Resolve specification slots without changing word bodies"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-SYNTAX-009]
             notes: "Reject an unused slot, `v` and `V` together, a result read in a precondition and an owned input read after consumption. Accept shared input inspection followed by a move in the body."
           - id: ADV-CHECKER-019
             advance_id: ADV-CHECKER-019
             title: "Check clause purity through calls and token flow"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-CHECKER-018, ADV-BINDINGS-004]
             notes: "Accept a pure comparison through a helper. Reject hidden printing, mutation, mutable global reads, UI, task or channel work and an unresolved token call, even behind a branch."
           - id: ADV-RUNTIME-011
             advance_id: ADV-RUNTIME-011
             title: "Enforce entry and exit contracts in the interpreter"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-CHECKER-019]
             notes: "Reject reversed bounds before any write. Force a false guarantee after writing and verify the original store, output and caller stack with both call and clause locations."
           - id: ADV-BACKEND-018
             advance_id: ADV-BACKEND-018
             title: "Lower contract traps through Rust"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-RUNTIME-011]
             notes: "Force the same failing guarantee on native, WASI and Rust-generated Wasm. Check a nested call, an exported word and an ordinary build with checks erased."
           - id: ADV-BACKEND-019
             advance_id: ADV-BACKEND-019
             title: "Preserve contract checks and rollback in direct Wasm"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-RUNTIME-011]
             notes: "Trigger a zero guarantee after writing output and a cell. A later call must observe no new text and the original value. Compare the reported clause with the interpreter."
           - id: ADV-RUNTIME-012
             advance_id: ADV-RUNTIME-012
             title: "Generate, replay and shrink law cases"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-RUNTIME-011]
             notes: "Replay the same 256 draws from a seed. Check signed boundaries and record fields. Flag 231 discards as vacuous, allow 230 and shrink a failure without breaking its assumption."
           - id: ADV-CORE-014
             advance_id: ADV-CORE-014
             title: "Expose contract modes and seeded law runs"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-BACKEND-018, ADV-BACKEND-019, ADV-RUNTIME-012]
             notes: "Reproduce the same tuple on five runners using the printed seed. Default release emission to off, force checks in tests and reject malformed flags or contradictory selections."
           - id: ADV-WEB-020
             advance_id: ADV-WEB-020
             title: "Run tests and laws in the offline playground"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-CORE-014, ADV-WEB-019]
             notes: "Run a failing law offline, follow its span, copy the seed and reproduce its reduced tuple. Cancel a busy run and confirm the previous session remains usable."
           - id: ADV-TOOLING-006
             advance_id: ADV-TOOLING-006
             title: "Show specification diagnostics for the current Zed revision"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-CORE-014, ADV-TOOLING-005]
             notes: "Map a failing clause and its related call across UTF-16 edits. A corrected revision clears the report. Opening or editing a file must never execute its laws."
           - id: ADV-HOSTS-015
             advance_id: ADV-HOSTS-015
             title: "Verify contracts and law replay on all five paths"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-WEB-020, ADV-TOOLING-006]
             notes: "A range violation must trap at the same clause on five paths. Verify an impure clause fails before execution, one seed yields the same minimized tuple and an erased build lacks test exports."

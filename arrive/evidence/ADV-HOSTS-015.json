@@ -1,0 +1,16 @@
+[
+  {
+    "file": "tests/hosts.py",
+    "quote": "        reversed_bounds = good.replace(\"-> trap\", \"-> 0\")",
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "observed",
+    "advance": "ADV-HOSTS-015",
+    "body": "I initially used the first failure link after changing max to min as the guarantee oracle. On the narrow screen that selected the fixed assertion instead. For 9, 1, 4 the mutant returns 1, a wrong answer that still satisfies the guarantee. I isolated the reversed-bounds check to avoid this ambiguity.",
+    "evidence": "In offline Chromium the first selection was the assertion on line 8. The CLI reported expected [4], actual [1]. The law exposed a separate guarantee failure on [0, 1, 1].",
+    "serves": {
+      "advance": "ADV-HOSTS-015",
+      "question": 4
+    }
+  }
+]

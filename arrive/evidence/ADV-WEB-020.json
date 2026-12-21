@@ -1,0 +1,16 @@
+[
+  {
+    "file": "web/compiler.js",
+    "quote": "            await navigator.clipboard.writeText(seed);",
+    "kind": "unverified",
+    "topic": "resilience",
+    "basis": "not-verified",
+    "advance": "ADV-WEB-020",
+    "body": "The two offline Chromium widths both took the selection fallback in my final replay. I could verify that the selected seed drove the same result. I did not exercise a browser granting a real clipboard write.",
+    "evidence": "Offline set_content with the standalone playground at 320 and 1280 pixels displayed Seed selected at both widths.",
+    "serves": {
+      "advance": "ADV-WEB-020",
+      "question": 4
+    }
+  }
+]

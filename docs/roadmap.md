@@ -1,6 +1,6 @@
 # kforth roadmap
 
-**[Phase 20A](#phase-20a) is complete.** Run [15 assertions](../examples/assertions.kf) on [five runners](development.md#run-kforth-tests) or try [Lessons 104–110](learning/phase-20a.md). [Phase 20B](#phase-20b) remains planned. See the [evidence review](tech-direction/specifications-and-synthesis.md#evidence-review-before-implementation) for later decisions.
+**[Phase 20B](#phase-20b) is complete.** Try the [contracts example](../examples/contracts.kf), [five runners](development.md#replay-a-law) or [Lessons 111–121](learning/phase-20b.md). [Phase 20C](#phase-20c) remains planned. See the [evidence review](tech-direction/specifications-and-synthesis.md#evidence-review-before-implementation) for later decisions.
 
 **[Phase 17](#phase-17) is complete.** Both playground builds passed the [offline compiler checks](evaluations/phase-17.md) on desktop and emulated touch viewports. [Try the compiler](development.md#try-the-browser-compiler) or work through [Lesson 87](learning/phase-17.md#87--can-a-working-download-be-wrong).
 
@@ -36,7 +36,7 @@
 | 19 | Package management and reusable libraries | Complete |
 | 20 | Language server, debugger and editor integration | Complete |
 | [20A](#phase-20a) | Named tests and isolated assertions | Complete |
-| [20B](#phase-20b) | Contracts, invariants and reproducible laws | Planned |
+| [20B](#phase-20b) | Contracts, invariants and reproducible laws | Complete |
 | [20C](#phase-20c) | Goal words and offline synthesis | Planned |
 | [20D](#phase-20d) | Model proposals and independent evaluation | Planned |
 | [20E](#phase-20e) | Host integration and trusted delivery | Conditional on 20D |
@@ -251,19 +251,19 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 ## Phase 20B
 
-**Contracts, invariants and reproducible laws.** Name values only in specifications. Check purity and ownership, enforce contracts on both compilers and reproduce reduced counterexamples in the terminal, playground and Zed. [Experiment B](learning/roadmap-20a-20e.md#experiment-b).
+**Contracts, invariants and reproducible laws.** The checker enforces purity and ownership. The [five-runner report](evaluations/phase-20b.md) records the same reduced counterexamples, explicit editor diagnostics and rollback controls. [Experiment B](learning/roadmap-20a-20e.md#experiment-b).
 
-1. [ADV-SYNTAX-009](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-009.md) · Parse named effects, contract clauses and laws
-2. [ADV-CHECKER-018](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-018.md) · Resolve specification slots without changing word bodies
-3. [ADV-CHECKER-019](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-019.md) · Check clause purity through calls and token flow
-4. [ADV-RUNTIME-011](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-011.md) · Enforce entry and exit contracts in the interpreter
-5. [ADV-BACKEND-018](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-018.md) · Lower contract traps through Rust
-6. [ADV-BACKEND-019](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-019.md) · Preserve contract checks and rollback in direct Wasm
-7. [ADV-RUNTIME-012](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-012.md) · Generate, replay and shrink law cases
-8. [ADV-CORE-014](../arrive/systems/081-freecast-core/advances/ADV-CORE-014.md) · Expose contract modes and seeded law runs
-9. [ADV-WEB-020](../arrive/systems/081-freecast-core/advances/ADV-WEB-020.md) · Run tests and laws in the offline playground
-10. [ADV-TOOLING-006](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-006.md) · Show specification diagnostics for the current Zed revision
-11. [ADV-HOSTS-015](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-015.md) · Verify contracts and law replay on all five paths
+1. [ADV-SYNTAX-009](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-009.md) · Parse named effects, contract clauses and laws · Complete · [Lesson 111](learning/phase-20b.md#111--when-does-a-name-become-a-slot)
+2. [ADV-CHECKER-018](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-018.md) · Resolve specification slots without changing word bodies · Complete · [Lesson 112](learning/phase-20b.md#112--can-a-loan-survive-a-move)
+3. [ADV-CHECKER-019](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-019.md) · Check clause purity through calls and token flow · Complete · [Lesson 113](learning/phase-20b.md#113--can-a-token-hide-output)
+4. [ADV-RUNTIME-011](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-011.md) · Enforce entry and exit contracts in the interpreter · Complete · [Lesson 114](learning/phase-20b.md#114--what-happens-to-a-failed-write)
+5. [ADV-BACKEND-018](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-018.md) · Lower contract traps through Rust · Complete · [Lesson 115](learning/phase-20b.md#115--why-save-an-integer-before-a-loop)
+6. [ADV-BACKEND-019](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-019.md) · Preserve contract checks and rollback in direct Wasm · Complete · [Lesson 116](learning/phase-20b.md#116--when-can-a-wasm-export-commit)
+7. [ADV-RUNTIME-012](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-012.md) · Generate, replay and shrink law cases · Complete · [Lesson 117](learning/phase-20b.md#117--what-makes-a-counterexample-smaller)
+8. [ADV-CORE-014](../arrive/systems/081-freecast-core/advances/ADV-CORE-014.md) · Expose contract modes and seeded law runs · Complete · [Lesson 118](learning/phase-20b.md#118--when-is-a-green-run-misleading)
+9. [ADV-WEB-020](../arrive/systems/081-freecast-core/advances/ADV-WEB-020.md) · Run tests and laws in the offline playground · Complete · [Lesson 119](learning/phase-20b.md#119--which-revision-owns-a-result)
+10. [ADV-TOOLING-006](../arrive/systems/081-freecast-core/advances/ADV-TOOLING-006.md) · Show specification diagnostics for the current Zed revision · Complete · [Lesson 120](learning/phase-20b.md#120--which-error-should-zed-show)
+11. [ADV-HOSTS-015](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-015.md) · Verify contracts and law replay on all five paths · Complete · [Lesson 121](learning/phase-20b.md#121--what-can-five-runners-miss-together)
 
 ## Phase 20C
 

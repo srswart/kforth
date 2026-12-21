@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/runtime/laws.rs",
+    "quote": "    while left > 0 {",
+    "kind": "tried",
+    "topic": "performance",
+    "basis": "observed",
+    "advance": "ADV-RUNTIME-012",
+    "body": "My first loop spent all 256 attempts on the left field. After halving stopped working it kept walking one step at a time. It reported [231, 127] for the same failure that now reduces to [1, 0].",
+    "evidence": "Against fae7f86 the first run of shrinking_revisits_record_fields_after_later_changes printed [231, 127]. The field order change in 703414e passed.",
+    "serves": {
+      "advance": "ADV-RUNTIME-012",
+      "question": 3
+    }
+  }
+]

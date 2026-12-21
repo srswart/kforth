@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/backend/direct.rs",
+    "quote": "        super::has_contracts(words).then(|| (global(&mut globals, 0), global(&mut globals, 0)));",
+    "kind": "rejected",
+    "topic": "change-safety",
+    "basis": "reasoned",
+    "advance": "ADV-BACKEND-019",
+    "body": "I considered putting the two failure globals beside the getters at the end of the result slots. The harness derives its exported slot count by subtracting global indices. Allocating anything inside that interval would expose two additional result getters, even though no probe produced the values.",
+    "evidence": "See the scratch minus results range in emit_module. The direct contract export test checks for the site getter but does not enumerate surplus slots.",
+    "serves": {
+      "advance": "ADV-BACKEND-019",
+      "question": 4
+    }
+  }
+]

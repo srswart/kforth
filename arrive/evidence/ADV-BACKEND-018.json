@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/checker/mod.rs",
+    "quote": "    if let Some(mut definitions) = erased {",
+    "kind": "rejected",
+    "topic": "architecture",
+    "basis": "reasoned",
+    "advance": "ADV-BACKEND-018",
+    "body": "I considered filtering instruction ranges out of already checked words. A generic used only by a clause can allocate a private instance ahead of one used in the body. Even after repairing branch destinations, that approach would leave different private indices and could retain dependencies.",
+    "evidence": "Compared lower_with relocation and dictionary::Budget allocation while designing the release path. The simple erasure fixture has no generic instance.",
+    "serves": {
+      "advance": "ADV-BACKEND-018",
+      "question": 4
+    }
+  }
+]

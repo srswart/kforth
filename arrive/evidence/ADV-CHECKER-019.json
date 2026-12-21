@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/checker/tests.rs",
+    "quote": "        \": run ( i32 -- i32 ) ; : f ( -- ) requires{ 1 ' run spawn channel 2 ' run spawn send >r recv swap r> join close recv swap close - } ;\",",
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "advance": "ADV-CHECKER-019",
+    "body": "My first negative case used spawn channel recv swap close. It failed before the purity walk because recv was looking at the sender. A test that accepted any checker error would have hidden the mistake.",
+    "evidence": "Local cargo test --lib contract_purity on the first draft reported recv requires a receiver endpoint at bytes 66–70. I then used the ordered exchange from examples/tasks.kf.",
+    "serves": {
+      "advance": "ADV-CHECKER-019",
+      "question": 4
+    }
+  }
+]

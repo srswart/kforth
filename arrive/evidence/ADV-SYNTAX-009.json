@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/syntax/contracts.rs",
+    "quote": "                    let ty = self.next()?.ty(records).map_err(|_| error)?;",
+    "kind": "keep",
+    "topic": "observability",
+    "basis": "reasoned",
+    "advance": "ADV-SYNTAX-009",
+    "body": "Forwarding the second type error would blame the separator in an old anonymous effect such as ( bad -- ). I kept the first failure so an existing editor underlines the misspelled type even after the new lookahead.",
+    "evidence": "The earlier syntax regression checks the error category for bad. It would also pass with the wrong underline.",
+    "serves": {
+      "advance": "ADV-SYNTAX-009",
+      "question": 3
+    }
+  }
+]
