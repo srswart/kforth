@@ -80,7 +80,7 @@ Substitute `--target wasm` in the last command to exercise Rust-backed browser W
 
 ## Export owned bytes or text
 
-With the Stage 1 compiler, a Rust-backed `wasm` build can copy owned `Buffer` and UTF-8 `String` values across a component interface. To try it, replace a scratch project's `main.kf` with this word:
+Both `wasm-direct` and `wasm` can copy owned `Buffer` and UTF-8 `String` values across a component interface. To try it, replace a scratch project's `main.kf` with this word:
 
 ```forth
 export : echo-text ( String -- String ) ;
@@ -94,13 +94,15 @@ world text { export echo-text: func(input: string) -> string; }
 ```
 
 ```sh
-core=$(kforth build --project . --target wasm) &&
+core=$(kforth build --project . --target wasm-direct) &&
   wasm-tools component embed text.wit "$core" -o embedded.wasm &&
   wasm-tools component new embedded.wasm -o component.wasm &&
   wasmtime run --invoke 'echo-text("é")' component.wasm
 ```
 
-Expect `"é"`. Use WIT `list<u8>` for a kforth `Buffer`; reversing the UTF-8 bytes of `é` produces `[169, 195]`, which is valid binary data. The component host handles allocation and post-return. For a raw core host, finish reading the result and call its `cabi_post_<word>` before the next export. Each exchanged value is bounded to 1 MiB. Owned signatures support up to 16 flat Wasm input parameters, counting two per owner and one per integer. Use integer exports on `wasm-direct`.
+Expect `"é"`. Use WIT `list<u8>` for a kforth `Buffer`; reversing the UTF-8 bytes of `é` produces `[169, 195]`, which is valid binary data. The component host handles allocation and post-return. For a raw core host, finish reading the result and call its `cabi_post_<word>` before the next export. Each exchanged value is bounded to 1 MiB. Owned signatures support up to 16 flat Wasm input parameters, counting two per owner and one per integer.
+
+For a request handler, send the whole body to `handle ( Buffer -- Buffer )` in one call. On `wasm-direct`, an integer reader such as `status ( -- i32 ) code @` costs the same number of instructions as retained buffers grow. A possible writer still repacks all occupied named buffers on success, so sending one byte per writing call repeats that work.
 
 ## Keep project inputs reproducible
 

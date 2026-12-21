@@ -1,6 +1,6 @@
 # From a kforth core module to an HTTP component
 
-**Stage 1 approved and implemented on the Rust-backed Wasm target.** The [downstream request](../kforth-extension-prompt.md) comes from the bowling service in `083-wasm-test`. The immediate deliverable is a callable byte transformation. The last deliverable is a kforth-only service answering real wasmCloud requests. This is an application compiler workstream independent of the synthesis roadmap.
+**Stage 1 approved and implemented on both Wasm targets.** The [downstream request](../kforth-extension-prompt.md) comes from the bowling service in `083-wasm-test`. The immediate deliverable is a callable byte transformation. The last deliverable is a kforth-only service answering real wasmCloud requests. This is an application compiler workstream independent of the synthesis roadmap.
 
 ## Baseline before owned exports
 
@@ -35,7 +35,7 @@ On the pre-extension 0.12.0 CLI, both scalar components returned 16. Both core m
 
 ## Stage 1 decision and implementation
 
-Stage 1 uses wasm32, UTF-8 and the Rust-backed `wasm` emitter. Permit owned `Buffer` and `String` values at the boundary and retain the current single-result word model. Reuse the checker’s move and loan rules. Reject reference parameters/results, cells and raw addresses. Let the interpreter run the same word body with ordinary owners. A target lacking the adapter diagnoses the exported signature before publishing an artifact.
+Stage 1 uses wasm32 and UTF-8 with both `wasm` and `wasm-direct`. Permit owned `Buffer` and `String` values at the boundary and retain the current single-result word model. Reuse the checker’s move and loan rules. Reject reference parameters/results, cells and raw addresses. Let the interpreter run the same word body with ordinary owners. A target lacking the adapter diagnoses the exported signature before publishing an artifact.
 
 For the first adapter, copy between a bounded exchange allocation and a kforth owner. The host adapter lowers the input into guest linear memory allocated via `cabi_realloc`. Check the allocation extent, lengths, arithmetic and UTF-8 before constructing the owner. Release the exchange input once adopted by copy. Charge existing memory/work limits, including the zero-length case. Returning a value consumes the word’s owner. The wrapper puts its bytes and a pointer/length result record in guest exchange storage that survives the call. For this exported indirect result the core function returns the record’s address. After the host lifts the value, the generated post-return function releases that storage exactly once. Validation and word errors drop temporary owners and the draft store before trapping. Commit state after checking retained storage and preparing any returned payload. While a result is outstanding, a second export or allocation traps. Keep the machinery conditional on a signature that needs it. [Canonical ABI](https://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md)
 
@@ -49,7 +49,7 @@ Stage 1 ships in this checkout. Stages 2–5 remain planned.
 
 | Stage | User-visible acceptance | Target scope |
 | --- | --- | --- |
-| 1 · Exports | One-function WIT worlds call reverse-bytes and echo-text after an explicit wrap. A generic HTTP byte pump can call a kforth body handler. | Rust-backed Wasm first. Direct needs separate exchange storage outside its resettable arena. |
+| 1 · Exports | One-function WIT worlds call reverse-bytes and echo-text after an explicit wrap. A generic HTTP byte pump can call a kforth body handler. | Both Wasm targets. Direct emission keeps live exchange allocations outside resettable scratch. [Downstream results](../evaluations/direct-owned-exports.md). |
 | 2 · Imports | Node supplies a named integer add, then a byte/text host call that exercises indirect imported results. | Rust-backed Wasm and a deterministic interpreter test host. Direct can reject the new declarations until its index allocation and storage are adapted. |
 | 3 · Packaging | A build from a local WIT world emits a validated component with versioned interface names. | A new opt-in component target wrapping the Rust-backed reactor. Invoke pinned compatible wasm-tools locally from the driver. Preserve existing browser and WASI Preview 1 targets. |
 | 4 · HTTP | Fixed GET, then bounded binary POST echo through a real HTTP component host. | Component target and interpreter fixtures for pure logic and resource traces. Raw core modules alone cannot serve the interface. |

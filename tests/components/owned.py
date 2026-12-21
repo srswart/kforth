@@ -24,6 +24,13 @@ with tempfile.TemporaryDirectory() as scratch:
     source = Path(scratch, "owned.kf")
     shutil.copyfile(fixtures / "owned.kf", source)
     assert "3 passed, 0 failed" in run(cli, "test", source)
+    if args.bowling_project:
+        project = args.bowling_project.resolve()
+        scorer = Path(scratch, "bowling")
+        (scorer / "src/scorer").mkdir(parents=True)
+        for name in ["kforth.project", "kforth.lock", "src/scorer/main.kf"]:
+            shutil.copyfile(project / name, scorer / name)
+
     for target in ["wasm", "wasm-direct"]:
         core = run(cli, "build", source, "--target", target)
         run("node", fixtures / "core.cjs", core)
@@ -37,11 +44,7 @@ with tempfile.TemporaryDirectory() as scratch:
             print(target, invocation, actual)
 
         if args.bowling_project:
-            project = args.bowling_project.resolve()
-            # Keep all build products in scratch. This consumer has no package dependencies.
-            scorer = Path(scratch, "scorer.kf")
-            shutil.copyfile(project / "src/scorer/main.kf", scorer)
-            core = run(cli, "build", scorer, "--target", target)
+            core = run(cli, "build", "--project", scorer, "--target", target)
             run("node", fixtures / "bowling.cjs", core)
             component(core, project / "wit/scorer.wit")
             request = list(b'{"rolls":[7,4]}')

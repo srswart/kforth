@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/backend/direct/storage.rs",
+    "quote": "if !writes {",
+    "kind": "reason",
+    "basis": "measured",
+    "body": "On the original emitter a constant and a cell read went from 14 ns at zero bytes to about 16 microseconds with 65536 retained bytes. Even a faster payload loop would still charge a constant word for unrelated state. The fuel test also found the old cost after a writer trapped.",
+    "evidence": "docs/evaluations/direct-owned-exports.md, size sweep and worked answer",
+    "topic": "performance",
+    "advance": "ADV-BACKEND-020",
+    "serves": {
+      "advance": "ADV-BACKEND-020",
+      "question": 1
+    }
+  }
+]

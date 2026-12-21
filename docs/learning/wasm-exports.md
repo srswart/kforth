@@ -1,6 +1,6 @@
 # Which bytes survive a Wasm export?
 
-A kforth signature tracks a value and its owner. For a component export, WIT describes the value that the host receives. The Rust-backed Wasm compiler generates the code joining those two interfaces. Ordinary Forth stack manipulation alone cannot establish when a component host has finished reading a result.
+A kforth signature tracks a value and its owner. For a component export, WIT describes the value that the host receives. Both Wasm compilers generate the code joining those two interfaces. Ordinary Forth stack manipulation alone cannot establish when a component host has finished reading a result.
 
 ## Predict and run
 
@@ -25,3 +25,14 @@ To try the two words in your own project, follow the [installed guide example](.
 The raw-core test also calls a word that increments a cell before requesting a one-byte prefix of `é`. Predict the cell after the call traps. The prefix would split the encoding, so the generated wrapper drops the draft state. Reading the cell yields 0. Retrying with two bytes succeeds, returns `é` and commits 1.
 
 </details>
+
+## Predict the next read
+
+A direct Wasm instance holds a 64 KiB buffer and a cell. A writer stores 37 and returns. Another writer stores 99 and divides by zero. Predict the result of a reader that calls a helper to fetch the cell. How should its instruction count change if the buffer shrinks to 64 bytes? In a raw core host, what extra step precedes the reader when the last successful export returned a Buffer?
+
+```sh
+cargo test --locked --test direct read_only_exports_cost_constant_fuel_after_success_and_rollback
+python3 tests/components/owned.py target/debug/kforth
+```
+
+[Worked answer and measured evidence](../evaluations/direct-owned-exports.md#worked-answer)
