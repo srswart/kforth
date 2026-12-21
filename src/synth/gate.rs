@@ -127,9 +127,17 @@ pub(super) fn with_direct(
     if goal.cases.len() > 128 || plan.laws.len() > 16 {
         return Err(Failure::limit(Shape, "exceeds 128 examples or 16 laws"));
     }
-    let module = p
-        .candidate(n, body)
-        .map_err(|d| Failure::new(Check, d.message))?;
+    let module = p.candidate(n, body).map_err(|d| {
+        let base = p.source.len() + 1;
+        let mut message = d.message;
+        if let Some(byte) = d.span.start.checked_sub(base) {
+            message.push_str(&format!(" at body byte {byte}"));
+        }
+        if let Some(byte) = d.borrow_span.and_then(|s| s.start.checked_sub(base)) {
+            message.push_str(&format!(" · loan at byte {byte}"));
+        }
+        Failure::new(Check, message)
+    })?;
     let withheld = hidden(goal.cases.len());
     let mut interpreter = module.isolated();
     let mut ids = vec![];

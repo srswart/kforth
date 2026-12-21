@@ -672,7 +672,7 @@ fn a_prompt_law_and_a_second_goal_use_frozen_scope() {
     s.submit("goal: id ( i32 -- i32 ) using: dup drop ;")
         .unwrap();
     s.submit("law: same ( n i32 -- i32 ) n id n = ;").unwrap();
-    assert!(s.submit("solve id").unwrap().contains("1 laws"));
+    assert!(s.submit("solve id").unwrap().contains("1 law,"));
     assert!(
         s.submit("goal: bad ( i32 -- i32 ) using: id T{ 1 bad -> 1 }T ;")
             .is_err()

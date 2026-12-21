@@ -255,8 +255,13 @@ fn reject_incomplete_or_unpublishable_specifications() {
 }
 
 #[test]
-fn replay_can_locate_a_conflicting_candidate_loan_in_a_module(){
- let source=r#"module: M pub goal: g ( String -- String ) using: & swap drop T{ "s" string g & len nip -> 1 }T ; ;module"#;
- let failed=solve(source,None,None,Some("& swap drop"),0,||false).err().unwrap();
- assert!(failed.contains("body byte 7") && failed.contains("loan at byte 0"),"{failed}");
+fn replay_can_locate_a_conflicting_candidate_loan_in_a_module() {
+    let source = r#"module: M pub goal: g ( String -- String ) using: & swap drop T{ "s" string g & len nip -> 1 }T ; ;module"#;
+    let failed = solve(source, None, None, Some("& swap drop"), 0, || false)
+        .err()
+        .unwrap();
+    assert!(
+        failed.contains("body byte 7") && failed.contains("loan at byte 0"),
+        "{failed}"
+    );
 }

@@ -315,7 +315,10 @@ impl Program<'_> {
         // Scope lookup must use the declaration's location, never a candidate offset.
         let mut input = self.input.clone();
         let def = &mut input.definitions[g.index];
-        locate(&mut parts, &def.name.span);
+        let offset = self.source.len() + 1;
+        input.names.candidate = Some((offset, def.name.span.clone()));
+        map_sites(&mut parts, &|s| offset + s.start..offset + s.end);
+        def.end = offset + body.len()..offset + body.len();
         def.body = parts;
         input.laws = plan
             .laws
@@ -364,24 +367,27 @@ fn def_site(p: &Program<'_>, n: usize) -> Span {
 }
 
 pub(crate) fn locate(tokens: &mut [Spanned<Token<'_>>], site: &Span) {
+    map_sites(tokens, &|_| site.clone());
+}
+fn map_sites(tokens: &mut [Spanned<Token<'_>>], map: &impl Fn(&Span) -> Span) {
     for t in tokens {
-        t.span = site.clone();
+        t.span = map(&t.span);
         match &mut t.value {
             Token::If(b) => {
-                locate(&mut b.when_true, site);
-                locate(&mut b.when_false, site);
-                b.end = site.clone();
+                map_sites(&mut b.when_true, map);
+                map_sites(&mut b.when_false, map);
+                b.end = map(&b.end);
                 if let Some(s) = &mut b.otherwise {
-                    *s = site.clone();
+                    *s = map(s);
                 }
             }
             Token::Loop(b) => {
-                locate(&mut b.test, site);
+                map_sites(&mut b.test, map);
                 if let Some(w) = &mut b.while_body {
-                    w.span = site.clone();
-                    locate(&mut w.value, site);
+                    w.span = map(&w.span);
+                    map_sites(&mut w.value, map);
                 }
-                b.end = site.clone();
+                b.end = map(&b.end);
             }
             _ => {}
         }

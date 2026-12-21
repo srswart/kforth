@@ -17,6 +17,8 @@ struct Scope {
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Namespaces {
+    // A proposed body has its own byte range but the declaration's scope.
+    pub(crate) candidate: Option<(usize, Span)>,
     // An empty module name is the root. Only transitions need a source offset.
     sections: BTreeMap<usize, String>,
     modules: HashMap<String, Scope>,
@@ -133,6 +135,10 @@ impl Namespaces {
     /// Return a canonical lookup key. Keep a missing local key for forward
     /// call diagnostics. Imported names can never fall through to the root.
     pub(crate) fn key(&self, name: &str, site: &Span) -> Result<String, Diagnostic> {
+        let site = match &self.candidate {
+            Some((base, anchor)) if site.start >= *base => anchor,
+            _ => site,
+        };
         let owner = self.owner(site.start);
         let name = name.to_ascii_lowercase();
         if let Some((module, _)) = name.split_once("::") {

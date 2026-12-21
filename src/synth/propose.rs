@@ -186,8 +186,9 @@ pub(super) fn search(
     let Some((_, body, counts)) = best else {
         let reason = limit.map_or(last, |m| format!("inconclusive · {m}"));
         return Err(format!(
-            "search exhausted after {} attempts in {rounds} rounds, 0 HTTP calls · {reason}",
-            trace.len()
+            "search exhausted after {} in {}, 0 HTTP calls · {reason}",
+            super::count(trace.len(), "attempt"),
+            super::count(rounds, "round")
         ));
     };
     let origin = Provenance {

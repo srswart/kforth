@@ -119,6 +119,10 @@ impl Solutions {
     }
 }
 
+pub(super) fn count(n: usize, unit: &str) -> String {
+    format!("{n} {unit}{}", if n == 1 { "" } else { "s" })
+}
+
 pub struct Update {
     pub report: String,
     pub lock: String,
@@ -178,7 +182,23 @@ pub fn solve(
             .0
             .get(&g.path)
             .map_or("<open>", |e| e.body.as_str());
-        writeln!(report,"{}\n- {old}\n+ {}\n{} · {} attempts in {} rounds · 0 HTTP calls · {shown} shown, {laws} laws, {hidden} withheld · seed {}\nSHA-256 {}",g.path,e.body,e.origin.proposer,e.origin.attempts,e.origin.rounds,e.law_seed,e.hash).unwrap();
+        writeln!(report, "{}\n- {old}\n+ {}", g.path, e.body).unwrap();
+        writeln!(
+            report,
+            "{} · {} in {} · 0 HTTP calls",
+            e.origin.proposer,
+            count(e.origin.attempts, "attempt"),
+            count(e.origin.rounds, "round")
+        )
+        .unwrap();
+        writeln!(
+            report,
+            "{shown} shown, {}, {hidden} withheld · seed {}\nSHA-256 {}",
+            count(laws, "law"),
+            e.law_seed,
+            e.hash
+        )
+        .unwrap();
         trace.push(serde_json::to_string(&found.trace).unwrap());
         solutions.0.insert(g.path.clone(), e);
     }
@@ -255,8 +275,11 @@ impl Solutions {
             (
                 name.as_str(),
                 format!(
-                    "{} · {} attempts · {} · {}",
-                    e.origin.proposer, e.origin.attempts, e.hash, e.body
+                    "{} · {} · {} · {}",
+                    e.origin.proposer,
+                    count(e.origin.attempts, "attempt"),
+                    e.hash,
+                    e.body
                 ),
             )
         })
