@@ -1,7 +1,7 @@
 [
   {
     "file": "src/backend/arm64_macos/command.c",
-    "quote": "kf_begin(&ctx, true, false);",
+    "quote": "kf_begin(&ctx, true, kf_command_meter);",
     "kind": "tried",
     "basis": "observed",
     "body": "I changed only the snapshot flag when relinking the storage-work fixture with 1 budget as main. The original exited 101 with no stdout. Without the snapshot the same emitted words exited zero, printed a pending 1 and reported result 101. The saved buffer accounts for the first write detachment.",

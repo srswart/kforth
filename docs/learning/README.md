@@ -130,3 +130,5 @@ With x set to zero, the second line leaves the image and 178. `see fresh` now sh
 On Apple Silicon, [trace an integer command](arm64-integer.md) from checked values through its Mach-O entry and output streams.
 
 [Follow a buffer owner through a native call](arm64-resources.md), then predict what survives a failed probe.
+
+Trace a record through a runtime-selected native word and force two worker completion orders in the [Apple Silicon parity exercise](arm64-parity.md).

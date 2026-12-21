@@ -1,0 +1,15 @@
+[
+  {
+    "file": "crates/kforth-arm64-runtime/src/workers.rs",
+    "quote": "pub(super) type Delivery = Result<Payload, (&'static str, Location)>;",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "My first worker trampoline returned the text of a failed precondition. Numeric and cancellation checks all passed. A failing test on a spawned word then highlighted the assertion instead of the clause. Running the Rust reference with zero and two permits produced different diagnostic locations on the same program.",
+    "evidence": "Worker with requires{ x 0> } at byte 25 and input zero. Before the fix the ARM probe reported only precondition failed in both modes. See the join, receive and close controls in tests/arm64_macos/parity.py.",
+    "advance": "ADV-ARM64-011",
+    "serves": {
+      "advance": "ADV-ARM64-011",
+      "question": 4
+    }
+  }
+]

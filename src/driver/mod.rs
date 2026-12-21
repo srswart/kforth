@@ -42,7 +42,7 @@ Use COMMAND --help for examples. Native REPL .ai and solve --model require exter
 Tests always enforce contracts. Builds default to --contracts=off, including exports.
 Tests default to the interpreter. Compiled tests use Node for Wasm and Wasmtime for WASI.
 Print the resulting path on success. Native, wasm and wasi build through Cargo.
-On Apple Silicon, arm64-macos-direct links integer and resource commands using the local Apple SDK.
+On Apple Silicon, arm64-macos-direct links portable kforth commands using the local Apple SDK.
 Experimental wasm-direct builds integer programs with branches, loops, modules,
 generated words, typed tokens, UTF-8 output, cells, buffers, strings, records and\nconcrete generic words without Cargo. It supports crc32, image words and\nscoped tasks with capacity-one channels.
 Use --stdlib numeric, --stdlib text, --stdlib bytes, --stdlib sequences or --stdlib maps to supply bundled modules.

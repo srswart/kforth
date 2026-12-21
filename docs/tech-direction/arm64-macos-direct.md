@@ -4,6 +4,8 @@
 
 Stages 1 and 2 support integer words, control flow, staged definitions, UTF-8 output, cells, owned strings and buffers, checked byte access and compiled assertions and laws over this vocabulary. The development compiler embeds a versioned runtime archive. Apple clang links the generated assembly, C entry shim and archive. The driver targets macOS 13.0. Execution has been verified on macOS 27.3. The Rust-backed `native` command remains the reference. [Resource exercise](../learning/arm64-resources.md) · [Exact-reply qualification](../evaluations/arm64-resources.md)
 
+Stage 3 adds records, ordered collections, checked indirect calls, portable bindings, contract sites and native worker transfers. The [parity report](../evaluations/arm64-parity.md) records the tested host policies and reproducible controls.
+
 ## Reuse boundary
 
 The natural handoff is `CheckedModule`. Within each word, an instruction already records its operation, typed input and output value IDs, source span and local stack prefix. A call names an index in the linked dictionary. This is enough to implement a second emitter without parsing Forth again or discovering its stack effects a second time. [Checked representation](../../src/checker/mod.rs) · [Direct Wasm lowering](../../src/backend/direct.rs)
@@ -30,7 +32,7 @@ define: adder ( i32 -- i32 ) param + ;
 
 The frontend computes 42 and substitutes it for `param`. The emitter receives a word that adds 42 to its argument. Its native caller should observe 43. For a spliced quotation, retain the linked private helper and emit the call at the splice site. For a generic, preserve the concrete types of each specialization so its native move and cleanup behavior matches those types. [Staged fixture](../../tests/fixtures/staged.kf) · [Quotation fixture](../../tests/fixtures/quotation.kf)
 
-A recipe can also emit a runtime operation. For example, `postpone execute` adds an `execute` to the checked body. Once execution tokens ship, lower such calls through a table of checked targets and forward the caller depth where required. Until then, diagnose the unsupported operation before invoking the assembler. The existing recipe fixture exercises this distinction. [Recipe fixture](../../tests/fixtures/recipe.kf) · [Runtime dispatch fixture](../../tests/fixtures/direct-tokens.kf)
+A recipe can also emit a runtime operation. For example, `postpone execute` adds an `execute` to the checked body. The emitter compares the token ID against the word’s quotations with the required checked effect. It calls the matching code address and forwards the hidden caller depth. The existing recipe fixture exercises this distinction. [Recipe fixture](../../tests/fixtures/recipe.kf) · [Runtime dispatch fixture](../../tests/fixtures/direct-tokens.kf)
 
 ## From a checked word to machine code
 
@@ -51,7 +53,7 @@ int32_t kf_word_N(struct kf_context *ctx, const uint32_t *args,
                   uint32_t *result, uint32_t caller_depth);
 ```
 
-The four arguments occupy `x0`, `x1`, `x2` and `w3` at entry. On return, `w0 == 0` means success. The caller owns the argument and result slot areas. A void word leaves the result untouched. Use 32-bit slots for integer bits and for opaque context-owned resource IDs. Native pointers cross this interface only in pointer-width fields. Keep Rust container layouts private. Defer records until their slot layout and move/drop behavior are specified.
+The four arguments occupy `x0`, `x1`, `x2` and `w3` at entry. On return, `w0 == 0` means success. The caller owns the argument and result slot areas. A void word leaves the result untouched. Use 32-bit slots for integer bits and for opaque context-owned resource IDs. Native pointers cross this interface only in pointer-width fields. Keep Rust container layouts private. A record occupies one owner slot. Packing moves the fields in declaration order into a runtime-owned tree. Projection moves the selected field out and releases the remaining fields when the source is consumed. A shared projection copies the selected copyable field. Destructuring moves fields out in declaration order before releasing the empty record. A consuming single-field projection replaces that field with an empty scalar, then drops the remaining fields in declaration order through the Rust vector. On failure the context drops each remaining owner, including its subtree.
 
 The development compiler packages `libkf_resource_v1.a` for `aarch64-apple-darwin`. Generated code passes handle IDs to versioned functions such as `kf_span_v1`, which resolves two buffer loans and calls `Store::byte_span`. A helper returns a zero-extended 32-bit result on success and a negative 64-bit sentinel on failure. The command shim records the failure reason and source byte. Moving an owner transfers its handle. Cloning allocates an independent copy. On exit the context disposes of remaining owners. [Runtime ABI](../../crates/kforth-arm64-runtime/src/lib.rs) · [Meter boundary fixture](../../tests/fixtures/byte-span.kf)
 

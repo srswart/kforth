@@ -1,0 +1,15 @@
+[
+  {
+    "file": "tests/arm64_macos/exports.py",
+    "quote": "        hosts.require_exact(\"executed portable vocabulary\", set(words), witnesses.keys())",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "The initial execution trace lacked utf8-bytes after every public command and export oracle passed. The spelling occurred in the JSON assertion in ranges.kf and in a library definition. Adding two ordinary calls that inspect the encoded bytes made it appear in the trace.",
+    "evidence": "The initial missing set contained param, splice and utf8-bytes. The first two expand before emission. See examples/ranges.kf and the tracked ARM vocabulary table.",
+    "advance": "ADV-ARM64-012",
+    "serves": {
+      "advance": "ADV-ARM64-012",
+      "question": 2
+    }
+  }
+]

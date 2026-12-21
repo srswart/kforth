@@ -6,21 +6,21 @@ advance:
   primary_component: "arm64"
   components: ["arm64", "checker", "backend"]
   started_at: "2026-12-21T17:46:34.246912+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: "2026-12-21T18:42:03.777415+00:00"
   review_time_estimate_minutes: 45
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -29,14 +29,18 @@ A runtime-selected execution token calls an allowed target with the checked stac
 
 Depends on [ADV-ARM64-006](ADV-ARM64-006.md). [Technical direction](../../../../docs/tech-direction/arm64-macos-direct.md)
 
+## Behavioral change
+
+The reachable dictionary follows direct calls and quotations. The emitter resolves each token only among quotations of the checked effect and passes the hidden stack prefix through the normal word ABI.
+
 ## Planned implementation tasks
 
-- [ ] Represent tokens by checked callee IDs. Emit the allowed dispatch and preserve caller depth, arguments, results and failure status.
-- [ ] Follow indirect dependencies when emitting helpers and deciding possible writes. Keep compiler-only literal/postpone expansion in the frontend.
+- [x] Represent tokens by checked callee IDs. Emit the allowed dispatch and preserve caller depth, arguments, results and failure status.
+- [x] Follow indirect dependencies when emitting helpers and deciding possible writes. Keep compiler-only literal/postpone expansion in the frontend.
 
 ## Acceptance and evidence
 
-Run tests/fixtures/direct-tokens.kf (17), recipe.kf (42), and the invalid token/splice controls. Exercise two different runtime choices with distinct outcomes; a hard-coded direct call must fail one choice even if it passes the first.
+The token and compiler-recipe commands returned 17 and 42. Both choices, nested depth and void targets passed. The hard-coded-callee control preserved one result and failed the second. [Qualification and reproduction](../../../../docs/evaluations/arm64-parity.md) · [Exercise and worked answers](../../../../docs/learning/arm64-parity.md)
 
 ## Risk and rollback
 
@@ -44,7 +48,7 @@ Reject unsupported token dispatch before assembly; continue supporting ordinary 
 
 ## Check for Understanding
 
-1. What makes postpone execute different from compile-time multiplication?
-2. Which fixture observes two different token targets?
-3. When must caller depth be forwarded?
-4. How could dropping a possible writer break a later state read?
+1. In [direct-tokens](../../../../tests/fixtures/direct-tokens.kf), predict both results of choosing with input 8 and flags 0 and 1.
+2. Walk from a quotation to the indirect call in [the emitter](../../../../src/backend/arm64_macos/mod.rs). Why retain a word reachable only through a token?
+3. Which two checks would reveal a hard-coded callee and a lost hidden stack prefix? Explain why each needs a different input.
+4. Trace the literal and the postponed execute in [the recipe](../../../../tests/fixtures/recipe.kf). What calculation is still pending when the frontend finishes?

@@ -646,3 +646,7 @@ Use the [integer command exercise](arm64-integer.md) and [worked answers](arm64-
 ## T72 and D72 · Owned native resources
 
 Use the [ownership exercise](arm64-resources.md) and [separate answers](arm64-resources-answers.md). Distinguish a moved handle from an independent clone, and a failed language probe from an absent runner record.
+
+## T73 and D73 · Checked choices on Apple Silicon
+
+Run both branches in the [portable vocabulary exercise](arm64-parity.md), change one quotation and compare with the [worked answers](arm64-parity-answers.md). The qualification gate also swaps the field weights and forces both worker completion orders.
