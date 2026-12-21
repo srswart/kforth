@@ -136,3 +136,22 @@ fn enumerate_balanced_bodies_in_order() {
             .contains("exhausted")
     );
 }
+
+#[test]
+fn verify_locks_even_when_effects_match(){
+ let s=": twice ( i32 -- i32 ) dup + ; goal: g ( i32 -- i32 ) using: twice T{ 7 g -> 14 }T ;";
+ let p=inspect(s).unwrap();
+ let found=propose::search(&p,0,&mut enumerate::Enumeration::new(&p,0),0,||false).unwrap();
+ let saved=encode(&Lock::from([("g".into(),found.entry)])).unwrap();
+ let solutions=Solutions::open(s,Some(&saved)).unwrap();
+ let module=solutions.verify(s).unwrap();
+ assert_eq!(module.run_tests().unwrap().passed,1);
+ for changed in [s.replace("dup +","1+"),s.replace("14","16")] {
+ let err=solutions.verify(&changed).unwrap_err();
+ assert!(err.message.contains("--goal g"),"{err:?}");
+ }
+ for bad in [None,Some("garbage")]{
+ let e=Solutions::open(s,bad).and_then(|l|l.verify(s).map(drop)).unwrap_err();
+ assert!(e.message.contains("--goal g"));
+ }
+}
