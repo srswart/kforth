@@ -2,6 +2,8 @@
 mod enumerate;
 mod gate;
 mod lock;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod model;
 mod propose;
 #[cfg(test)]
 mod tests;
