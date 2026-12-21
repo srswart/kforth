@@ -115,3 +115,114 @@ impl Solutions {
         Ok(input)
     }
 }
+
+pub struct Update {
+    pub report: String,
+    pub lock: String,
+    /// Private, reproducible body attempts. Keep out of both locks.
+    pub trace: Vec<String>,
+}
+
+pub fn solve(
+    source: &str,
+    previous: Option<&str>,
+    goal: Option<&str>,
+    replay: Option<&str>,
+    time: u64,
+    cancel: impl Fn() -> bool,
+) -> Result<Update, String> {
+    use std::fmt::Write;
+    if source.len() > 1024 * 1024 {
+        return Err("solve input exceeds 1 MiB".into());
+    }
+    let p = inspect(source).map_err(|e| e.render("input", source))?;
+    let mut solutions = Solutions::open(source, previous).map_err(|e| e.render("input", source))?;
+    let mut report = String::new();
+    let mut trace = vec![];
+    let mut selected = 0;
+    for (i, g) in p.input.goals.iter().enumerate() {
+        if goal.is_some_and(|name| !g.path.eq_ignore_ascii_case(name)) {
+            continue;
+        }
+        selected += 1;
+        if g.cases.len() < 3 && p.plans[i].laws.is_empty() {
+            writeln!(
+                report,
+                "warning · {} has fewer than three examples and no laws",
+                g.path
+            )
+            .unwrap();
+        }
+        let found = if let Some(text) = replay {
+            if text.len() > 65536 || text.lines().count() > 8 {
+                return Err("replay expects up to eight body lines within 64 KiB".into());
+            }
+            let mut replay = propose::Replay::new(text.lines().map(|s| vec![s.into()]).collect());
+            propose::search(&p, i, &mut replay, time, &cancel)
+        } else {
+            propose::search(
+                &p,
+                i,
+                &mut enumerate::Enumeration::new(&p, i),
+                time,
+                &cancel,
+            )
+        }
+        .map_err(|e| format!("{} · {e}", g.path))?;
+        let e = found.entry;
+        let [shown, laws, hidden] = e.passed;
+        let old = solutions
+            .0
+            .get(&g.path)
+            .map_or("<open>", |e| e.body.as_str());
+        writeln!(report,"{}\n- {old}\n+ {}\n{} · {} attempts in {} rounds · 0 HTTP calls · {shown} shown, {laws} laws, {hidden} withheld · seed {}\nSHA-256 {}",g.path,e.body,e.origin.proposer,e.origin.attempts,e.origin.rounds,e.law_seed,e.hash).unwrap();
+        trace.push(serde_json::to_string(&found.trace).unwrap());
+        solutions.0.insert(g.path.clone(), e);
+    }
+    if selected == 0 {
+        return Err(format!("no matching goal {}", goal.unwrap_or("")));
+    }
+    if cancel() {
+        return Err("solve cancelled".into());
+    }
+    let lock = lock::encode(&solutions.0)?;
+    lock::decode(&lock)?;
+    Ok(Update {
+        report,
+        lock,
+        trace,
+    })
+}
+
+/// Stage beside the destination. Re-read inputs and the old revision after
+/// syncing, just before the atomic create or replace.
+pub fn publish(
+    path: &Path,
+    previous: Option<&str>,
+    update: &Update,
+    check: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    use crate::packages::LockMode;
+    let mode = if previous.is_some() {
+        LockMode::Update
+    } else {
+        LockMode::Create
+    };
+    let current = if previous.is_some() {
+        let f = std::fs::File::open(path).map_err(|e| e.to_string())?;
+        f.try_lock()
+            .map_err(|e| format!("solution lock busy: {e}"))?;
+        Some(f)
+    } else {
+        None
+    };
+    let result = lockfile::commit(path, mode, update.lock.as_bytes(), || {
+        check().map_err(io::Error::other)?;
+        if read(path).map_err(io::Error::other)?.as_deref() != previous {
+            return Err(io::Error::other("solution lock changed during search"));
+        }
+        Ok(())
+    });
+    drop(current);
+    result.map_err(|e| format!("{}: {e}", path.display()))
+}

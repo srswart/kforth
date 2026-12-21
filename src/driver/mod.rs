@@ -1,5 +1,6 @@
 mod build;
 mod project;
+mod solve;
 mod terminal;
 mod test;
 
@@ -12,6 +13,7 @@ const HELP: &str = "Usage:
   kforth lsp [--stdio]
   kforth dap [--stdio]
   kforth repl [--lib module.kf | --stdlib NAME]...
+  kforth solve <file.kf> | --project DIR [--goal NAME] [--offline] [--replay FILE]
   kforth test <file.kf> [--seed U64] [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
   kforth check <file.kf> [--lib module.kf | --stdlib NAME]...
   kforth build <file.kf> [--contracts=off|trap] [--target native|wasm|wasi|wasm-direct] [--lib module.kf | --stdlib NAME]...
@@ -71,6 +73,9 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
     #[cfg(not(target_arch = "wasm32"))]
     if verb == "lsp" && (args.is_empty() || matches!(args, [flag] if flag == "--stdio")) {
         return kforth::tooling::lsp::run().map_err(|e| e.to_string());
+    }
+    if verb == "solve" {
+        return solve::run(args);
     }
     if verb == "project" {
         return project::manage(args);
