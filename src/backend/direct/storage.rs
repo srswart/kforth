@@ -52,6 +52,7 @@ pub(super) struct Storage<'a> {
     table: i32, // total bytes in one metadata table
     arena: i32, // first temporary byte after banks and literals
     active: u32,
+    cell_base: u32,
     cursor: u32,
     remaining: u32,
     pub(super) copy: u32,
@@ -128,6 +129,7 @@ impl<'a> Storage<'a> {
             cells: cells as i32,
             table: table as i32,
             arena: arena as i32,
+            cell_base: global(globals, TABLE),
             active: global(globals, first as i32),
             cursor: global(globals, 0),
             remaining: global(globals, 0),
@@ -158,7 +160,7 @@ impl<'a> Storage<'a> {
         (self.arena as u64).div_ceil(PAGE as u64)
     }
 
-    pub fn start(&self, out: &mut InstructionSink<'_>) {
+    pub fn start(&self, out: &mut InstructionSink<'_>, writes: bool) {
         out.i32_const(self.arena).global_set(self.cursor);
         self.bindings.start(out);
         if let Some(channels) = &self.channels {
@@ -171,6 +173,11 @@ impl<'a> Storage<'a> {
             strings.start(out);
         }
         out.i32_const(WORK as i32).global_set(self.remaining);
+        if !writes {
+            out.global_get(self.active).global_set(self.cell_base);
+            return;
+        }
+        out.i32_const(TABLE).global_set(self.cell_base);
         out.i32_const(TABLE)
             .global_get(self.active)
             .i32_const(self.table)
@@ -368,7 +375,9 @@ impl<'a> Storage<'a> {
     ) -> Result<(), String> {
         match op {
             Op::Cell(i) => {
-                out.i32_const(TABLE + i as i32 * 4);
+                out.global_get(self.cell_base)
+                    .i32_const(i as i32 * 4)
+                    .i32_add();
             }
             Op::BufferCell(i) => {
                 out.i32_const(TABLE + self.cells + i as i32 * SLOT);

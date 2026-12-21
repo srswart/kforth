@@ -55,6 +55,7 @@ fn emit_module(
     let mut types = TypeSection::new();
     let mut funcs = FunctionSection::new();
     let mut public = Vec::new();
+    let writers = persistent_writers(words);
     let mut code = CodeSection::new();
     let mut exports = ExportSection::new();
     let mut globals = GlobalSection::new();
@@ -157,7 +158,7 @@ fn emit_module(
             if tests.is_none() {
                 check_export_name(word.name)?;
             }
-            public.push((callee.function, word));
+            public.push((callee.function, word, writers[index]));
         }
         let frame = records.frame(word, &mut globals, scratch);
         let temps = store
@@ -197,7 +198,7 @@ fn emit_module(
         return Err("wasm-direct requires at least one exported word".into());
     }
     let managed = output.is_some() || store.is_some() || scheduler.is_some();
-    for (index, word) in public {
+    for (index, word, writes) in public {
         let target = if word.needs_depth || managed {
             let wrapper = declare(
                 &mut types,
@@ -217,7 +218,7 @@ fn emit_module(
                 output::start(&mut out);
             }
             if let Some(store) = &store {
-                store.start(&mut out);
+                store.start(&mut out, writes);
             }
             if let Some(tasks) = &scheduler {
                 tasks.start(&mut out);
@@ -229,7 +230,9 @@ fn emit_module(
                 out.i32_const(0);
             }
             out.call(index);
-            if let Some(store) = &store {
+            if let Some(store) = &store
+                && writes
+            {
                 store.finish(&mut out);
             }
             if output.is_some() {
@@ -290,6 +293,37 @@ fn emit_module(
         .validate_all(&bytes)
         .map_err(|e| format!("wasm-direct generated an invalid module: {e}"))?;
     Ok(bytes)
+}
+
+// Propagate persistent writes through checked calls, including forward-linked
+// generic instances. Indirect dispatch conservatively uses a transaction.
+fn persistent_writers(words: &[Word<'_>]) -> Vec<bool> {
+    let mut callers = vec![vec![]; words.len()];
+    let mut writes = vec![false; words.len()];
+    let mut pending = Vec::new();
+    for (i, word) in words.iter().enumerate().filter(|(_, w)| w.emitted()) {
+        for inst in &word.instructions {
+            match inst.op {
+                Op::Call(target) => callers[target].push(i),
+                Op::Store | Op::PutBuffer | Op::TakeBuffer | Op::Execute | Op::Spawn => {
+                    writes[i] = true
+                }
+                _ => {}
+            }
+        }
+        if writes[i] {
+            pending.push(i);
+        }
+    }
+    while let Some(target) = pending.pop() {
+        for &caller in &callers[target] {
+            if !writes[caller] {
+                writes[caller] = true;
+                pending.push(caller);
+            }
+        }
+    }
+    writes
 }
 
 fn global(globals: &mut GlobalSection, initial: i32) -> u32 {

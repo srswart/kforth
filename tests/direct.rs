@@ -400,3 +400,61 @@ fn channels_are_linked_only_in_emitted_bodies() {
         assert!(uses_memory(source));
     }
 }
+
+#[test]
+fn read_only_exports_cost_constant_fuel_after_success_and_rollback() {
+    use wasmi::{Config, Engine, Linker, Module, Store};
+    let mut config = Config::default();
+    config.consume_fuel(true);
+    let engine = Engine::new(&config);
+    let mut measurements = vec![];
+    for size in [0, 64, 4096, 65536] {
+        let source = format!(
+            "{size} buffer: unused 0 variable v
+            : read-v ( -- i32 ) v @ ;
+            export : status ( -- i32 ) read-v ;
+            export : plain ( -- i32 ) 200 ;
+            export : write ( i32 -- ) v ! ;
+            export : fail ( -- i32 ) 99 write 1 0 / ;"
+        );
+        let bytes = kforth::backend::emit_wasm(&kforth::check(&source).unwrap()).unwrap();
+        let module = Module::new(&engine, &bytes[..]).unwrap();
+        let mut store = Store::new(&engine, ());
+        store.set_fuel(10_000_000).unwrap();
+        let instance = Linker::new(&engine)
+            .instantiate(&mut store, &module)
+            .unwrap()
+            .ensure_no_start(&mut store)
+            .unwrap();
+        instance
+            .get_typed_func::<i32, ()>(&store, "write")
+            .unwrap()
+            .call(&mut store, 37)
+            .unwrap();
+        assert!(
+            instance
+                .get_typed_func::<(), i32>(&store, "fail")
+                .unwrap()
+                .call(&mut store, ())
+                .is_err()
+        );
+        let mut costs = vec![];
+        for (name, expected) in [("plain", 200), ("status", 37)] {
+            store.set_fuel(1000).unwrap();
+            assert_eq!(
+                instance
+                    .get_typed_func::<(), i32>(&store, name)
+                    .unwrap()
+                    .call(&mut store, ())
+                    .unwrap(),
+                expected
+            );
+            costs.push(1000 - store.get_fuel().unwrap());
+        }
+        measurements.push(costs);
+    }
+    assert!(
+        measurements.windows(2).all(|pair| pair[0] == pair[1]),
+        "{measurements:?}"
+    );
+}
