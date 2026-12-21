@@ -50,7 +50,7 @@ pub fn export(resolution: &Resolution, caller: &str) -> Result<Vec<u8>, String> 
     if caller.len() as u64 > LIMIT {
         return Err("main.kf exceeds 64 KiB limit".into());
     }
-    resolution.assemble(caller)?;
+    reject_goals(&resolution.assemble(caller)?)?;
     let mut bytes = MAGIC.to_vec();
     let mut count = 0;
     let mut add = |path: &str, data: &str| -> Result<(), String> {
@@ -187,5 +187,13 @@ pub fn import(bytes: &[u8], expected_lock: &str) -> Result<Project, String> {
         return Err("trailing entries or data after package sources".into());
     }
     let resolution = lockfile::verify_resolution(expected_lock, resolution)?;
+    reject_goals(&resolution.assemble(caller)?)?;
     Project::new(caller.to_owned(), resolution)
+}
+
+fn reject_goals(source: &libraries::Source<'_>) -> Result<(), String> {
+    if crate::synth::has_goals(source).map_err(|e| source.render(e, "root"))? {
+        return Err("format 1 bundles cannot carry goal declarations".into());
+    }
+    Ok(())
 }

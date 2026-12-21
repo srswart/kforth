@@ -178,8 +178,15 @@ fn finish(
     source: &libraries::Source<'_>,
     opts: Options,
 ) -> Result<(), String> {
-    let module =
-        kforth::check(source).map_err(|e| source.render(e, &path.display().to_string()))?;
+    let dir = if build_key != path {
+        build_key
+    } else {
+        path.parent().unwrap_or(Path::new("."))
+    };
+    let render = |e| source.render(e, &path.display().to_string());
+    let solutions =
+        kforth::synth::Solutions::load(source, &dir.join(kforth::synth::FILE)).map_err(render)?;
+    let module = solutions.verify(source).map_err(render)?;
     if verb == "test" {
         return test::run(
             &module,
