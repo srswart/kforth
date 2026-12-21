@@ -279,3 +279,27 @@ fn specification_sites_and_delimiters() {
         assert!(parse(bad).is_err());
     }
 }
+
+#[test]
+fn goal_options_are_delimited_and_incomplete_input_waits() {
+ let source = r#"module: M pub GoAl: a ( i32 -- i32 ) " ; T{ -> " UsInG: dup drop loops: allow T{ 2 a -> 2 }T ; ;module"#;
+ let input=parse_input(source,false).unwrap();
+ let g=&input.goals[0];
+ assert_eq!(g.path,"m::a");
+ assert_eq!(g.cases.len(),1);
+ assert_eq!(g.using.len(),2);
+ assert_eq!(g.intent.as_ref().unwrap().value," ; T{ -> ");
+ assert!(g.loops.is_some());
+ for tail in ["using: dup using: drop ;","loops: yes ;","using: ;","T{ 1 a -> 1 }T dup ;","loops: allow Loops: allow ;"] {
+    assert!(parse(&format!("goal: a ( i32 -- i32 ) {tail}")).is_err(),"{tail}");
+ }
+ for tail in ["","using:","loops:","T{ 2 a ->","requires{"] {
+   let s=format!("goal: a ( i32 -- i32 ) {tail}");
+   assert_eq!(parse_input(&s,true).err().unwrap().span.start,s.len());
+ }
+ for word in ["goal:","UsInG:","LOOPS:"] {
+    assert!(parse(&format!(": {word} ( -- ) ;")).is_err());
+ }
+ assert!(goals::body("1 ; : escape ( -- )").is_err());
+ assert!(goals::body("1 \\ hidden").is_err());
+}
