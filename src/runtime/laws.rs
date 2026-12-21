@@ -113,8 +113,13 @@ fn shrink(
 ) -> Result<Tuple, String> {
     let mut reduced = original.clone();
     let mut left = SHRINK_LIMIT;
-    for field in 0..reduced.len() {
-        while left > 0 && reduced[field] != 0 {
+    // Give other fields a turn before trying the next smaller neighbor.
+    while left > 0 {
+        let mut changed = false;
+        for field in 0..reduced.len() {
+            if left == 0 || reduced[field] == 0 {
+                continue;
+            }
             let n = reduced[field];
             let mut values = vec![0];
             let mut next = n / 2;
@@ -137,9 +142,13 @@ fn shrink(
             left -= candidates.len();
             let outcomes = evaluate(run, law, &candidates)?;
             let Some(index) = outcomes.iter().position(|r| r == failure) else {
-                break;
+                continue;
             };
             reduced = candidates[index].clone();
+            changed = true;
+        }
+        if !changed {
+            break;
         }
     }
     Ok(reduced)

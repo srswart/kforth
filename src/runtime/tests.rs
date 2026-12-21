@@ -433,3 +433,16 @@ fn laws_use_private_frames_and_preserve_assumptions() {
     assert!(report.failures[0].message.contains("reduced [1]"));
     assert!(report.failures[1].message.contains("vacuous"));
 }
+
+#[test]
+fn shrinking_revisits_record_fields_after_later_changes() {
+    let module = crate::check(
+        "record: Pair ( a i32 b i32 ) ; law: fields ( p Pair -- i32 ) p Pair.a p Pair.b <= ;",
+    )
+    .unwrap();
+    let report = module.run_tests().unwrap();
+    assert!(
+        report.failures[0].message.contains("reduced [1, 0]"),
+        "{report:?}"
+    );
+}

@@ -12,6 +12,17 @@ pub(super) struct Slot<'a> {
     law: bool,
 }
 
+fn reads(tokens: &[Spanned<Token<'_>>], name: &str) -> bool {
+    tokens.iter().any(|t| match &t.value {
+        Token::Word(w) => w.eq_ignore_ascii_case(name),
+        Token::If(b) => reads(&b.when_true, name) || reads(&b.when_false, name),
+        Token::Loop(b) => {
+            reads(&b.test, name) || b.while_body.as_ref().is_some_and(|w| reads(&w.value, name))
+        }
+        _ => false,
+    })
+}
+
 impl<'a> Body<'a, '_> {
     fn bind(
         &mut self,
@@ -118,21 +129,24 @@ impl<'a> Body<'a, '_> {
                 post = Some(clause);
                 // A loop back edge may replace even an integer input slot.
                 for slot in &mut self.slots {
-                    slot.value = slot.value.filter(|v| v.ty == Type::I32).map(|v| {
-                        let copy = Value {
-                            id: self.next_id,
-                            ty: v.ty,
-                        };
-                        self.next_id += 1;
-                        self.instructions.push(Instruction {
-                            op: Op::Dup,
-                            inputs: vec![v],
-                            outputs: vec![v, copy],
-                            prefix_len: 0,
-                            span: slot.name.span.clone(),
+                    slot.value = slot
+                        .value
+                        .filter(|v| v.ty == Type::I32 && reads(&clause.body, slot.name.value))
+                        .map(|v| {
+                            let copy = Value {
+                                id: self.next_id,
+                                ty: v.ty,
+                            };
+                            self.next_id += 1;
+                            self.instructions.push(Instruction {
+                                op: Op::Dup,
+                                inputs: vec![v],
+                                outputs: vec![v, copy],
+                                prefix_len: 0,
+                                span: slot.name.span.clone(),
+                            });
+                            copy
                         });
-                        copy
-                    });
                 }
             } else {
                 self.clause(clause)?;

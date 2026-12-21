@@ -303,7 +303,7 @@ pub(crate) fn parse_with_types<'a>(
             continue;
         }
         if expression.is_empty() && first.value.eq_ignore_ascii_case("law:") {
-            laws.push(parser.definition(false, Form::Plain, &mut records, true, interactive)?);
+            laws.push(parser.definition(false, Form::Plain, &records, true, interactive)?);
             end = parser.offset;
             continue;
         }

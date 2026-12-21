@@ -163,6 +163,16 @@ fn emit_package(
     let concurrent = tests.is_some() || uses_tasks(words) || has_contracts(words);
     if concurrent {
         source.push_str(include_str!("contracts.rs"));
+        if target == Target::Wasm && has_contracts(words) {
+            source.push_str(
+                r#"
+#[unsafe(export_name="__kf_contract")]
+pub extern "C" fn failed_site()->usize{__kf_contract()}
+#[unsafe(export_name="__kf_call")]
+pub extern "C" fn failed_call()->usize{__kf_call()}
+"#,
+            );
+        }
         source.push_str("mod tasks {\n");
         source.push_str(include_str!("../runtime/tasks.rs"));
         source.push_str("}\nmod channel {\n");

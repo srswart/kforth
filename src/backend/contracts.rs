@@ -11,11 +11,15 @@ fn clear_failure() {
 }
 
 fn record_call(offset: usize) {
-    if SITE.get()!=0 && CALL.get()==0 { CALL.set(offset+1); }
+    if SITE.get() != 0 && CALL.get() == 0 {
+        CALL.set(offset + 1);
+    }
 }
 
-#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-pub extern "C" fn __kf_contract() -> usize { SITE.get() }
+fn __kf_contract() -> usize {
+    SITE.get()
+}
 
-#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
-pub extern "C" fn __kf_call() -> usize { CALL.get() }
+fn __kf_call() -> usize {
+    CALL.get()
+}
