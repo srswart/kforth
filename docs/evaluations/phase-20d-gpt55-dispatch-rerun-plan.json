@@ -1,0 +1,43 @@
+{
+  "scope": "public exploratory controls; exclude from formal corpus and training",
+  "tasks": [
+    {
+      "group": "structure",
+      "id": "apply-twice",
+      "source": ": rise ( i32 -- i32 ) 3 * 1+ ; : fall ( i32 -- i32 ) 2 / 1- ; goal: apply-twice ( i32 i32 -- i32 ) \"Given a value and a flag, select the rise execution token for nonzero, otherwise fall. Apply that same transformation twice to the value.\" using: rise fall execute dup >r r> swap T{ 2 -1 apply-twice -> 22 }T T{ 12 0 apply-twice -> 1 }T T{ -2 1 apply-twice -> -14 }T ;",
+      "oracle": "test: separate T{ 0 -1 apply-twice -> 4 }T T{ -12 0 apply-twice -> -4 }T T{ 3 0 apply-twice -> -1 }T T{ 1 7 apply-twice -> 13 }T ;",
+      "known": "if ' rise else ' fall then dup >r execute r> execute",
+      "mutant": "if ' rise else ' fall then execute"
+    }
+  ],
+  "models": {
+    "gpt-5.5-2026-04-23": {
+      "fields": {
+        "reasoning_effort": "low",
+        "max_completion_tokens": 2048,
+        "service_tier": "default"
+      },
+      "input_nusd": 5000,
+      "output_nusd": 30000
+    }
+  },
+  "conditions": [
+    "C"
+  ],
+  "maximum_calls_per_cell": {
+    "C": 8
+  },
+  "ledger_at_start": {
+    "starting_available_nusd": 4603566000,
+    "new_estimated_nusd": 15568000,
+    "new_unreported_reserve_nusd": 0,
+    "cumulative_reported_nusd": 179122000,
+    "cumulative_reserve_nusd": 232880000,
+    "available_nusd": 4587998000
+  },
+  "diagnostic": "Stop the affected cell on transport error, hold its full reservation if usage is unknown; no transport retries.",
+  "cached_input_nusd": 500,
+  "baseline_revision": "4afdf25",
+  "parent_plan_sha256": "551e2b6f3e61895ee2f6379fb8e757b39c2ff62e40e04ff63f0b5abc52104f6d",
+  "technique_rubric": "After behavioral selection, trace both branches. Pass if the flag selects the rise or fall execution token and the selected transformation is executed through that token twice on the value. Two direct calls alone fail. This independent rating does not trigger a repair."
+}
