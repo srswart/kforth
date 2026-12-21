@@ -235,7 +235,24 @@ fn vocabulary(
             if matches!(w.origin, Origin::Library)
                 || input.names.key(label, site).is_ok_and(|k| k == key)
             {
-                all.insert(label.to_ascii_lowercase(), desc.clone());
+                let label = label.to_ascii_lowercase();
+                all.insert(label.clone(), desc.clone());
+                // Selectors are resolved by records::projection, without dictionary IDs.
+                if let Origin::Record(fields) = &w.origin {
+                    let outputs = w
+                        .inputs
+                        .iter()
+                        .map(|v| v.ty.to_string())
+                        .collect::<Vec<_>>();
+                    for (field, ty) in fields.iter().zip(&outputs) {
+                        let name = format!("{label}.{}", field.to_ascii_lowercase());
+                        all.insert(name, format!("( {key} -- {ty} )"));
+                    }
+                    all.insert(
+                        format!("{label}.*"),
+                        format!("( {key} -- {} )", outputs.join(" ")),
+                    );
+                }
             }
         }
     }
