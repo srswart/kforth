@@ -744,7 +744,8 @@ fn emit_word(
                 "{{ let mut s = v{}; s.push_str(v{}); s }}",
                 args[0].id, args[1].id
             ),
-            Op::Borrow => format!("&v{}", args[0].id),
+            Op::ContractStart => continue,
+            Op::ReadSlot { borrow: true, .. } | Op::Borrow => format!("&v{}", args[0].id),
             Op::BorrowMut => format!("&mut v{}", args[0].id),
             Op::Push => format!("v{}.push_str(v{})", args[0].id, args[1].id),
             Op::Utf8Prefix => {
@@ -919,7 +920,9 @@ fn emit_word(
                     inst.span.start
                 )
             }
-            Op::Dup | Op::PeekReturn => format!("v{}", args[0].id),
+            Op::ReadSlot { borrow: false, .. } | Op::Dup | Op::PeekReturn => {
+                format!("v{}", args[0].id)
+            }
             Op::Swap | Op::Drop | Op::ToReturn | Op::FromReturn => continue,
         };
         // When two values remain, only the last one needs a new binding.

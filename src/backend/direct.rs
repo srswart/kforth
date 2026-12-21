@@ -255,11 +255,11 @@ fn emit_module(
     }
     if let Some((site, call)) = sites {
         for (name, id) in [("__kf_contract", site), ("__kf_call", call)] {
-            let get = declare(&mut types, &mut funcs, 0, true);
+            let getter = declare(&mut types, &mut funcs, 0, true);
             let mut f = Function::new([]);
             f.instructions().global_get(id).end();
             code.function(&f);
-            exports.export(name, ExportKind::Func, get);
+            exports.export(name, ExportKind::Func, getter);
         }
     }
     let mut wasm = Module::new();
@@ -582,7 +582,8 @@ fn lower(
                 continue;
             }
             Op::Drop => release(out, 0),
-            Op::Dup | Op::PeekReturn | Op::Borrow | Op::BorrowMut => {
+            Op::ContractStart => continue,
+            Op::ReadSlot { .. } | Op::Dup | Op::PeekReturn | Op::Borrow | Op::BorrowMut => {
                 frame.transfer(out, inst.inputs[0], *inst.outputs.last().unwrap());
                 continue;
             }

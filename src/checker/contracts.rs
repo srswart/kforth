@@ -93,6 +93,13 @@ impl<'a> Body<'a, '_> {
         state.stack.push(value);
         self.apply(op, &token.span, state)?;
         state.stack.remove(pos);
+        // Reuse the normal loan and copy checks, then expose just the new slot.
+        let read = self.instructions.last_mut().unwrap();
+        read.op = Op::ReadSlot {
+            borrow: op == Op::Borrow,
+            snapshot: false,
+        };
+        read.outputs.remove(0);
         Ok(true)
     }
 
@@ -139,9 +146,12 @@ impl<'a> Body<'a, '_> {
                             };
                             self.next_id += 1;
                             self.instructions.push(Instruction {
-                                op: Op::Dup,
+                                op: Op::ReadSlot {
+                                    borrow: false,
+                                    snapshot: true,
+                                },
                                 inputs: vec![v],
-                                outputs: vec![v, copy],
+                                outputs: vec![copy],
                                 prefix_len: 0,
                                 span: slot.name.span.clone(),
                             });
@@ -171,6 +181,13 @@ impl<'a> Body<'a, '_> {
     }
 
     fn clause(&mut self, c: &crate::syntax::Clause<'a>) -> Result<(), Diagnostic> {
+        self.instructions.push(Instruction {
+            op: Op::ContractStart,
+            inputs: vec![],
+            outputs: vec![],
+            prefix_len: 0,
+            span: c.opener.span.clone(),
+        });
         let start = self.instructions.len();
         let value = self.predicate(&c.body, &c.end)?;
         pure(
@@ -393,6 +410,8 @@ fn pure(
                 | Op::FromReturn
                 | Op::PeekReturn
                 | Op::Stack(_)
+                | Op::ContractStart
+                | Op::ReadSlot { .. }
                 | Op::ContractCheck { .. }
                 | Op::Drop
                 | Op::Add

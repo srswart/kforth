@@ -145,6 +145,13 @@ pub enum SequenceOp {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Op<'a> {
+    /// Suspend the word's logical data stack until ContractCheck.
+    ContractStart,
+    /// A private read never puts the original owner on the data stack.
+    ReadSlot {
+        borrow: bool,
+        snapshot: bool,
+    },
     ContractCheck {
         post: bool,
     },
@@ -1295,7 +1302,9 @@ fn take_inputs(
         Ok(stack.split_off(start))
     };
     let expected: &[Type] = match op {
-        Op::ContractCheck { .. } => unreachable!("private contract check"),
+        Op::ContractStart | Op::ReadSlot { .. } | Op::ContractCheck { .. } => {
+            unreachable!("private contract check")
+        }
         Op::Pack => unreachable!("record constructor"),
         Op::NewSequence => unreachable!("sequence constructor"),
         Op::SequenceLen => {
@@ -2144,7 +2153,9 @@ impl<'a> Body<'a, '_> {
             | Op::Begin { .. }
             | Op::LoopTest { .. }
             | Op::Repeat { .. } => unreachable!("handled as a block"),
-            Op::ContractCheck { .. } => unreachable!("private contract check"),
+            Op::ContractStart | Op::ReadSlot { .. } | Op::ContractCheck { .. } => {
+                unreachable!("private contract check")
+            }
             Op::Pack => unreachable!("record constructor"),
             Op::NewSequence => unreachable!("sequence constructor"),
             Op::SequenceLen => vec![fresh(Type::I32)],

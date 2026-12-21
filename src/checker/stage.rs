@@ -103,6 +103,8 @@ impl Captures {
                     | Op::Begin { .. }
                     | Op::LoopTest { .. }
                     | Op::Repeat { .. }
+                    | Op::ContractStart
+                    | Op::ReadSlot { .. }
                     | Op::ContractCheck { .. }
                     | Op::Execute => {}
                     _ => {

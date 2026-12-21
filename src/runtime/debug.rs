@@ -40,6 +40,7 @@ impl<F: FnMut(&Snapshot) -> Action> Debugger for F {
 struct Layout {
     word: Option<usize>,
     data: Vec<Slot>,
+    suspended: Vec<Slot>,
     saved: Vec<Slot>,
     previous: Option<(usize, Span)>,
 }
@@ -48,6 +49,10 @@ impl Layout {
     fn advance(&mut self, inst: &Instruction<'_>) {
         match inst.op {
             Op::Else { .. } | Op::Then | Op::Repeat { .. } | Op::Begin { .. } => return,
+            Op::ContractCheck { .. } => {
+                self.data = std::mem::take(&mut self.suspended);
+                return;
+            }
             Op::ToReturn => self.saved.push(inst.inputs[0]),
             Op::FromReturn => {
                 self.saved.pop();
@@ -190,6 +195,14 @@ impl<'a> Trace<'a> {
         pc: usize,
         inst: &Instruction<'_>,
     ) -> Result<(), &'static str> {
+        match inst.op {
+            Op::ContractStart => {
+                self.current.suspended = std::mem::take(&mut self.current.data);
+                return Ok(());
+            }
+            Op::ReadSlot { snapshot: true, .. } => return Ok(()),
+            _ => {}
+        }
         // A joined worker can have spent the last available charge. Leave
         // reporting exhaustion to the ordinary interpreter, without a phantom stop.
         let remaining = tasks::remaining();

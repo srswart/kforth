@@ -454,7 +454,7 @@ impl Machine<'_, '_, '_> {
                         }
                     }
                 }
-                Op::Begin { .. } => continue,
+                Op::ContractStart | Op::Begin { .. } => continue,
                 Op::LoopTest { until, after } => {
                     if (get(0).integer() != 0) == until {
                         if let Some(debug) = trace.as_deref_mut() {
@@ -556,7 +556,7 @@ impl Machine<'_, '_, '_> {
                     self.charge(s.len())?;
                     Text(s.into())
                 }
-                Op::Dup | Op::PeekReturn => get(0).clone(),
+                Op::ReadSlot { borrow: false, .. } | Op::Dup | Op::PeekReturn => get(0).clone(),
                 Op::ToReturn | Op::FromReturn => continue,
                 Op::Swap => continue,
                 Op::Depth => {
@@ -700,7 +700,7 @@ impl Machine<'_, '_, '_> {
                     }
                     _ => unreachable!(),
                 },
-                Op::Borrow | Op::BorrowMut => Reference(id(0)),
+                Op::ReadSlot { borrow: true, .. } | Op::Borrow | Op::BorrowMut => Reference(id(0)),
                 Op::Len | Op::Utf8Prefix => {
                     let Reference(owner) = get(0) else {
                         unreachable!()
@@ -805,16 +805,16 @@ impl Machine<'_, '_, '_> {
                     Token { target, effect }
                 }
                 Op::ContractCheck { post } => {
-                    if get(0).integer() == 0 {
-                        let reason = if post {
-                            "postcondition failed"
-                        } else {
-                            "precondition failed"
-                        };
-                        self.failure = Some(crate::Diagnostic::new(inst.span.clone(), reason));
-                        return Err(reason);
+                    if get(0).integer() != 0 {
+                        continue;
                     }
-                    continue;
+                    let reason = if post {
+                        "postcondition failed"
+                    } else {
+                        "precondition failed"
+                    };
+                    self.failure = Some(crate::Diagnostic::new(inst.span.clone(), reason));
+                    return Err(reason);
                 }
                 Op::Call(_) | Op::Execute => {
                     let (index, inputs) = if let Op::Call(index) = inst.op {
