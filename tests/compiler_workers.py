@@ -197,6 +197,41 @@ def check_compiler_workers(browser):
     assert stack.inner_text() == "12"
     page.click("#reset")
     print("PASS offline tests, seed replay, linked clause and call, edit, cancellation and session isolation")
+    assert page.locator("#solve").count() == 1, "Solve action missing"
+    editor.fill((ROOT/"examples/goal.kf").read_text())
+    page.tap("#solve")
+    assert ">r max r> min" in state("solved") and "1 withheld" in panel.inner_text()
+    with page.expect_download() as downloaded:
+        page.tap("#export-solution")
+    lock = downloaded.value.path().read_bytes()
+    assert b"kforth-solve 1 sha256" in lock
+    page.tap("#run")
+    assert stack.inner_text() == "10"
+    page.tap("#test")
+    assert "4 passed" in state("passed")
+    page.tap("#compile")
+    state("ready")
+    page.evaluate("() => {document.querySelector('#solve').click(); document.querySelector('#stop-build').click()}")
+    state("stopped")
+    assert page.evaluate("!!artifact()")
+    page.evaluate("hold = true")
+    page.tap("#solve")
+    page.wait_for_function("delayed.length === 1")
+    original = editor.input_value()
+    editor.fill(original.replace("-> 5", "-> 6"))
+    page.evaluate("delayed.pop()(); hold = false")
+    state("changed")
+    assert page.locator("#export-solution").is_disabled()
+    def load_lock():
+        page.locator("#solution-file").set_input_files({"name":"kforth.solve.lock","mimeType":"text/plain","buffer":lock})
+    load_lock()
+    assert "stale" in state("error")
+    assert stack.inner_text() == "10"
+    editor.fill(original)
+    load_lock()
+    assert "enumerate" in state("solved")
+    page.click("#reset")
+    print("PASS offline goal, export, verified import, stale reply and preserved build")
     # Fail closed. The REPL can still run even on a host that blocks workers.
     page.evaluate("window.Worker = undefined")
     page.click("#compile")
