@@ -936,7 +936,7 @@ fn reference(text: &str) -> bool {
             .is_some_and(|(m, n)| identifier(m) && identifier(n))
 }
 
-fn identifier(text: &str) -> bool {
+pub(crate) fn identifier(text: &str) -> bool {
     !text.is_empty()
         && text != "--"
         && !decimal(text)

@@ -140,3 +140,33 @@ pub(crate) fn lexemes(source: &str) -> Result<Vec<Spanned<&str>>, Diagnostic> {
         out.push(t);
     }
 }
+
+impl Goal<'_> {
+    pub(crate) fn clauses(def: &Definition<'_>) -> impl Iterator<Item = Span> {
+        def.spec
+            .clauses
+            .iter()
+            .map(|c| c.opener.span.start..c.end.end)
+    }
+}
+
+// Keep whitespace and case inside quoted text. The spelling of a
+// parenthesized effect matters even though comments elsewhere do not.
+pub(crate) fn canonical(text: &str) -> Vec<String> {
+    let mut p = Parser {
+        source: text,
+        offset: 0,
+    };
+    let mut tokens = vec![];
+    while let Ok(t) = p.next_token(false) {
+        if t.value.is_empty() {
+            break;
+        }
+        tokens.push(if t.value.starts_with('"') {
+            t.value.to_string()
+        } else {
+            t.value.to_ascii_lowercase()
+        });
+    }
+    tokens
+}
