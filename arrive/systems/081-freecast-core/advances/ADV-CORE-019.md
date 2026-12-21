@@ -11,15 +11,21 @@ advance:
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 16
   risk_flags: []
-  evidence: ["tests:integration", "docs:updated"]
+  evidence: ["tdd:red-green", "tests:integration", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
+  practices:
+    tdd:
+      status: applied
+    tidy_first:
+      status: not_applicable
+      rationale: "The existing selection and request boundaries were sufficient for the first failing control."
   status: complete
 ---
 
@@ -45,6 +51,10 @@ Unreviewed settings could invalidate the comparison or disclose data. Use offlin
 The new named selection control initially returned CLI usage. All three native model tests passed after the parser and configuration changes.
 
 [Worked exercise](../../../../docs/learning/model-profiles.md#140--which-profile-can-send-a-request).
+
+## CI Evidence Notes
+
+Local review unit `67bbf9d` scored 16 against its parent. The full extension scored 75 against `af1d8de`; the three implementation commits are independently reviewable. The combined workspace suite passed 393 Rust tests and 16 synthesis controls, strict Clippy, formatting and the browser Wasm build check. ARRIVE validated the plan and artifacts. This checkout has no ARRIVE rule lock for signed attestations.
 
 ## Changes Made
 

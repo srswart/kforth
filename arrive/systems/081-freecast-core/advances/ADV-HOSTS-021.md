@@ -11,15 +11,18 @@ advance:
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
-  reviewability_score: 0
+  reviewability_score: 36
   risk_flags: []
-  evidence: ["tests:integration", "docs:updated"]
+  evidence: ["automation:controls", "tests:integration", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [quality]
   work_products: [test_automation]
+  practices:
+    automation_control_validation:
+      status: applied
   status: complete
 ---
 
@@ -61,6 +64,10 @@ Unreviewed settings could invalidate the comparison or disclose data. Use offlin
 Sixteen public synthesis controls passed. The formal and exploratory snapshot lookups each returned HTTP 200. Public stubs exercised a true solution and a false acceptance on both profiles. A synthetic replacement primary completed all 480 cells with exact replay.
 
 [Worked exercise](../../../../docs/learning/model-profiles.md#142--which-experiment-owns-the-answer).
+
+## CI Evidence Notes
+
+Local review unit `bf6506c` scored 36 against its parent. The full extension scored 75 against `af1d8de`; the three implementation commits are independently reviewable. The combined workspace suite passed 393 Rust tests and 16 synthesis controls, strict Clippy, formatting and the browser Wasm build check. ARRIVE validated the plan and artifacts. This checkout has no ARRIVE rule lock for signed attestations.
 
 ## Changes Made
 
