@@ -67,6 +67,41 @@ class Commands(unittest.TestCase):
         for part in (b"main", b"Text", b"byte"):
             self.assertIn(part, rejected.stderr)
 
+    def test_entry_routes(self):
+        project = self.cwd / "a project"
+        bundle = self.cwd / "snapshot.kfb"
+        subprocess.run([CLI, "init", project], cwd=self.cwd, capture_output=True, check=True)
+        subprocess.run([CLI, "project", "bundle", project, bundle], cwd=self.cwd,
+                       capture_output=True, check=True)
+        library = self.cwd / "math.kf"
+        library.write_text("module: Extra pub : twice! ( i32 -- i32 ) 2* ; ;module")
+        self.src.write_text("use: Extra : main ( -- i32 ) 21 twice! ;")
+        for selection in ([self.src, "--lib", library], ["--project", project],
+                          ["--bundle", bundle, "--lock", project / "kforth.lock"]):
+            p = subprocess.run([CLI, "build", *selection, "--target", TARGET],
+                               cwd=self.cwd, capture_output=True, check=True)
+            self.assertEqual(subprocess.check_output([p.stdout.strip()]), b"42\n")
+        self.src.write_text("use: Numeric : main ( -- i32 ) 55 -2 42 clamp ;")
+        p = self.build(TARGET, "--stdlib", "numeric")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(subprocess.check_output([p.stdout.strip()]), b"42\n")
+
+    def test_checked_surface(self):
+        self.src.write_text(': unreachable ( -- String ) "x" string ; : main ( -- i32 ) 49 ;')
+        self.assertEqual(subprocess.check_output([self.artifact()]), b"49\n")
+        self.src.write_text(": main ( -- r i32 ) ensures{ r 0 > } 49 ;")
+        self.assertEqual(subprocess.check_output([self.artifact()]), b"49\n")
+        p = self.build(TARGET, "--contracts=trap")
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn(b"Contract", p.stderr)
+        self.src.write_text(": other ( -- i32 ) 1 ;")
+        self.assertIn(b"private main", self.build().stderr)
+        self.src.write_text((ROOT / "tests/fixtures/loan-error.kf").read_text())
+        p = self.build(env=dict(os.environ, DEVELOPER_DIR="/missing"))
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn(b"borrow", p.stderr)
+        self.assertEqual(p.stdout, b"")
+
     def test_calls_and_control(self):
         for fixture, n in [("examples/math.kf", 49), ("tests/fixtures/direct-branches.kf", 4),
                            ("tests/fixtures/direct-depth.kf", 12), ("tests/fixtures/staged.kf", 43),
@@ -79,6 +114,12 @@ class Commands(unittest.TestCase):
         self.compare(": flip ( i32 i32 -- i32 ) 2 >r BEGIN swap r> 1- dup >r 0= UNTIL "
                      "r> drop - ; : main ( -- i32 ) 3 7 flip ;", b"-4\n")
 
+    def test_large_frame(self):
+        # Cross both the scaled LDR/STR displacement and the CBZ branch range.
+        self.src.write_text(": flag ( -- i32 ) 1 ; : main ( -- i32 ) flag IF 0 " +
+                            "1+ " * 50000 + " ELSE 2 THEN ;")
+        self.assertEqual(subprocess.check_output([self.artifact()]), b"50000\n")
+
     def test_integer_commands(self):
         for body, n in [("-7 3 /mod -", 1), ("-2147483648 -1 /", -2147483648),
                         ("2147483647 2147483647 2147483647 */", 2147483647),
@@ -88,6 +129,8 @@ class Commands(unittest.TestCase):
             self.compare(f": main ( -- i32 ) {body} ;", f"{n}\n".encode())
         self.compare(": main ( -- i32 ) 0 emit 128578 emit -7 . cr 49 ;",
                      b"\x00" + "🙂-7 \n".encode(), b"result: 49\n")
+        self.compare(": main ( -- i32 ) 2048 BEGIN dup 0> WHILE 128578 emit 1- REPEAT ;",
+                     "🙂".encode() * 2048, b"result: 0\n")
         for body, reason in [("1 0 /", b"division by zero"), ("3 32 lshift", b"shift count"),
                              ("3 -1 rshift", b"shift count"), ("55296 emit 1", b"Unicode scalar"),
                              ("8193 BEGIN dup 0> WHILE 65 emit 1- REPEAT", b"output exceeds 8 KiB")]:
