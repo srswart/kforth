@@ -36,3 +36,5 @@ python3 tests/components/owned.py target/debug/kforth
 ```
 
 [Worked answer and measured evidence](../evaluations/direct-owned-exports.md#worked-answer)
+
+An input can fit the exchange and still require more steps than a call allows. Why would a parser accept a short game but exhaust its allowance reading trailing whitespace? Compare the [scorer measurements](../evaluations/direct-owned-exports.md#follow-up-on-padded-requests).

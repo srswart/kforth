@@ -32,6 +32,20 @@ In the [fuel test](../../tests/direct.rs), writing 37 succeeds and makes a new b
 
 A successful owned result has a different lifetime. At the raw boundary, copy the reply bytes, call the matching `cabi_post_handle(record)`, then call `status`. An early scalar call or the wrong post-return traps and the original result remains readable. The [core host fixture](../../tests/components/core.cjs) exercises these sequences and checks recovery after a failing writer, malformed text and a result whose final storage commit failed. The WIT host performs post-return for its caller.
 
+## Follow-up on padded requests
+
+The scorer at `57e3c7f` can exhaust its instruction allowance while scanning legal JSON whitespace. The 1 MiB ABI limit governs whether a Buffer can enter the component. A second limit governs how much kforth work `handle` can perform after entry. Both compiled paths debit each executed checked instruction, including instructions in parser helpers. [Shared step limit](../../src/runtime/tasks.rs) · [Rust-backed emission](../../src/backend/mod.rs) · [Direct emission](../../src/backend/direct.rs)
+
+Temporary local diagnostic builds exposed `tasks::usage()[0]` on Rust-backed Wasm and the spent portion of the direct guest’s instruction counter on direct Wasm. The host read each counter immediately after a successful `handle`, before `status` started a new call. Both targets gave the figures below with their original meters and parser.
+
+| Valid request | Response status | Checked instructions |
+| --- | ---: | ---: |
+| Two zero rolls | 200 | 2,920 |
+| Same request plus one space | 200 | 2,977 |
+| Same request plus eight spaces | 200 | 3,376 |
+
+Each pass through `skip-space` calls the words that fetch the position, take the body from its slot, inspect it, restore it, test the byte and advance. The measured cost accounts for the reported boundary at the 100,000-step ceiling. A parser that rejects the first byte skips that loop. The empty HTTP 500 is the caller's observation. This diagnostic used successful core calls offline.
+
 ## Reproduction
 
 Use the kforth checkout and sibling bowling checkout (consumer revision `57e3c7f`). The recorded run used Apple silicon, Node v26.13.1, a locally installed kforth 0.12.0, the Rust wasm32-unknown-unknown target, wasm-tools and Wasmtime. Commands below write artifacts in temporary directories.

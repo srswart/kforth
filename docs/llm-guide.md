@@ -104,6 +104,8 @@ Expect `"é"`. Use WIT `list<u8>` for a kforth `Buffer`; reversing the UTF-8 byt
 
 For a request handler, send the whole body to `handle ( Buffer -- Buffer )` in one call. On `wasm-direct`, an integer reader such as `status ( -- i32 ) code @` costs the same number of instructions as retained buffers grow. A possible writer still repacks all occupied named buffers on success, so sending one byte per writing call repeats that work.
 
+A compiled module with owned exports also meters execution. Each public call starts with 100,000 checked kforth instructions shared by the word and its helpers. A 1 MiB Buffer can fit the ABI even when walking its contents byte by byte would exceed that allowance. Test a valid input that requires the parser to read to the end as well as one it can reject early.
+
 ## Keep project inputs reproducible
 
 Read `kforth.project` to find the caller and declared packages. Paths in it are relative to the project directory. The starter's `kforth.lock` pins an empty dependency graph. Add a local manifest with `kforth project add . path/to/library.kfp`, then explicitly refresh the existing lock with `kforth project update .`. The compiler checks package pins on project reads. For a standalone file, attach a library with `--lib` or `--stdlib` and use its module in source.
