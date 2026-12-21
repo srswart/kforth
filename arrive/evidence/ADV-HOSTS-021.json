@@ -1,0 +1,15 @@
+[
+  {
+    "file": "tests/synthesis/openai-exploratory.json",
+    "quote": "  \"primary\": \"gpt-5.5-2026-04-23\",",
+    "kind": "reason",
+    "basis": "observed",
+    "advance": "ADV-HOSTS-021",
+    "body": "The account listed dated GPT-5.1, 5.2, 5.4 and 5.5 general models at preparation time. I selected the newest dated entry in that listing as an exploratory candidate. The choice has no comparative score behind it.",
+    "evidence": "Read-only GET /v1/models on 2026-12-21, followed by GET /v1/models/gpt-5.5-2026-04-23.",
+    "serves": {
+      "advance": "ADV-HOSTS-021",
+      "question": 4
+    }
+  }
+]

@@ -87,7 +87,7 @@ def publish(folder, expected, engine):
     cfg = settings(folder,seal,load(folder)[0])
     formal = cfg['scope']=='formal'
     complete = formal
-    for condition,name in plan(formal):
+    for condition,name in plan(cfg):
         path=folder/f'{name}-{condition}.jsonl'
         rows = [json.loads(x) for x in path.read_text().splitlines()]
         summary = summarize(rows)

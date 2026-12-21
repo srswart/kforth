@@ -12,6 +12,8 @@
 
 Freeze 48 new synthetic goals, 16 each for arithmetic and flags, ownership of strings and buffers, and structured programs using records, branches and typed tokens. Keep the last two groups executable through integer observations. The generator need only supply integers and records of integers. Include boundary, malformed-body and wrong-but-well-typed controls outside the scored set. A person must independently validate each oracle against a known answer and a plausible mutant. Reject overlaps with public exercises, the primer, previous trials, replay samples or training data. Keep held-out task text, logs and answers access controlled.
 
+The [OpenAI preparation record](../evaluations/phase-20d-openai-preparation.md) identifies the formal snapshot, the separate exploratory candidate and the approvals still outstanding.
+
 ## Matched runs
 
 | Condition | Initial search | Repair |

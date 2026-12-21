@@ -36,6 +36,15 @@ The review command reconstructs requests, proposal order, lookup, checking, winn
 
 The pilot stays offline even if the shell contains a key. Only a new formal run with an explicitly authorized seal can contact the fixed OpenAI Chat Completions endpoint. The [public hosted controls](test_hosted.py) simulate all 480 cells using synthetic replies, including a successful decision. No live service was used for those checks. The in-process Python client for research has its own authorization and budget, separate from the native CLI.
 
+Run the following preparation commands from the repository root. The default validates the proposed settings offline. `--exercise` uses the release helper with two public stub replies. Only `--check-access` reads a key and sends a GET for the exact snapshot. Neither flag can generate a completion.
+
+```sh
+python3 tests/synthesis/experiment.py prepare tests/synthesis/openai-profiles.json --exercise --check-access
+python3 tests/synthesis/experiment.py prepare tests/synthesis/openai-exploratory.json --exercise
+```
+
+The formal file names both pinned local models and one dated primary. Each has an integer completion cap from 1 to 48. Local profiles retain greedy decoding. Hosted profiles can omit temperature or set it to zero, and may specify reasoning effort for a compatible model. Review parameter support separately. Generation overrides affect the actual request, budget reservations, restricted log and replay. The freeze embeds all selected profiles. Subsequent edits to the input file apply only to new freezes. The pilot keeps its original protocol and historical replay format. An exploratory file is refused by formal registration.
+
 For a formal comparison use a fresh restricted directory with 48 new tasks. Require independent human-written oracle cases and human review of each positive and mutant. Place the private review record in `approval.json` alongside `tasks.json`. Keep a separate record of the reviewers, pricing, authorization and applicable data terms. The tool verifies the recorded attestations and digests. Authorship and permission still require human judgment.
 
 | Required field | Meaning |
@@ -46,13 +55,13 @@ For a formal comparison use a fresh restricted directory with 48 new tasks. Requ
 | `max_usd` | Approved positive whole-dollar ceiling for the entire comparison |
 | `input_nusd`, `output_nusd` | Current positive integer nanodollars per token, including any applicable premium |
 
-The commands below require all three earlier restricted task files for overlap checks. Validate the externally retained seal, destination, prompt policy and costs before authorizing collection. Set `OPENAI_API_KEY` in a trusted secret manager only for collection. Never put it in a file or pass it as an argument.
+The commands below require all three earlier restricted task files for overlap checks. Validate the externally retained seal, destination, prompt policy and costs before authorizing collection. Expose `OPENAI_API_KEY` through the trusted runtime for an explicitly requested metadata lookup or authorized collection. Never put it in a file or pass it as an argument.
 
 ```sh
-python3 tests/synthesis/experiment.py freeze "$PRIVATE" "$PHASE14" "$PHASE14A" "$PILOT" --formal
+python3 tests/synthesis/experiment.py freeze "$PRIVATE" "$PHASE14" "$PHASE14A" "$PILOT" --formal --profiles tests/synthesis/openai-profiles.json
 # Only after review of the new seal and explicit approval for paid requests
 python3 tests/synthesis/experiment.py collect "$PRIVATE" "$SMALL_GGUF" "$LARGE_GGUF" --authorize-hosted "$SEAL"
 python3 tests/synthesis/report.py "$PRIVATE" "$SEAL" report.json
 ```
 
-The research transport accepts a 16 KiB request, reserves 17,000 prompt and 48 output tokens at the registered rates before each dispatch, then charges reported use against one ledger across B, C and D. It limits responses to 64 KiB, sets a 12-second socket timeout, rejects late replies, checks the returned model and usage, and never follows redirects or retries. Estimated fees assume the registered prices and ignore discounts. Configure a provider-side ceiling as well. A transport failure interrupts collection. Preserve the incomplete evidence for investigation and treat the decision as indeterminate. A fresh registration is needed to repeat the trial. Only the preregistered primary D condition can earn a go.
+The research transport accepts a 16 KiB request, reserves 17,000 prompt tokens and the registered output cap at the registered rates before each dispatch, then charges reported use against one ledger across B, C and D. It limits responses to 64 KiB, sets a 12-second socket timeout, rejects late replies, checks the returned model and usage, and never follows redirects or retries. Estimated fees assume the registered prices and ignore discounts. Configure a provider-side ceiling as well. A transport failure interrupts collection. Preserve the incomplete evidence for investigation and treat the decision as indeterminate. A fresh registration is needed to repeat the trial. Only the preregistered primary D condition can earn a go.

@@ -1277,7 +1277,7 @@ passes:
           - id: ADV-HOSTS-021
             advance_id: ADV-HOSTS-021
             title: "Freeze model profiles and prepare comparative evaluation"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: [ADV-SYNTH-008]
             notes: "Register model identities and bounded generation settings before sampling. Exercise a complete matched matrix with synthetic providers and keep exploratory model selection separate from the formal primary."

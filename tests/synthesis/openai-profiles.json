@@ -1,0 +1,9 @@
+{
+  "purpose": "formal",
+  "primary": "gpt-4.1-2025-04-14",
+  "models": {
+    "Qwen3-0.6B": {"temperature": 0, "max_completion_tokens": 48},
+    "Qwen3-1.7B": {"temperature": 0, "max_completion_tokens": 48},
+    "gpt-4.1-2025-04-14": {"temperature": 0, "max_completion_tokens": 48}
+  }
+}

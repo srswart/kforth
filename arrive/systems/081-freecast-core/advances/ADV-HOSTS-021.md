@@ -6,21 +6,21 @@ advance:
   primary_component: "hosts"
   components: ["hosts"]
   started_at: "2026-12-21T04:45:00.424528833+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: 2026-12-21T04:52:45.292794+00:00
   review_time_estimate_minutes: 25
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["tests:integration", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [quality]
   work_products: [test_automation]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -34,7 +34,7 @@ Register model identities and bounded generation settings before sampling. Exerc
 ## Planned Implementation Tasks
 
 - [x] Confirm the work branch and review existing annotations.
-- [ ] Implement and exercise the public positive and negative controls.
+- [x] Implement and exercise the public positive and negative controls.
 
 ## Automation Design and Oracle
 
@@ -58,7 +58,13 @@ Unreviewed settings could invalidate the comparison or disclose data. Use offlin
 
 ## Evidence
 
-Pending implementation controls.
+Sixteen public synthesis controls passed. The formal and exploratory snapshot lookups each returned HTTP 200. Public stubs exercised a true solution and a false acceptance on both profiles. A synthetic replacement primary completed all 480 cells with exact replay.
+
+[Worked exercise](../../../../docs/learning/model-profiles.md#142--which-experiment-owns-the-answer).
+
+## Changes Made
+
+Prepared separate formal and exploratory profiles, sealed generation settings, proxy-aware read-only checks and conservative accounting. The approved formal corpus, prices, data terms and spend are outstanding.
 
 ## Check for Understanding
 

@@ -9,11 +9,10 @@ import subprocess
 from pathlib import Path
 
 from trial import ROOT, DRIVER, Runner, digest, run, replay, validate, require
-from hosted import OpenAI, registration
+from hosted import OpenAI, exchange, registration, validate_profiles
 
 HERE = Path(__file__).resolve().parent
 PROTOCOL = json.loads((HERE/'protocol.json').read_text())
-MODELS = PROTOCOL['models']
 
 
 def save(path, value):
@@ -26,11 +25,11 @@ def warm(engine):
     require(engine.query('verify', src, body='1+'), 'bad warmup')
 
 
-def plan(formal=False):
+def plan(cfg):
     yield 'A', 'shared'
-    models = list(MODELS)
-    if formal:
-        models.append(PROTOCOL['primary'])
+    models = list(cfg['models'])
+    if cfg['scope'] == 'formal':
+        models.append(cfg['primary'])
     for name in models:
         for condition in 'BCD':
             yield condition, name
@@ -46,7 +45,7 @@ def settings(root, seal, tasks):
         return PROTOCOL
     policy=json.loads((root/'approval.json').read_text())
     require(digest(policy)==seal['approval'], 'approval changed')
-    return registration(PROTOCOL, policy, tasks)
+    return registration(PROTOCOL, policy, tasks, seal.get('profiles'))
 
 
 def prior_digests():
@@ -54,7 +53,8 @@ def prior_digests():
     return {*pilot['exclusions'][-2:],pilot['corpus']}
 
 
-def freeze(root, engine, previous, formal=False):
+def freeze(root, engine, previous, formal=False, profiles=None):
+    require(profiles is None or formal, 'profiles require a new formal comparison')
     tasks, corpus = load(root)
     refs = [ROOT/'docs/learning/practice.jsonl', ROOT/'tests/evaluation/primer.json',
             HERE/'test_trial.py', *previous]
@@ -73,6 +73,8 @@ def freeze(root, engine, previous, formal=False):
         prior=prior_digests()
         require(prior.issubset(record['exclusions']) and corpus not in prior,
                 'exclude both previous trials and the original pilot corpus')
+        if profiles is not None:
+            record['profiles'] = validate_profiles(profiles, PROTOCOL)
         record['approval']=digest(json.loads((root/'approval.json').read_text()))
         record['protocol']=digest(settings(root,record,tasks))
         for path in (HERE/'hosted.py', HERE/'report.py'):
@@ -81,10 +83,10 @@ def freeze(root, engine, previous, formal=False):
     print('Frozen comparison',digest(record),'48 positives, 48 mutants')
 
 
-def provider(name, path):
+def provider(name, path, fields):
     from llama_cpp import Llama
-    cfg = PROTOCOL['generation']
-    require(digest(path.read_bytes()) == MODELS[name], 'incorrect weights')
+    cfg = dict(PROTOCOL['generation'], max_tokens=fields['max_completion_tokens'])
+    require(digest(path.read_bytes()) == PROTOCOL['models'][name], 'incorrect weights')
     ver = importlib.metadata.version('llama-cpp-python')
     require(f'llama-cpp-python {ver}' == PROTOCOL['engine'], 'wrong inference engine')
     model = Llama(model_path=str(path), n_ctx=cfg['context'], n_threads=cfg['threads'],
@@ -116,61 +118,103 @@ def collect(root, engine, weights, authorize=None):
     if formal:
         for path in (HERE/'hosted.py', HERE/'report.py'):
             require(seal['sources'][path.name]==digest(path.read_bytes()),'hosted code changed')
-    require(len(weights)==len(MODELS), 'supply both weights in protocol order')
-    for (name, sha),path in zip(MODELS.items(), weights):
+    models = cfg['models']
+    require(len(weights)==len(models), 'supply both weights in protocol order')
+    for (name, sha),path in zip(models.items(), weights):
         require(digest(path.read_bytes()) == sha, 'wrong weights for '+name)
-    positions = dict(zip(MODELS,weights))
-    require(not any((root/f'{m}-{c}.jsonl').exists() for c,m in plan(formal)), 'partial trial exists')
-    remote = OpenAI(cfg['hosted'], os.environ.get('OPENAI_API_KEY')) if formal else None
-    for condition, name in plan(formal):
+    positions = dict(zip(models,weights))
+    require(not any((root/f'{m}-{c}.jsonl').exists() for c,m in plan(cfg)), 'partial trial exists')
+    default = dict(max_completion_tokens=cfg['generation']['max_tokens'], temperature=0)
+    profiles = cfg.get('model_profiles', {})
+    primary = cfg['primary']
+    remote = (OpenAI(cfg['hosted'], os.environ.get('OPENAI_API_KEY'), primary, profiles.get(primary, default))
+              if formal else None)
+    for condition, name in plan(cfg):
         file = root/f'{name}-{condition}.jsonl'
         ask = None
         if name == cfg['primary']:
             ask = remote
         elif condition != 'A':
-            ask = provider(name,positions[name])
+            ask = provider(name, positions[name], profiles.get(name, default))
         with file.open('x') as stream:
             for i, task in enumerate(tasks):
-                row = run(engine, task, condition, name, ask)
+                row = run(engine, task, condition, name, ask, profiles.get(name))
                 print(json.dumps(row,ensure_ascii=False), file=stream, flush=True)
                 if (i+1)%8==0:
                     print(datetime.datetime.now(datetime.UTC).isoformat(),name,condition,i+1,flush=True)
         del ask
-    save(root/'evidence.json', inventory(root,formal))
+    save(root/'evidence.json', inventory(root,cfg))
 
 
-def inventory(root,formal):
+def inventory(root,cfg):
     return {p.name:digest(p.read_bytes()) for p in [root/'freeze.json', root/'tasks.json',
-            *[root/f'{m}-{c}.jsonl' for c,m in plan(formal)]]}
+            *[root/f'{m}-{c}.jsonl' for c,m in plan(cfg)]]}
 
 
 def review(root, engine):
     tasks, corpus = load(root)
     seal = json.loads((root/'freeze.json').read_text())
-    formal = 'approval' in seal
-    require(corpus==seal['corpus'] and digest(settings(root,seal,tasks))==seal['protocol'], 'corpus or protocol drift')
-    require(inventory(root,formal)==json.loads((root/'evidence.json').read_text()),'modified evidence')
-    for c,m in plan(formal):
+    cfg = settings(root, seal, tasks)
+    require(corpus==seal['corpus'] and digest(cfg)==seal['protocol'], 'corpus or protocol drift')
+    require(inventory(root,cfg)==json.loads((root/'evidence.json').read_text()),'modified evidence')
+    for c,m in plan(cfg):
         path=root/f'{m}-{c}.jsonl'
         rows=[json.loads(x) for x in path.read_text().splitlines()]
         require(len(tasks)==len(rows)==48, 'incomplete matrix')
         for task,row in zip(tasks, rows):
             require((row['condition'],row['model'])==(c,m),'wrong condition')
-            replay(engine,task,row)
+            replay(engine, task, row, cfg.get('model_profiles', {}).get(m))
         print('Exact replay',m,c,len(rows))
+
+
+def prepare(path, check_access, exercise):
+    profiles = validate_profiles(json.loads(path.read_text()), PROTOCOL)
+    primary = profiles['primary']
+    if profiles['purpose'] == 'formal':
+        print(f'Formal primary D: {primary}. 48 goals, 480 matched cells, at most 816 hosted calls.')
+    else:
+        print(f'Exploratory candidate: {primary}. Public controls only. Excluded from the formal decision.')
+    for name, fields in profiles['models'].items():
+        print(name, json.dumps(fields, sort_keys=True))
+    if check_access:
+        result = exchange('https://api.openai.com/v1/models/' + primary, os.environ.get('OPENAI_API_KEY'))
+        require(result.get('id') == primary, 'unexpected model metadata')
+        print('Model metadata accessible (HTTP 200).')
+    if exercise:
+        from test_trial import CONTROL, reply
+        engine = Runner()
+        try:
+            fields = profiles['models'][primary]
+            for body, expected in [('1+', 'solved'), ('drop 1', 'false_accept')]:
+                row = run(engine, CONTROL, 'B', primary, lambda req: reply(body), fields)
+                require(row['score'] == expected, 'unexpected control outcome')
+                replay(engine, CONTROL, row, fields)
+                print(f'Public stub: {expected}, exact replay.')
+        finally:
+            engine.close()
 
 
 if __name__=='__main__':
     os.umask(0o077)
     parser=argparse.ArgumentParser()
-    parser.add_argument('mode',choices=['freeze','collect','review'])
+    parser.add_argument('mode',choices=['prepare','freeze','collect','review'])
     parser.add_argument('root',type=Path)
     parser.add_argument('inputs',nargs='*',type=Path)
     parser.add_argument('--formal', action='store_true', help='freeze reviewed tasks for a new comparison')
     parser.add_argument('--authorize-hosted',metavar='SEAL',help='collect with the externally approved formal seal')
+    parser.add_argument('--profiles', type=Path, help='model profiles for a new formal freeze')
+    parser.add_argument('--check-access', action='store_true', help='read hosted model metadata during prepare')
+    parser.add_argument('--exercise', action='store_true', help='replay two public stub controls during prepare')
     args=parser.parse_args()
+    require(not args.exercise or args.mode == 'prepare', '--exercise requires prepare')
+    require(not args.profiles or args.mode == 'freeze' and args.formal, '--profiles requires formal freeze')
+    require(not args.check_access or args.mode == 'prepare', '--check-access requires prepare')
     require(not args.formal or args.mode=='freeze','--formal requires freeze')
     require(not args.authorize_hosted or args.mode=='collect','--authorize-hosted requires collect')
+    if args.mode == 'prepare':
+        require(not args.inputs, 'prepare takes one profile file')
+        prepare(args.root, args.check_access, args.exercise)
+        raise SystemExit
     folder=args.root.resolve()
     require(not folder.is_relative_to(ROOT) and folder.stat().st_mode & 0o077 == 0,'need a private external directory')
     runner=Runner()
@@ -179,7 +223,8 @@ if __name__=='__main__':
         if args.mode=='review':
             review(folder,runner)
         elif args.mode=='freeze':
-            freeze(folder,runner,args.inputs,args.formal)
+            profiles = validate_profiles(json.loads(args.profiles.read_text()), PROTOCOL) if args.profiles else None
+            freeze(folder, runner, args.inputs, args.formal, profiles)
         else:
             collect(folder,runner,args.inputs,args.authorize_hosted)
     finally:

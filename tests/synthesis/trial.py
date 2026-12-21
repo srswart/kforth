@@ -104,14 +104,19 @@ def validate(engine, tasks, exclusions, control=False):
             require(passed == (key == 'known'), f'{name} {key} control')
 
 
-def run(engine, task, condition, model, provider):
+def run(engine, task, condition, model, provider, profile=None):
     calls = []
 
     def ask(prompt):
         require(condition != 'A' and len(calls) < (1 if condition == 'B' else 8), 'call limit')
         require(task['oracle'] not in prompt and 'ORACLE_CANARY' not in prompt, 'oracle leak')
+        request = json.loads(prompt)
+        if profile is not None:
+            require(request['model'] == model, 'driver model differs from profile')
+            request = dict(model=model, messages=request['messages'], **profile)
+            prompt = json.dumps(request, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
         start = time.monotonic_ns()
-        response = provider(json.loads(prompt))
+        response = provider(request)
         calls.append(dict(prompt=prompt, sha256=digest(prompt), response=response,
                           elapsed_ns=time.monotonic_ns() - start))
         return response
@@ -139,7 +144,7 @@ def semantics(row):
     return item
 
 
-def replay(engine, task, stored):
+def replay(engine, task, stored, profile=None):
     calls = iter(stored['calls'])
 
     def recorded(prompt):
@@ -147,7 +152,7 @@ def replay(engine, task, stored):
         require(call is not None and prompt == json.loads(call['prompt']), 'prompt mismatch')
         return call['response']
 
-    rebuilt = run(engine, task, stored['condition'], stored['model'], recorded)
+    rebuilt = run(engine, task, stored['condition'], stored['model'], recorded, profile)
     require(semantics(stored) == semantics(rebuilt), 'inconsistent trial evidence')
     return rebuilt
 
