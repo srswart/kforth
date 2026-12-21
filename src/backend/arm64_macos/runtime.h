@@ -9,7 +9,8 @@ struct context {
     uint8_t output[8192];
     size_t used;
     const char *error;
-    uint32_t site;
+    uint32_t site, caller;
+    bool contract, has_caller;
 };
 typedef int32_t (*kf_word)(struct context *, const int32_t *, int32_t *, uint32_t);
 

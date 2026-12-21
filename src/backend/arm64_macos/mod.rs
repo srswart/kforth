@@ -2,6 +2,7 @@
 #[cfg(all(test, target_os = "macos", target_arch = "aarch64"))]
 #[path = "../../../tests/arm64_macos/adapter.rs"]
 mod adapter;
+mod aggregate;
 mod frame;
 mod integer;
 mod resources;
@@ -21,7 +22,8 @@ pub fn emit_arm64_macos(
         .position(|w| w.path.eq_ignore_ascii_case("main"))
         .ok_or("arm64-macos-direct requires a private main ( -- i32 )")?;
     let mut assembly = String::from(".text\n.p2align 2\n.globl _kf_entry_v1\n_kf_entry_v1:\n");
-    emit_reachable(&mut assembly, words, vec![main], None, false)?;
+    let meter = super::uses_tasks(words) || super::has_contracts(words);
+    emit_reachable(&mut assembly, words, vec![main], None, meter)?;
     Ok(assembly)
 }
 
@@ -75,10 +77,16 @@ fn emit_reachable<'a>(
             .unwrap_or(word.output.as_slice());
         emit_word(assembly, id, word, &mut literals, results, metered)?;
         pending.extend(word.instructions.iter().filter_map(|i| match i.op {
-            Op::Call(target) => Some(target),
+            Op::Call(target) | Op::Quote(target) => Some(target),
             _ => None,
         }));
     }
+    writeln!(
+        assembly,
+        ".section __TEXT,__const\n.globl _kf_command_meter\n_kf_command_meter: .byte {}",
+        u8::from(metered)
+    )
+    .unwrap();
     literals.descriptors(assembly, words);
     Ok(())
 }
@@ -112,20 +120,28 @@ fn emit_word<'a>(
                 constant(out, 1, literals.intern(text) as u32);
                 resources::helper(out, "literal", inst.span.start, id);
             }
-            Op::Borrow
-            | Op::BorrowMut
-            | Op::ReadSlot {
-                borrow: false,
-                snapshot: false,
+            Op::ContractStart => continue,
+            Op::ContractCheck { post } => {
+                load(out, 9, inputs[0].id);
+                out.push_str(" cbnz w9, 1f\n ldur x0, [x29, #-16]\n");
+                constant(out, 1, inst.span.start as u32);
+                constant(out, 2, post as u32);
+                writeln!(out, " bl _kf_contract_failed\n b Lreturn{id}\n1:").unwrap();
+                continue;
             }
-            | Op::Dup
-            | Op::PeekReturn => load(out, 9, inputs[0].id),
+            Op::Quote(target) => constant(out, 9, target as u32),
+            Op::Borrow | Op::BorrowMut | Op::ReadSlot { borrow: true, .. } => {
+                load(out, 9, inputs[0].id)
+            }
+            Op::ReadSlot { borrow: false, .. } | Op::Dup | Op::PeekReturn => {
+                aggregate::copy(out, inputs[0], inst.span.start, id);
+            }
             Op::Stack(rule) => {
                 for &i in rule.discard {
                     resources::release(out, inputs[i], inst.span.start, id);
                 }
                 for (&source, dest) in rule.copy.iter().zip(&outputs[rule.keep.len()..]) {
-                    load(out, 9, inputs[source].id);
+                    aggregate::copy(out, inputs[source], inst.span.start, id);
                     store(out, 9, dest.id);
                 }
                 continue;
@@ -134,8 +150,15 @@ fn emit_word<'a>(
                 constant(out, 9, inst.prefix_len as u32);
                 out.push_str(" ldur w10, [x29, #-20]\n add w9, w9, w10\n");
             }
-            Op::Call(target) => {
-                for (index, input) in inputs.iter().enumerate() {
+            Op::Call(_) | Op::Execute => {
+                let args = if inst.op == Op::Execute {
+                    let (token, args) = inputs.split_last().unwrap();
+                    select_target(out, word, *token);
+                    args
+                } else {
+                    inputs
+                };
+                for (index, input) in args.iter().enumerate() {
                     load(out, 9, input.id);
                     store(out, 9, frame.scratch + index);
                 }
@@ -144,7 +167,14 @@ fn emit_word<'a>(
                 address(out, 2, outputs.first().map_or(frame.scratch, |v| v.id));
                 constant(out, 3, inst.prefix_len as u32);
                 out.push_str(" ldur w9, [x29, #-20]\n add w3, w3, w9\n");
-                writeln!(out, " bl Lword{target}\n cbz w0, 1f\n b Lreturn{id}\n1:").unwrap();
+                if let Op::Call(target) = inst.op {
+                    writeln!(out, " bl Lword{target}").unwrap();
+                } else {
+                    out.push_str(" blr x12\n");
+                }
+                out.push_str(" cbz w0, 1f\n ldur x0, [x29, #-16]\n");
+                constant(out, 1, inst.span.start as u32);
+                writeln!(out, " bl _kf_record_call\n b Lreturn{id}\n1:").unwrap();
                 continue;
             }
             Op::If { otherwise } => {
@@ -193,6 +223,7 @@ fn emit_word<'a>(
             | Op::Divide { .. } => {
                 integer::lower(out, inst, id);
             }
+            _ if aggregate::lower(out, inst, &frame, id) => continue,
             _ if resources::lower(out, inst, id) => {}
             op => {
                 return Err(format!(
@@ -219,4 +250,14 @@ fn emit_word<'a>(
     )
     .unwrap();
     Ok(())
+}
+
+// Only quotations with this checked effect may enter the call ABI.
+fn select_target(out: &mut String, word: &Word<'_>, token: crate::checker::Value) {
+    load(out, 10, token.id);
+    for target in super::quoted_targets(word, token.ty) {
+        constant(out, 11, target as u32);
+        writeln!(out," cmp w10, w11\n b.ne 1f\n adrp x12, Lword{target}@PAGE\n add x12, x12, Lword{target}@PAGEOFF\n b 2f\n1:").unwrap();
+    }
+    out.push_str(" brk #0\n2:\n");
 }

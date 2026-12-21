@@ -68,7 +68,7 @@ pub(super) fn helper(out: &mut String, name: &str, byte: usize, word: usize) {
 }
 
 pub(super) fn release(out: &mut String, value: Value, byte: usize, word: usize) {
-    if matches!(value.ty, Type::String | Type::Buffer) {
+    if value.ty.resource().is_some() {
         load(out, 1, value.id);
         helper(out, "drop", byte, word);
     }
@@ -76,6 +76,21 @@ pub(super) fn release(out: &mut String, value: Value, byte: usize, word: usize) 
 
 pub(super) fn lower(out: &mut String, inst: &Instruction<'_>, word: usize) -> bool {
     let name = match inst.op {
+        Op::Clone if inst.inputs[0].ty == Type::Image => "image_clone",
+        Op::Binding(binding) => {
+            use crate::bindings::{ImageOp, Operation};
+            match binding.op {
+                Operation::Crc32 => "crc32",
+                Operation::Image(op) => match op {
+                    ImageOp::Sample => "sample",
+                    ImageOp::Width => "width",
+                    ImageOp::Height => "height",
+                    ImageOp::Red => "red",
+                    ImageOp::Grayscale => "grayscale",
+                    ImageOp::Invert => "invert",
+                },
+            }
+        }
         Op::Buffer => "buffer",
         Op::BufferLen => "buffer_len",
         Op::ReadByte => "read",

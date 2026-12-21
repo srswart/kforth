@@ -13,11 +13,41 @@ use std::{
 };
 use storage::{Buffer, Store};
 
+#[path = "../../../src/bindings/crc32.rs"]
+mod crc32;
+
 enum Owner {
+    Record(Vec<Item>),
+    Sequence(storage::Sequence<Item>),
+    Map(storage::Sequence<(String, Item)>),
+    Image(kforth_image::Image),
     Buffer(Buffer),
     Text(String),
 }
 
+// Only values represented by handles occupy the owner table. A field moves its
+// underlying owner into the aggregate, so dropping any subtree runs normal Rust Drop.
+enum Item {
+    Scalar(u32),
+    Owned(Box<Owner>),
+}
+
+impl Item {
+    fn copy_value(&self) -> Self {
+        match self {
+            Self::Scalar(n) => Self::Scalar(*n),
+            Self::Owned(owner) => Self::Owned(Box::new(owner.copy_record())),
+        }
+    }
+}
+impl Owner {
+    fn copy_record(&self) -> Self {
+        let Self::Record(fields) = self else {
+            unreachable!("checked copyable record")
+        };
+        Self::Record(fields.iter().map(Item::copy_value).collect())
+    }
+}
 #[derive(Default)]
 struct Owners {
     slots: Vec<Option<Owner>>,
@@ -27,6 +57,25 @@ struct Owners {
 }
 
 impl Owners {
+    fn item(&mut self, id: u32, owned: u32) -> Item {
+        if owned == 0 {
+            Item::Scalar(id)
+        } else {
+            Item::Owned(Box::new(self.take(id)))
+        }
+    }
+    fn publish(&mut self, value: Item) -> u32 {
+        match value {
+            Item::Scalar(n) => n,
+            Item::Owned(owner) => self.insert(*owner),
+        }
+    }
+    fn get(&self, id: u32) -> &Owner {
+        self.slots[id as usize].as_ref().expect("live owner")
+    }
+    fn get_mut(&mut self, id: u32) -> &mut Owner {
+        self.slots[id as usize].as_mut().expect("live owner")
+    }
     fn insert(&mut self, value: Owner) -> u32 {
         if let Some(id) = self.free.pop() {
             self.slots[id] = Some(value);
@@ -352,6 +401,9 @@ impl State {
         Ok(0)
     }
 }
+mod aggregates;
+mod bindings;
+
 helper!(kf_tick_v1, tick);
 helper!(kf_literal_v1, literal_id, id);
 helper!(kf_string_v1, string, id);

@@ -1,35 +1,53 @@
-// Package the development archive at compiler build time. Application builds only link it.
-use std::{env, path::PathBuf, process::Command};
+// Package the runtime when building the compiler. Application builds only link the archive.
+use std::{env, fs, path::PathBuf, process::Command};
+
 fn main() {
     for input in [
-        "crates/kforth-arm64-runtime/src",
+        "crates/kforth-arm64-runtime",
+        "crates/kforth-image",
+        "src/bindings/crc32.rs",
         "src/runtime/storage.rs",
         "src/runtime/tasks.rs",
+        "src/runtime/channel.rs",
+        "Cargo.lock",
     ] {
         println!("cargo:rerun-if-changed={input}");
     }
-    if env::var("TARGET").unwrap() != "aarch64-apple-darwin" {
+    let target = env::var("TARGET").unwrap();
+    if target != "aarch64-apple-darwin" {
         return;
     }
-    let archive = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("libkf_resource_v1.a");
-    let status = Command::new(env::var_os("RUSTC").unwrap())
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    // A separate target directory avoids contention with the enclosing compiler build.
+    let dir = out.join("runtime-build");
+    let status = Command::new(env::var_os("CARGO").unwrap())
         .args([
-            "--edition=2024",
-            "--crate-name=kf_resource_v1",
-            "--crate-type=staticlib",
-            "--target=aarch64-apple-darwin",
-            "-Copt-level=s",
-            "-Cpanic=abort",
-            "-Clto=fat",
-            "crates/kforth-arm64-runtime/src/lib.rs",
-            "-o",
+            "rustc",
+            "--locked",
+            "--offline",
+            "-p",
+            "kforth-arm64-runtime",
+            "--lib",
+            "--release",
+            "--target",
+            &target,
+            "--target-dir",
         ])
-        .arg(archive)
+        .arg(&dir)
+        .args(["--crate-type", "staticlib"])
         .env("MACOSX_DEPLOYMENT_TARGET", "13.0")
+        .env("CARGO_PROFILE_RELEASE_PANIC", "abort")
+        .env("CARGO_PROFILE_RELEASE_LTO", "fat")
+        .env("CARGO_PROFILE_RELEASE_OPT_LEVEL", "s")
         .status()
-        .expect("start rustc for the ARM64 runtime");
+        .expect("start Cargo for the ARM64 runtime");
     assert!(
         status.success(),
         "could not build the ARM64 runtime archive"
     );
+    fs::copy(
+        dir.join(target).join("release/libkforth_arm64_runtime.a"),
+        out.join("libkf_resource_v1.a"),
+    )
+    .unwrap();
 }

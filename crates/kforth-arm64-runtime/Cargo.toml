@@ -3,3 +3,7 @@ name = "kforth-arm64-runtime"
 version = "0.1.0"
 edition = "2024"
 publish = false
+
+[dependencies]
+crc = { version = "=3.4.0", default-features = false }
+kforth-image = { path = "../kforth-image" }

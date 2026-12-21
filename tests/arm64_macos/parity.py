@@ -36,4 +36,4 @@ if __name__ == "__main__":
     parser.add_argument("--target", action="append", choices=[ARM, "native", *hosts.BROWSERS])
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
-        run(Path(temp), args.sources, args.target or [ARM, "native", *hosts.BROWSERS])
+        run(Path(temp).resolve(), args.sources, args.target or [ARM, "native", *hosts.BROWSERS])

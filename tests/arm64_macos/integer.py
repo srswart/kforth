@@ -60,11 +60,11 @@ class Commands(unittest.TestCase):
         self.assertNotEqual(failed.returncode, 0)
         self.assertEqual(failed.stdout, b"")
         self.assertEqual(path.read_bytes(), moved.read_bytes())
-        self.src.write_text(": one ( -- i32 ) 1 ; : main ( -- i32 ) ' one execute ;")
+        self.src.write_text((ROOT / "tests/fixtures/interactive.kf").read_text())
         rejected = self.build(env=bad_env)
         self.assertNotEqual(rejected.returncode, 0)
         self.assertEqual(rejected.stdout, b"")
-        for part in (b"main", b"Quote", b"byte"):
+        for part in (b"interact", b"Ui", b"byte"):
             self.assertIn(part, rejected.stderr)
 
     def test_entry_routes(self):
@@ -92,8 +92,8 @@ class Commands(unittest.TestCase):
         self.src.write_text(": main ( -- r i32 ) ensures{ r 0 > } 49 ;")
         self.assertEqual(subprocess.check_output([self.artifact()]), b"49\n")
         p = self.build(TARGET, "--contracts=trap")
-        self.assertNotEqual(p.returncode, 0)
-        self.assertIn(b"Contract", p.stderr)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(subprocess.check_output([p.stdout.strip()]), b"49\n")
         self.src.write_text(": other ( -- i32 ) 1 ;")
         self.assertIn(b"private main", self.build().stderr)
         self.src.write_text((ROOT / "tests/fixtures/loan-error.kf").read_text())

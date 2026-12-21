@@ -23,7 +23,7 @@ impl Frame {
         let width = word
             .instructions
             .iter()
-            .map(|i| i.inputs.len())
+            .map(|i| i.inputs.len().max(i.outputs.len()))
             .max()
             .unwrap_or(0)
             .max(1);

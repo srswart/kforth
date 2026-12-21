@@ -60,7 +60,8 @@ void kf_init(struct context *ctx) {
 void kf_begin(struct context *ctx, bool snapshot, bool meter) {
     ctx->used = 0;
     ctx->error = NULL;
-    ctx->site = 0;
+    ctx->site = ctx->caller = 0;
+    ctx->contract = ctx->has_caller = false;
     kf_begin_v1(ctx->state, snapshot, meter);
 }
 
@@ -71,4 +72,17 @@ int32_t kf_resource_failed(struct context *ctx, uint32_t site) {
 int32_t kf_end(struct context *ctx, int32_t status) {
     if (kf_end_v1(ctx->state, status == 0) < 0) return kf_resource_failed(ctx, ctx->site);
     return status;
+}
+
+int32_t kf_contract_failed(struct context *ctx, uint32_t site, bool post) {
+    ctx->contract = true;
+    return fail(ctx, site, post ? "postcondition failed" : "precondition failed");
+}
+
+int32_t kf_record_call(struct context *ctx, uint32_t site) {
+    if (ctx->contract && !ctx->has_caller) {
+        ctx->caller = site;
+        ctx->has_caller = true;
+    }
+    return 1;
 }

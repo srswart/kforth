@@ -270,6 +270,10 @@ dependencies = [
 [[package]]
 name = "kforth-arm64-runtime"
 version = "0.1.0"
+dependencies = [
+ "crc",
+ "kforth-image",
+]
 
 [[package]]
 name = "kforth-image"

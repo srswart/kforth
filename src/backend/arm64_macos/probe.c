@@ -43,7 +43,8 @@ int main(int argc, char **argv) {
         kf_init(&ctx);
         kf_begin(&ctx, false, true);
         if (kf_end(&ctx, probe->run(&ctx, fields, result, 0))) {
-            printf("trap %s\n", ctx.error);
+            if (ctx.contract) printf("trap contract %u %u\n", ctx.site, ctx.caller);
+            else printf("trap %s\n", ctx.error);
         } else {
             putchar('[');
             for (size_t i = 0; i < probe->outputs; ++i) printf("%s%d", i ? "," : "", result[i]);
