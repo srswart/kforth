@@ -122,11 +122,14 @@ def main():
     options.add_argument("--uninstall", action="store_true", help="remove this managed installation")
     parser.add_argument("--zed", action="store_true",
                         help="check editor support and show the local Zed extension directory")
-    parser.add_argument("--verify-arm64", action="store_true",
+    verification = parser.add_mutually_exclusive_group()
+    verification.add_argument("--verify-arm64", action="store_true",
                         help="link and run a resource command with the staged compiler before installing")
-    parser.add_argument("--verify-linux-direct", action="store_true",
+    verification.add_argument("--verify-linux-direct", action="store_true",
                         help="require a matching GNU/Linux native-direct compile and execution before installation")
     args = parser.parse_args()
+    if args.verify_arm64 and (sys.platform, platform.machine()) != ("darwin", "arm64"):
+        parser.error("--verify-arm64 requires an Apple Silicon macOS host")
     folder = args.prefix.expanduser().absolute() / "bin"
     dest, receipt = folder / NAME, folder / ".kforth.sha256"
     if folder.is_dir():

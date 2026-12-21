@@ -94,10 +94,25 @@ fn time_command_entries() {
 #[ignore = "run the generated word from the independent C ABI caller"]
 fn abi_fixture() {
     let dir = PathBuf::from(env::var_os("KF_ABI_DIR").unwrap());
-    let module =
-        kforth::check(": square ( i32 -- i32 ) dup * ; : main ( -- i32 ) depth 3 - square ;")
-            .unwrap();
-    let asm = emit_native(&module, Contracts::Off, machine()).unwrap();
+    let module = kforth::check(
+        ": square ( i32 -- i32 ) dup * ; : main ( -- i32 ) 65 emit depth 3 - square ;",
+    )
+    .unwrap();
+    let mut asm = emit_native(&module, Contracts::Off, machine()).unwrap();
+    // Observe the real call site before a C prologue can realign the stack.
+    let (call, observer) = match machine() {
+        NativeMachine::LinuxX86_64 => ("call kf_emit", "lea rax,[rsp+8]\n and eax,15\n ret"),
+        NativeMachine::LinuxArm64 => ("bl kf_emit", "mov x9,sp\n and x0,x9,#15\n ret"),
+        NativeMachine::MacArm64 => ("bl _kf_emit", "mov x9,sp\n and x0,x9,#15\n ret"),
+    };
+    assert_eq!(asm.matches(call).count(), 1);
+    asm = asm.replace(call, &call.replace("kf_emit", "kf_test_alignment"));
+    let symbol = call
+        .split_once(' ')
+        .unwrap()
+        .1
+        .replace("kf_emit", "kf_test_alignment");
+    asm.push_str(&format!(".text\n{symbol}:\n {observer}\n"));
     link_with(
         &dir,
         &asm,

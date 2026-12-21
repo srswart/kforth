@@ -26,7 +26,11 @@ fn main() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     // A separate target directory avoids contention with the enclosing compiler build.
     let dir = out.join("runtime-build");
-    let status = Command::new(env::var_os("CARGO").unwrap())
+    let mut cargo = Command::new(env::var_os("CARGO").unwrap());
+    if target == "aarch64-apple-darwin" {
+        cargo.env("MACOSX_DEPLOYMENT_TARGET", "13.0");
+    }
+    let status = cargo
         .args([
             "rustc",
             "--locked",
@@ -41,15 +45,14 @@ fn main() {
         ])
         .arg(&dir)
         .args(["--crate-type", "staticlib"])
-        .env("MACOSX_DEPLOYMENT_TARGET", "13.0")
         .env("CARGO_PROFILE_RELEASE_PANIC", "abort")
         .env("CARGO_PROFILE_RELEASE_LTO", "fat")
         .env("CARGO_PROFILE_RELEASE_OPT_LEVEL", "s")
         .status()
-        .expect("start Cargo for the ARM64 runtime");
+        .expect("start Cargo for the native runtime");
     assert!(
         status.success(),
-        "could not build the ARM64 runtime archive"
+        "could not build the native runtime archive"
     );
     fs::copy(
         dir.join(target).join("release/libkforth_arm64_runtime.a"),

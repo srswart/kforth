@@ -2,7 +2,7 @@ use kforth::backend::NativeMachine;
 use std::path::{Path, PathBuf};
 
 pub(super) fn check_host(machine: NativeMachine) -> Result<(), String> {
-    if cfg!(all(target_os = "linux", target_env = "gnu"))
+    if cfg!(all(kf_direct_host, target_os = "linux"))
         && matches!(
             (std::env::consts::ARCH, machine),
             ("aarch64", NativeMachine::LinuxArm64) | ("x86_64", NativeMachine::LinuxX86_64)

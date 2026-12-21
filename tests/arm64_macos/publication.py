@@ -74,6 +74,9 @@ def qualify(cli, work):
     for name, options, needle in controls:
         r = build(99, **options)
         assert r.returncode and needle in r.stderr and not success.exists() and expect(11) == previous, r
+        if name == "wrong_machine":
+            assert any(reason in r.stderr.lower() for reason in
+                       (b"wrong format", b"incompatible", b"generic elf", b"wrong elf")), r.stderr
         assert not list(final.parent.glob(".link-*"))
         failures[name] = dict(harness_exit=r.returncode, expected_diagnostic=needle.decode(),
                               returned_path=False, after_sha256=digest(final))
@@ -169,8 +172,8 @@ exit "$status"
     return dict(previous_sha256=previous, failures=failures, killed_compiler_status=killed,
                 abandoned_linker_status=0, abandoned_result=33, installed_result=22,
                 replacement_sha256=replacement, after_orphan_sha256=digest(final),
-                public_missing_toolchain=dict(exit=failed.returncode, stdout=failed.stdout.decode(),
-                                        stderr_present=bool(failed.stderr), before_and_after=last_good),
+                **({"public_missing_toolchain" if LINUX else "public_missing_sdk": dict(exit=failed.returncode, stdout=failed.stdout.decode(),
+                                        stderr_present=bool(failed.stderr), before_and_after=last_good)}),
                 concurrent_builds=len(builds), complete_identities=identities, observed=observed,
                 inspection=inspect(path, work, env))
 
