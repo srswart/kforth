@@ -159,7 +159,7 @@ fn vacuous(discarded: usize) -> bool {
 }
 
 impl CheckedModule<'_> {
-    pub(super) fn run_laws(
+    pub(crate) fn run_laws(
         &self,
         prefix: usize,
         seed: u64,

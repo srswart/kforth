@@ -7,7 +7,7 @@ use crate::{
 
 pub const DEFAULT_SEED: u64 = 42;
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum Observation {
     Stack(Vec<i32>),
     Trap(String),
@@ -173,8 +173,28 @@ impl CheckedModule<'_> {
         seed: u64,
         cancelled: impl Fn() -> bool,
     ) -> Result<TestReport, String> {
+        self.compare_since(
+            prefix,
+            seed,
+            self.interpreter(storage.clone(), view.clone(), cancelled),
+        )
+    }
+    pub(crate) fn isolated(
+        &self,
+    ) -> impl FnMut(usize, &[Vec<i32>]) -> Result<Vec<Observation>, String> {
+        let storage = Store::default();
+        let view = View::default();
+        self.interpreter(storage, view, || false)
+    }
+
+    fn interpreter(
+        &self,
+        storage: Store,
+        view: View,
+        cancelled: impl Fn() -> bool,
+    ) -> impl FnMut(usize, &[Vec<i32>]) -> Result<Vec<Observation>, String> {
         let words = self.test_words();
-        self.compare_since(prefix, seed, |id, tuples| {
+        move |id, tuples| {
             tuples
                 .iter()
                 .map(|tuple| {
@@ -222,6 +242,6 @@ impl CheckedModule<'_> {
                     }
                 })
                 .collect()
-        })
+        }
     }
 }
