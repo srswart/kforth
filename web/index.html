@@ -24,6 +24,7 @@
           <button id="examples" aria-expanded="false" aria-controls="choices">Examples<i data-icon="down"></i></button>
           <div id="choices" hidden></div>
         </div>
+        <button id="test" class="outline" disabled aria-controls="build" title="Run tests and laws in isolation">Test</button>
         <button id="compile" class="outline" disabled aria-controls="build" aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter" title="Compile project to Wasm (Ctrl or ⌘ + Shift + Enter)"><i data-icon="cube"></i>Compile</button>
         <button id="run" disabled title="Run editor in a fresh session (Ctrl or ⌘ + Enter)"><i data-icon="play"></i>Run<kbd>Ctrl ↵</kbd></button>
       </div>
@@ -139,6 +140,8 @@
       <h3>Call an export</h3>
       <p>Compile <b>Arithmetic</b>. Choose <code>calculate</code>, enter 3 then 4, and press <b>Call</b> for 49. Fill the inputs from left to right in stack order. Each i32 accepts a decimal integer from −2147483648 to 2147483647.</p>
       <p>Compile <b>Console output</b> and call <code>report</code> to see its text and the return value 7. <b>Download Wasm</b> saves the compiled project. Editing a file requires a new build before you can call or download it again.</p>
+      <h3>Test a contract</h3>
+      <p>Choose <b>Contracts and laws</b> and press <b>Test</b>. Replace <code>max</code> with <code>min</code>. Follow a failure to the clause or its caller and replay the reduced example with the same seed. Test runs in a separate worker with contracts enabled. Compile downloads a release build with checks off.</p>
       <h3>Stop a compiled word</h3>
       <p>Choose <b>Examples → Worker isolation</b>, then <b>Compile</b>. Try <b>Call spin</b> and use the console while it loops. Press <b>Stop</b> or wait five seconds. <b>Call tick</b> returns 1 and prints A on every call because each call gets a fresh instance. <b>Call risky</b> traps and discards its output.</p>
       <p><b>Reset build</b> discards the module and keeps the console. <b>Reset session</b> also clears the console. Compiling and calling require Web Workers.</p>

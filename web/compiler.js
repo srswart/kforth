@@ -72,10 +72,14 @@ export function setupCompiler(project, reveal, jobs) {
     const {message, truncated, stage} = diagnostic;
     const titles = {
       input: "Invalid project", link: "Library error", check: "Check failed",
-      emit: "Wasm generation failed", limit: "Size limit exceeded",
+      test: "Test failed", emit: "Wasm generation failed", limit: "Size limit exceeded",
     };
     show("error", titles[stage] ?? "Compile failed", message + (truncated ? "…" : ""));
-    for (const [key, label] of [["location", ""], ["borrow", "Loan"], ["expansion", "Expansion"]]) {
+    sites(diagnostic, names);
+  }
+
+  function sites(diagnostic, names) {
+    for (const [key, label] of [["location", ""], ["call", "Call"], ["borrow", "Loan"], ["expansion", "Expansion"]]) {
       const site = diagnostic[key];
       if (!site) continue;
       const link = document.createElement("button");
@@ -124,7 +128,7 @@ export function setupCompiler(project, reveal, jobs) {
     button("Stop", () => {
       request++;
       jobs().cancel();
-      show("stopped", current ? "Call stopped" : "Compile stopped");
+      show("stopped", state === "testing" ? "Tests stopped" : current ? "Call stopped" : "Compile stopped");
       if (current) actions();
     }).id = "stop-build";
     button("Reset build", reset).id = "reset-build";
@@ -200,7 +204,67 @@ export function setupCompiler(project, reveal, jobs) {
     }
   }
 
-  return {compile, changed, reset, get current() { return current; }};
+  let seed = "42";
+  async function test() {
+    const id = ++request;
+    releaseBuild();
+    const {root, libraries, names, bundle} = project();
+    pending("testing", "Running tests and laws…");
+    try {
+      bundle?.check(root, libraries);
+      const result = await jobs().compile(root, libraries, seed);
+      if (id !== request) return;
+      if (result.error) return report(result.diagnostic, names);
+      const {summary, failures} = result;
+      show(failures.length ? "failed" : "passed", summary.split("\n").at(-1));
+      if (summary.includes("--seed")) {
+        const label = document.createElement("label");
+        const field = document.createElement("input");
+        field.id = "seed";
+        field.inputMode = "numeric";
+        field.value = seed;
+        field.oninput = () => field.setCustomValidity("");
+        label.append("Seed ", field);
+        panel.append(label);
+        button("Replay", () => {
+          if (!/^[0-9]{1,20}$/.test(field.value) || BigInt(field.value) > 18446744073709551615n) {
+            field.setCustomValidity("Use an unsigned 64-bit integer");
+            field.reportValidity();
+            return;
+          }
+          seed = field.value;
+          test();
+        }).id = "replay";
+        const copy = button("Copy seed", async () => {
+          try {
+            await navigator.clipboard.writeText(seed);
+            copy.textContent = "Copied";
+          } catch {
+            field.value = seed;
+            field.select();
+            copy.textContent = "Seed selected";
+          }
+        });
+        copy.id = "copy-seed";
+      }
+      for (const item of failures) {
+        const text = document.createElement("p");
+        text.textContent = item.message + (item.truncated ? "…" : "");
+        panel.append(text);
+        sites(item, names);
+      }
+      if (summary.includes("--seed")) {
+        const details = document.createElement("p");
+        details.textContent = summary.split("\n").slice(0, -1).join("\n");
+        panel.append(details);
+      }
+      button("Close", reset);
+    } catch (error) {
+      if (id === request) show("error", "Tests stopped", error.message);
+    }
+  }
+
+  return {compile, test, changed, reset, get current() { return current; }};
 }
 
 // Keep the selected word and arguments across calls to the same build.

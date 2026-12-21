@@ -39,7 +39,7 @@ fn diagnostic(stage: &str, message: &str, site: Option<Site>) -> Value {
     })
 }
 
-fn compile(input: &[u8]) -> Result<(Value, Vec<u8>), Value> {
+fn compile(input: &[u8], seed: Option<u64>) -> Result<(Value, Vec<u8>), Value> {
     let (root, libs): (String, Vec<String>) = serde_json::from_slice(input)
         .map_err(|_| diagnostic("input", "Expected root and library source strings", None))?;
     if root.len() + libs.iter().map(|s| s.len() + 1).sum::<usize>() > MAX_INPUT {
@@ -58,6 +58,30 @@ fn compile(input: &[u8]) -> Result<(Value, Vec<u8>), Value> {
         }
         error
     })?;
+    if let Some(seed) = seed {
+        if !module.has_tests() {
+            return Err(diagnostic("test", "No tests or laws found", None));
+        }
+        let report = module
+            .run_tests_seeded(seed)
+            .map_err(|e| diagnostic("test", &e, None))?;
+        let summary = report.summary();
+        let failures = report
+            .failures
+            .into_iter()
+            .map(|e| {
+                let mut item = diagnostic("test", &e.message, Some(project.locate(&e.span)));
+                if let Some(call) = e.call_span {
+                    item["call"] = location(project.locate(&call));
+                }
+                item
+            })
+            .collect::<Vec<_>>();
+        return Ok((
+            json!({"error":false,"summary":summary,"failures":failures}),
+            Vec::new(),
+        ));
+    }
     let bytes = emit_wasm(&module).map_err(|message| diagnostic("emit", &message, None))?;
     if bytes.len() > MAX_ARTIFACT {
         return Err(diagnostic("limit", "Module exceeds 1 MiB", None));
@@ -102,13 +126,22 @@ pub extern "C" fn prepare_compile(size: usize) -> *mut u8 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn compile_project() -> *const u8 {
+    reply(None)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn test_project(seed: u64) -> *const u8 {
+    reply(Some(seed))
+}
+
+fn reply(seed: Option<u64>) -> *const u8 {
     COMPILER.with_borrow_mut(|state| {
         state.artifact.clear();
         let result = state
             .input
             .take()
             .ok_or_else(too_large)
-            .and_then(|input| compile(&input));
+            .and_then(|input| compile(&input, seed));
         let error = match result {
             Ok((reply, bytes)) => {
                 let metadata = serde_json::to_vec(&reply).unwrap();

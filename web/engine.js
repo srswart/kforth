@@ -83,14 +83,14 @@ export async function connect(available = () => []) {
   }
 
   // Self-contained so the same ABI can run in a separate realm.
-  function compileProject(wasm, input) {
+  function compileProject(wasm, input, seed) {
     const decoder = new TextDecoder("utf-8", { fatal: true });
     const ptr = wasm.prepare_compile(input.length);
     if (ptr) new Uint8Array(wasm.memory.buffer, ptr, input.length).set(input);
-    const out = wasm.compile_project();
+    const out = seed === undefined ? wasm.compile_project() : wasm.test_project(BigInt(seed));
     const metadata = new Uint8Array(wasm.memory.buffer, out, wasm.compile_reply_size());
     const result = JSON.parse(decoder.decode(metadata));
-    if (!result.error) {
+    if (!result.error && seed === undefined) {
       // The next compile can reuse this allocation and memory.grow can detach views.
       const start = wasm.artifact_ptr(), size = wasm.artifact_size();
       result.bytes = new Uint8Array(wasm.memory.buffer, start, size).slice();
@@ -242,7 +242,7 @@ function isolatedWorker(compileProject) {
     const {id, kind} = data;
     try {
       const result = kind === "compile"
-        ? compileProject(new WebAssembly.Instance(data.module, {}).exports, data.input)
+        ? compileProject(new WebAssembly.Instance(data.module, {}).exports, data.input, data.seed)
         : invoke(data);
       self.postMessage({id, result}, result.bytes ? [result.bytes.buffer] : []);
     } catch (error) {
@@ -308,7 +308,7 @@ function isolatedJobs(module, compileProject) {
     });
   }
 
-  async function compile(source, libraries = []) {
+  async function compile(source, libraries = [], seed) {
     cancel();
     // Bound the clone before posting. Rust checks the decoded UTF-8 source,
     // including separators, and caps metadata at 512 KiB and Wasm at 1 MiB.
@@ -319,7 +319,7 @@ function isolatedJobs(module, compileProject) {
     if (size > 65536) throw Error("Project source exceeds 64 KiB");
     const input = new TextEncoder().encode(JSON.stringify([source, libraries]));
     if (input.length > 6 * 65536 + 16) throw Error("Project source exceeds 64 KiB");
-    return launch({kind: "compile", module, input}, [input.buffer], compileLimitMs);
+    return launch({kind: "compile", module, input, seed}, [input.buffer], compileLimitMs);
   }
 
   async function invoke(program, name, args = []) {

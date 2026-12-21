@@ -382,3 +382,15 @@ h3:first-child { margin-top: 0; }
 #bundle-error:not(:empty) { margin-top: 10px; white-space: pre-wrap; }
 #package-list { font: 12px/1.7 var(--mono); list-style: none; margin: 6px 0; padding: 0; }
 #bundle-info .bundle-actions { margin-bottom: 0; }
+
+#test { color: #a2e9c9; padding: 0 9px; }
+#build[data-state="passed"] strong { color: var(--green); }
+#build[data-state="failed"] strong { color: #ffa4a4; }
+#build:is([data-state="passed"], [data-state="failed"]):not([hidden]) { max-height: 185px; }
+#seed { width: 12em; max-width: 47vw; font: 13px var(--mono); color: inherit; background: var(--bar); border: 1px solid var(--line); border-radius: 5px; padding: 6px; }
+@media (max-width: 475px) {
+  .editor .bar h2 { display: none; }
+  .editor .bar { justify-content: space-between; }
+  #choices { left: 0; }
+  #test { padding: 0 6px; font-size: 13px; }
+}

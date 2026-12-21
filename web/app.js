@@ -188,6 +188,7 @@ setupEditor(run, message => print(message, "error"), compiler.changed, (archive,
   return engine.openBundle(archive, lock);
 });
 $("#compile").onclick = compiler.compile;
+$("#test").onclick = compiler.test;
 $("#prompt").onsubmit = e => {
   e.preventDefault();
   submit(command.value);
@@ -242,7 +243,7 @@ try {
       command.focus();
     };
   }
-  $("#compile").disabled = false;
+  $("#test").disabled = $("#compile").disabled = false;
   command.disabled = $("#prompt button").disabled = $("#run").disabled = $("#reset").disabled = false;
   $("#status").textContent = "Wasm ready";
   $("#status").dataset.state = "ready";
