@@ -71,7 +71,9 @@ impl Client {
             cfg.key_env
         );
         if std::env::var("KFORTH_MODEL_TRUST").as_deref() != Ok(trust.as_str()) {
-            return Err("model trust mismatch, check KFORTH_MODEL_TRUST outside the project".into());
+            return Err(
+                "model trust mismatch, check KFORTH_MODEL_TRUST outside the project".into(),
+            );
         }
         Ok(Self {
             config: cfg,

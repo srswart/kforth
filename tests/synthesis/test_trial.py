@@ -51,3 +51,6 @@ class Trial(unittest.TestCase):
         self.assertEqual(decide(29,30,True),'go')
         for args in [(28,30,True),(29,31,True),(29,30,False),(0,0,True)]:
             self.assertNotEqual(decide(*args),'go')
+
+if __name__ == "__main__":
+    unittest.main()

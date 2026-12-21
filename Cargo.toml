@@ -28,3 +28,7 @@ crate-type = ["cdylib"]
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ureq = { version = "3.6", default-features = false, features = ["rustls"] }
 toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
+
+[[example]]
+name = "synthesis_trial"
+path = "tests/synthesis/driver.rs"

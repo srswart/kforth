@@ -5,6 +5,8 @@ mod lock;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod model;
 mod propose;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod study;
 #[cfg(test)]
 mod tests;
 
