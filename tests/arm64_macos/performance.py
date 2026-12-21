@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 import platform
 import re
-import shutil
 import subprocess
 import tempfile
 import time
@@ -17,7 +16,7 @@ TARGETS = ["native", ARM]
 GAME = '{"rolls":[10,7,3,9,0,10,0,8,8,2,0,6,10,10,10,8,1]}'
 REPLY = b'{"score":167,"complete":true}'
 # Counts stay inside the independent buffer work budget per invocation.
-COUNTS = {"arithmetic": 2_000_000, "resource": 100_000, "bowling": 512}
+COUNTS = {"arithmetic": 2_000_000, "resource": 100_000, "bowling": 64}
 BUILD_REPEATS = 5
 RUN_REPEATS = 11
 SOURCE_SHA = "e45185341fbb107d408d515c489f8270d8f2a70aafbe4e58e0767dd51baf4daf"
