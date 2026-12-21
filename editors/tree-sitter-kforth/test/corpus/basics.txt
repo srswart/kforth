@@ -18,3 +18,13 @@ use: Triple
 : main ( -- i32 ) 4 Triple::scale ;
 ---
 (source_file (word) (word) (definition (word) (effect)) (number) (word) (word))
+
+==================
+Named effects and law headers
+==================
+: f ( x i32 -- r i32 ) ensures{ x r = } ;
+law: ok ( x i32 -- i32 ) assume{ x } x f ;
+---
+(source_file
+  (definition (word) (effect)) (word) (word) (word) (word) (word) (word)
+  (definition (word) (word) (effect)) (word) (word) (word) (word) (word) (word))

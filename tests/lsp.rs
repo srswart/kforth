@@ -417,3 +417,31 @@ fn navigation_works_in_pull_mode_and_can_return_two_sites() {
     assert!(c.query("definition", 0, 28).is_null());
     c.shutdown();
 }
+
+#[test]
+fn explicit_test_action_tracks_utf16_and_clears_on_edit() {
+    let mut c=Client::new();
+    let caps=c.init(json!({"textDocument":{"publishDiagnostics":{"relatedInformation":true}}}),json!({}));
+    assert_eq!(caps["executeCommandProvider"]["commands"][0],"kforth.test");
+    let prefix="( 🙂 ) : f ( x i32 -- r i32 ) ";
+    let source=format!("{prefix}ensures{{ x r <> }} ;\r\ntest: t T{{ 2 f -> 2 }}T ;\r\nlaw: vac ( v i32 -- i32 ) assume{{ v drop 0 }} 1 ;");
+    c.open(FILE,&source);
+    assert!(c.diagnostics(FILE,1).is_empty());
+    c.send(json!({"jsonrpc":"2.0","id":3,"method":"textDocument/codeAction","params":{"textDocument":{"uri":FILE}}}));
+    let action=c.receive()["result"][0].clone();
+    assert_eq!(action["command"],"kforth.test");
+    c.send(json!({"jsonrpc":"2.0","id":4,"method":"workspace/executeCommand","params":action}));
+    assert!(c.receive()["result"]["summary"].as_str().unwrap().contains("2 failed"));
+    let issues=c.diagnostics(FILE,1);
+    assert_eq!(issues[0]["source"],"kforth test");
+    assert_eq!(issues[0]["range"]["start"]["character"],prefix.encode_utf16().count());
+    assert_eq!(issues[0]["relatedInformation"][0]["location"]["range"]["start"],json!({"line":1,"character":12}));
+    assert!(issues[1]["message"].as_str().unwrap().contains("vacuous"));
+    c.change(FILE,2,json!([{"text":source.replace("<>","=").replace("drop 0","drop 1")}]));
+    assert!(c.diagnostics(FILE,2).is_empty());
+    c.send(json!({"jsonrpc":"2.0","id":5,"method":"workspace/executeCommand","params":action}));
+    assert_eq!(c.receive()["error"]["code"],-32801);
+    c.change(FILE,3,json!([{"text":": f ( -- ) requires{ 1 2 } ;"}]));
+    assert_eq!(c.diagnostics(FILE,3)[0]["source"],"kforth");
+    c.shutdown();
+}
