@@ -423,3 +423,13 @@ fn contract_checks_precede_publication_and_keep_both_sites() {
         .unwrap();
     assert!(run(": spin ( -- ) requires{ begin 0 until 1 } ; spin").is_err());
 }
+
+#[test]
+fn laws_use_private_frames_and_preserve_assumptions() {
+    let module=crate::check("0 variable n record: Pair ( x i32 y i32 ) ; law: isolated ( p Pair -- i32 ) n @ 0= 1 n ! p Pair.x p Pair.x = and ; law: bad ( v i32 -- i32 ) assume{ v 0> } v 1 < ; law: empty ( v i32 -- i32 ) assume{ v drop 0 } 1 ;").unwrap();
+    let report=module.run_tests().unwrap();
+    assert_eq!(report.passed,1);
+    assert_eq!(report.failures.len(),2);
+    assert!(report.failures[0].message.contains("reduced [1]"));
+    assert!(report.failures[1].message.contains("vacuous"));
+}
