@@ -7,6 +7,7 @@ mod coverage;
 pub use assertions::{Assertion, Case, Law};
 mod dictionary;
 mod generic;
+pub(crate) mod goals;
 mod loans;
 mod names;
 pub(crate) mod navigation;

@@ -127,3 +127,16 @@ pub(crate) fn body(source: &str) -> Result<Vec<Spanned<Token<'_>>>, Diagnostic> 
         parts.push(parser.instruction(token, 0)?);
     }
 }
+
+pub(crate) fn lexemes(source: &str) -> Result<Vec<Spanned<&str>>, Diagnostic> {
+    let mut p = Parser { source, offset: 0 };
+    let mut out = vec![];
+    loop {
+        let rest = source[p.offset..].trim_start();
+        let t = p.scan(rest, source.len() - rest.len())?;
+        if t.value.is_empty() {
+            return Ok(out);
+        }
+        out.push(t);
+    }
+}

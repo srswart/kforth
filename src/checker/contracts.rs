@@ -163,7 +163,18 @@ impl<'a> Body<'a, '_> {
             }
         }
         let slots = std::mem::take(&mut self.slots);
-        self.block(body, state)?;
+        if let Some(output) = spec.assumed {
+            state.stack.clear();
+            if let Some(ty) = output {
+                state.stack.push(Value {
+                    id: self.next_id,
+                    ty,
+                });
+                self.next_id += 1;
+            }
+        } else {
+            self.block(body, state)?;
+        }
         self.slots = slots;
         if let Some(post) = post {
             for slot in &mut self.slots {
@@ -364,7 +375,7 @@ impl<'a> CheckedModule<'a> {
 
 // Worker safety alone permits private mutation. Even that is excluded here.
 // Unknown operations, including new crate bindings, require a separate review.
-fn pure(
+pub(super) fn pure(
     code: &[Instruction<'_>],
     words: &[Word<'_>],
     budget: Option<&dictionary::Budget<'_>>,
@@ -376,56 +387,7 @@ fn pure(
         for i in body {
             match i.op {
                 Op::Call(id) => targets.push(id),
-                Op::Binding(b)
-                    if matches!(
-                        b.op,
-                        Operation::Crc32
-                            | Operation::Image(ImageOp::Width | ImageOp::Height | ImageOp::Red)
-                    ) => {}
-                Op::Sequence {
-                    method:
-                        SequenceOp::At
-                        | SequenceOp::Has
-                        | SequenceOp::Get
-                        | SequenceOp::Capacity
-                        | SequenceOp::KeyAt,
-                    ..
-                }
-                | Op::Pack
-                | Op::Field { .. }
-                | Op::SequenceLen
-                | Op::BufferLen
-                | Op::ReadByte
-                | Op::Utf8Prefix
-                | Op::Quote(_)
-                | Op::Execute
-                | Op::Integer(_)
-                | Op::Text(_)
-                | Op::MakeString
-                | Op::Borrow
-                | Op::Len
-                | Op::Dup
-                | Op::Swap
-                | Op::ToReturn
-                | Op::FromReturn
-                | Op::PeekReturn
-                | Op::Stack(_)
-                | Op::ContractStart
-                | Op::ReadSlot { .. }
-                | Op::ContractCheck { .. }
-                | Op::Drop
-                | Op::Add
-                | Op::Multiply
-                | Op::Unary(_)
-                | Op::Binary(_)
-                | Op::Within
-                | Op::Divide { .. }
-                | Op::If { .. }
-                | Op::Else { .. }
-                | Op::Then
-                | Op::Begin { .. }
-                | Op::Repeat { .. }
-                | Op::LoopTest { .. } => {}
+                op if reviewed(op) => {}
                 _ => {
                     return Err(Diagnostic::new(
                         i.span.clone(),
@@ -441,4 +403,63 @@ fn pure(
         }
     }
     Ok(())
+}
+
+pub(super) fn reviewed(op: Op<'_>) -> bool {
+    match op {
+        Op::Binding(b)
+            if matches!(
+                b.op,
+                Operation::Crc32
+                    | Operation::Image(ImageOp::Width | ImageOp::Height | ImageOp::Red)
+            ) =>
+        {
+            true
+        }
+        Op::Sequence {
+            method:
+                SequenceOp::At
+                | SequenceOp::Has
+                | SequenceOp::Get
+                | SequenceOp::Capacity
+                | SequenceOp::KeyAt,
+            ..
+        }
+        | Op::Pack
+        | Op::Field { .. }
+        | Op::SequenceLen
+        | Op::BufferLen
+        | Op::ReadByte
+        | Op::Utf8Prefix
+        | Op::Quote(_)
+        | Op::Execute
+        | Op::Integer(_)
+        | Op::Text(_)
+        | Op::MakeString
+        | Op::Borrow
+        | Op::Len
+        | Op::Dup
+        | Op::Swap
+        | Op::ToReturn
+        | Op::FromReturn
+        | Op::PeekReturn
+        | Op::Stack(_)
+        | Op::ContractStart
+        | Op::ReadSlot { .. }
+        | Op::ContractCheck { .. }
+        | Op::Drop
+        | Op::Add
+        | Op::Multiply
+        | Op::Unary(_)
+        | Op::Binary(_)
+        | Op::Within
+        | Op::Divide { .. }
+        | Op::If { .. }
+        | Op::Else { .. }
+        | Op::Then
+        | Op::Begin { .. }
+        | Op::Repeat { .. }
+        | Op::LoopTest { .. } => true,
+        _ => false,
+    }
 }

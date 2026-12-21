@@ -666,27 +666,64 @@ fn contract_purity_follows_helpers_and_token_flow() {
 }
 
 #[test]
-fn goal_scope_follows_calls_and_freezes_the_declaration(){
- use crate::checker::goals::*;
- for (prefix,using,body,suffix,ok) in [
- ("",">r max r> min",">r max r> min","",true),
- ("",">r max r> min","drop drop","",false),
- ("","g","g","",false),
- ("goal: h ( i32 i32 i32 -- i32 ) ;","h","h","",false),
- ("","f","f",": f ( i32 i32 i32 -- i32 ) drop drop ;",false),
- (": write ( i32 -- ) . ; : h ( i32 i32 i32 -- i32 ) ' write execute drop ;","h","h","",false),
- ("module: M : h ( i32 i32 i32 -- i32 ) drop drop ; ;module use: M","M::h","M::h","",false),
- ("module: M pub : h ( i32 i32 i32 -- i32 ) drop drop ; ;module use: M","M::h","M::h","",true),
- ("","drop","begin 1 until drop drop","",false),
- ("","dup drop",&format!("{}drop drop","dup drop ".repeat(12)),"",false),
- ("","drop","drop drop ; : z ( -- )","",false),
- ("","drop","drop","",false),
- ]{
- let s=format!("{prefix} goal: g ( i32 i32 i32 -- i32 ) using: {using} T{{ 1 2 3 g -> 1 }}T ; {suffix}");
- let result=inspect(&s).and_then(|p|p.candidate(0,body).map(|_|()));
- assert_eq!(result.is_ok(),ok,"{s} {body}: {result:?}");
- }
- let s="goal: f ( i32 -- i32 ) ; : h ( i32 -- i32 ) f ; law: prop ( x i32 -- i32 ) x h x = ;";
- assert_eq!(inspect(s).unwrap().plans[0].laws,vec![0]);
- assert!(inspect("goal: f ( i32 -- i32 ) ; goal: g ( i32 -- i32 ) ; law: p ( x i32 -- i32 ) x f g x = ;").is_err());
+fn goal_scope_follows_calls_and_freezes_the_declaration() {
+    use crate::checker::goals::*;
+    for (prefix, using, body, suffix, ok) in [
+        ("", ">r max r> min", ">r max r> min", "", true),
+        ("", ">r max r> min", "drop drop", "", false),
+        ("", "g", "g", "", false),
+        ("goal: h ( i32 i32 i32 -- i32 ) ;", "h", "h", "", false),
+        (
+            "",
+            "f",
+            "f",
+            ": f ( i32 i32 i32 -- i32 ) drop drop ;",
+            false,
+        ),
+        (
+            ": write ( i32 -- ) . ; : h ( i32 i32 i32 -- i32 ) ' write execute drop ;",
+            "h",
+            "h",
+            "",
+            false,
+        ),
+        (
+            "module: M : h ( i32 i32 i32 -- i32 ) drop drop ; ;module use: M",
+            "M::h",
+            "M::h",
+            "",
+            false,
+        ),
+        (
+            "module: M pub : h ( i32 i32 i32 -- i32 ) drop drop ; ;module use: M",
+            "M::h",
+            "M::h",
+            "",
+            true,
+        ),
+        ("", "drop", "begin 1 until drop drop", "", false),
+        (
+            "",
+            "dup drop",
+            &format!("{}drop drop", "dup drop ".repeat(12)),
+            "",
+            false,
+        ),
+        ("", "drop", "drop drop ; : z ( -- )", "", false),
+        ("", "drop", "drop", "", false),
+    ] {
+        let s = format!(
+            "{prefix} goal: g ( i32 i32 i32 -- i32 ) using: {using} T{{ 1 2 3 g -> 1 }}T ; {suffix}"
+        );
+        let result = inspect(&s).and_then(|p| p.candidate(0, body).map(|_| ()));
+        assert_eq!(result.is_ok(), ok, "{s} {body}: {result:?}");
+    }
+    let s = "goal: f ( i32 -- i32 ) ; : h ( i32 -- i32 ) f ; law: prop ( x i32 -- i32 ) x h x = ;";
+    assert_eq!(inspect(s).unwrap().plans[0].laws, vec![0]);
+    assert!(
+        inspect(
+            "goal: f ( i32 -- i32 ) ; goal: g ( i32 -- i32 ) ; law: p ( x i32 -- i32 ) x f g x = ;"
+        )
+        .is_err()
+    );
 }

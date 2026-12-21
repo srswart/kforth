@@ -3,6 +3,8 @@ use super::*;
 
 #[derive(Clone, Debug, Default)]
 pub struct Specification<'a> {
+    // Only the private goal checker can assume an unresolved signature.
+    pub(crate) assumed: Option<Option<Type>>,
     pub slots: Vec<(usize, Spanned<&'a str>)>,
     pub clauses: Vec<Clause<'a>>,
 }
