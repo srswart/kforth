@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/synth/propose.rs",
+    "quote": "        data.signature = visible(&data.signature, true);",
+    "kind": "rejected",
+    "topic": "security",
+    "basis": "reasoned",
+    "advance": "ADV-SYNTH-005",
+    "body": "I considered forwarding the already parsed source spans. The parser skips comments while scanning tokens, but a slice between the surviving boundary tokens can still contain a private comment. The middle of a public assertion is an easy place to miss it.",
+    "evidence": "Compared Parser::next_token with the byte ranges carried by Request::new. The local request test inserted a marker within the first visible assertion, independently of the withheld values.",
+    "serves": {
+      "advance": "ADV-SYNTH-005",
+      "question": 3
+    }
+  }
+]

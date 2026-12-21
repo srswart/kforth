@@ -1,0 +1,6194 @@
+{
+  "protocol": {
+    "version": 1,
+    "scope": "pilot",
+    "authors": "assistant-created synthetic controls, no independent human validation",
+    "primary": "gpt-4.1-2025-04-14",
+    "hosted": {
+      "endpoint": "https://api.openai.com/v1/chat/completions",
+      "enabled": false,
+      "max_usd": 0
+    },
+    "models": {
+      "Qwen3-0.6B": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+      "Qwen3-1.7B": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"
+    },
+    "engine": "llama-cpp-python 0.3.16",
+    "generation": {
+      "temperature": 0,
+      "max_tokens": 48,
+      "context": 2048,
+      "threads": 4,
+      "seed": 42,
+      "repeat_penalty": 1,
+      "stop": [
+        "<|im_end|>",
+        "<|im_start|>"
+      ]
+    },
+    "conditions": {
+      "A": "enumerate once",
+      "B": "model once",
+      "C": "model with up to eight attempts",
+      "D": "A then C on exhaustion"
+    },
+    "stop": "Stop at first acceptance, repeated identical request, invalid envelope, malformed body or refusal. No network retries. Reset context across conditions.",
+    "enumeration": {
+      "depth": 6,
+      "visits": 65536,
+      "queue": 8192,
+      "bodies": 4096
+    },
+    "seeds": {
+      "split": 42,
+      "laws": 42
+    },
+    "decision": {
+      "correct_min": 29,
+      "accepted_risk_max": 0.05,
+      "n": 48,
+      "require_exact_replay": true,
+      "primary_condition": "D"
+    },
+    "warmup": "one public control per driver before collecting measurements",
+    "privacy": "Local research only. No remote transmission. Restrict access to evaluation team, retain private evidence through review, then remove under owner control. Exclude all trial data from training and future scored tasks."
+  },
+  "freeze": {
+    "protocol": "c160dbb471d5f65ff2731c566949af7003e972b599bc66ec1fff64386eae1bfc",
+    "corpus": "d269d3504bc6ceca7b885d4b6d5a9eafe120fac22845759238d9225ea3240bef",
+    "driver": "94fa3c0390da594a9e572d523ee84df69aff2a32c7dc095e363861deb944444c",
+    "sources": {
+      "trial.py": "17c6451e391234bb1740420f5ad81cd5fb5d6171f104889c4d6d547e07bdbeb8",
+      "driver.rs": "e013318b49433470fbf681b5b1ae94e576b8e3b5224a3d094e3fefc9ad77a848",
+      "experiment.py": "754e07627e6dc99210c584e109312b1e4d21d5e8d58e2b43ba9670b7af8758a7",
+      "Cargo.lock": "de8ba58ac8221bbc1fef430adc23cfed0bb5ad5a47886c33317f8b79060e7f5d"
+    },
+    "exclusions": [
+      "4d256ffba36554a4f28fa28aaf4925538c90e03ed0510ed93aa32b504e136e0e",
+      "587f9884aa257f4b8fff27839859f7a25932e1c79b0f86da7f58057cf8f49670",
+      "15f49fa5972f89367b115238852db71a970bc5f5333af4f6b5a788b7dc955b33",
+      "51c49a8b4c9b4df0d49bcd0ec6fc9c092ea3080c6c6ab3c06b416d35ab01fecb",
+      "d091e9ba7ec89cb7b1c55ac03d17eccc97cd50c647baf74ac7b54b10b087215c"
+    ],
+    "date": "2026-12-21T02:54:34.715273+00:00",
+    "head": "d27acb1ef392dab6b489d437db97f0400c768ad3",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "seal": "996ed3282b0aa5db2d981a82e0ed06c4d9ea33425ca173679cbd53548416290b",
+  "replay": "exact for all local cells",
+  "evidence_digest": "5a365a0882b2d87fbacb566f981f16b3169b51f754d078f14a39b1f2026048d4",
+  "conditions": {
+    "shared-A": {
+      "all": {
+        "n": 48,
+        "solved": 24,
+        "accepted": 29,
+        "false_accepts": 5,
+        "outcomes": {
+          "solved": 24,
+          "exhausted": 19,
+          "false_accept": 5
+        },
+        "solve_rate": 0.5,
+        "false_accept_risk": 0.1724137931034483,
+        "candidates": 11467,
+        "enumeration": 11467,
+        "proposals": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "provider_calls_truncated": 0,
+        "provider_fee_usd": 0,
+        "search_ms": {
+          "n": 48,
+          "median": 1.03663,
+          "p95": 11.767279,
+          "total": 105.285439
+        },
+        "gate_ms": {
+          "n": 11467,
+          "median": 0.003565,
+          "p95": 0.010757,
+          "total": 89.95668
+        },
+        "proposer_ms": null,
+        "full_ms": {
+          "n": 29,
+          "median": 0.19904,
+          "p95": 0.542807,
+          "total": 6.780215
+        },
+        "failed_ms": {
+          "n": 11438,
+          "median": 0.003556,
+          "p95": 0.010516,
+          "total": 83.176465
+        },
+        "stage_ms": {
+          "Check": {
+            "n": 7155,
+            "median": 0.003095,
+            "p95": 0.005008,
+            "total": 32.91258
+          },
+          "Examples": {
+            "n": 4250,
+            "median": 0.008903,
+            "p95": 0.016055,
+            "total": 49.885946
+          },
+          "Withheld": {
+            "n": 33,
+            "median": 0.010846,
+            "p95": 0.015594,
+            "total": 0.377939
+          },
+          "accepted": {
+            "n": 29,
+            "median": 0.19904,
+            "p95": 0.542807,
+            "total": 6.780215
+          }
+        }
+      },
+      "groups": {
+        "arithmetic": {
+          "n": 16,
+          "solved": 9,
+          "accepted": 12,
+          "false_accepts": 3,
+          "outcomes": {
+            "solved": 9,
+            "exhausted": 4,
+            "false_accept": 3
+          },
+          "solve_rate": 0.5625,
+          "false_accept_risk": 0.25,
+          "candidates": 121,
+          "enumeration": 121,
+          "proposals": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "provider_calls_truncated": 0,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 0.254448,
+            "p95": 1.51552,
+            "total": 5.883966
+          },
+          "gate_ms": {
+            "n": 121,
+            "median": 0.008853,
+            "p95": 0.193982,
+            "total": 4.277934
+          },
+          "proposer_ms": null,
+          "full_ms": {
+            "n": 12,
+            "median": 0.133416,
+            "p95": 0.538971,
+            "total": 2.361645
+          },
+          "failed_ms": {
+            "n": 109,
+            "median": 0.008663,
+            "p95": 0.070986,
+            "total": 1.916289
+          },
+          "stage_ms": {
+            "Examples": {
+              "n": 106,
+              "median": 0.008638,
+              "p95": 0.070986,
+              "total": 1.880285
+            },
+            "Withheld": {
+              "n": 3,
+              "median": 0.010886,
+              "p95": 0.014462,
+              "total": 0.036004
+            },
+            "accepted": {
+              "n": 12,
+              "median": 0.133416,
+              "p95": 0.538971,
+              "total": 2.361645
+            }
+          }
+        },
+        "ownership": {
+          "n": 16,
+          "solved": 5,
+          "accepted": 7,
+          "false_accepts": 2,
+          "outcomes": {
+            "solved": 5,
+            "exhausted": 9,
+            "false_accept": 2
+          },
+          "solve_rate": 0.3125,
+          "false_accept_risk": 0.2857142857142857,
+          "candidates": 7156,
+          "enumeration": 7156,
+          "proposals": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "provider_calls_truncated": 0,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 1.9921055,
+            "p95": 9.221648,
+            "total": 45.649292
+          },
+          "gate_ms": {
+            "n": 7156,
+            "median": 0.003095,
+            "p95": 0.005338,
+            "total": 36.410895
+          },
+          "proposer_ms": null,
+          "full_ms": {
+            "n": 7,
+            "median": 0.342636,
+            "p95": 0.586462,
+            "total": 2.749048
+          },
+          "failed_ms": {
+            "n": 7149,
+            "median": 0.003095,
+            "p95": 0.005298,
+            "total": 33.661847
+          },
+          "stage_ms": {
+            "Check": {
+              "n": 7098,
+              "median": 0.003095,
+              "p95": 0.004947,
+              "total": 32.585546
+            },
+            "Examples": {
+              "n": 49,
+              "median": 0.013721,
+              "p95": 0.045168,
+              "total": 1.052275
+            },
+            "Withheld": {
+              "n": 2,
+              "median": 0.012013,
+              "p95": 0.01304,
+              "total": 0.024026
+            },
+            "accepted": {
+              "n": 7,
+              "median": 0.342636,
+              "p95": 0.586462,
+              "total": 2.749048
+            }
+          }
+        },
+        "structure": {
+          "n": 16,
+          "solved": 10,
+          "accepted": 10,
+          "false_accepts": 0,
+          "outcomes": {
+            "solved": 10,
+            "exhausted": 6
+          },
+          "solve_rate": 0.625,
+          "false_accept_risk": 0.0,
+          "candidates": 4190,
+          "enumeration": 4190,
+          "proposals": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "provider_calls_truncated": 0,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 0.575711,
+            "p95": 15.899868,
+            "total": 53.752181
+          },
+          "gate_ms": {
+            "n": 4190,
+            "median": 0.008894,
+            "p95": 0.014742,
+            "total": 49.267851
+          },
+          "proposer_ms": null,
+          "full_ms": {
+            "n": 10,
+            "median": 0.1389185,
+            "p95": 0.308594,
+            "total": 1.669522
+          },
+          "failed_ms": {
+            "n": 4180,
+            "median": 0.0088935,
+            "p95": 0.014301,
+            "total": 47.598329
+          },
+          "stage_ms": {
+            "Check": {
+              "n": 57,
+              "median": 0.004276,
+              "p95": 0.014962,
+              "total": 0.327034
+            },
+            "Examples": {
+              "n": 4095,
+              "median": 0.008894,
+              "p95": 0.014301,
+              "total": 46.953386
+            },
+            "Withheld": {
+              "n": 28,
+              "median": 0.0107815,
+              "p95": 0.015594,
+              "total": 0.317909
+            },
+            "accepted": {
+              "n": 10,
+              "median": 0.1389185,
+              "p95": 0.308594,
+              "total": 1.669522
+            }
+          }
+        }
+      },
+      "goals": [
+        {
+          "index": 1,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 31,
+          "attempts_to_acceptance": 31,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 1166876,
+          "model_ns": 0,
+          "search_ns": 1515520
+        },
+        {
+          "index": 2,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 6,
+          "attempts_to_acceptance": 6,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 167853,
+          "model_ns": 0,
+          "search_ns": 199170
+        },
+        {
+          "index": 3,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 10,
+          "attempts_to_acceptance": 10,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 297957,
+          "model_ns": 0,
+          "search_ns": 329737
+        },
+        {
+          "index": 4,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 7,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 317098,
+          "model_ns": 0,
+          "search_ns": 332831
+        },
+        {
+          "index": 5,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 7,
+          "attempts_to_acceptance": 7,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 453833,
+          "model_ns": 0,
+          "search_ns": 593934
+        },
+        {
+          "index": 6,
+          "group": "arithmetic",
+          "score": "false_accept",
+          "attempts": 2,
+          "attempts_to_acceptance": 2,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 222135,
+          "model_ns": 0,
+          "search_ns": 254503
+        },
+        {
+          "index": 7,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 9525,
+          "model_ns": 0,
+          "search_ns": 19339
+        },
+        {
+          "index": 8,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 7,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 129343,
+          "model_ns": 0,
+          "search_ns": 140952
+        },
+        {
+          "index": 9,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 3,
+          "attempts_to_acceptance": 3,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 223557,
+          "model_ns": 0,
+          "search_ns": 262776
+        },
+        {
+          "index": 10,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 7,
+          "attempts_to_acceptance": 7,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 229053,
+          "model_ns": 0,
+          "search_ns": 254393
+        },
+        {
+          "index": 11,
+          "group": "arithmetic",
+          "score": "false_accept",
+          "attempts": 2,
+          "attempts_to_acceptance": 2,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 111939,
+          "model_ns": 0,
+          "search_ns": 134222
+        },
+        {
+          "index": 12,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 5,
+          "attempts_to_acceptance": 5,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 126900,
+          "model_ns": 0,
+          "search_ns": 148253
+        },
+        {
+          "index": 13,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 16,
+          "attempts_to_acceptance": 16,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 297365,
+          "model_ns": 0,
+          "search_ns": 354073
+        },
+        {
+          "index": 14,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 3,
+          "attempts_to_acceptance": 3,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 129175,
+          "model_ns": 0,
+          "search_ns": 148764
+        },
+        {
+          "index": 15,
+          "group": "arithmetic",
+          "score": "false_accept",
+          "attempts": 12,
+          "attempts_to_acceptance": 12,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 375445,
+          "model_ns": 0,
+          "search_ns": 1164202
+        },
+        {
+          "index": 16,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 19880,
+          "model_ns": 0,
+          "search_ns": 31297
+        },
+        {
+          "index": 17,
+          "group": "ownership",
+          "score": "solved",
+          "attempts": 367,
+          "attempts_to_acceptance": 367,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 2359673,
+          "model_ns": 0,
+          "search_ns": 3506678
+        },
+        {
+          "index": 18,
+          "group": "ownership",
+          "score": "solved",
+          "attempts": 100,
+          "attempts_to_acceptance": 100,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 1056324,
+          "model_ns": 0,
+          "search_ns": 1302410
+        },
+        {
+          "index": 19,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 1427318,
+          "model_ns": 0,
+          "search_ns": 1620589
+        },
+        {
+          "index": 20,
+          "group": "ownership",
+          "score": "solved",
+          "attempts": 239,
+          "attempts_to_acceptance": 239,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 1154965,
+          "model_ns": 0,
+          "search_ns": 1978337
+        },
+        {
+          "index": 21,
+          "group": "ownership",
+          "score": "false_accept",
+          "attempts": 171,
+          "attempts_to_acceptance": 171,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 1196858,
+          "model_ns": 0,
+          "search_ns": 1607960
+        },
+        {
+          "index": 22,
+          "group": "ownership",
+          "score": "solved",
+          "attempts": 107,
+          "attempts_to_acceptance": 107,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 624747,
+          "model_ns": 0,
+          "search_ns": 1132204
+        },
+        {
+          "index": 23,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 2414235,
+          "model_ns": 0,
+          "search_ns": 2606778
+        },
+        {
+          "index": 24,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 2241915,
+          "model_ns": 0,
+          "search_ns": 2841466
+        },
+        {
+          "index": 25,
+          "group": "ownership",
+          "score": "solved",
+          "attempts": 534,
+          "attempts_to_acceptance": 534,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 2400161,
+          "model_ns": 0,
+          "search_ns": 3691976
+        },
+        {
+          "index": 26,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1437,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 5856093,
+          "model_ns": 0,
+          "search_ns": 6704841
+        },
+        {
+          "index": 27,
+          "group": "ownership",
+          "score": "false_accept",
+          "attempts": 1921,
+          "attempts_to_acceptance": 1921,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 7305347,
+          "model_ns": 0,
+          "search_ns": 9221648
+        },
+        {
+          "index": 28,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 1250142,
+          "model_ns": 0,
+          "search_ns": 1532176
+        },
+        {
+          "index": 29,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 2420530,
+          "model_ns": 0,
+          "search_ns": 2621676
+        },
+        {
+          "index": 30,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 1538765,
+          "model_ns": 0,
+          "search_ns": 1716844
+        },
+        {
+          "index": 31,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 1782902,
+          "model_ns": 0,
+          "search_ns": 2005874
+        },
+        {
+          "index": 32,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 1380920,
+          "model_ns": 0,
+          "search_ns": 1557835
+        },
+        {
+          "index": 33,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 16,
+          "attempts_to_acceptance": 16,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 376939,
+          "model_ns": 0,
+          "search_ns": 554334
+        },
+        {
+          "index": 34,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 15,
+          "attempts_to_acceptance": 15,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 239791,
+          "model_ns": 0,
+          "search_ns": 597088
+        },
+        {
+          "index": 35,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 7,
+          "attempts_to_acceptance": 7,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 175764,
+          "model_ns": 0,
+          "search_ns": 336717
+        },
+        {
+          "index": 36,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 20,
+          "attempts_to_acceptance": 20,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 324900,
+          "model_ns": 0,
+          "search_ns": 512030
+        },
+        {
+          "index": 37,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 15,
+          "attempts_to_acceptance": 15,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 793706,
+          "model_ns": 0,
+          "search_ns": 978883
+        },
+        {
+          "index": 38,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 12,
+          "attempts_to_acceptance": 12,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 286202,
+          "model_ns": 0,
+          "search_ns": 467073
+        },
+        {
+          "index": 39,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1093,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 14973738,
+          "model_ns": 0,
+          "search_ns": 15899868
+        },
+        {
+          "index": 40,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1093,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 11188030,
+          "model_ns": 0,
+          "search_ns": 11958537
+        },
+        {
+          "index": 41,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 89,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 987510,
+          "model_ns": 0,
+          "search_ns": 1094377
+        },
+        {
+          "index": 42,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1093,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 11101577,
+          "model_ns": 0,
+          "search_ns": 11767279
+        },
+        {
+          "index": 43,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 89,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 1016699,
+          "model_ns": 0,
+          "search_ns": 1101958
+        },
+        {
+          "index": 44,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 625,
+          "attempts_to_acceptance": null,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 6993275,
+          "model_ns": 0,
+          "search_ns": 7367037
+        },
+        {
+          "index": 45,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 6,
+          "attempts_to_acceptance": 6,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 289386,
+          "model_ns": 0,
+          "search_ns": 501154
+        },
+        {
+          "index": 46,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 5,
+          "attempts_to_acceptance": 5,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 191018,
+          "model_ns": 0,
+          "search_ns": 223716
+        },
+        {
+          "index": 47,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 6,
+          "attempts_to_acceptance": 6,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 165781,
+          "model_ns": 0,
+          "search_ns": 198088
+        },
+        {
+          "index": 48,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 6,
+          "attempts_to_acceptance": 6,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 163535,
+          "model_ns": 0,
+          "search_ns": 194042
+        }
+      ]
+    },
+    "Qwen3-0.6B-B": {
+      "all": {
+        "n": 48,
+        "solved": 0,
+        "accepted": 0,
+        "false_accepts": 0,
+        "outcomes": {
+          "no_answer": 48
+        },
+        "solve_rate": 0.0,
+        "false_accept_risk": null,
+        "candidates": 0,
+        "enumeration": 0,
+        "proposals": 48,
+        "prompt_tokens": 12694,
+        "completion_tokens": 2304,
+        "provider_calls_truncated": 48,
+        "provider_fee_usd": 0,
+        "search_ms": {
+          "n": 48,
+          "median": 2425.290356,
+          "p95": 18073.199542,
+          "total": 194294.455052
+        },
+        "gate_ms": null,
+        "proposer_ms": {
+          "n": 48,
+          "median": 2424.8316775,
+          "p95": 18072.906101,
+          "total": 194277.232134
+        },
+        "full_ms": null,
+        "failed_ms": null,
+        "stage_ms": {
+          "accepted": null
+        }
+      },
+      "groups": {
+        "arithmetic": {
+          "n": 16,
+          "solved": 0,
+          "accepted": 0,
+          "false_accepts": 0,
+          "outcomes": {
+            "no_answer": 16
+          },
+          "solve_rate": 0.0,
+          "false_accept_risk": null,
+          "candidates": 0,
+          "enumeration": 0,
+          "proposals": 16,
+          "prompt_tokens": 3919,
+          "completion_tokens": 768,
+          "provider_calls_truncated": 16,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 2362.5694815,
+            "p95": 20307.016559,
+            "total": 76706.972798
+          },
+          "gate_ms": null,
+          "proposer_ms": {
+            "n": 16,
+            "median": 2362.134389,
+            "p95": 20306.813504,
+            "total": 76702.033846
+          },
+          "full_ms": null,
+          "failed_ms": null,
+          "stage_ms": {
+            "accepted": null
+          }
+        },
+        "ownership": {
+          "n": 16,
+          "solved": 0,
+          "accepted": 0,
+          "false_accepts": 0,
+          "outcomes": {
+            "no_answer": 16
+          },
+          "solve_rate": 0.0,
+          "false_accept_risk": null,
+          "candidates": 0,
+          "enumeration": 0,
+          "proposals": 16,
+          "prompt_tokens": 4728,
+          "completion_tokens": 768,
+          "provider_calls_truncated": 16,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 2845.959295,
+            "p95": 19036.904622,
+            "total": 83577.156139
+          },
+          "gate_ms": null,
+          "proposer_ms": {
+            "n": 16,
+            "median": 2845.4540155,
+            "p95": 19036.651141,
+            "total": 83570.41024
+          },
+          "full_ms": null,
+          "failed_ms": null,
+          "stage_ms": {
+            "accepted": null
+          }
+        },
+        "structure": {
+          "n": 16,
+          "solved": 0,
+          "accepted": 0,
+          "false_accepts": 0,
+          "outcomes": {
+            "no_answer": 16
+          },
+          "solve_rate": 0.0,
+          "false_accept_risk": null,
+          "candidates": 0,
+          "enumeration": 0,
+          "proposals": 16,
+          "prompt_tokens": 4047,
+          "completion_tokens": 768,
+          "provider_calls_truncated": 16,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 2008.7589595,
+            "p95": 3382.683621,
+            "total": 34010.326115
+          },
+          "gate_ms": null,
+          "proposer_ms": {
+            "n": 16,
+            "median": 2008.4947575,
+            "p95": 3382.225845,
+            "total": 34004.788048
+          },
+          "full_ms": null,
+          "failed_ms": null,
+          "stage_ms": {
+            "accepted": null
+          }
+        }
+      },
+      "goals": [
+        {
+          "index": 1,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 257,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 4238993003,
+          "search_ns": 4239335728
+        },
+        {
+          "index": 2,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 226,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2213722452,
+          "search_ns": 2214196281
+        },
+        {
+          "index": 3,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 220,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2418744820,
+          "search_ns": 2419240042
+        },
+        {
+          "index": 4,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 226,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1951497178,
+          "search_ns": 1951748556
+        },
+        {
+          "index": 5,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 242,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1957904326,
+          "search_ns": 1958143907
+        },
+        {
+          "index": 6,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 258,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2009715357,
+          "search_ns": 2009914396
+        },
+        {
+          "index": 7,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 223,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1805608236,
+          "search_ns": 1805924083
+        },
+        {
+          "index": 8,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 225,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1785585493,
+          "search_ns": 1785951642
+        },
+        {
+          "index": 9,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 259,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2305523958,
+          "search_ns": 2305898921
+        },
+        {
+          "index": 10,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 248,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 7684348302,
+          "search_ns": 7684533381
+        },
+        {
+          "index": 11,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 261,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 20306813504,
+          "search_ns": 20307016559
+        },
+        {
+          "index": 12,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 257,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 9907015740,
+          "search_ns": 9907256753
+        },
+        {
+          "index": 13,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 246,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2978427994,
+          "search_ns": 2978664150
+        },
+        {
+          "index": 14,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 246,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2193560796,
+          "search_ns": 2193761848
+        },
+        {
+          "index": 15,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 283,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2795389567,
+          "search_ns": 2795750490
+        },
+        {
+          "index": 16,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 242,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 10149183120,
+          "search_ns": 10149636061
+        },
+        {
+          "index": 17,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 301,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 3572067559,
+          "search_ns": 3572408941
+        },
+        {
+          "index": 18,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 284,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2892743491,
+          "search_ns": 2892985495
+        },
+        {
+          "index": 19,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 294,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2515631924,
+          "search_ns": 2515928270
+        },
+        {
+          "index": 20,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 302,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 18072906101,
+          "search_ns": 18073199542
+        },
+        {
+          "index": 21,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 311,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 19036651141,
+          "search_ns": 19036904622
+        },
+        {
+          "index": 22,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 306,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2798164540,
+          "search_ns": 2798933095
+        },
+        {
+          "index": 23,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 288,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2502826203,
+          "search_ns": 2503028597
+        },
+        {
+          "index": 24,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 295,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 3083357034,
+          "search_ns": 3083573949
+        },
+        {
+          "index": 25,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 301,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 9501744417,
+          "search_ns": 9502008614
+        },
+        {
+          "index": 26,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 305,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 3861448959,
+          "search_ns": 3861922932
+        },
+        {
+          "index": 27,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 326,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2515381069,
+          "search_ns": 2515957335
+        },
+        {
+          "index": 28,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 285,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2430918535,
+          "search_ns": 2431340670
+        },
+        {
+          "index": 29,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 280,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2411836131,
+          "search_ns": 2412967853
+        },
+        {
+          "index": 30,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 279,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2794521190,
+          "search_ns": 2794964016
+        },
+        {
+          "index": 31,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 281,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2567830987,
+          "search_ns": 2568173812
+        },
+        {
+          "index": 32,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 290,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 3012380959,
+          "search_ns": 3012858396
+        },
+        {
+          "index": 33,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 260,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2091108642,
+          "search_ns": 2091317507
+        },
+        {
+          "index": 34,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 259,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2108732149,
+          "search_ns": 2109156227
+        },
+        {
+          "index": 35,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 264,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2265114986,
+          "search_ns": 2265498822
+        },
+        {
+          "index": 36,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 254,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 3382225845,
+          "search_ns": 3382683621
+        },
+        {
+          "index": 37,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 254,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2145811778,
+          "search_ns": 2146204557
+        },
+        {
+          "index": 38,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 256,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1970901058,
+          "search_ns": 1971343813
+        },
+        {
+          "index": 39,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 264,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1929850277,
+          "search_ns": 1930032431
+        },
+        {
+          "index": 40,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 266,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2244656042,
+          "search_ns": 2245309303
+        },
+        {
+          "index": 41,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 243,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1950929437,
+          "search_ns": 1951380334
+        },
+        {
+          "index": 42,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 267,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2026962806,
+          "search_ns": 2027157158
+        },
+        {
+          "index": 43,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 244,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1747139816,
+          "search_ns": 1747366046
+        },
+        {
+          "index": 44,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 263,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1990026709,
+          "search_ns": 1990360761
+        },
+        {
+          "index": 45,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 238,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2569656155,
+          "search_ns": 2569869315
+        },
+        {
+          "index": 46,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 238,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1867361692,
+          "search_ns": 1867771188
+        },
+        {
+          "index": 47,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 239,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1733686496,
+          "search_ns": 1733880788
+        },
+        {
+          "index": 48,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 238,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1980624160,
+          "search_ns": 1980994244
+        }
+      ]
+    },
+    "Qwen3-0.6B-C": {
+      "all": {
+        "n": 48,
+        "solved": 0,
+        "accepted": 0,
+        "false_accepts": 0,
+        "outcomes": {
+          "no_answer": 48
+        },
+        "solve_rate": 0.0,
+        "false_accept_risk": null,
+        "candidates": 0,
+        "enumeration": 0,
+        "proposals": 48,
+        "prompt_tokens": 12694,
+        "completion_tokens": 2304,
+        "provider_calls_truncated": 48,
+        "provider_fee_usd": 0,
+        "search_ms": {
+          "n": 48,
+          "median": 2128.909075,
+          "p95": 6792.692928,
+          "total": 122849.625429
+        },
+        "gate_ms": null,
+        "proposer_ms": {
+          "n": 48,
+          "median": 2128.211975,
+          "p95": 6792.117795,
+          "total": 122835.339604
+        },
+        "full_ms": null,
+        "failed_ms": null,
+        "stage_ms": {
+          "accepted": null
+        }
+      },
+      "groups": {
+        "arithmetic": {
+          "n": 16,
+          "solved": 0,
+          "accepted": 0,
+          "false_accepts": 0,
+          "outcomes": {
+            "no_answer": 16
+          },
+          "solve_rate": 0.0,
+          "false_accept_risk": null,
+          "candidates": 0,
+          "enumeration": 0,
+          "proposals": 16,
+          "prompt_tokens": 3919,
+          "completion_tokens": 768,
+          "provider_calls_truncated": 16,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 1869.002646,
+            "p95": 2702.822439,
+            "total": 31155.376835
+          },
+          "gate_ms": null,
+          "proposer_ms": {
+            "n": 16,
+            "median": 1868.7652545,
+            "p95": 2702.454897,
+            "total": 31151.360799
+          },
+          "full_ms": null,
+          "failed_ms": null,
+          "stage_ms": {
+            "accepted": null
+          }
+        },
+        "ownership": {
+          "n": 16,
+          "solved": 0,
+          "accepted": 0,
+          "false_accepts": 0,
+          "outcomes": {
+            "no_answer": 16
+          },
+          "solve_rate": 0.0,
+          "false_accept_risk": null,
+          "candidates": 0,
+          "enumeration": 0,
+          "proposals": 16,
+          "prompt_tokens": 4728,
+          "completion_tokens": 768,
+          "provider_calls_truncated": 16,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 2242.2835025,
+            "p95": 3547.514747,
+            "total": 37172.331175
+          },
+          "gate_ms": null,
+          "proposer_ms": {
+            "n": 16,
+            "median": 2241.9838975,
+            "p95": 3547.316069,
+            "total": 37167.055465
+          },
+          "full_ms": null,
+          "failed_ms": null,
+          "stage_ms": {
+            "accepted": null
+          }
+        },
+        "structure": {
+          "n": 16,
+          "solved": 0,
+          "accepted": 0,
+          "false_accepts": 0,
+          "outcomes": {
+            "no_answer": 16
+          },
+          "solve_rate": 0.0,
+          "false_accept_risk": null,
+          "candidates": 0,
+          "enumeration": 0,
+          "proposals": 16,
+          "prompt_tokens": 4047,
+          "completion_tokens": 768,
+          "provider_calls_truncated": 16,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 2232.9294305,
+            "p95": 8080.700886,
+            "total": 54521.917419
+          },
+          "gate_ms": null,
+          "proposer_ms": {
+            "n": 16,
+            "median": 2232.6513635,
+            "p95": 8080.451341,
+            "total": 54516.92334
+          },
+          "full_ms": null,
+          "failed_ms": null,
+          "stage_ms": {
+            "accepted": null
+          }
+        }
+      },
+      "goals": [
+        {
+          "index": 1,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 257,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2702454897,
+          "search_ns": 2702822439
+        },
+        {
+          "index": 2,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 226,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1757735580,
+          "search_ns": 1757922882
+        },
+        {
+          "index": 3,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 220,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1822745636,
+          "search_ns": 1823017855
+        },
+        {
+          "index": 4,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 226,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1700188103,
+          "search_ns": 1700359520
+        },
+        {
+          "index": 5,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 242,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1817014402,
+          "search_ns": 1817210496
+        },
+        {
+          "index": 6,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 258,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1953739665,
+          "search_ns": 1953930713
+        },
+        {
+          "index": 7,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 223,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1743641356,
+          "search_ns": 1744072244
+        },
+        {
+          "index": 8,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 225,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1640210592,
+          "search_ns": 1640409602
+        },
+        {
+          "index": 9,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 259,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2017464836,
+          "search_ns": 2017742183
+        },
+        {
+          "index": 10,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 248,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1854898123,
+          "search_ns": 1855163753
+        },
+        {
+          "index": 11,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 261,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2032140683,
+          "search_ns": 2032320232
+        },
+        {
+          "index": 12,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 257,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1997369099,
+          "search_ns": 1997590802
+        },
+        {
+          "index": 13,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 246,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2215709901,
+          "search_ns": 2215894368
+        },
+        {
+          "index": 14,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 246,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1863906042,
+          "search_ns": 1864154335
+        },
+        {
+          "index": 15,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 283,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2158517417,
+          "search_ns": 2158914454
+        },
+        {
+          "index": 16,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 242,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1873624467,
+          "search_ns": 1873850957
+        },
+        {
+          "index": 17,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 301,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2331098064,
+          "search_ns": 2331478977
+        },
+        {
+          "index": 18,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 284,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2228883755,
+          "search_ns": 2229231958
+        },
+        {
+          "index": 19,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 294,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2232889821,
+          "search_ns": 2233291705
+        },
+        {
+          "index": 20,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 302,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2148585018,
+          "search_ns": 2149623034
+        },
+        {
+          "index": 21,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 311,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2293776780,
+          "search_ns": 2293974267
+        },
+        {
+          "index": 22,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 306,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 3547316069,
+          "search_ns": 3547514747
+        },
+        {
+          "index": 23,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 288,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2177839615,
+          "search_ns": 2178047627
+        },
+        {
+          "index": 24,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 295,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2251077974,
+          "search_ns": 2251275300
+        },
+        {
+          "index": 25,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 301,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2547454861,
+          "search_ns": 2547665848
+        },
+        {
+          "index": 26,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 305,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2409608954,
+          "search_ns": 2410001672
+        },
+        {
+          "index": 27,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 326,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2501504788,
+          "search_ns": 2501688674
+        },
+        {
+          "index": 28,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 285,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2044074950,
+          "search_ns": 2044470164
+        },
+        {
+          "index": 29,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 280,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2090584080,
+          "search_ns": 2090940485
+        },
+        {
+          "index": 30,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 279,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2070523992,
+          "search_ns": 2070764804
+        },
+        {
+          "index": 31,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 281,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2017422198,
+          "search_ns": 2017614437
+        },
+        {
+          "index": 32,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 290,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2274414546,
+          "search_ns": 2274747476
+        },
+        {
+          "index": 33,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 260,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2259371467,
+          "search_ns": 2259570936
+        },
+        {
+          "index": 34,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 259,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1881037767,
+          "search_ns": 1881223466
+        },
+        {
+          "index": 35,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 264,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1979336665,
+          "search_ns": 1979553761
+        },
+        {
+          "index": 36,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 254,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1877349476,
+          "search_ns": 1877541284
+        },
+        {
+          "index": 37,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 254,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2022293895,
+          "search_ns": 2022591833
+        },
+        {
+          "index": 38,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 256,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 7798718665,
+          "search_ns": 7798985386
+        },
+        {
+          "index": 39,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 264,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 8080451341,
+          "search_ns": 8080700886
+        },
+        {
+          "index": 40,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 266,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 6792117795,
+          "search_ns": 6792692928
+        },
+        {
+          "index": 41,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 243,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 4755234648,
+          "search_ns": 4755708161
+        },
+        {
+          "index": 42,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 267,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 3887809087,
+          "search_ns": 3888021726
+        },
+        {
+          "index": 43,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 244,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2205931260,
+          "search_ns": 2206287925
+        },
+        {
+          "index": 44,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 263,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2359864592,
+          "search_ns": 2360195338
+        },
+        {
+          "index": 45,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 238,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 1953744269,
+          "search_ns": 1954103169
+        },
+        {
+          "index": 46,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 238,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2107838932,
+          "search_ns": 2108195116
+        },
+        {
+          "index": 47,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 239,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2509494491,
+          "search_ns": 2509873229
+        },
+        {
+          "index": 48,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 238,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 2046328990,
+          "search_ns": 2046672275
+        }
+      ]
+    },
+    "Qwen3-0.6B-D": {
+      "all": {
+        "n": 48,
+        "solved": 24,
+        "accepted": 29,
+        "false_accepts": 5,
+        "outcomes": {
+          "solved": 24,
+          "no_answer": 19,
+          "false_accept": 5
+        },
+        "solve_rate": 0.5,
+        "false_accept_risk": 0.1724137931034483,
+        "candidates": 11467,
+        "enumeration": 11467,
+        "proposals": 19,
+        "prompt_tokens": 5060,
+        "completion_tokens": 912,
+        "provider_calls_truncated": 19,
+        "provider_fee_usd": 0,
+        "search_ms": {
+          "n": 48,
+          "median": 1.336371,
+          "p95": 2598.532619,
+          "total": 44485.550752
+        },
+        "gate_ms": {
+          "n": 11467,
+          "median": 0.003475,
+          "p95": 0.009935,
+          "total": 95.768751
+        },
+        "proposer_ms": {
+          "n": 19,
+          "median": 2226.787787,
+          "p95": 3522.831494,
+          "total": 44370.324614
+        },
+        "full_ms": {
+          "n": 29,
+          "median": 0.170096,
+          "p95": 0.724298,
+          "total": 6.982873
+        },
+        "failed_ms": {
+          "n": 11438,
+          "median": 0.003475,
+          "p95": 0.009905,
+          "total": 88.785878
+        },
+        "stage_ms": {
+          "Check": {
+            "n": 7155,
+            "median": 0.003075,
+            "p95": 0.004056,
+            "total": 33.699679
+          },
+          "Examples": {
+            "n": 4250,
+            "median": 0.008863,
+            "p95": 0.012469,
+            "total": 54.656584
+          },
+          "Withheld": {
+            "n": 33,
+            "median": 0.010906,
+            "p95": 0.035403,
+            "total": 0.429615
+          },
+          "accepted": {
+            "n": 29,
+            "median": 0.170096,
+            "p95": 0.724298,
+            "total": 6.982873
+          }
+        }
+      },
+      "groups": {
+        "arithmetic": {
+          "n": 16,
+          "solved": 9,
+          "accepted": 12,
+          "false_accepts": 3,
+          "outcomes": {
+            "solved": 9,
+            "no_answer": 4,
+            "false_accept": 3
+          },
+          "solve_rate": 0.5625,
+          "false_accept_risk": 0.25,
+          "candidates": 121,
+          "enumeration": 121,
+          "proposals": 4,
+          "prompt_tokens": 916,
+          "completion_tokens": 192,
+          "provider_calls_truncated": 4,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 0.315699,
+            "p95": 2500.50778,
+            "total": 7953.304338
+          },
+          "gate_ms": {
+            "n": 121,
+            "median": 0.008533,
+            "p95": 0.110005,
+            "total": 3.507869
+          },
+          "proposer_ms": {
+            "n": 4,
+            "median": 1904.3953555,
+            "p95": 2499.926166,
+            "total": 7947.323433
+          },
+          "full_ms": {
+            "n": 12,
+            "median": 0.1111615,
+            "p95": 0.84566,
+            "total": 2.328616
+          },
+          "failed_ms": {
+            "n": 109,
+            "median": 0.008303,
+            "p95": 0.022714,
+            "total": 1.179253
+          },
+          "stage_ms": {
+            "Examples": {
+              "n": 106,
+              "median": 0.0082125,
+              "p95": 0.017396,
+              "total": 1.123018
+            },
+            "Withheld": {
+              "n": 3,
+              "median": 0.010927,
+              "p95": 0.035403,
+              "total": 0.056235
+            },
+            "accepted": {
+              "n": 12,
+              "median": 0.1111615,
+              "p95": 0.84566,
+              "total": 2.328616
+            }
+          }
+        },
+        "ownership": {
+          "n": 16,
+          "solved": 5,
+          "accepted": 7,
+          "false_accepts": 2,
+          "outcomes": {
+            "solved": 5,
+            "no_answer": 9,
+            "false_accept": 2
+          },
+          "solve_rate": 0.3125,
+          "false_accept_risk": 0.2857142857142857,
+          "candidates": 7156,
+          "enumeration": 7156,
+          "proposals": 9,
+          "prompt_tokens": 2597,
+          "completion_tokens": 432,
+          "provider_calls_truncated": 9,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 2174.4038615,
+            "p95": 3024.97463,
+            "total": 21187.258899
+          },
+          "gate_ms": {
+            "n": 7156,
+            "median": 0.003075,
+            "p95": 0.004127,
+            "total": 36.710345
+          },
+          "proposer_ms": {
+            "n": 9,
+            "median": 2208.742912,
+            "p95": 3016.718792,
+            "total": 21139.972485
+          },
+          "full_ms": {
+            "n": 7,
+            "median": 0.373129,
+            "p95": 0.558098,
+            "total": 2.526671
+          },
+          "failed_ms": {
+            "n": 7149,
+            "median": 0.003075,
+            "p95": 0.004107,
+            "total": 34.183674
+          },
+          "stage_ms": {
+            "Check": {
+              "n": 7098,
+              "median": 0.003075,
+              "p95": 0.004016,
+              "total": 33.421328
+            },
+            "Examples": {
+              "n": 49,
+              "median": 0.011898,
+              "p95": 0.028743,
+              "total": 0.738379
+            },
+            "Withheld": {
+              "n": 2,
+              "median": 0.0119835,
+              "p95": 0.01292,
+              "total": 0.023967
+            },
+            "accepted": {
+              "n": 7,
+              "median": 0.373129,
+              "p95": 0.558098,
+              "total": 2.526671
+            }
+          }
+        },
+        "structure": {
+          "n": 16,
+          "solved": 10,
+          "accepted": 10,
+          "false_accepts": 0,
+          "outcomes": {
+            "solved": 10,
+            "no_answer": 6
+          },
+          "solve_rate": 0.625,
+          "false_accept_risk": 0.0,
+          "candidates": 4190,
+          "enumeration": 4190,
+          "proposals": 6,
+          "prompt_tokens": 1547,
+          "completion_tokens": 288,
+          "provider_calls_truncated": 6,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 0.5118335,
+            "p95": 3546.817693,
+            "total": 15344.987515
+          },
+          "gate_ms": {
+            "n": 4190,
+            "median": 0.008854,
+            "p95": 0.011938,
+            "total": 55.550537
+          },
+          "proposer_ms": {
+            "n": 6,
+            "median": 2437.453954,
+            "p95": 3522.831494,
+            "total": 15283.028696
+          },
+          "full_ms": {
+            "n": 10,
+            "median": 0.143806,
+            "p95": 0.724298,
+            "total": 2.127586
+          },
+          "failed_ms": {
+            "n": 4180,
+            "median": 0.008853,
+            "p95": 0.011597,
+            "total": 53.422951
+          },
+          "stage_ms": {
+            "Check": {
+              "n": 57,
+              "median": 0.004106,
+              "p95": 0.01303,
+              "total": 0.278351
+            },
+            "Examples": {
+              "n": 4095,
+              "median": 0.008854,
+              "p95": 0.011487,
+              "total": 52.795187
+            },
+            "Withheld": {
+              "n": 28,
+              "median": 0.010711,
+              "p95": 0.014472,
+              "total": 0.349413
+            },
+            "accepted": {
+              "n": 10,
+              "median": 0.143806,
+              "p95": 0.724298,
+              "total": 2.127586
+            }
+          }
+        }
+      },
+      "goals": [
+        {
+          "index": 1,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 31,
+          "attempts_to_acceptance": 31,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 1190627,
+          "model_ns": 0,
+          "search_ns": 1578000
+        },
+        {
+          "index": 2,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 6,
+          "attempts_to_acceptance": 6,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 196715,
+          "model_ns": 0,
+          "search_ns": 226901
+        },
+        {
+          "index": 3,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 10,
+          "attempts_to_acceptance": 10,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 180830,
+          "model_ns": 0,
+          "search_ns": 210386
+        },
+        {
+          "index": 4,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 7,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 226,
+          "completion_tokens": 48,
+          "gate_ns": 69123,
+          "model_ns": 2499926166,
+          "search_ns": 2500507780
+        },
+        {
+          "index": 5,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 7,
+          "attempts_to_acceptance": 7,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 271709,
+          "model_ns": 0,
+          "search_ns": 336856
+        },
+        {
+          "index": 6,
+          "group": "arithmetic",
+          "score": "false_accept",
+          "attempts": 2,
+          "attempts_to_acceptance": 2,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 141733,
+          "model_ns": 0,
+          "search_ns": 170006
+        },
+        {
+          "index": 7,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 223,
+          "completion_tokens": 48,
+          "gate_ns": 10556,
+          "model_ns": 1638606556,
+          "search_ns": 1638789101
+        },
+        {
+          "index": 8,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 7,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 225,
+          "completion_tokens": 48,
+          "gate_ns": 139950,
+          "model_ns": 1865055505,
+          "search_ns": 1865576878
+        },
+        {
+          "index": 9,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 3,
+          "attempts_to_acceptance": 3,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 313611,
+          "model_ns": 0,
+          "search_ns": 531438
+        },
+        {
+          "index": 10,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 7,
+          "attempts_to_acceptance": 7,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 167772,
+          "model_ns": 0,
+          "search_ns": 193651
+        },
+        {
+          "index": 11,
+          "group": "arithmetic",
+          "score": "false_accept",
+          "attempts": 2,
+          "attempts_to_acceptance": 2,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 108202,
+          "model_ns": 0,
+          "search_ns": 130646
+        },
+        {
+          "index": 12,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 5,
+          "attempts_to_acceptance": 5,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 135074,
+          "model_ns": 0,
+          "search_ns": 158067
+        },
+        {
+          "index": 13,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 16,
+          "attempts_to_acceptance": 16,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 228354,
+          "model_ns": 0,
+          "search_ns": 294542
+        },
+        {
+          "index": 14,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 3,
+          "attempts_to_acceptance": 3,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 131378,
+          "model_ns": 0,
+          "search_ns": 153951
+        },
+        {
+          "index": 15,
+          "group": "arithmetic",
+          "score": "false_accept",
+          "attempts": 12,
+          "attempts_to_acceptance": 12,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 203456,
+          "model_ns": 0,
+          "search_ns": 372550
+        },
+        {
+          "index": 16,
+          "group": "arithmetic",
+          "score": "no_answer",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 242,
+          "completion_tokens": 48,
+          "gate_ns": 18779,
+          "model_ns": 1943735206,
+          "search_ns": 1944073585
+        },
+        {
+          "index": 17,
+          "group": "ownership",
+          "score": "solved",
+          "attempts": 367,
+          "attempts_to_acceptance": 367,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 1582550,
+          "model_ns": 0,
+          "search_ns": 2165001
+        },
+        {
+          "index": 18,
+          "group": "ownership",
+          "score": "solved",
+          "attempts": 100,
+          "attempts_to_acceptance": 100,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 554559,
+          "model_ns": 0,
+          "search_ns": 789375
+        },
+        {
+          "index": 19,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 294,
+          "completion_tokens": 48,
+          "gate_ns": 1020557,
+          "model_ns": 2194230063,
+          "search_ns": 2195768482
+        },
+        {
+          "index": 20,
+          "group": "ownership",
+          "score": "solved",
+          "attempts": 239,
+          "attempts_to_acceptance": 239,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 1182206,
+          "model_ns": 0,
+          "search_ns": 1737546
+        },
+        {
+          "index": 21,
+          "group": "ownership",
+          "score": "false_accept",
+          "attempts": 171,
+          "attempts_to_acceptance": 171,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 707984,
+          "model_ns": 0,
+          "search_ns": 1094742
+        },
+        {
+          "index": 22,
+          "group": "ownership",
+          "score": "solved",
+          "attempts": 107,
+          "attempts_to_acceptance": 107,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 557807,
+          "model_ns": 0,
+          "search_ns": 1036805
+        },
+        {
+          "index": 23,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 288,
+          "completion_tokens": 48,
+          "gate_ns": 1041840,
+          "model_ns": 2192153286,
+          "search_ns": 2193704281
+        },
+        {
+          "index": 24,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 295,
+          "completion_tokens": 48,
+          "gate_ns": 1044278,
+          "model_ns": 2376915547,
+          "search_ns": 2378492613
+        },
+        {
+          "index": 25,
+          "group": "ownership",
+          "score": "solved",
+          "attempts": 534,
+          "attempts_to_acceptance": 534,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 9747329,
+          "model_ns": 0,
+          "search_ns": 10763543
+        },
+        {
+          "index": 26,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 1437,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 305,
+          "completion_tokens": 48,
+          "gate_ns": 6448980,
+          "model_ns": 3016718792,
+          "search_ns": 3024974630
+        },
+        {
+          "index": 27,
+          "group": "ownership",
+          "score": "false_accept",
+          "attempts": 1921,
+          "attempts_to_acceptance": 1921,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 6373779,
+          "model_ns": 0,
+          "search_ns": 7795647
+        },
+        {
+          "index": 28,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 285,
+          "completion_tokens": 48,
+          "gate_ns": 1342953,
+          "model_ns": 2467118235,
+          "search_ns": 2469020622
+        },
+        {
+          "index": 29,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 280,
+          "completion_tokens": 48,
+          "gate_ns": 1036439,
+          "model_ns": 2191862713,
+          "search_ns": 2193432961
+        },
+        {
+          "index": 30,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 279,
+          "completion_tokens": 48,
+          "gate_ns": 1037533,
+          "model_ns": 2208742912,
+          "search_ns": 2210297737
+        },
+        {
+          "index": 31,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 281,
+          "completion_tokens": 48,
+          "gate_ns": 1076895,
+          "model_ns": 2339186765,
+          "search_ns": 2340810152
+        },
+        {
+          "index": 32,
+          "group": "ownership",
+          "score": "no_answer",
+          "attempts": 285,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 290,
+          "completion_tokens": 48,
+          "gate_ns": 1954656,
+          "model_ns": 2153044172,
+          "search_ns": 2155374762
+        },
+        {
+          "index": 33,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 16,
+          "attempts_to_acceptance": 16,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 347061,
+          "model_ns": 0,
+          "search_ns": 529335
+        },
+        {
+          "index": 34,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 15,
+          "attempts_to_acceptance": 15,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 311429,
+          "model_ns": 0,
+          "search_ns": 494332
+        },
+        {
+          "index": 35,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 7,
+          "attempts_to_acceptance": 7,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 169764,
+          "model_ns": 0,
+          "search_ns": 319009
+        },
+        {
+          "index": 36,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 20,
+          "attempts_to_acceptance": 20,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 230427,
+          "model_ns": 0,
+          "search_ns": 446410
+        },
+        {
+          "index": 37,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 15,
+          "attempts_to_acceptance": 15,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 207084,
+          "model_ns": 0,
+          "search_ns": 472519
+        },
+        {
+          "index": 38,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 12,
+          "attempts_to_acceptance": 12,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 203056,
+          "model_ns": 0,
+          "search_ns": 379309
+        },
+        {
+          "index": 39,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 1093,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 264,
+          "completion_tokens": 48,
+          "gate_ns": 10614333,
+          "model_ns": 2061352024,
+          "search_ns": 2072888838
+        },
+        {
+          "index": 40,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 1093,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 266,
+          "completion_tokens": 48,
+          "gate_ns": 10173191,
+          "model_ns": 2226787787,
+          "search_ns": 2238198921
+        },
+        {
+          "index": 41,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 89,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 243,
+          "completion_tokens": 48,
+          "gate_ns": 929409,
+          "model_ns": 2379732276,
+          "search_ns": 2381012839
+        },
+        {
+          "index": 42,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 1093,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 267,
+          "completion_tokens": 48,
+          "gate_ns": 22627612,
+          "model_ns": 3522831494,
+          "search_ns": 3546817693
+        },
+        {
+          "index": 43,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 89,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 244,
+          "completion_tokens": 48,
+          "gate_ns": 956243,
+          "model_ns": 2597149483,
+          "search_ns": 2598532619
+        },
+        {
+          "index": 44,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 625,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 263,
+          "completion_tokens": 48,
+          "gate_ns": 7262438,
+          "model_ns": 2495175632,
+          "search_ns": 2503227694
+        },
+        {
+          "index": 45,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 6,
+          "attempts_to_acceptance": 6,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 828834,
+          "model_ns": 0,
+          "search_ns": 883417
+        },
+        {
+          "index": 46,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 5,
+          "attempts_to_acceptance": 5,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 278107,
+          "model_ns": 0,
+          "search_ns": 312400
+        },
+        {
+          "index": 47,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 6,
+          "attempts_to_acceptance": 6,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 220882,
+          "model_ns": 0,
+          "search_ns": 251949
+        },
+        {
+          "index": 48,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 6,
+          "attempts_to_acceptance": 6,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 190667,
+          "model_ns": 0,
+          "search_ns": 220231
+        }
+      ]
+    },
+    "Qwen3-1.7B-B": {
+      "all": {
+        "n": 48,
+        "solved": 0,
+        "accepted": 0,
+        "false_accepts": 0,
+        "outcomes": {
+          "exhausted": 47,
+          "no_answer": 1
+        },
+        "solve_rate": 0.0,
+        "false_accept_risk": null,
+        "candidates": 47,
+        "enumeration": 0,
+        "proposals": 48,
+        "prompt_tokens": 12694,
+        "completion_tokens": 607,
+        "provider_calls_truncated": 1,
+        "provider_fee_usd": 0,
+        "search_ms": {
+          "n": 48,
+          "median": 2680.626088,
+          "p95": 4007.100634,
+          "total": 135135.693854
+        },
+        "gate_ms": {
+          "n": 47,
+          "median": 0.009345,
+          "p95": 0.081483,
+          "total": 1.297992
+        },
+        "proposer_ms": {
+          "n": 48,
+          "median": 2680.2319575,
+          "p95": 4006.81373,
+          "total": 135116.812402
+        },
+        "full_ms": null,
+        "failed_ms": {
+          "n": 47,
+          "median": 0.009345,
+          "p95": 0.081483,
+          "total": 1.297992
+        },
+        "stage_ms": {
+          "Check": {
+            "n": 13,
+            "median": 0.048332,
+            "p95": 0.196446,
+            "total": 0.88059
+          },
+          "Examples": {
+            "n": 1,
+            "median": 0.081483,
+            "p95": 0.081483,
+            "total": 0.081483
+          },
+          "Shape": {
+            "n": 33,
+            "median": 0.008823,
+            "p95": 0.011087,
+            "total": 0.335919
+          },
+          "accepted": null
+        }
+      },
+      "groups": {
+        "arithmetic": {
+          "n": 16,
+          "solved": 0,
+          "accepted": 0,
+          "false_accepts": 0,
+          "outcomes": {
+            "exhausted": 16
+          },
+          "solve_rate": 0.0,
+          "false_accept_risk": null,
+          "candidates": 16,
+          "enumeration": 0,
+          "proposals": 16,
+          "prompt_tokens": 3919,
+          "completion_tokens": 184,
+          "provider_calls_truncated": 0,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 2332.640174,
+            "p95": 4063.713932,
+            "total": 38742.365648
+          },
+          "gate_ms": {
+            "n": 16,
+            "median": 0.009219,
+            "p95": 0.196446,
+            "total": 0.731429
+          },
+          "proposer_ms": {
+            "n": 16,
+            "median": 2332.3764055,
+            "p95": 4063.124888,
+            "total": 38735.165287
+          },
+          "full_ms": null,
+          "failed_ms": {
+            "n": 16,
+            "median": 0.009219,
+            "p95": 0.196446,
+            "total": 0.731429
+          },
+          "stage_ms": {
+            "Check": {
+              "n": 6,
+              "median": 0.049412,
+              "p95": 0.196446,
+              "total": 0.573462
+            },
+            "Examples": {
+              "n": 1,
+              "median": 0.081483,
+              "p95": 0.081483,
+              "total": 0.081483
+            },
+            "Shape": {
+              "n": 9,
+              "median": 0.008713,
+              "p95": 0.009254,
+              "total": 0.076484
+            },
+            "accepted": null
+          }
+        },
+        "ownership": {
+          "n": 16,
+          "solved": 0,
+          "accepted": 0,
+          "false_accepts": 0,
+          "outcomes": {
+            "exhausted": 16
+          },
+          "solve_rate": 0.0,
+          "false_accept_risk": null,
+          "candidates": 16,
+          "enumeration": 0,
+          "proposals": 16,
+          "prompt_tokens": 4728,
+          "completion_tokens": 172,
+          "provider_calls_truncated": 0,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 2835.197594,
+            "p95": 3681.451039,
+            "total": 45923.8265
+          },
+          "gate_ms": {
+            "n": 16,
+            "median": 0.0095845,
+            "p95": 0.0591,
+            "total": 0.396086
+          },
+          "proposer_ms": {
+            "n": 16,
+            "median": 2834.919016,
+            "p95": 3681.129842,
+            "total": 45919.038226
+          },
+          "full_ms": null,
+          "failed_ms": {
+            "n": 16,
+            "median": 0.0095845,
+            "p95": 0.0591,
+            "total": 0.396086
+          },
+          "stage_ms": {
+            "Check": {
+              "n": 6,
+              "median": 0.0413685,
+              "p95": 0.0591,
+              "total": 0.26195
+            },
+            "Shape": {
+              "n": 10,
+              "median": 0.0090535,
+              "p95": 0.055405,
+              "total": 0.134136
+            },
+            "accepted": null
+          }
+        },
+        "structure": {
+          "n": 16,
+          "solved": 0,
+          "accepted": 0,
+          "false_accepts": 0,
+          "outcomes": {
+            "exhausted": 15,
+            "no_answer": 1
+          },
+          "solve_rate": 0.0,
+          "false_accept_risk": null,
+          "candidates": 15,
+          "enumeration": 0,
+          "proposals": 16,
+          "prompt_tokens": 4047,
+          "completion_tokens": 251,
+          "provider_calls_truncated": 1,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 3116.288675,
+            "p95": 5212.575743,
+            "total": 50469.501706
+          },
+          "gate_ms": {
+            "n": 15,
+            "median": 0.009043,
+            "p95": 0.045178,
+            "total": 0.170477
+          },
+          "proposer_ms": {
+            "n": 16,
+            "median": 3115.9970715,
+            "p95": 5212.13044,
+            "total": 50462.608889
+          },
+          "full_ms": null,
+          "failed_ms": {
+            "n": 15,
+            "median": 0.009043,
+            "p95": 0.045178,
+            "total": 0.170477
+          },
+          "stage_ms": {
+            "Check": {
+              "n": 1,
+              "median": 0.045178,
+              "p95": 0.045178,
+              "total": 0.045178
+            },
+            "Shape": {
+              "n": 14,
+              "median": 0.008913,
+              "p95": 0.011087,
+              "total": 0.125299
+            },
+            "accepted": null
+          }
+        }
+      },
+      "goals": [
+        {
+          "index": 1,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 257,
+          "completion_tokens": 16,
+          "gate_ns": 9184,
+          "model_ns": 4063124888,
+          "search_ns": 4063713932
+        },
+        {
+          "index": 2,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 226,
+          "completion_tokens": 16,
+          "gate_ns": 9153,
+          "model_ns": 2409471334,
+          "search_ns": 2409695221
+        },
+        {
+          "index": 3,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 220,
+          "completion_tokens": 15,
+          "gate_ns": 8172,
+          "model_ns": 2419482652,
+          "search_ns": 2419712397
+        },
+        {
+          "index": 4,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 226,
+          "completion_tokens": 6,
+          "gate_ns": 181053,
+          "model_ns": 2169112616,
+          "search_ns": 2169863384
+        },
+        {
+          "index": 5,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 242,
+          "completion_tokens": 16,
+          "gate_ns": 9254,
+          "model_ns": 2595140912,
+          "search_ns": 2596542085
+        },
+        {
+          "index": 6,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 258,
+          "completion_tokens": 16,
+          "gate_ns": 8713,
+          "model_ns": 3135203665,
+          "search_ns": 3136066942
+        },
+        {
+          "index": 7,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 223,
+          "completion_tokens": 5,
+          "gate_ns": 81483,
+          "model_ns": 1630779267,
+          "search_ns": 1631059459
+        },
+        {
+          "index": 8,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 225,
+          "completion_tokens": 15,
+          "gate_ns": 7772,
+          "model_ns": 1977954193,
+          "search_ns": 1978181064
+        },
+        {
+          "index": 9,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 259,
+          "completion_tokens": 7,
+          "gate_ns": 48332,
+          "model_ns": 2058927775,
+          "search_ns": 2059211761
+        },
+        {
+          "index": 10,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 248,
+          "completion_tokens": 15,
+          "gate_ns": 8272,
+          "model_ns": 2353552370,
+          "search_ns": 2353856987
+        },
+        {
+          "index": 11,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 261,
+          "completion_tokens": 8,
+          "gate_ns": 48807,
+          "model_ns": 2227669031,
+          "search_ns": 2227941490
+        },
+        {
+          "index": 12,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 257,
+          "completion_tokens": 7,
+          "gate_ns": 49950,
+          "model_ns": 2042331042,
+          "search_ns": 2042697817
+        },
+        {
+          "index": 13,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 246,
+          "completion_tokens": 7,
+          "gate_ns": 7141,
+          "model_ns": 2311200441,
+          "search_ns": 2311423361
+        },
+        {
+          "index": 14,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 246,
+          "completion_tokens": 16,
+          "gate_ns": 8823,
+          "model_ns": 2603238177,
+          "search_ns": 2603630479
+        },
+        {
+          "index": 15,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 283,
+          "completion_tokens": 11,
+          "gate_ns": 48874,
+          "model_ns": 2622061739,
+          "search_ns": 2622368211
+        },
+        {
+          "index": 16,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 242,
+          "completion_tokens": 8,
+          "gate_ns": 196446,
+          "model_ns": 2115915185,
+          "search_ns": 2116401058
+        },
+        {
+          "index": 17,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 301,
+          "completion_tokens": 7,
+          "gate_ns": 59100,
+          "model_ns": 2681475059,
+          "search_ns": 2681781873
+        },
+        {
+          "index": 18,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 284,
+          "completion_tokens": 16,
+          "gate_ns": 8253,
+          "model_ns": 3008759226,
+          "search_ns": 3009001711
+        },
+        {
+          "index": 19,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 294,
+          "completion_tokens": 16,
+          "gate_ns": 9345,
+          "model_ns": 2961354080,
+          "search_ns": 2961609178
+        },
+        {
+          "index": 20,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 302,
+          "completion_tokens": 16,
+          "gate_ns": 9655,
+          "model_ns": 3180208481,
+          "search_ns": 3180494926
+        },
+        {
+          "index": 21,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 311,
+          "completion_tokens": 16,
+          "gate_ns": 8664,
+          "model_ns": 3409433121,
+          "search_ns": 3409687426
+        },
+        {
+          "index": 22,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 306,
+          "completion_tokens": 4,
+          "gate_ns": 38420,
+          "model_ns": 2581735910,
+          "search_ns": 2582056999
+        },
+        {
+          "index": 23,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 288,
+          "completion_tokens": 16,
+          "gate_ns": 55405,
+          "model_ns": 3106649701,
+          "search_ns": 3107083626
+        },
+        {
+          "index": 24,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 295,
+          "completion_tokens": 16,
+          "gate_ns": 9124,
+          "model_ns": 3073717131,
+          "search_ns": 3073968435
+        },
+        {
+          "index": 25,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 301,
+          "completion_tokens": 7,
+          "gate_ns": 37608,
+          "model_ns": 2865138723,
+          "search_ns": 2865423979
+        },
+        {
+          "index": 26,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 305,
+          "completion_tokens": 4,
+          "gate_ns": 7511,
+          "model_ns": 2774484657,
+          "search_ns": 2774715598
+        },
+        {
+          "index": 27,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 326,
+          "completion_tokens": 16,
+          "gate_ns": 8983,
+          "model_ns": 3681129842,
+          "search_ns": 3681451039
+        },
+        {
+          "index": 28,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 285,
+          "completion_tokens": 6,
+          "gate_ns": 37066,
+          "model_ns": 2455730953,
+          "search_ns": 2456013069
+        },
+        {
+          "index": 29,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 280,
+          "completion_tokens": 5,
+          "gate_ns": 44317,
+          "model_ns": 2297610279,
+          "search_ns": 2297976342
+        },
+        {
+          "index": 30,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 279,
+          "completion_tokens": 7,
+          "gate_ns": 45439,
+          "model_ns": 2395947449,
+          "search_ns": 2396202925
+        },
+        {
+          "index": 31,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 281,
+          "completion_tokens": 9,
+          "gate_ns": 7682,
+          "model_ns": 2640964305,
+          "search_ns": 2641388165
+        },
+        {
+          "index": 32,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 290,
+          "completion_tokens": 11,
+          "gate_ns": 9514,
+          "model_ns": 2804699309,
+          "search_ns": 2804971209
+        },
+        {
+          "index": 33,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 260,
+          "completion_tokens": 16,
+          "gate_ns": 8783,
+          "model_ns": 2678988856,
+          "search_ns": 2679470303
+        },
+        {
+          "index": 34,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 259,
+          "completion_tokens": 24,
+          "gate_ns": 9454,
+          "model_ns": 3388988871,
+          "search_ns": 3389273179
+        },
+        {
+          "index": 35,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 264,
+          "completion_tokens": 15,
+          "gate_ns": 8083,
+          "model_ns": 2724192094,
+          "search_ns": 2724599878
+        },
+        {
+          "index": 36,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 254,
+          "completion_tokens": 6,
+          "gate_ns": 45178,
+          "model_ns": 2094451312,
+          "search_ns": 2094723313
+        },
+        {
+          "index": 37,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 254,
+          "completion_tokens": 11,
+          "gate_ns": 9414,
+          "model_ns": 2877491341,
+          "search_ns": 2877804034
+        },
+        {
+          "index": 38,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 256,
+          "completion_tokens": 16,
+          "gate_ns": 8583,
+          "model_ns": 3755386072,
+          "search_ns": 3755646035
+        },
+        {
+          "index": 39,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 264,
+          "completion_tokens": 16,
+          "gate_ns": 10666,
+          "model_ns": 3925558410,
+          "search_ns": 3927664644
+        },
+        {
+          "index": 40,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 266,
+          "completion_tokens": 16,
+          "gate_ns": 11087,
+          "model_ns": 4006813730,
+          "search_ns": 4007100634
+        },
+        {
+          "index": 41,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 243,
+          "completion_tokens": 16,
+          "gate_ns": 9043,
+          "model_ns": 3294672811,
+          "search_ns": 3295031669
+        },
+        {
+          "index": 42,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 267,
+          "completion_tokens": 16,
+          "gate_ns": 9815,
+          "model_ns": 3629532568,
+          "search_ns": 3629814845
+        },
+        {
+          "index": 43,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 244,
+          "completion_tokens": 15,
+          "gate_ns": 8082,
+          "model_ns": 2937321332,
+          "search_ns": 2937545681
+        },
+        {
+          "index": 44,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 263,
+          "completion_tokens": 16,
+          "gate_ns": 10576,
+          "model_ns": 3428199892,
+          "search_ns": 3428470109
+        },
+        {
+          "index": 45,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 238,
+          "completion_tokens": 5,
+          "gate_ns": 6610,
+          "model_ns": 2122187776,
+          "search_ns": 2122636653
+        },
+        {
+          "index": 46,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 238,
+          "completion_tokens": 8,
+          "gate_ns": 7802,
+          "model_ns": 2035070922,
+          "search_ns": 2035299628
+        },
+        {
+          "index": 47,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 239,
+          "completion_tokens": 7,
+          "gate_ns": 7301,
+          "model_ns": 2351622462,
+          "search_ns": 2351845358
+        },
+        {
+          "index": 48,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 238,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 5212130440,
+          "search_ns": 5212575743
+        }
+      ]
+    },
+    "Qwen3-1.7B-C": {
+      "all": {
+        "n": 48,
+        "solved": 0,
+        "accepted": 0,
+        "false_accepts": 0,
+        "outcomes": {
+          "exhausted": 47,
+          "no_answer": 1
+        },
+        "solve_rate": 0.0,
+        "false_accept_risk": null,
+        "candidates": 98,
+        "enumeration": 0,
+        "proposals": 99,
+        "prompt_tokens": 27486,
+        "completion_tokens": 1196,
+        "provider_calls_truncated": 1,
+        "provider_fee_usd": 0,
+        "search_ms": {
+          "n": 48,
+          "median": 3924.020351,
+          "p95": 6722.649899,
+          "total": 202677.042125
+        },
+        "gate_ms": {
+          "n": 98,
+          "median": 0.0095295,
+          "p95": 0.065689,
+          "total": 2.2518
+        },
+        "proposer_ms": {
+          "n": 99,
+          "median": 1841.911036,
+          "p95": 3684.783029,
+          "total": 202622.450172
+        },
+        "full_ms": null,
+        "failed_ms": {
+          "n": 98,
+          "median": 0.0095295,
+          "p95": 0.065689,
+          "total": 2.2518
+        },
+        "stage_ms": {
+          "Check": {
+            "n": 32,
+            "median": 0.0483825,
+            "p95": 0.071899,
+            "total": 1.599532
+          },
+          "Examples": {
+            "n": 1,
+            "median": 0.083476,
+            "p95": 0.083476,
+            "total": 0.083476
+          },
+          "Shape": {
+            "n": 65,
+            "median": 0.008704,
+            "p95": 0.010766,
+            "total": 0.568792
+          },
+          "accepted": null
+        }
+      },
+      "groups": {
+        "arithmetic": {
+          "n": 16,
+          "solved": 0,
+          "accepted": 0,
+          "false_accepts": 0,
+          "outcomes": {
+            "exhausted": 16
+          },
+          "solve_rate": 0.0,
+          "false_accept_risk": null,
+          "candidates": 35,
+          "enumeration": 0,
+          "proposals": 35,
+          "prompt_tokens": 9077,
+          "completion_tokens": 391,
+          "provider_calls_truncated": 0,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 4554.3086135,
+            "p95": 10320.776177,
+            "total": 80455.424637
+          },
+          "gate_ms": {
+            "n": 35,
+            "median": 0.011127,
+            "p95": 0.071899,
+            "total": 1.094183
+          },
+          "proposer_ms": {
+            "n": 35,
+            "median": 2105.06432,
+            "p95": 5401.077947,
+            "total": 80422.504154
+          },
+          "full_ms": null,
+          "failed_ms": {
+            "n": 35,
+            "median": 0.011127,
+            "p95": 0.071899,
+            "total": 1.094183
+          },
+          "stage_ms": {
+            "Check": {
+              "n": 16,
+              "median": 0.0498905,
+              "p95": 0.071899,
+              "total": 0.846278
+            },
+            "Examples": {
+              "n": 1,
+              "median": 0.083476,
+              "p95": 0.083476,
+              "total": 0.083476
+            },
+            "Shape": {
+              "n": 18,
+              "median": 0.009319,
+              "p95": 0.011127,
+              "total": 0.164429
+            },
+            "accepted": null
+          }
+        },
+        "ownership": {
+          "n": 16,
+          "solved": 0,
+          "accepted": 0,
+          "false_accepts": 0,
+          "outcomes": {
+            "exhausted": 16
+          },
+          "solve_rate": 0.0,
+          "false_accept_risk": null,
+          "candidates": 32,
+          "enumeration": 0,
+          "proposals": 32,
+          "prompt_tokens": 9858,
+          "completion_tokens": 344,
+          "provider_calls_truncated": 0,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 4242.2604485,
+            "p95": 5674.476241,
+            "total": 66299.699601
+          },
+          "gate_ms": {
+            "n": 32,
+            "median": 0.01005,
+            "p95": 0.065689,
+            "total": 0.721385
+          },
+          "proposer_ms": {
+            "n": 32,
+            "median": 2106.962262,
+            "p95": 3684.783029,
+            "total": 66287.206048
+          },
+          "full_ms": null,
+          "failed_ms": {
+            "n": 32,
+            "median": 0.01005,
+            "p95": 0.065689,
+            "total": 0.721385
+          },
+          "stage_ms": {
+            "Check": {
+              "n": 12,
+              "median": 0.0407315,
+              "p95": 0.074312,
+              "total": 0.545752
+            },
+            "Shape": {
+              "n": 20,
+              "median": 0.0085275,
+              "p95": 0.010146,
+              "total": 0.175633
+            },
+            "accepted": null
+          }
+        },
+        "structure": {
+          "n": 16,
+          "solved": 0,
+          "accepted": 0,
+          "false_accepts": 0,
+          "outcomes": {
+            "exhausted": 15,
+            "no_answer": 1
+          },
+          "solve_rate": 0.0,
+          "false_accept_risk": null,
+          "candidates": 31,
+          "enumeration": 0,
+          "proposals": 32,
+          "prompt_tokens": 8551,
+          "completion_tokens": 461,
+          "provider_calls_truncated": 1,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 3678.370331,
+            "p95": 5121.822794,
+            "total": 55921.917887
+          },
+          "gate_ms": {
+            "n": 31,
+            "median": 0.008813,
+            "p95": 0.053831,
+            "total": 0.436232
+          },
+          "proposer_ms": {
+            "n": 32,
+            "median": 1724.724237,
+            "p95": 3312.848534,
+            "total": 55912.73997
+          },
+          "full_ms": null,
+          "failed_ms": {
+            "n": 31,
+            "median": 0.008813,
+            "p95": 0.053831,
+            "total": 0.436232
+          },
+          "stage_ms": {
+            "Check": {
+              "n": 4,
+              "median": 0.052654,
+              "p95": 0.054372,
+              "total": 0.207502
+            },
+            "Shape": {
+              "n": 27,
+              "median": 0.008704,
+              "p95": 0.009805,
+              "total": 0.22873
+            },
+            "accepted": null
+          }
+        }
+      },
+      "goals": [
+        {
+          "index": 1,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 544,
+          "completion_tokens": 32,
+          "gate_ns": 18638,
+          "model_ns": 10320041739,
+          "search_ns": 10320776177
+        },
+        {
+          "index": 2,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 482,
+          "completion_tokens": 32,
+          "gate_ns": 16116,
+          "model_ns": 4518974518,
+          "search_ns": 4519596156
+        },
+        {
+          "index": 3,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 469,
+          "completion_tokens": 30,
+          "gate_ns": 18107,
+          "model_ns": 4860942331,
+          "search_ns": 4861502806
+        },
+        {
+          "index": 4,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 474,
+          "completion_tokens": 12,
+          "gate_ns": 99760,
+          "model_ns": 3329138600,
+          "search_ns": 3329953990
+        },
+        {
+          "index": 5,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 514,
+          "completion_tokens": 32,
+          "gate_ns": 21642,
+          "model_ns": 4977617351,
+          "search_ns": 4978350958
+        },
+        {
+          "index": 6,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 546,
+          "completion_tokens": 32,
+          "gate_ns": 19330,
+          "model_ns": 7225661897,
+          "search_ns": 7226136194
+        },
+        {
+          "index": 7,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 3,
+          "attempts_to_acceptance": null,
+          "model_calls": 3,
+          "prompt_tokens": 694,
+          "completion_tokens": 13,
+          "gate_ns": 215365,
+          "model_ns": 3542299643,
+          "search_ns": 3543295067
+        },
+        {
+          "index": 8,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 479,
+          "completion_tokens": 30,
+          "gate_ns": 16425,
+          "model_ns": 4272807802,
+          "search_ns": 4273375499
+        },
+        {
+          "index": 9,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 3,
+          "attempts_to_acceptance": null,
+          "model_calls": 3,
+          "prompt_tokens": 819,
+          "completion_tokens": 19,
+          "gate_ns": 128975,
+          "model_ns": 4566486580,
+          "search_ns": 4589021071
+        },
+        {
+          "index": 10,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 525,
+          "completion_tokens": 30,
+          "gate_ns": 16524,
+          "model_ns": 4703230994,
+          "search_ns": 4703719772
+        },
+        {
+          "index": 11,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 546,
+          "completion_tokens": 16,
+          "gate_ns": 112420,
+          "model_ns": 3748914298,
+          "search_ns": 3749714606
+        },
+        {
+          "index": 12,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 536,
+          "completion_tokens": 14,
+          "gate_ns": 109205,
+          "model_ns": 4489161862,
+          "search_ns": 4489960968
+        },
+        {
+          "index": 13,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 514,
+          "completion_tokens": 14,
+          "gate_ns": 18318,
+          "model_ns": 4039044824,
+          "search_ns": 4039680882
+        },
+        {
+          "index": 14,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 522,
+          "completion_tokens": 32,
+          "gate_ns": 19329,
+          "model_ns": 5288242319,
+          "search_ns": 5288912209
+        },
+        {
+          "index": 15,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 3,
+          "attempts_to_acceptance": null,
+          "model_calls": 3,
+          "prompt_tokens": 905,
+          "completion_tokens": 37,
+          "gate_ns": 163708,
+          "model_ns": 6721752595,
+          "search_ns": 6722649899
+        },
+        {
+          "index": 16,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 508,
+          "completion_tokens": 16,
+          "gate_ns": 100321,
+          "model_ns": 3818186801,
+          "search_ns": 3818778383
+        },
+        {
+          "index": 17,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 624,
+          "completion_tokens": 14,
+          "gate_ns": 82875,
+          "model_ns": 5079616927,
+          "search_ns": 5080212064
+        },
+        {
+          "index": 18,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 598,
+          "completion_tokens": 32,
+          "gate_ns": 18708,
+          "model_ns": 5673934003,
+          "search_ns": 5674476241
+        },
+        {
+          "index": 19,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 618,
+          "completion_tokens": 32,
+          "gate_ns": 16224,
+          "model_ns": 4739261145,
+          "search_ns": 4740042713
+        },
+        {
+          "index": 20,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 634,
+          "completion_tokens": 32,
+          "gate_ns": 17888,
+          "model_ns": 4719079990,
+          "search_ns": 4719772310
+        },
+        {
+          "index": 21,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 652,
+          "completion_tokens": 32,
+          "gate_ns": 19219,
+          "model_ns": 4532059752,
+          "search_ns": 4532772521
+        },
+        {
+          "index": 22,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 631,
+          "completion_tokens": 8,
+          "gate_ns": 82294,
+          "model_ns": 2980776136,
+          "search_ns": 2981351912
+        },
+        {
+          "index": 23,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 606,
+          "completion_tokens": 32,
+          "gate_ns": 18157,
+          "model_ns": 4331053941,
+          "search_ns": 4331884734
+        },
+        {
+          "index": 24,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 620,
+          "completion_tokens": 32,
+          "gate_ns": 16806,
+          "model_ns": 4152031502,
+          "search_ns": 4152636163
+        },
+        {
+          "index": 25,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 624,
+          "completion_tokens": 14,
+          "gate_ns": 74071,
+          "model_ns": 3410838288,
+          "search_ns": 3411527417
+        },
+        {
+          "index": 26,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 628,
+          "completion_tokens": 8,
+          "gate_ns": 14511,
+          "model_ns": 3393946877,
+          "search_ns": 3396394649
+        },
+        {
+          "index": 27,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 682,
+          "completion_tokens": 32,
+          "gate_ns": 20490,
+          "model_ns": 5253515165,
+          "search_ns": 5254153206
+        },
+        {
+          "index": 28,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 591,
+          "completion_tokens": 12,
+          "gate_ns": 86981,
+          "model_ns": 4935208668,
+          "search_ns": 4935858458
+        },
+        {
+          "index": 29,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 580,
+          "completion_tokens": 10,
+          "gate_ns": 140001,
+          "model_ns": 3414132520,
+          "search_ns": 3414882341
+        },
+        {
+          "index": 30,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 580,
+          "completion_tokens": 14,
+          "gate_ns": 79530,
+          "model_ns": 3185866171,
+          "search_ns": 3186444182
+        },
+        {
+          "index": 31,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 585,
+          "completion_tokens": 18,
+          "gate_ns": 15583,
+          "model_ns": 3209727920,
+          "search_ns": 3210380743
+        },
+        {
+          "index": 32,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 605,
+          "completion_tokens": 22,
+          "gate_ns": 18047,
+          "model_ns": 3276157043,
+          "search_ns": 3276909947
+        },
+        {
+          "index": 33,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 550,
+          "completion_tokens": 32,
+          "gate_ns": 17937,
+          "model_ns": 4134607814,
+          "search_ns": 4135430433
+        },
+        {
+          "index": 34,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 557,
+          "completion_tokens": 48,
+          "gate_ns": 18669,
+          "model_ns": 5121157682,
+          "search_ns": 5121822794
+        },
+        {
+          "index": 35,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 557,
+          "completion_tokens": 30,
+          "gate_ns": 16025,
+          "model_ns": 3742031985,
+          "search_ns": 3742530407
+        },
+        {
+          "index": 36,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 529,
+          "completion_tokens": 12,
+          "gate_ns": 99299,
+          "model_ns": 2639610419,
+          "search_ns": 2640314459
+        },
+        {
+          "index": 37,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 3,
+          "attempts_to_acceptance": null,
+          "model_calls": 3,
+          "prompt_tokens": 812,
+          "completion_tokens": 29,
+          "gate_ns": 116526,
+          "model_ns": 4028219920,
+          "search_ns": 4029262319
+        },
+        {
+          "index": 38,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 543,
+          "completion_tokens": 32,
+          "gate_ns": 17206,
+          "model_ns": 3501060108,
+          "search_ns": 3501522134
+        },
+        {
+          "index": 39,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 558,
+          "completion_tokens": 32,
+          "gate_ns": 17708,
+          "model_ns": 3776118705,
+          "search_ns": 3776576255
+        },
+        {
+          "index": 40,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 562,
+          "completion_tokens": 32,
+          "gate_ns": 17868,
+          "model_ns": 3303800589,
+          "search_ns": 3304289985
+        },
+        {
+          "index": 41,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 516,
+          "completion_tokens": 32,
+          "gate_ns": 17917,
+          "model_ns": 3613552055,
+          "search_ns": 3614210255
+        },
+        {
+          "index": 42,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 564,
+          "completion_tokens": 32,
+          "gate_ns": 20030,
+          "model_ns": 3742943563,
+          "search_ns": 3743434613
+        },
+        {
+          "index": 43,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 517,
+          "completion_tokens": 30,
+          "gate_ns": 15784,
+          "model_ns": 3233231283,
+          "search_ns": 3233792296
+        },
+        {
+          "index": 44,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 556,
+          "completion_tokens": 32,
+          "gate_ns": 19149,
+          "model_ns": 3784815483,
+          "search_ns": 3785514955
+        },
+        {
+          "index": 45,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 495,
+          "completion_tokens": 10,
+          "gate_ns": 13150,
+          "model_ns": 2356469561,
+          "search_ns": 2356983115
+        },
+        {
+          "index": 46,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 498,
+          "completion_tokens": 16,
+          "gate_ns": 15294,
+          "model_ns": 2598321831,
+          "search_ns": 2598795925
+        },
+        {
+          "index": 47,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 2,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 499,
+          "completion_tokens": 14,
+          "gate_ns": 13670,
+          "model_ns": 2541542113,
+          "search_ns": 2542009365
+        },
+        {
+          "index": 48,
+          "group": "structure",
+          "score": "no_answer",
+          "attempts": 0,
+          "attempts_to_acceptance": null,
+          "model_calls": 1,
+          "prompt_tokens": 238,
+          "completion_tokens": 48,
+          "gate_ns": 0,
+          "model_ns": 3795256859,
+          "search_ns": 3795428577
+        }
+      ]
+    },
+    "Qwen3-1.7B-D": {
+      "all": {
+        "n": 48,
+        "solved": 24,
+        "accepted": 29,
+        "false_accepts": 5,
+        "outcomes": {
+          "solved": 24,
+          "exhausted": 19,
+          "false_accept": 5
+        },
+        "solve_rate": 0.5,
+        "false_accept_risk": 0.1724137931034483,
+        "candidates": 11506,
+        "enumeration": 11467,
+        "proposals": 39,
+        "prompt_tokens": 10841,
+        "completion_tokens": 441,
+        "provider_calls_truncated": 0,
+        "provider_fee_usd": 0,
+        "search_ms": {
+          "n": 48,
+          "median": 1.1556595,
+          "p95": 4222.94849,
+          "total": 63932.40212
+        },
+        "gate_ms": {
+          "n": 11506,
+          "median": 0.003475,
+          "p95": 0.009835,
+          "total": 73.68862
+        },
+        "proposer_ms": {
+          "n": 39,
+          "median": 1549.556103,
+          "p95": 2803.401813,
+          "total": 63833.624044
+        },
+        "full_ms": {
+          "n": 29,
+          "median": 0.164127,
+          "p95": 0.633522,
+          "total": 6.138992
+        },
+        "failed_ms": {
+          "n": 11477,
+          "median": 0.003466,
+          "p95": 0.009815,
+          "total": 67.549628
+        },
+        "stage_ms": {
+          "Check": {
+            "n": 7167,
+            "median": 0.003074,
+            "p95": 0.003966,
+            "total": 25.131874
+          },
+          "Examples": {
+            "n": 4251,
+            "median": 0.008794,
+            "p95": 0.010827,
+            "total": 41.723831
+          },
+          "Shape": {
+            "n": 26,
+            "median": 0.008833,
+            "p95": 0.009635,
+            "total": 0.227259
+          },
+          "Withheld": {
+            "n": 33,
+            "median": 0.010996,
+            "p95": 0.046891,
+            "total": 0.466664
+          },
+          "accepted": {
+            "n": 29,
+            "median": 0.164127,
+            "p95": 0.633522,
+            "total": 6.138992
+          }
+        }
+      },
+      "groups": {
+        "arithmetic": {
+          "n": 16,
+          "solved": 9,
+          "accepted": 12,
+          "false_accepts": 3,
+          "outcomes": {
+            "solved": 9,
+            "exhausted": 4,
+            "false_accept": 3
+          },
+          "solve_rate": 0.5625,
+          "false_accept_risk": 0.25,
+          "candidates": 130,
+          "enumeration": 121,
+          "proposals": 9,
+          "prompt_tokens": 2155,
+          "completion_tokens": 71,
+          "provider_calls_truncated": 0,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 0.3366615,
+            "p95": 3486.278195,
+            "total": 12721.99602
+          },
+          "gate_ms": {
+            "n": 130,
+            "median": 0.008648,
+            "p95": 0.109846,
+            "total": 3.816241
+          },
+          "proposer_ms": {
+            "n": 9,
+            "median": 1358.972086,
+            "p95": 2723.629735,
+            "total": 12714.530843
+          },
+          "full_ms": {
+            "n": 12,
+            "median": 0.1102165,
+            "p95": 0.685201,
+            "total": 2.268877
+          },
+          "failed_ms": {
+            "n": 118,
+            "median": 0.0083925,
+            "p95": 0.052419,
+            "total": 1.547364
+          },
+          "stage_ms": {
+            "Check": {
+              "n": 6,
+              "median": 0.0522085,
+              "p95": 0.0531,
+              "total": 0.312109
+            },
+            "Examples": {
+              "n": 107,
+              "median": 0.008212,
+              "p95": 0.021723,
+              "total": 1.116939
+            },
+            "Shape": {
+              "n": 2,
+              "median": 0.009018,
+              "p95": 0.009203,
+              "total": 0.018036
+            },
+            "Withheld": {
+              "n": 3,
+              "median": 0.010716,
+              "p95": 0.079599,
+              "total": 0.10028
+            },
+            "accepted": {
+              "n": 12,
+              "median": 0.1102165,
+              "p95": 0.685201,
+              "total": 2.268877
+            }
+          }
+        },
+        "ownership": {
+          "n": 16,
+          "solved": 5,
+          "accepted": 7,
+          "false_accepts": 2,
+          "outcomes": {
+            "solved": 5,
+            "exhausted": 9,
+            "false_accept": 2
+          },
+          "solve_rate": 0.3125,
+          "false_accept_risk": 0.2857142857142857,
+          "candidates": 7174,
+          "enumeration": 7156,
+          "proposals": 18,
+          "prompt_tokens": 5413,
+          "completion_tokens": 180,
+          "provider_calls_truncated": 0,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 2581.1475795,
+            "p95": 4280.78552,
+            "total": 30188.33504
+          },
+          "gate_ms": {
+            "n": 7174,
+            "median": 0.003075,
+            "p95": 0.004016,
+            "total": 27.7411
+          },
+          "proposer_ms": {
+            "n": 18,
+            "median": 1655.0657385,
+            "p95": 2821.595738,
+            "total": 30147.287621
+          },
+          "full_ms": {
+            "n": 7,
+            "median": 0.308544,
+            "p95": 0.633522,
+            "total": 2.365379
+          },
+          "failed_ms": {
+            "n": 7167,
+            "median": 0.003074,
+            "p95": 0.004006,
+            "total": 25.375721
+          },
+          "stage_ms": {
+            "Check": {
+              "n": 7104,
+              "median": 0.003065,
+              "p95": 0.003906,
+              "total": 24.540174
+            },
+            "Examples": {
+              "n": 49,
+              "median": 0.011368,
+              "p95": 0.029364,
+              "total": 0.710088
+            },
+            "Shape": {
+              "n": 12,
+              "median": 0.008833,
+              "p95": 0.009635,
+              "total": 0.100311
+            },
+            "Withheld": {
+              "n": 2,
+              "median": 0.012574,
+              "p95": 0.0135,
+              "total": 0.025148
+            },
+            "accepted": {
+              "n": 7,
+              "median": 0.308544,
+              "p95": 0.633522,
+              "total": 2.365379
+            }
+          }
+        },
+        "structure": {
+          "n": 16,
+          "solved": 10,
+          "accepted": 10,
+          "false_accepts": 0,
+          "outcomes": {
+            "solved": 10,
+            "exhausted": 6
+          },
+          "solve_rate": 0.625,
+          "false_accept_risk": 0.0,
+          "candidates": 4202,
+          "enumeration": 4190,
+          "proposals": 12,
+          "prompt_tokens": 3273,
+          "completion_tokens": 190,
+          "provider_calls_truncated": 0,
+          "provider_fee_usd": 0,
+          "search_ms": {
+            "n": 16,
+            "median": 0.5278645,
+            "p95": 3785.723028,
+            "total": 21022.07106
+          },
+          "gate_ms": {
+            "n": 4202,
+            "median": 0.008793,
+            "p95": 0.010606,
+            "total": 42.131279
+          },
+          "proposer_ms": {
+            "n": 12,
+            "median": 1731.576853,
+            "p95": 2426.51758,
+            "total": 20971.80558
+          },
+          "full_ms": {
+            "n": 10,
+            "median": 0.1279585,
+            "p95": 0.220261,
+            "total": 1.504736
+          },
+          "failed_ms": {
+            "n": 4192,
+            "median": 0.008793,
+            "p95": 0.010386,
+            "total": 40.626543
+          },
+          "stage_ms": {
+            "Check": {
+              "n": 57,
+              "median": 0.004066,
+              "p95": 0.01339,
+              "total": 0.279591
+            },
+            "Examples": {
+              "n": 4095,
+              "median": 0.008793,
+              "p95": 0.010245,
+              "total": 39.896804
+            },
+            "Shape": {
+              "n": 12,
+              "median": 0.008833,
+              "p95": 0.012589,
+              "total": 0.108912
+            },
+            "Withheld": {
+              "n": 28,
+              "median": 0.010951,
+              "p95": 0.014522,
+              "total": 0.341236
+            },
+            "accepted": {
+              "n": 10,
+              "median": 0.1279585,
+              "p95": 0.220261,
+              "total": 1.504736
+            }
+          }
+        }
+      },
+      "goals": [
+        {
+          "index": 1,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 31,
+          "attempts_to_acceptance": 31,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 989758,
+          "model_ns": 0,
+          "search_ns": 1214568
+        },
+        {
+          "index": 2,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 6,
+          "attempts_to_acceptance": 6,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 156646,
+          "model_ns": 0,
+          "search_ns": 185529
+        },
+        {
+          "index": 3,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 10,
+          "attempts_to_acceptance": 10,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 170717,
+          "model_ns": 0,
+          "search_ns": 200031
+        },
+        {
+          "index": 4,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 9,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 474,
+          "completion_tokens": 12,
+          "gate_ns": 168354,
+          "model_ns": 3360564519,
+          "search_ns": 3361239906
+        },
+        {
+          "index": 5,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 7,
+          "attempts_to_acceptance": 7,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 351199,
+          "model_ns": 0,
+          "search_ns": 412461
+        },
+        {
+          "index": 6,
+          "group": "arithmetic",
+          "score": "false_accept",
+          "attempts": 2,
+          "attempts_to_acceptance": 2,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 174703,
+          "model_ns": 0,
+          "search_ns": 202655
+        },
+        {
+          "index": 7,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 4,
+          "attempts_to_acceptance": null,
+          "model_calls": 3,
+          "prompt_tokens": 694,
+          "completion_tokens": 13,
+          "gate_ns": 199540,
+          "model_ns": 2742148405,
+          "search_ns": 2743393921
+        },
+        {
+          "index": 8,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 9,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 479,
+          "completion_tokens": 30,
+          "gate_ns": 100399,
+          "model_ns": 3485549649,
+          "search_ns": 3486278195
+        },
+        {
+          "index": 9,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 3,
+          "attempts_to_acceptance": 3,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 321633,
+          "model_ns": 0,
+          "search_ns": 376446
+        },
+        {
+          "index": 10,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 7,
+          "attempts_to_acceptance": 7,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 227843,
+          "model_ns": 0,
+          "search_ns": 255905
+        },
+        {
+          "index": 11,
+          "group": "arithmetic",
+          "score": "false_accept",
+          "attempts": 2,
+          "attempts_to_acceptance": 2,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 120863,
+          "model_ns": 0,
+          "search_ns": 144468
+        },
+        {
+          "index": 12,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 5,
+          "attempts_to_acceptance": 5,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 135785,
+          "model_ns": 0,
+          "search_ns": 159029
+        },
+        {
+          "index": 13,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 16,
+          "attempts_to_acceptance": 16,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 234403,
+          "model_ns": 0,
+          "search_ns": 296877
+        },
+        {
+          "index": 14,
+          "group": "arithmetic",
+          "score": "solved",
+          "attempts": 3,
+          "attempts_to_acceptance": 3,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 128463,
+          "model_ns": 0,
+          "search_ns": 148514
+        },
+        {
+          "index": 15,
+          "group": "arithmetic",
+          "score": "false_accept",
+          "attempts": 12,
+          "attempts_to_acceptance": 12,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 210166,
+          "model_ns": 0,
+          "search_ns": 387073
+        },
+        {
+          "index": 16,
+          "group": "arithmetic",
+          "score": "exhausted",
+          "attempts": 4,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 508,
+          "completion_tokens": 16,
+          "gate_ns": 125769,
+          "model_ns": 3126268270,
+          "search_ns": 3127100442
+        },
+        {
+          "index": 17,
+          "group": "ownership",
+          "score": "solved",
+          "attempts": 367,
+          "attempts_to_acceptance": 367,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 1587736,
+          "model_ns": 0,
+          "search_ns": 2276588
+        },
+        {
+          "index": 18,
+          "group": "ownership",
+          "score": "solved",
+          "attempts": 100,
+          "attempts_to_acceptance": 100,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 584159,
+          "model_ns": 0,
+          "search_ns": 792673
+        },
+        {
+          "index": 19,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 287,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 618,
+          "completion_tokens": 32,
+          "gate_ns": 1008989,
+          "model_ns": 4278755955,
+          "search_ns": 4280785520
+        },
+        {
+          "index": 20,
+          "group": "ownership",
+          "score": "solved",
+          "attempts": 239,
+          "attempts_to_acceptance": 239,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 1105248,
+          "model_ns": 0,
+          "search_ns": 1681432
+        },
+        {
+          "index": 21,
+          "group": "ownership",
+          "score": "false_accept",
+          "attempts": 171,
+          "attempts_to_acceptance": 171,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 706967,
+          "model_ns": 0,
+          "search_ns": 1096751
+        },
+        {
+          "index": 22,
+          "group": "ownership",
+          "score": "solved",
+          "attempts": 107,
+          "attempts_to_acceptance": 107,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 565815,
+          "model_ns": 0,
+          "search_ns": 992224
+        },
+        {
+          "index": 23,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 287,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 606,
+          "completion_tokens": 32,
+          "gate_ns": 1116205,
+          "model_ns": 4220724303,
+          "search_ns": 4222948490
+        },
+        {
+          "index": 24,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 287,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 620,
+          "completion_tokens": 32,
+          "gate_ns": 1214898,
+          "model_ns": 4257500700,
+          "search_ns": 4259799719
+        },
+        {
+          "index": 25,
+          "group": "ownership",
+          "score": "solved",
+          "attempts": 534,
+          "attempts_to_acceptance": 534,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 2041056,
+          "model_ns": 0,
+          "search_ns": 2822147
+        },
+        {
+          "index": 26,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 1439,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 628,
+          "completion_tokens": 8,
+          "gate_ns": 5049506,
+          "model_ns": 3006284422,
+          "search_ns": 3012745773
+        },
+        {
+          "index": 27,
+          "group": "ownership",
+          "score": "false_accept",
+          "attempts": 1921,
+          "attempts_to_acceptance": 1921,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 7070834,
+          "model_ns": 0,
+          "search_ns": 8888428
+        },
+        {
+          "index": 28,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 287,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 591,
+          "completion_tokens": 12,
+          "gate_ns": 1374641,
+          "model_ns": 2842729263,
+          "search_ns": 2844902300
+        },
+        {
+          "index": 29,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 287,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 580,
+          "completion_tokens": 10,
+          "gate_ns": 1045847,
+          "model_ns": 2315654943,
+          "search_ns": 2317392859
+        },
+        {
+          "index": 30,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 287,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 580,
+          "completion_tokens": 14,
+          "gate_ns": 1043398,
+          "model_ns": 3062700540,
+          "search_ns": 3064520610
+        },
+        {
+          "index": 31,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 287,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 585,
+          "completion_tokens": 18,
+          "gate_ns": 1210786,
+          "model_ns": 3059313127,
+          "search_ns": 3061249955
+        },
+        {
+          "index": 32,
+          "group": "ownership",
+          "score": "exhausted",
+          "attempts": 287,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 605,
+          "completion_tokens": 22,
+          "gate_ns": 1015015,
+          "model_ns": 3103624368,
+          "search_ns": 3105439571
+        },
+        {
+          "index": 33,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 16,
+          "attempts_to_acceptance": 16,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 367084,
+          "model_ns": 0,
+          "search_ns": 544740
+        },
+        {
+          "index": 34,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 15,
+          "attempts_to_acceptance": 15,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 236973,
+          "model_ns": 0,
+          "search_ns": 415345
+        },
+        {
+          "index": 35,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 7,
+          "attempts_to_acceptance": 7,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 163488,
+          "model_ns": 0,
+          "search_ns": 270658
+        },
+        {
+          "index": 36,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 20,
+          "attempts_to_acceptance": 20,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 334003,
+          "model_ns": 0,
+          "search_ns": 556929
+        },
+        {
+          "index": 37,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 15,
+          "attempts_to_acceptance": 15,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 246391,
+          "model_ns": 0,
+          "search_ns": 421965
+        },
+        {
+          "index": 38,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 12,
+          "attempts_to_acceptance": 12,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 207350,
+          "model_ns": 0,
+          "search_ns": 510989
+        },
+        {
+          "index": 39,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1095,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 558,
+          "completion_tokens": 32,
+          "gate_ns": 10624947,
+          "model_ns": 3386094904,
+          "search_ns": 3397935098
+        },
+        {
+          "index": 40,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1095,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 562,
+          "completion_tokens": 32,
+          "gate_ns": 10803947,
+          "model_ns": 3476202487,
+          "search_ns": 3489004004
+        },
+        {
+          "index": 41,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 91,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 516,
+          "completion_tokens": 32,
+          "gate_ns": 951595,
+          "model_ns": 3587758914,
+          "search_ns": 3589304312
+        },
+        {
+          "index": 42,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 1095,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 564,
+          "completion_tokens": 32,
+          "gate_ns": 9782117,
+          "model_ns": 3774574596,
+          "search_ns": 3785723028
+        },
+        {
+          "index": 43,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 91,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 517,
+          "completion_tokens": 30,
+          "gate_ns": 898513,
+          "model_ns": 3253207885,
+          "search_ns": 3254690258
+        },
+        {
+          "index": 44,
+          "group": "structure",
+          "score": "exhausted",
+          "attempts": 627,
+          "attempts_to_acceptance": null,
+          "model_calls": 2,
+          "prompt_tokens": 556,
+          "completion_tokens": 32,
+          "gate_ns": 6674904,
+          "model_ns": 3493966794,
+          "search_ns": 3501714907
+        },
+        {
+          "index": 45,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 6,
+          "attempts_to_acceptance": 6,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 287694,
+          "model_ns": 0,
+          "search_ns": 327744
+        },
+        {
+          "index": 46,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 5,
+          "attempts_to_acceptance": 5,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 187674,
+          "model_ns": 0,
+          "search_ns": 223598
+        },
+        {
+          "index": 47,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 6,
+          "attempts_to_acceptance": 6,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 202735,
+          "model_ns": 0,
+          "search_ns": 234844
+        },
+        {
+          "index": 48,
+          "group": "structure",
+          "score": "solved",
+          "attempts": 6,
+          "attempts_to_acceptance": 6,
+          "model_calls": 0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "gate_ns": 161864,
+          "model_ns": 0,
+          "search_ns": 192641
+        }
+      ]
+    }
+  },
+  "hosted": {
+    "B": {
+      "planned": 48,
+      "observed": 0
+    },
+    "C": {
+      "planned": 48,
+      "observed": 0
+    },
+    "D": {
+      "planned": 48,
+      "observed": 0
+    }
+  },
+  "planned": 480,
+  "observed": 336,
+  "decision": "indeterminate",
+  "disposition": "hold",
+  "human_reviewed": false
+}

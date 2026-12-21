@@ -1,0 +1,30 @@
+[
+  {
+    "file": "src/checker/goals.rs",
+    "quote": "                if let Origin::Record(fields) = &w.origin {",
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "advance": "ADV-HOSTS-017",
+    "body": "The first preflight rejected every record projection task even though ordinary source accepted those operations. Counting dictionary entries alone misses selectors because the checker resolves them from a type and field list on demand.",
+    "evidence": "The first six record controls failed before any model call. The public Pair regression reproduced the symptom and passed after f4d9366.",
+    "serves": {
+      "advance": "ADV-HOSTS-017",
+      "question": 2
+    }
+  },
+  {
+    "file": "tests/synthesis/trial.py",
+    "quote": "    corpus = [part for text in exclusions for part in reference_text(text)]",
+    "kind": "tried",
+    "topic": "data",
+    "basis": "observed",
+    "advance": "ADV-HOSTS-017",
+    "body": "The original freeze searched the serialized exclusion files. A public counterexample with a newline slipped through. I reran the preflight with decoded strings against the same five file digests after sampling. No pilot item matched, so the correction did not require discarding an observed run.",
+    "evidence": "At 284f741 the newline control failed. After the fix, all 48 original positives and mutants survived the repeat preflight with the exclusions from d27acb1.",
+    "serves": {
+      "advance": "ADV-HOSTS-017",
+      "question": 4
+    }
+  }
+]

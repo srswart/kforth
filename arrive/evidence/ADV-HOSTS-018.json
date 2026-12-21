@@ -1,0 +1,16 @@
+[
+  {
+    "file": "tests/synthesis/trial.py",
+    "quote": "                    print('null', file=self.proc.stdin, flush=True)",
+    "kind": "tried",
+    "topic": "resilience",
+    "basis": "observed",
+    "advance": "ADV-HOSTS-018",
+    "body": "The leaked-prompt control initially poisoned the next run. The helper consumed the following search as the missing response to the previous request. Running each control separately hid that failure and sometimes produced a broken pipe on shutdown.",
+    "evidence": "Replaying the original row after a deliberate prompt mismatch failed at 90e973f. Finishing the failed exchange made the immediate replay succeed.",
+    "serves": {
+      "advance": "ADV-HOSTS-018",
+      "question": 4
+    }
+  }
+]

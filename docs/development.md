@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [134 lessons and 256 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [139 lessons and 260 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -178,13 +178,47 @@ printf '%s\n' 'max min' '>r max r> min' > "$lab/bodies.txt"
 "$kf" solve "$lab/goal.kf" --offline --replay "$lab/bodies.txt"
 ```
 
-The first search finds `>r max r> min` on attempt six. Replay checks each line as a body, rejects `max min` and keeps the second. Supply up to eight lines within 64 KiB. Neither path contacts a provider. Omitting `--offline` also runs locally. Check the displayed diff, evidence counts and SHA-256. A passing answer satisfies the supplied specification within the [documented bounds](tech-direction/prototype-contract.md#goal-words). Add independent tests before relying on it.
+The first search finds `>r max r> min` on attempt six. Replay checks each line as a body, rejects `max min` and keeps the second. Supply up to eight lines within 64 KiB. Neither path contacts a provider. Without `--model`, omitting `--offline` also runs locally. Check the displayed diff, evidence counts and SHA-256. A passing answer satisfies the supplied specification within the [documented bounds](tech-direction/prototype-contract.md#goal-words). Add independent tests before relying on it.
 
 Use `--goal module::word` for one entry, or omit selection to solve every goal in declaration order. Standalone files share a sibling `kforth.solve.lock`, keyed by qualified name. Keep unrelated programs in separate directories. Pass the same `--lib FILE` or `--stdlib NAME` on each standalone operation that needs it. For a locked project use `kforth solve --project DIR --offline` and `kforth project inspect DIR`. The project root holds both locks. Package pins in `kforth.lock` are separate. Goal-bearing bundles are unsupported.
 
 Only a successful explicit CLI solve publishes a file. It checks the input snapshot and previous lock again before publication. A malformed lock needs to be restored or moved aside first. Check, test and build revalidate saved bodies, including builds with runtime contracts disabled. The terminal keeps `goals`, `solve limit` and `see limit` in session memory. Existing user words named `goals` or `solve` take priority.
 
 In the playground use **Examples → Goal words → Solve**, then **Run**, **Test** or **Compile**. **Stop** cancels pending work. **Export lock** saves the solution separately. Reopen its source and choose **Import lock** to verify it again. Edits detach the old solution. Browser search and verification need workers. See [Lessons 122–134](learning/phase-20c.md) for failure cases.
+
+## Try a model proposal
+
+`kforth solve` stays local by default. The native CLI adds an explicit `--model` flag for a fallback after enumeration. The browser, editor, interpreter, build and test commands cannot call a provider. `--offline` and `--replay` each conflict with `--model`.
+
+To see the complete request and repair path without a paid service, run `cargo test --locked --test model`. The test uses disposable HTTP servers bound to `127.0.0.1` and synthetic keys. It exercises both formats, a redirect, missing credentials, an escaped key echo, cancellation and eight failed attempts.
+
+### Configure a native provider
+
+For OpenAI Chat Completions put these four fields in `kforth.solve.toml` next to the standalone source, or in the root of the selected project.
+
+```toml
+provider = "openai"
+endpoint = "https://api.openai.com/v1/chat/completions"
+model = "gpt-4.1-2025-04-14"
+key_env = "OPENAI_API_KEY"
+```
+
+Keep the key in your own environment or secret manager. Never put its value in the file, command history or chat. Confirm provider terms, pricing and model access in your account. Set the following **separate pin** in your trusted shell environment. Verify all four fields yourself before setting it. Do not source a script or copy a trust value from an untrusted checkout.
+
+```sh
+export KFORTH_MODEL_TRUST='openai https://api.openai.com/v1/chat/completions gpt-4.1-2025-04-14 OPENAI_API_KEY'
+kforth solve sample.kf --goal adjust --model
+```
+
+Use the [sample goal](learning/phase-20d.md#135--who-can-see-which-examples) in an empty directory. The command can incur charges. The native client first attempts enumeration. Only if that search exhausts can it read the named credential and send a request. A successful response still needs the same seven checks. `kforth test sample.kf` subsequently rechecks the saved word offline. Changing providers does not require changing the source.
+
+For Anthropic Messages use `provider = "anthropic"`, endpoint `https://api.anthropic.com/v1/messages`, an enabled model ID and `key_env = "ANTHROPIC_API_KEY"`. Pin those exact values in the same order. The client sets `anthropic-version: 2023-06-01`. API key variables must use uppercase letters, digits and underscores and end in `_KEY`. Use HTTPS. For a local compatible service only, the client also permits HTTP to the literal IPv4 loopback address with an explicit port. Use a disposable local credential there.
+
+### What leaves the computer
+
+Only the selected model request is sent. This includes a short public primer, goal name, intent, effect, eligible words with effects and available help, public clauses and laws, shown examples, and on repair the prior body and restricted diagnostic. Keep sensitive material out of these fields. Avoid secrets in the examples even when one happens to be withheld. A hidden failure supplies only a stage. Comments and unrelated definitions stay local.
+
+The native invocation allows at most eight dispatched calls across goals, 128 generated tokens per request, 16 KiB per request, 64 KiB of requests total and 64 KiB per reply. Each call has at most 12 seconds within the 30-second solve budget. Redirects, provider errors and incomplete or malformed envelopes stop the operation. There are no automatic HTTP retries. Model proposals stop at the first acceptance. Saved origins record the provider, model ID and accepted prompt digest. Failed publication preserves the old lock. See the [trial design](tech-direction/synthesis-evaluation.md) for the separate pilot limits.
 
 ## Run kforth tests
 

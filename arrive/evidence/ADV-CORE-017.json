@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/driver/provider.rs",
+    "quote": "        self.calls += 1;",
+    "kind": "tried",
+    "topic": "observability",
+    "basis": "observed",
+    "advance": "ADV-CORE-017",
+    "body": "In the first release test I removed the key and the diagnostic still counted one HTTP call. The proposal had been prepared but no socket had been opened. Counting at the model boundary exaggerated the cost of rejected settings.",
+    "evidence": "At b9bb2a5 an explicit model run with the correct trust pin and no key printed 1 HTTP calls. The same standalone file now reports zero.",
+    "serves": {
+      "advance": "ADV-CORE-017",
+      "question": 3
+    }
+  }
+]

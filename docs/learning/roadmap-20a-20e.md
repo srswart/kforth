@@ -2,7 +2,7 @@
 
 Five experiments before [Phases 20A–20E](../roadmap.md#phase-20a). These exercises were first verified at `884d013`. Start a fresh `kforth repl` or `cargo run --locked --offline --quiet -- repl` for each block. Enter one line at a time. The top of the stack is on the right.
 
-The examples run today. Phases 20A–20C support [test declarations](phase-20a.md), [contracts and laws](phase-20b.md) and [offline goal solving](phase-20c.md). [Model proposals and their evaluation](../tech-direction/specifications-and-synthesis.md#20d--model-requests-and-evaluation) remain planned. Predict each stack before reading the [worked answers](roadmap-20a-20e-answers.md).
+The examples run today. Phases 20A–20C support [test declarations](phase-20a.md), [contracts and laws](phase-20b.md) and [offline goal solving](phase-20c.md). [Model proposals and a local pilot](phase-20d.md) are available. The formal comparison remains open. Predict each stack before reading the [worked answers](roadmap-20a-20e-answers.md).
 
 ## Experiment A
 

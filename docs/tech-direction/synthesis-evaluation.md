@@ -1,6 +1,6 @@
 # When should a host rely on a solved word?
 
-**Proposed Phase 20D protocol. No trial has run.** Freeze the decision rule, models, evidence policy and workload before generating answers. [Design](specifications-and-synthesis.md#20d--model-requests-and-evaluation) · [Advances](../roadmap.md#phase-20d) · [Phase 14A baseline](../evaluations/phase-14a.md)
+**Phase 20D decision protocol.** The [local pilot](../evaluations/phase-20d.md) exercises the machinery. The formal comparison still needs fresh independent human oracles and the hosted condition. Host integration is on hold. Freeze the decision rule, models, evidence policy and workload before generating answers. [Design](specifications-and-synthesis.md#20d--model-requests-and-evaluation) · [Advances](../roadmap.md#phase-20d) · [Phase 14A baseline](../evaluations/phase-14a.md)
 
 ## Three audiences for examples
 

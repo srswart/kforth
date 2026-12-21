@@ -20,6 +20,10 @@ The [seven checks](specifications-and-synthesis.md#the-acceptance-gate) include 
 
 A saved row records qualified name, canonical specification digest, vocabulary digest, body and digest, policy and seeds, counts and proposer metadata. Treat the row as untrusted input. Recheck the specification and verify the body against the current vocabulary and behavior on executable reads. Static editor reads also require matching vocabulary. Accepted words lower to ordinary definitions. No solver runs inside the emitted program. See [usage](../development.md#solve-a-goal-offline) and [evidence](../evaluations/phase-20c.md).
 
+### Native model fallback
+
+Only `kforth solve … --model` enables a configured model fallback. Both provider formats return an untrusted body to the ordinary gate. The first acceptance ends model search. A passing enumeration needs no HTTP. Only explicit file replay compares several passing proposals. A saved model answer uses the same lock format with optional model identity. Verification requires no connection or key. The browser supports offline solutions only. See [configuration and limits](../development.md#try-a-model-proposal).
+
 ## Test declarations
 
 A named `test:` block contains one or more `T{ actual -> expected }T` assertions and ends in `;`. Names identify private tests and are unique ignoring ASCII case within each module. The case-insensitive spellings `T{`, `}T`, `->` and `trap` are now reserved. Rename any old definitions with those names. Quoted text and comments retain their usual meaning.

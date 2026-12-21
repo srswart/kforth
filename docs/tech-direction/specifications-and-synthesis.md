@@ -1,6 +1,6 @@
 # Tests, invariants and word synthesis
 
-**Phases 20A–20C implemented. Phases 20D–20E proposed.** See the [current goal syntax and limits](prototype-contract.md#goal-words) and [offline verification results](../evaluations/phase-20c.md). See the [test verification report](../evaluations/phase-20a.md). A programmer should be able to test an ordinary word, add a contract and search for counterexamples without ever generating code. A goal adds one question. Can a bounded search find a body that passes those same checks?
+**Phases 20A–20C implemented. Phase 20D has native model proposals and a local pilot. Phase 20E is on hold.** See the [pilot decision](../evaluations/phase-20d.md). See the [current goal syntax and limits](prototype-contract.md#goal-words) and [offline verification results](../evaluations/phase-20c.md). See the [test verification report](../evaluations/phase-20a.md). A programmer should be able to test an ordinary word, add a contract and search for counterexamples without ever generating code. A goal adds one question. Can a bounded search find a body that passes those same checks?
 
 This review translates Shawn Swart’s *kforth design: tests, invariants and AI word synthesis* (20 December 2026) to the tree at `884d013`. The current implementation also supports [contracts and laws](prototype-contract.md#contracts-and-laws). For running code see the [five experiments](../learning/roadmap-20a-20e.md). [Roadmap and advances](../roadmap.md#phase-20a) · [Evaluation protocol](synthesis-evaluation.md) · [Current language](prototype-contract.md)
 
@@ -141,6 +141,8 @@ A `Candidate` contains body text only. Enumerate shortest first through six word
 - Keep syntax and checker in memory. The [new synth component](../../arrive/systems/081-freecast-core/components/synth.yaml) owns requests, search, verification and evidence. The driver owns file access, settings and command dispatch. Compile transport only for the native solve path. The browser may display test and law results and enumerate locally in a cancellable worker. Zed follows compiler diagnostics and explicitly run results by revision. Typing never launches a search, test suite or HTTP request.
 
 ## 20D · Model requests and evaluation
+
+The [native implementation](../development.md#try-a-model-proposal) supports explicit fallback. The [pilot](../evaluations/phase-20d.md) uses separate local conditions.
 
 Try enumeration first. Only an explicitly enabled native solve can proceed to configured HTTP. Require trust in the endpoint before reading a secret or transmitting source. Never let an untrusted checkout redirect credentials. Accept OpenAI-compatible chat and Anthropic Messages adapters. `kforth.solve.toml` names the endpoint, model and environment variable. Never persist the key. Offline mode admits only enumeration and replay. Limit requests, response bytes, tokens, elapsed time and attempts independently.
 

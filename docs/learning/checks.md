@@ -597,6 +597,17 @@ Use `kforth repl` for T64 and D64. For R64 and W64 put each goal in its own fres
 | R64 | `& len nip` consumes the loan and drops the owner below the length. | `& swap drop` tries to drop the owner at byte 7 while the loan from byte 0 lives. `& len` leaves two values. |
 | W64 | `goal: size ( String -- i32 ) using: & len nip T{ "hé" string size -> 3 }T ;` | Expecting 2 counts characters. No candidate in the bounded search passes that expectation. |
 
+## Phase 20D · Model proposals and scoring
+
+Use the [public controls](phase-20d.md). The pilot tasks are reserved and excluded from practice.
+
+| ID | Worked answer | Counterexample |
+| --- | --- | --- |
+| T65 | 10 becomes 18 or 17. Only `7 +` passes. Replay sends zero requests. | An earlier failing body cannot win a tie. |
+| D65 | 37 should become 38. The candidate returns 1. This is a false acceptance. | Calling it a checker failure ignores that the stack effect is valid. |
+| R65 | Keep only `Withheld` as failure feedback alongside the previous public proposal. Check that distinctive hidden values and locations are absent from both serialized prompts. | Deleting only the expected value leaves the input exposed. |
+| W65 | `test: negative T{ -6 adjust -> -5 }T ;` passes with `: adjust ( i32 -- i32 ) 1+ ;`. Risk is 2/31 or about 6.5%. | `drop 1` fails. Using 2/48 masks the risk. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

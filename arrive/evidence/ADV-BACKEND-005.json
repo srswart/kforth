@@ -25,8 +25,8 @@
     "advance": "ADV-BACKEND-005",
     "kind": "coupled",
     "basis": "read",
-    "body": "Both 0.240.0 archives identify the same upstream revision in .cargo_vcs_info.json. The kit carries the workspace MIT text from that revision. Cargo can update the two packages independently of that file.",
-    "evidence": "https://github.com/bytecodealliance/wasm-tools/blob/dafe42f8f543ca76429d5ef7b5e84f41ae8e73fe/LICENSE-MIT",
+    "body": "The kit carries the workspace MIT text for wasm-tools. Both 0.240.0 archives point at dafe42f and wasmparser 0.228.0 points at e662358. I checked the latter revision’s license byte for byte against the copy here. Cargo can change either pin independently.",
+    "evidence": "https://github.com/bytecodealliance/wasm-tools/blob/dafe42f8f543ca76429d5ef7b5e84f41ae8e73fe/LICENSE-MIT and https://github.com/bytecodealliance/wasm-tools/blob/e66235859a6ec0502bf6f9dcc358953eda4cafcc/LICENSE-MIT",
     "also": ["Cargo.lock"]
   },
   {

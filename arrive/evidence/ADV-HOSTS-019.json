@@ -1,0 +1,16 @@
+[
+  {
+    "file": "tests/synthesis/report.py",
+    "quote": "    require(len(stages['accepted']) == accepted, 'unexpected selection count')",
+    "kind": "tried",
+    "topic": "change-safety",
+    "basis": "observed",
+    "advance": "ADV-HOSTS-019",
+    "body": "My first unscorable fixture changed only the final label. It still had a checker rejection in the attempt history, which meant I was testing an inconsistent log instead of a missing oracle verdict.",
+    "evidence": "The first test_incomplete_is_not_a_negative run failed on the selection count. Marking the gate event accepted made the test reach the intended indeterminate outcome.",
+    "serves": {
+      "advance": "ADV-HOSTS-019",
+      "question": 3
+    }
+  }
+]

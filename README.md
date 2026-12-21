@@ -126,6 +126,8 @@ In the offline playground choose **Examples → Goal words → Solve → Run**. 
 
 [How the solver works](docs/learning/phase-20c.md) · [Replay a proposal](docs/development.md#solve-a-goal-offline) · [Verification results](docs/evaluations/phase-20c.md)
 
+The native CLI can also [request a proposal from a trusted model](docs/development.md#try-a-model-proposal) after enumeration exhausts. This requires explicit opt-in. [Lessons 135–139](docs/learning/phase-20d.md) explain the checks and [pilot results](docs/evaluations/phase-20d.md).
+
 ## Use a file
 
 In the binary kit, try `kforth check math.kf`. In a source checkout use `kforth check examples/math.kf`. Replace `math.kf` with the path to your own program as needed.
