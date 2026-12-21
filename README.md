@@ -114,6 +114,12 @@ test: squares T{ 7 square -> 49 }T T{ 1 0 / -> trap }T ;
 
 Each side starts with empty stacks. Tests discard changes to the running session. See the [five runners](docs/development.md#run-kforth-tests) and [Lessons 104–110](docs/learning/phase-20a.md).
 
+## Check a contract
+
+Try `kforth test examples/contracts.kf --seed 42`. The [sample](examples/contracts.kf) has two fixed assertions and one generated law. In the offline playground choose **Examples → Contracts and laws → Test**. Replace `max` with `min` and follow the failing guarantee to its caller.
+
+The interpreter and tests always check contracts. Builds check syntax, ownership and purity, then omit the runtime checks unless you add `--contracts=trap`. See [Lessons 111–121](docs/learning/phase-20b.md).
+
 ## Use a file
 
 In the binary kit, try `kforth check math.kf`. In a source checkout use `kforth check examples/math.kf`. Replace `math.kf` with the path to your own program as needed.

@@ -57,7 +57,7 @@
   },
   {
     "file": "src/tooling/lsp/mod.rs",
-    "quote": "                if self.requests.is_empty() && self.docs.as_ref().unwrap().pull {",
+    "quote": "                    && self.docs.as_ref().unwrap().pull",
     "advance": "ADV-TOOLING-003",
     "serves": {
       "advance": "ADV-TOOLING-003",

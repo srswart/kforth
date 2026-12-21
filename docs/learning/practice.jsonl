@@ -246,3 +246,7 @@
 {"id":"D62","version":"0.12.0","kind":"diagnose","prompt":"Why does test: missing T{ 1 / -> trap }T ; fail before any trap can be observed? Give one example that really traps and one that returns normally."}
 {"id":"R62","version":"0.12.0","kind":"repair","prompt":"Repair test: size T{ \"hé\" string & len -> 2 }T ; without changing the text. Identify the ownership error and the separate arithmetic mistake."}
 {"id":"W62","version":"0.12.0","kind":"write","prompt":"Write a named test with two assertions. Verify the full stack after 5 9 swap and expect division by zero. Give a wrong expectation that the same stack sum would miss."}
+{"id":"T63","version":"0.12.0","kind":"trace","prompt":"Enter 7 variable saved, then : f ( x i32 -- r i32 ) ensures{ r x = } 9 saved ! 1+ ; then 42, then 3 f, then saved @. Predict the final stack. What changes if the guarantee becomes r x 1+ = ?"}
+{"id":"D63","version":"0.12.0","kind":"diagnose","prompt":"Why does law: tiny ( n i32 -- i32 ) assume{ n 0= } n 0= ; fail at seed 42 despite every applicable case passing? Change both comparisons to give adequate coverage."}
+{"id":"R63","version":"0.12.0","kind":"repair","prompt":"Repair : keep ( s String -- r String ) requires{ s len } ensures{ s len } ; without copying the owner. Check it on \"hé\" and on the empty string."}
+{"id":"W63","version":"0.12.0","kind":"write","prompt":"Write a law that generates positive integers and checks that adding zero preserves each one. Predict a reduced witness after replacing addition of zero with addition of one."}

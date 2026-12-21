@@ -278,7 +278,11 @@ The [debug adapter](tech-direction/debug-adapter.md) launches a fresh interprete
 
 The checker produces a private plan of integer comparisons and expected runtime traps. The [interpreter](../src/runtime/assertions.rs) and [compiled runners](../src/driver/test.rs) share the comparison logic. A test file can omit `main` and exports. The [conformance report](evaluations/phase-20a.md) includes deliberately wrong answers and repeat runs after editing the same file.
 
-### Phases 20B–20E · Proposed specifications and synthesis
+### Phase 20B · Contracts and reproducible laws
+
+Private checked clauses preserve the ordinary stack language. A precondition may borrow an owner briefly. A postcondition can compare a returned value with the original integer even after a loop. One versioned [law runner](../src/runtime/laws.rs) supplies tuples to all five paths. The interpreter, tests and editor test actions enforce checks. Release builds opt in with `--contracts=trap`. [Implementation and replay evidence](evaluations/phase-20b.md).
+
+### Phases 20C–20E · Proposed synthesis
 
 The [design review](tech-direction/specifications-and-synthesis.md) adds independently useful tests, private contract checks and reproducible laws before any proposal mechanism. A goal supplies one word’s specification. The checker still decides what the body may do. The new [synth component](../arrive/systems/081-freecast-core/components/synth.yaml) proposes and verifies candidates. Ordinary commands revalidate locked bodies offline, without invoking a proposer. Keep filesystem and model access outside the parser and checker.
 

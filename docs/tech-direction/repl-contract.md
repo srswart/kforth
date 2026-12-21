@@ -10,6 +10,8 @@ Submit `test: pair T{ 1 2 swap -> 2 1 }T ;` in the terminal or browser console. 
 
 Loading editor source checks its tests. The next console suite runs only its own assertions. A failed assertion includes its span and both outcomes. The previous prompt stack remains available. See [Lessons 104–106](../learning/phase-20a.md).
 
+Submit `law: positive ( n i32 -- i32 ) assume{ n 0> } n 0> ;` to check 256 attempts with seed 42. A law submitted at the prompt probes the current session just like a test. Use the separate **Test** action to exercise all the declarations in an editor project on fresh state. Stopping a test leaves the console session untouched. [Contracts and laws](prototype-contract.md#contracts-and-laws).
+
 ## What a submission can do
 
 A submission contains zero or more typed definitions or declarations followed by an optional expression. Definitions can call earlier words. A name can be defined once per namespace in a session. The expression starts with the current stack and may leave any number of values. A definition still has its own declared inputs and at most one output. A plain expression is specific to interactive mode.

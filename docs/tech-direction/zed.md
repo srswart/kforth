@@ -35,6 +35,14 @@ The extension discovers `kforth` on the worktree PATH. Use an installation outsi
 
 Try **kforth · Guard** for [three visits to `share`](../learning/phase-20.md#102--why-did-this-reference-expire) or **kforth · Combined libraries** for `[ 20 ]`. Save the caller and libraries before launching. Stop and relaunch after editing a paused program. The [debug adapter](debug-adapter.md) supports the checked interpreter, read-only inspection and a single visible thread. It rejects attach, arbitrary evaluation and compiled targets.
 
+## Run tests and laws
+
+With a Phase 20B build, open [contracts.kf](../../examples/contracts.kf). Replace `max` with `min`. Opening, editing and requesting diagnostics only check the source. Open Zed’s code actions and choose **Run kforth tests and laws**. The command runs the current root with its attached libraries and seed 42. A failure is marked `kforth test`. Clients supporting related information also get a link to the caller. Repair the source and the previous result clears. Request the action again to rerun.
+
+The service advertises `kforth.test`. Use the arguments supplied by the code action, which identify the URI, document version and workspace revision. An edit invalidates a previous action. Pull clients can request a fresh diagnostic report after the command. For a different seed, use `kforth test examples/contracts.kf --seed 99` in the terminal.
+
+The local grammar recognizes law signatures. The development extension keeps its published grammar pin until the new grammar is published. The [stdio transcript](../../tests/lsp.rs) exercises the server independently of editor installation.
+
 ## Use another project
 
 Standalone `.kf` files need no library settings. For multiple files, put a strict JSON object in `.zed/kforth.json`. Each caller lists all of its dependencies, including transitive ones. Paths use forward slashes relative to the root.

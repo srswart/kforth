@@ -12,6 +12,26 @@ Each expression starts with empty data and return stacks. Finish with the same n
 
 `kforth check` validates test declarations. `kforth build` leaves them and test-only helpers out of the result. `kforth test` runs them and discards changes after each side. See the [example suite](../../examples/assertions.kf), [command guide](../development.md#run-kforth-tests) and [prompt rules](repl-contract.md#testing-a-session).
 
+## Contracts and laws
+
+```forth
+: step ( x i32 -- r i32 ) requires{ x 0> } ensures{ r x 1+ = } 1+ ;
+test: step-zero T{ 0 step -> trap }T ;
+law: forward ( n i32 -- i32 ) assume{ n 0> } n step n 1+ = ;
+```
+
+Ordinary definitions, including exports, can put an optional name before each type. Anonymous signatures still work. Slot names are ASCII case-insensitive, must be used and cannot shadow a word or another slot. A body has the same stack effect as before. Names are available only in private clauses. The spellings `requires{`, `ensures{`, `law:` and `assume{` are reserved. Use whitespace around the closing brace. Each clause occurs at most once, immediately after the signature, in the order shown.
+
+A precondition sees input integers and temporary shared reads of resources. A postcondition sees saved entry integers and the result. Refer to an owned result by its new name. An input owner cannot be retained for a later check. Each predicate starts with empty data and return stacks and must consume all loans and leave exactly one integer. Pure arithmetic, control flow, comparisons, shared inspections and reviewed read-only bindings can participate. The checker follows helpers and possible execution tokens and rejects mutable cells, output, exclusive access, UI, tasks, channels, caller-dependent depth and unreviewed operations. An assumption follows the same purity rule.
+
+Zero fails a contract. The interpreter checks at entry and before committing the result, including nested calls. A failed check identifies the clause and the call. The session keeps its previous stack, storage and output. Each compiled test enforces the same checks. Ordinary builds erase the checks by default. The [build mode](../development.md#replay-a-law) applies to exports too. Instrumented Wasm provides `__kf_contract()` and `__kf_call()` for programs with contracts. Read these after a trap, before the next invocation. A clause value of zero indicates no recorded contract failure. Nonzero offsets are one-based UTF-8 byte positions in the assembled source. A direct host invocation has no source call site.
+
+A law has named inputs and one unnamed `i32` result. Its optional assumption and its body read generated slots on independent empty stacks. A false assumption discards the attempt. A false body or guest trap fails the law. Each trial starts at the same baseline. A law may call a stateful implementation under test. Input types are integers and finite records made of integers. Tuples flatten nested fields in declaration order, up to 1,000 integers per law. The suite and its private helpers have no ordinary exports.
+
+Generator v1 produces 256 tuples. Its edge list begins with signed minimum and maximum, −1, 0, 1. For exponents 0 through 30 it adds the positive power, then its negative, each followed by its lower and upper neighbors, skipping repeats. For draw i and field j, both zero-based, the first 181 draws use `(i + 37j) mod 181`. Subsequent fields take the high signed half of successive SplitMix64 outputs, starting from the printed seed for each law. More than 90 percent discarded or zero applicable draws cannot pass. The first failure is reduced by testing zero, successive signed halves and a step toward zero, in order of magnitude. The runner cycles through fields with a budget of 256 additional tuples and retains the same failure class. The result can still have a smaller witness.
+
+[Worked examples](../learning/phase-20b.md) · [Replay controls](../evaluations/phase-20b.md)
+
 ## First milestone · math.kf
 
 ```forth

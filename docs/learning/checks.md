@@ -575,6 +575,17 @@ Use the [test exercises](phase-20a.md) for the implementation trace.
 | R62 | `test: size T{ "hé" string & len nip -> 3 }T ;` | `len` consumes the loan but leaves its owner. `nip` drops that owner. With 2 as the expectation, the three UTF-8 bytes produce a mismatch. |
 | W62 | `test: pair T{ 5 9 swap -> 9 5 }T T{ 1 0 / -> trap }T ;` | Expecting `5 9` has the same sum and reverses the two slots. One case fails and the trap case still passes. |
 
+## Phase 20B · Contracts and laws
+
+Run each in a fresh prompt. These [lesson controls](phase-20b.md) are public. Keep future evaluation items separate.
+
+| ID | Worked answer | Control |
+| --- | --- | --- |
+| T63 | `[ 42, 7 ]` after the failed guarantee. The repaired version gives `[ 42, 4, 9 ]`. | Predicting 9 after failure assumes the tentative store was committed. |
+| D63 | Only zero applies, so 255 discards exceed 90 percent. Change both comparisons to `0>`. | At seed 42, 125 cases apply and 131 are discarded. Changing only the assumption now fails on 1. |
+| R63 | `: keep ( s String -- r String ) requires{ s len } ensures{ r len } ;` | `"hé" string keep & len nip` leaves 3. `"" string keep` fails before the body. Reading s in the guarantee would retain a consumed owner. |
+| W63 | `law: add-zero ( n i32 -- i32 ) assume{ n 0> } n 0 + n = ;` | `n 1 + n =` fails and reduces to `[1]`. Zero would violate the assumption. |
+
 ## A future small-model trial
 
 For the completed Phase 14 baseline see the [trial report](../evaluations/phase-14.md) and [scoring controls](../../tests/evaluation/README.md). The guidance below also applies to future comparisons.

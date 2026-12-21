@@ -1,8 +1,8 @@
 # Tests, invariants and word synthesis
 
-**Phase 20A implemented. Phases 20B–20E proposed.** See the [test verification report](../evaluations/phase-20a.md). A programmer should be able to test an ordinary word, add a contract and search for counterexamples without ever generating code. A goal adds one question. Can a bounded search find a body that passes those same checks?
+**Phases 20A and 20B implemented. Phases 20C–20E proposed.** See the [test verification report](../evaluations/phase-20a.md). A programmer should be able to test an ordinary word, add a contract and search for counterexamples without ever generating code. A goal adds one question. Can a bounded search find a body that passes those same checks?
 
-This review translates Shawn Swart’s *kforth design: tests, invariants and AI word synthesis* (20 December 2026) to the tree at `884d013`. Only the test syntax and runners in 20A are available. For running code see the [five experiments](../learning/roadmap-20a-20e.md). [Roadmap and advances](../roadmap.md#phase-20a) · [Evaluation protocol](synthesis-evaluation.md) · [Current language](prototype-contract.md)
+This review translates Shawn Swart’s *kforth design: tests, invariants and AI word synthesis* (20 December 2026) to the tree at `884d013`. The current implementation also supports [contracts and laws](prototype-contract.md#contracts-and-laws). For running code see the [five experiments](../learning/roadmap-20a-20e.md). [Roadmap and advances](../roadmap.md#phase-20a) · [Evaluation protocol](synthesis-evaluation.md) · [Current language](prototype-contract.md)
 
 | Design phase | Scheduled phase | Observable exit |
 | --- | --- | --- |
@@ -59,6 +59,8 @@ Start each side at the same baseline and discard both outcomes after observation
 Compiled harnesses run each side in a fresh process. The native and WASI binaries take a probe number. Node instantiates each Wasm module and calls its private test harness exports. Bound runs and preserve both stacks in failure reports. Missing tools fail explicitly. Normal builds omit test exports, laws and unused helpers. These five runner choices differ from the project's five user surfaces. Also check terminal and browser sessions for continuation, cancellation and rollback.
 
 ## 20B · Contracts and laws
+
+The [implementation report](../evaluations/phase-20b.md) records the checked controls and replay procedure. Private quotations are inlined between `ContractStart` and `ContractCheck` with fresh slot IDs. The debugger suspends the outer stack. This keeps the caller’s budget and word indices stable. The [language reference](prototype-contract.md#contracts-and-laws) specifies the generator and limits.
 
 ```forth
 : limit ( v i32 lo i32 hi i32 -- r i32 )
@@ -182,4 +184,4 @@ The original 40 records contain 38 implementation advances, one data enablement 
 | 20D | ADV-HOSTS-017 prepares the data, ADV-HOSTS-018 verifies the scorer and ADV-HOSTS-019 is the required quality and performance evaluation. Record a security review of the outbound request boundary before any live trial. |
 | 20E | A positive 20D result answers the quality question only. A separate trust investigation is warranted before enabling delivery to non-verifying devices. Establish the receiver’s trust roots, freshness, revocation and offline failure policy before ADV-SYNTH-007. Keep that route disabled without evidence. |
 
-These are decision points for the later phases. Their implementation and any new investigation records remain outside 20A.
+These are decision points for the later phases. Their implementation and any new investigation records remain outside 20A and 20B.

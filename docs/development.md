@@ -2,7 +2,7 @@
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
-**Learning how the compiler works?** Start with [110 lessons and 248 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
+**Learning how the compiler works?** Start with [121 lessons and 252 practice prompts](learning/README.md). They cover parsing, checked stack effects, ownership, code generation and rollback.
 
 Use stable Rust with Cargo and a native linker. Development on Linux used rustc and Cargo 1.100.1. The compiler uses `serde_json` to read Cargo build messages. Run `cargo fetch --locked` once from this directory before going offline. Generated packages carry their own lockfiles. See [dependency preparation](tech-direction/rust-bindings.md#frozen-packages).
 
@@ -177,6 +177,22 @@ kforth test examples/assertions.kf --target wasm-direct
 Expect `15 passed, 0 failed` on each path. Native, WASI and `wasm` use Cargo with frozen dependencies. Install the corresponding Rust targets for WASI and Wasm. Put `wasmtime` on PATH for WASI, and `node` for both Wasm routes. Direct Wasm needs no Cargo. A compiled run needs a writable working directory. Its private harness runs each side in a fresh process with a 10-second execution timeout. Only a guest runtime failure can match `trap`. Missing tools, build failures and timeouts fail the command.
 
 File tests accept the same `--lib` and `--stdlib` inputs as `check`. Project and bundle selection also work with `test`. Failed cases print locations, expected and actual outcomes and the suite totals on standard error. Missing tests and failed runs exit unsuccessfully. Use `check` to check the source without executing assertions. See the [language rules](tech-direction/prototype-contract.md#test-declarations) and [verification report](evaluations/phase-20a.md).
+
+## Replay a law
+
+```sh
+kforth test examples/contracts.kf --seed 42
+kforth test examples/contracts.kf --target native --seed 42
+kforth test examples/contracts.kf --target wasi --seed 42
+kforth test examples/contracts.kf --target wasm --seed 42
+kforth test examples/contracts.kf --target wasm-direct --seed 42
+```
+
+Expect `132 discarded, 124 applicable` and `3 passed, 0 failed`. The two assertions and one law each count once. Keep the whole source, dependencies, generator version and decimal unsigned 64-bit seed. Version 1 defaults to 42. Repeat on a different target with the same seed. The [report](evaluations/phase-20b.md) includes a failing control. Generated cases are batched within the runner’s ten-second process deadline. Each tuple receives fresh guest state. A host timeout fails the run.
+
+Build options apply to ordinary files, projects and bundles. Use `kforth build program.kf --target wasm-direct --contracts=trap` to keep checks. The default `--contracts=off` applies even to public exports. Both modes check every clause statically. Contracts describe programmer obligations. Keep any required validation of external data in the body. A test invocation rejects build flags and always checks contracts.
+
+The playground’s **Test** action runs the current project offline. Use the seed field to replay, or press **Stop** to abandon the worker. The [Zed code action](tech-direction/zed.md#run-tests-and-laws) runs against the latest checked editor snapshot.
 
 ## Try tasks and channels
 

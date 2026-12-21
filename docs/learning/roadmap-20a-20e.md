@@ -2,7 +2,7 @@
 
 Five experiments before [Phases 20A–20E](../roadmap.md#phase-20a). These exercises were first verified at `884d013`. Start a fresh `kforth repl` or `cargo run --locked --offline --quiet -- repl` for each block. Enter one line at a time. The top of the stack is on the right.
 
-The examples run today. Phase 20A now supports [test declarations](phase-20a.md). The remaining [specification and solve features](../tech-direction/specifications-and-synthesis.md) are proposed. Predict each stack before reading the [worked answers](roadmap-20a-20e-answers.md).
+The examples run today. Phases 20A and 20B support [test declarations](phase-20a.md) and [contracts and laws](phase-20b.md). The remaining [specification and solve features](../tech-direction/specifications-and-synthesis.md) are proposed. Predict each stack before reading the [worked answers](roadmap-20a-20e-answers.md).
 
 ## Experiment A
 
@@ -15,7 +15,7 @@ The examples run today. Phase 20A now supports [test declarations](phase-20a.md)
 .s
 ```
 
-How many bytes does `len` count? Does the failed calculation leave its operands behind? The proposed `T{ ... -> ... }T` runner needs a stronger rule than an ordinary prompt. What must it do after a passing assertion?
+How many bytes does `len` count? Does the failed calculation leave its operands behind? The `T{ ... -> ... }T` runner needs a stronger rule than an ordinary prompt. What must it do after a passing assertion?
 
 [Check A](roadmap-20a-20e-answers.md#answer-a)
 
@@ -29,7 +29,7 @@ How many bytes does `len` count? Does the failed calculation leave its operands 
 0 10 <= 10 0 <=
 ```
 
-Trace both stacks. Which call would violate the proposed `requires{ lo hi <= }`? What would change if a law used the same comparison in `assume{ }`? Reduce the reversed bounds to a smaller counterexample while keeping their order reversed.
+Trace both stacks. Which call would violate the `requires{ lo hi <= }`? What would change if a law used the same comparison in `assume{ }`? Reduce the reversed bounds to a smaller counterexample while keeping their order reversed.
 
 [Check B](roadmap-20a-20e-answers.md#answer-b)
 
