@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-21T18:22:44Z'
+  updated_at: '2026-12-21T19:14:26Z'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -1580,3 +1580,121 @@ passes:
             owner: "081-freecast"
             dependencies: ["ADV-ARM64-013", "ADV-ARM64-014"]
             notes: "A release decision states the qualified features, OS range, residual issues and measured performance against Rust-backed native."
+  - id: pass-linux-native-direct
+    title: Direct GNU/Linux commands for AArch64 and x86-64
+    order: 23
+    phases:
+      - id: phase-linux-foundation
+        title: Shared native ABI and ELF linking
+        order: 43
+        items:
+          - id: "ADV-LINUX-001"
+            advance_id: "ADV-LINUX-001"
+            title: "Preserve the checked native word interface across emitters"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-ARM64-012", "ADV-ARM64-015"]
+            notes: "Identify the checked data shared by the Mac and Linux emitters and isolate it behind existing frontend and backend interfaces."
+          - id: "ADV-LINUX-002"
+            advance_id: "ADV-LINUX-002"
+            title: "Build a host-matched runtime and stage Linux ELF links"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-LINUX-001"]
+            notes: "Provide an internal Linux link path that takes checked assembly, the C entry and the bundled archive for one GNU target."
+          - id: "ADV-LINUX-003"
+            advance_id: "ADV-LINUX-003"
+            title: "Qualify the C and assembly boundary on both Linux architectures"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-LINUX-002"]
+            notes: "Demonstrate the common private word signature against independently compiled C on both GNU/Linux hosts before enabling public commands."
+      - id: phase-linux-integer
+        title: Integer commands on AArch64 and x86-64
+        order: 44
+        items:
+          - id: "ADV-LINUX-004"
+            advance_id: "ADV-LINUX-004"
+            title: "Emit GNU/Linux AArch64 integer commands"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-LINUX-003"]
+            notes: "Expose the proposed arm64-linux-direct build target on matching AArch64 GNU/Linux hosts."
+          - id: "ADV-LINUX-005"
+            advance_id: "ADV-LINUX-005"
+            title: "Emit System V x86-64 integer commands"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-LINUX-003"]
+            notes: "Expose the proposed x86_64-linux-direct build target on matching x86-64 GNU/Linux hosts."
+          - id: "ADV-LINUX-006"
+            advance_id: "ADV-LINUX-006"
+            title: "Qualify the public integer build and failure paths"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-LINUX-004", "ADV-LINUX-005"]
+            notes: "Qualify both Linux public drivers against the same integer and output contract, and preserve the passing Mac route."
+      - id: phase-linux-parity
+        title: Owned values, concurrency and portable vocabulary
+        order: 45
+        items:
+          - id: "ADV-LINUX-007"
+            advance_id: "ADV-LINUX-007"
+            title: "Run owned resources and compiled probes on both Linux CPUs"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-LINUX-006"]
+            notes: "Build and test cells, strings, buffers, byte spans and ownership-preserving calls through the Linux commands and probe hosts."
+          - id: "ADV-LINUX-008"
+            advance_id: "ADV-LINUX-008"
+            title: "Lower aggregates, execution tokens and bindings on Linux"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-LINUX-007"]
+            notes: "Execute the specialized record, collection, token and binding operations used by the portable native dictionary on either CPU."
+          - id: "ADV-LINUX-009"
+            advance_id: "ADV-LINUX-009"
+            title: "Preserve contracts, laws and worker transfers on Linux"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-LINUX-008"]
+            notes: "Give compiled assertions, seeded laws, tasks and channels the native outcomes, diagnostics and cleanup behavior on both Linux targets."
+          - id: "ADV-LINUX-010"
+            advance_id: "ADV-LINUX-010"
+            title: "Replay the downstream bowling scorer on Linux"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-LINUX-007"]
+            notes: "Verify the real consumer scoring behavior on both CPU families, including exact reply bytes and recovery after a rejected request."
+          - id: "ADV-LINUX-011"
+            advance_id: "ADV-LINUX-011"
+            title: "Audit the complete portable vocabulary on each Linux CPU"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-LINUX-008", "ADV-LINUX-009", "ADV-LINUX-010"]
+            notes: "Publish per-architecture parity matrices and a disposition for each difference against Rust-backed native and the existing Wasm policies."
+      - id: phase-linux-delivery
+        title: Offline installation, release safety and performance
+        order: 46
+        items:
+          - id: "ADV-LINUX-012"
+            advance_id: "ADV-LINUX-012"
+            title: "Install matched offline GNU/Linux kits"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-LINUX-011"]
+            notes: "An installed compiler links commands on its matching architecture without Cargo or rustc and a copied program runs on the demonstrated Linux baseline."
+          - id: "ADV-LINUX-013"
+            advance_id: "ADV-LINUX-013"
+            title: "Evaluate Linux artifact publication and runtime safety"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-LINUX-012"]
+            notes: "Demonstrate that failed or overlapping Linux builds preserve a complete installed command and bound resource cleanup on each architecture."
+          - id: "ADV-LINUX-014"
+            advance_id: "ADV-LINUX-014"
+            title: "Measure Linux performance and decide release per target"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-LINUX-013"]
+            notes: "Make an independent opt-in release or deferral decision for each GNU/Linux target from behavioral, compatibility and same-host performance evidence."

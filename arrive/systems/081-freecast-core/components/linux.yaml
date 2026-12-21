@@ -1,0 +1,27 @@
+component:
+  id: linux
+  name: "Direct native commands for GNU/Linux"
+  type: library
+  owners:
+    - team: 081-freecast
+  stage: incubating
+
+selectors:
+  paths:
+    - "src/backend/linux_direct/**"
+    - "src/driver/build/linux_direct.rs"
+    - "tests/linux_direct/**"
+    - "docs/tech-direction/linux-native-direct.md"
+  build_modules: []
+  tags: []
+  contracts: []
+
+interfaces:
+  - Checked native command and probe entry points for AArch64 and x86-64 GNU/Linux
+  - Host-matched ELF link, embedded runtime and installed kit contract
+
+invariants:
+  - The frontend validates source effects and loans before native lowering.
+  - Command status, cell results, diagnostics and committed output match the native oracle.
+  - Each published executable and its runtime target the selected Linux architecture and libc.
+  - An unsuccessful build cannot publish a partial artifact or report a stale success path.
