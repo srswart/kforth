@@ -71,7 +71,7 @@ Local review unit `bf6506c` scored 36 against its parent. The full extension sco
 
 ## Changes Made
 
-Prepared separate formal and exploratory profiles, sealed generation settings, proxy-aware read-only checks and conservative accounting. The approved formal corpus, prices, data terms and spend are outstanding.
+Prepared separate formal and exploratory profiles, sealed generation settings, proxy-aware read-only checks and conservative accounting. The user approved a $5 USD total ceiling on 2026-12-21. The reviewed formal corpus, confirmed token prices, approved data terms and authorization of the frozen run are outstanding.
 
 ## Check for Understanding
 
