@@ -161,3 +161,21 @@ pub(super) fn publish(path: &Path, mode: LockMode, bytes: &[u8]) -> io::Result<(
     }
     result
 }
+
+#[cfg(test)]
+mod tests{
+ use super::*;
+ #[test]
+ fn separate_headers_and_interrupted_publication(){
+ let lib=format!("{HEADER}root demo\n");
+ assert_eq!(lines(&lib,HEADER).unwrap().collect::<Vec<_>>(),["root demo"]);
+ for bad in ["kforth-solve 1 sha256\n","kforth-lock 1 sha256\r\n","kforth-lock 1 sha256\nroot demo"]{assert!(lines(bad,HEADER).is_err());}
+ let dir=std::env::temp_dir().join(format!("kf-atomic-{}",std::process::id()));fs::create_dir(&dir).unwrap();
+ let path=dir.join("kforth.lock");
+ publish(&path,LockMode::Create,lib.as_bytes()).unwrap();
+ assert!(commit(&path,LockMode::Update,b"new",||Err(io::Error::other("cancelled"))).is_err());
+ assert_eq!(read_lock(&path).unwrap(),lib);
+ assert_eq!(fs::read_dir(&dir).unwrap().count(),1);
+ fs::remove_file(&path).unwrap();fs::remove_dir(dir).unwrap();
+ }
+}
