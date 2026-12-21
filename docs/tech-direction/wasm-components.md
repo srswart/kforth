@@ -57,6 +57,8 @@ Stage 1 ships in this checkout. Stages 2–5 remain planned.
 
 With each shipping stage add a tested example to the canonical `docs/llm-guide.md` and verify it from a freshly initialized project. At the first delivery make the three referenced language, library and specification guides accessible offline from that project, with working local links or equivalent self-contained reference sections. Preserve customized guides. Keep unsupported features clearly marked in the installed guide. The final consumer gate runs the downstream scoring fixtures over HTTP using only kforth application sources.
 
+The first downstream handler now supplies concrete Stage 5 fixtures for quoted JSON, UTF-8 byte access, decimal output and parser state. Its test generator and outstanding coverage questions are recorded in the [bowling developer feedback](bowling-developer-feedback.md).
+
 ## Stage 4 boundary from the interface definitions
 
 Use WASI 0.2.3 as the **planning pin**. Check the selected wasmCloud host against this pin before freezing fixtures. The incoming handler receives two owned resources and returns no value. The response is delivered by consuming the outparam with a result. This requires resource identity, typed borrows, ownership transfer, and generated drop imports. Test that a second response cannot use the consumed outparam. [Incoming handler](https://raw.githubusercontent.com/WebAssembly/wasi-http/v0.2.3/wit/handler.wit)

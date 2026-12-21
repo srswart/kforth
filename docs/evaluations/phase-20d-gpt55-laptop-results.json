@@ -1,0 +1,447 @@
+{
+  "started_utc": "2026-12-21T10:18:02.900864+00:00",
+  "scope": "Six harder public controls, B only; laptop client, hosted inference, local checker and oracle.",
+  "baseline_revision": "d412ec3",
+  "plan_sha256": "8929a41c64e4f52e8b03c352904b6436633aa4eadb2f082adf5ce9de87afa482",
+  "model": "gpt-5.5-2026-04-23",
+  "endpoint": "https://api.openai.com/v1/chat/completions",
+  "fields": {
+    "reasoning_effort": "low",
+    "max_completion_tokens": 2048,
+    "service_tier": "default"
+  },
+  "first_request_sha256": {
+    "outside-distance": "0604d4d4d1db2e317ef2411aa087049feca398408a25bb11766fba6e9492f367",
+    "nearest-five": "d16aac2afdca6602b3e4bbfd82d6cbaf9c7105c28fdae2c5553b24ad82e823f5",
+    "weighted-length": "7a37e077e54ecdb5dbfa3cfde9a1a97d329e4ab029ae00f2271d7198d6f7b276",
+    "header-value": "1656ee458902b2b8cc686f409a5fe3aa8258c6f4bea91693216ebdadc309d1a3",
+    "weighted-radius": "e085517c8d034286d368d0a8896a7ef4a4a16ed5dd8ffa4d7865fa0af59d725b",
+    "apply-twice": "4214fdd1e315a096585c8089e2a5506196864b9cecfeddaadd47999c91dc7938"
+  },
+  "starting_available_nusd": 4553788000,
+  "cells": [
+    {
+      "trial": {
+        "id": "outside-distance",
+        "group": "arithmetic",
+        "condition": "B",
+        "model": "gpt-5.5-2026-04-23",
+        "task_digest": "73b13296132a3868f76d6607002cb4f549b63129c1740107044aa027d6045113",
+        "calls": [
+          {
+            "prompt": "{\"max_completion_tokens\":2048,\"messages\":[{\"content\":\"Write one kforth body line only. No definition, comments, semicolon or markdown. Use listed words, integers and if else then. Top at right. Forth true = -1. 5 dup 4 > if 10 + else 10 - then After > the stack is [5,-1]. if removes -1. The true branch adds 10. \\\"hi\\\" string & len nip len consumes the reference. nip can then remove the owner below the count.\",\"role\":\"system\"},{\"content\":\"{\\\"goal\\\":\\\"outside-distance\\\",\\\"signature\\\":\\\"( i32 i32 i32 -- i32 )\\\",\\\"intent\\\":\\\"Given value, lower and upper limits in that order, return the nonnegative distance to the inclusive interval. Lower never exceeds upper. Inputs are small signed integers.\\\",\\\"loops\\\":false,\\\"vocabulary\\\":{\\\"+\\\":\\\"i32 i32 -- i32  Add two integers with wrapping.\\\",\\\"-\\\":\\\"i32 i32 -- i32  Subtract the top value from the one below, wrapping in 32 bits.\\\",\\\">r\\\":\\\"T --  Move the top value to this word's return stack.\\\",\\\"dup\\\":\\\"T -- T T  Copy an integer, token, location or static text.\\\",\\\"max\\\":\\\"i32 i32 -- i32  Keep the larger signed value.\\\",\\\"min\\\":\\\"i32 i32 -- i32  Keep the smaller signed value.\\\",\\\"over\\\":\\\"A B -- A B A  Copy the second value. It must be an integer, token, location or static text.\\\",\\\"r>\\\":\\\"-- T  Restore the top saved value to the data stack.\\\",\\\"swap\\\":\\\"A B -- B A  Exchange the top two values.\\\"},\\\"clauses\\\":[],\\\"examples\\\":[\\\"T{ 2 5 9 outside-distance -> 3 }T\\\",\\\"T{ 7 5 9 outside-distance -> 0 }T\\\"],\\\"laws\\\":[],\\\"repair\\\":null}\",\"role\":\"user\"}],\"model\":\"gpt-5.5-2026-04-23\",\"reasoning_effort\":\"low\",\"service_tier\":\"default\"}",
+            "sha256": "0604d4d4d1db2e317ef2411aa087049feca398408a25bb11766fba6e9492f367",
+            "response": {
+              "model": "gpt-5.5-2026-04-23",
+              "service_tier": "default",
+              "choices": [
+                {
+                  "index": 0,
+                  "message": {
+                    "role": "assistant",
+                    "content": ">r over - swap r> - 0 max max",
+                    "refusal": null,
+                    "annotations": []
+                  },
+                  "finish_reason": "stop"
+                }
+              ],
+              "usage": {
+                "prompt_tokens": 383,
+                "completion_tokens": 533,
+                "total_tokens": 916,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 512,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              }
+            },
+            "elapsed_ns": 9870243667
+          }
+        ],
+        "score": "solved",
+        "attempts": [
+          {
+            "attempt": 1,
+            "body": ">r over - swap r> - 0 max max",
+            "gate_ns": 514084,
+            "inconclusive": false,
+            "outcome": "accepted",
+            "round": 1,
+            "seed": 42
+          }
+        ],
+        "elapsed_ns": 9870990792,
+        "enum_ns": 0,
+        "enumerated": 0,
+        "seed": 42,
+        "split": 42,
+        "status": "accepted",
+        "winner": ">r over - swap r> - 0 max max"
+      },
+      "exact_replay": true,
+      "transport_error": null
+    },
+    {
+      "trial": {
+        "id": "nearest-five",
+        "group": "arithmetic",
+        "condition": "B",
+        "model": "gpt-5.5-2026-04-23",
+        "task_digest": "40563438a4bc78f7cd8fe12dcb042812747e8ba2cb694b4cc85feb314c61a129",
+        "calls": [
+          {
+            "prompt": "{\"max_completion_tokens\":2048,\"messages\":[{\"content\":\"Write one kforth body line only. No definition, comments, semicolon or markdown. Use listed words, integers and if else then. Top at right. Forth true = -1. 5 dup 4 > if 10 + else 10 - then After > the stack is [5,-1]. if removes -1. The true branch adds 10. \\\"hi\\\" string & len nip len consumes the reference. nip can then remove the owner below the count.\",\"role\":\"system\"},{\"content\":\"{\\\"goal\\\":\\\"nearest-five\\\",\\\"signature\\\":\\\"( i32 -- i32 )\\\",\\\"intent\\\":\\\"Round a small signed integer to the nearest multiple of five. Handle negative inputs symmetrically.\\\",\\\"loops\\\":false,\\\"vocabulary\\\":{\\\"*\\\":\\\"i32 i32 -- i32  Multiply two integers with wrapping.\\\",\\\"+\\\":\\\"i32 i32 -- i32  Add two integers with wrapping.\\\",\\\"-\\\":\\\"i32 i32 -- i32  Subtract the top value from the one below, wrapping in 32 bits.\\\",\\\"/\\\":\\\"i32 i32 -- i32  Divide by the top value, truncating toward zero.\\\",\\\"0<\\\":\\\"i32 -- i32  Push -1 if the top is less than zero, else 0.\\\",\\\"abs\\\":\\\"i32 -- i32  Absolute value with wrapping at the most negative integer.\\\",\\\"dup\\\":\\\"T -- T T  Copy an integer, token, location or static text.\\\",\\\"negate\\\":\\\"i32 -- i32  Reverse the sign with wrapping.\\\"},\\\"clauses\\\":[],\\\"examples\\\":[\\\"T{ 7 nearest-five -> 5 }T\\\",\\\"T{ 3 nearest-five -> 5 }T\\\"],\\\"laws\\\":[],\\\"repair\\\":null}\",\"role\":\"user\"}],\"model\":\"gpt-5.5-2026-04-23\",\"reasoning_effort\":\"low\",\"service_tier\":\"default\"}",
+            "sha256": "d16aac2afdca6602b3e4bbfd82d6cbaf9c7105c28fdae2c5553b24ad82e823f5",
+            "response": {
+              "model": "gpt-5.5-2026-04-23",
+              "service_tier": "default",
+              "choices": [
+                {
+                  "index": 0,
+                  "message": {
+                    "role": "assistant",
+                    "content": "dup 0< if abs 2 + 5 / 5 * negate else 2 + 5 / 5 * then",
+                    "refusal": null,
+                    "annotations": []
+                  },
+                  "finish_reason": "stop"
+                }
+              ],
+              "usage": {
+                "prompt_tokens": 345,
+                "completion_tokens": 233,
+                "total_tokens": 578,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 197,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              }
+            },
+            "elapsed_ns": 5878272125
+          }
+        ],
+        "score": "solved",
+        "attempts": [
+          {
+            "attempt": 1,
+            "body": "dup 0< if abs 2 + 5 / 5 * negate else 2 + 5 / 5 * then",
+            "gate_ns": 546500,
+            "inconclusive": false,
+            "outcome": "accepted",
+            "round": 1,
+            "seed": 42
+          }
+        ],
+        "elapsed_ns": 5879210875,
+        "enum_ns": 0,
+        "enumerated": 0,
+        "seed": 42,
+        "split": 42,
+        "status": "accepted",
+        "winner": "dup 0< if abs 2 + 5 / 5 * negate else 2 + 5 / 5 * then"
+      },
+      "exact_replay": true,
+      "transport_error": null
+    },
+    {
+      "trial": {
+        "id": "weighted-length",
+        "group": "ownership",
+        "condition": "B",
+        "model": "gpt-5.5-2026-04-23",
+        "task_digest": "a4747d7c0f4cda27bdf117d1f5685ead6ce992c2ed0e46c882ae594d037f6bfb",
+        "calls": [
+          {
+            "prompt": "{\"max_completion_tokens\":2048,\"messages\":[{\"content\":\"Write one kforth body line only. No definition, comments, semicolon or markdown. Use listed words, integers and if else then. Top at right. Forth true = -1. 5 dup 4 > if 10 + else 10 - then After > the stack is [5,-1]. if removes -1. The true branch adds 10. \\\"hi\\\" string & len nip len consumes the reference. nip can then remove the owner below the count.\",\"role\":\"system\"},{\"content\":\"{\\\"goal\\\":\\\"weighted-length\\\",\\\"signature\\\":\\\"( String String -- i32 )\\\",\\\"intent\\\":\\\"Consume both owned strings. Return twice the UTF-8 byte length of the first minus the UTF-8 byte length of the second.\\\",\\\"loops\\\":false,\\\"vocabulary\\\":{\\\"&\\\":\\\"T -- T &T  Borrow a String, Image, Buffer or record for reading.\\\",\\\"*\\\":\\\"i32 i32 -- i32  Multiply two integers with wrapping.\\\",\\\"+\\\":\\\"i32 i32 -- i32  Add two integers with wrapping.\\\",\\\"-\\\":\\\"i32 i32 -- i32  Subtract the top value from the one below, wrapping in 32 bits.\\\",\\\">r\\\":\\\"T --  Move the top value to this word's return stack.\\\",\\\"drop\\\":\\\"T --  Discard a value or end a borrow.\\\",\\\"len\\\":\\\"&String -- i32 | &Buffer -- i32 | &Sequence -- i32 | &Map -- i32  Count bytes in text or buffers, or entries in collections, and end this borrow.\\\",\\\"nip\\\":\\\"A B -- B  Discard the second value.\\\",\\\"r>\\\":\\\"-- T  Restore the top saved value to the data stack.\\\",\\\"swap\\\":\\\"A B -- B A  Exchange the top two values.\\\"},\\\"clauses\\\":[],\\\"examples\\\":[\\\"T{ \\\\\\\"ab\\\\\\\" string \\\\\\\"x\\\\\\\" string weighted-length -> 3 }T\\\",\\\"T{ \\\\\\\"\\\\\\\" string \\\\\\\"abc\\\\\\\" string weighted-length -> -3 }T\\\"],\\\"laws\\\":[],\\\"repair\\\":null}\",\"role\":\"user\"}],\"model\":\"gpt-5.5-2026-04-23\",\"reasoning_effort\":\"low\",\"service_tier\":\"default\"}",
+            "sha256": "7a37e077e54ecdb5dbfa3cfde9a1a97d329e4ab029ae00f2271d7198d6f7b276",
+            "response": {
+              "model": "gpt-5.5-2026-04-23",
+              "service_tier": "default",
+              "choices": [
+                {
+                  "index": 0,
+                  "message": {
+                    "role": "assistant",
+                    "content": "& len nip >r & len nip 2 * r> -",
+                    "refusal": null,
+                    "annotations": []
+                  },
+                  "finish_reason": "stop"
+                }
+              ],
+              "usage": {
+                "prompt_tokens": 405,
+                "completion_tokens": 216,
+                "total_tokens": 621,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 193,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              }
+            },
+            "elapsed_ns": 3827315166
+          }
+        ],
+        "score": "solved",
+        "attempts": [
+          {
+            "attempt": 1,
+            "body": "& len nip >r & len nip 2 * r> -",
+            "gate_ns": 247000,
+            "inconclusive": false,
+            "outcome": "accepted",
+            "round": 1,
+            "seed": 42
+          }
+        ],
+        "elapsed_ns": 3827905750,
+        "enum_ns": 0,
+        "enumerated": 0,
+        "seed": 42,
+        "split": 42,
+        "status": "accepted",
+        "winner": "& len nip >r & len nip 2 * r> -"
+      },
+      "exact_replay": true,
+      "transport_error": null
+    },
+    {
+      "trial": {
+        "id": "header-value",
+        "group": "ownership",
+        "condition": "B",
+        "model": "gpt-5.5-2026-04-23",
+        "task_digest": "11031acdfc7268111ee5a1b14de8e7ec1fadb5ee0511c4e5ea4366114b251e6c",
+        "calls": [
+          {
+            "prompt": "{\"max_completion_tokens\":2048,\"messages\":[{\"content\":\"Write one kforth body line only. No definition, comments, semicolon or markdown. Use listed words, integers and if else then. Top at right. Forth true = -1. 5 dup 4 > if 10 + else 10 - then After > the stack is [5,-1]. if removes -1. The true branch adds 10. \\\"hi\\\" string & len nip len consumes the reference. nip can then remove the owner below the count.\",\"role\":\"system\"},{\"content\":\"{\\\"goal\\\":\\\"header-value\\\",\\\"signature\\\":\\\"( Buffer -- i32 )\\\",\\\"intent\\\":\\\"Consume a buffer of at least two bytes. Decode the unsigned little-endian 16-bit value starting at byte zero.\\\",\\\"loops\\\":false,\\\"vocabulary\\\":{\\\"&\\\":\\\"T -- T &T  Borrow a String, Image, Buffer or record for reading.\\\",\\\"*\\\":\\\"i32 i32 -- i32  Multiply two integers with wrapping.\\\",\\\"+\\\":\\\"i32 i32 -- i32  Add two integers with wrapping.\\\",\\\">r\\\":\\\"T --  Move the top value to this word's return stack.\\\",\\\"b@\\\":\\\"&Buffer i32 -- i32  Read a byte at a zero-based index.\\\",\\\"drop\\\":\\\"T --  Discard a value or end a borrow.\\\",\\\"nip\\\":\\\"A B -- B  Discard the second value.\\\",\\\"r>\\\":\\\"-- T  Restore the top saved value to the data stack.\\\",\\\"swap\\\":\\\"A B -- B A  Exchange the top two values.\\\"},\\\"clauses\\\":[],\\\"examples\\\":[\\\"T{ 1 2 packet header-value -> 513 }T\\\",\\\"T{ 0 1 packet header-value -> 256 }T\\\"],\\\"laws\\\":[],\\\"repair\\\":null}\",\"role\":\"user\"}],\"model\":\"gpt-5.5-2026-04-23\",\"reasoning_effort\":\"low\",\"service_tier\":\"default\"}",
+            "sha256": "1656ee458902b2b8cc686f409a5fe3aa8258c6f4bea91693216ebdadc309d1a3",
+            "response": {
+              "model": "gpt-5.5-2026-04-23",
+              "service_tier": "default",
+              "choices": [
+                {
+                  "index": 0,
+                  "message": {
+                    "role": "assistant",
+                    "content": "& 0 b@ >r & 1 b@ 256 * r> + nip",
+                    "refusal": null,
+                    "annotations": []
+                  },
+                  "finish_reason": "stop"
+                }
+              ],
+              "usage": {
+                "prompt_tokens": 347,
+                "completion_tokens": 482,
+                "total_tokens": 829,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 454,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              }
+            },
+            "elapsed_ns": 7669867875
+          }
+        ],
+        "score": "solved",
+        "attempts": [
+          {
+            "attempt": 1,
+            "body": "& 0 b@ >r & 1 b@ 256 * r> + nip",
+            "gate_ns": 201208,
+            "inconclusive": false,
+            "outcome": "accepted",
+            "round": 1,
+            "seed": 42
+          }
+        ],
+        "elapsed_ns": 7670190875,
+        "enum_ns": 0,
+        "enumerated": 0,
+        "seed": 42,
+        "split": 42,
+        "status": "accepted",
+        "winner": "& 0 b@ >r & 1 b@ 256 * r> + nip"
+      },
+      "exact_replay": true,
+      "transport_error": null
+    },
+    {
+      "trial": {
+        "id": "weighted-radius",
+        "group": "structure",
+        "condition": "B",
+        "model": "gpt-5.5-2026-04-23",
+        "task_digest": "4618e8631231704d6b68104ccfac41427ad9673bd045796fd320a5bf3ea86000",
+        "calls": [
+          {
+            "prompt": "{\"max_completion_tokens\":2048,\"messages\":[{\"content\":\"Write one kforth body line only. No definition, comments, semicolon or markdown. Use listed words, integers and if else then. Top at right. Forth true = -1. 5 dup 4 > if 10 + else 10 - then After > the stack is [5,-1]. if removes -1. The true branch adds 10. \\\"hi\\\" string & len nip len consumes the reference. nip can then remove the owner below the count.\",\"role\":\"system\"},{\"content\":\"{\\\"goal\\\":\\\"weighted-radius\\\",\\\"signature\\\":\\\"( Waypoint -- i32 )\\\",\\\"intent\\\":\\\"Multiply the sample weight by the Manhattan distance of its nested point from the origin.\\\",\\\"loops\\\":false,\\\"vocabulary\\\":{\\\"*\\\":\\\"i32 i32 -- i32  Multiply two integers with wrapping.\\\",\\\"+\\\":\\\"i32 i32 -- i32  Add two integers with wrapping.\\\",\\\">r\\\":\\\"T --  Move the top value to this word's return stack.\\\",\\\"abs\\\":\\\"i32 -- i32  Absolute value with wrapping at the most negative integer.\\\",\\\"dup\\\":\\\"T -- T T  Copy an integer, token, location or static text.\\\",\\\"pos.*\\\":\\\"( pos -- i32 i32 )\\\",\\\"pos.x\\\":\\\"( pos -- i32 )\\\",\\\"pos.y\\\":\\\"( pos -- i32 )\\\",\\\"r>\\\":\\\"-- T  Restore the top saved value to the data stack.\\\",\\\"swap\\\":\\\"A B -- B A  Exchange the top two values.\\\",\\\"waypoint.*\\\":\\\"( waypoint -- Pos i32 )\\\",\\\"waypoint.at\\\":\\\"( waypoint -- Pos )\\\",\\\"waypoint.weight\\\":\\\"( waypoint -- i32 )\\\"},\\\"clauses\\\":[],\\\"examples\\\":[\\\"T{ -3 4 Pos 2 Waypoint weighted-radius -> 14 }T\\\",\\\"T{ 0 0 Pos 5 Waypoint weighted-radius -> 0 }T\\\"],\\\"laws\\\":[],\\\"repair\\\":null}\",\"role\":\"user\"}],\"model\":\"gpt-5.5-2026-04-23\",\"reasoning_effort\":\"low\",\"service_tier\":\"default\"}",
+            "sha256": "e085517c8d034286d368d0a8896a7ef4a4a16ed5dd8ffa4d7865fa0af59d725b",
+            "response": {
+              "model": "gpt-5.5-2026-04-23",
+              "service_tier": "default",
+              "choices": [
+                {
+                  "index": 0,
+                  "message": {
+                    "role": "assistant",
+                    "content": "waypoint.* >r pos.* abs swap abs + r> *",
+                    "refusal": null,
+                    "annotations": []
+                  },
+                  "finish_reason": "stop"
+                }
+              ],
+              "usage": {
+                "prompt_tokens": 382,
+                "completion_tokens": 182,
+                "total_tokens": 564,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 159,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              }
+            },
+            "elapsed_ns": 3612186416
+          }
+        ],
+        "score": "solved",
+        "attempts": [
+          {
+            "attempt": 1,
+            "body": "waypoint.* >r pos.* abs swap abs + r> *",
+            "gate_ns": 415833,
+            "inconclusive": false,
+            "outcome": "accepted",
+            "round": 1,
+            "seed": 42
+          }
+        ],
+        "elapsed_ns": 3612855542,
+        "enum_ns": 0,
+        "enumerated": 0,
+        "seed": 42,
+        "split": 42,
+        "status": "accepted",
+        "winner": "waypoint.* >r pos.* abs swap abs + r> *"
+      },
+      "exact_replay": true,
+      "transport_error": null
+    },
+    {
+      "trial": {
+        "id": "apply-twice",
+        "group": "structure",
+        "condition": "B",
+        "model": "gpt-5.5-2026-04-23",
+        "task_digest": "8596f7d1a522476919166f697ddb60a5df7f38e58a8c620de4e41b9d4ac5547d",
+        "calls": [
+          {
+            "prompt": "{\"max_completion_tokens\":2048,\"messages\":[{\"content\":\"Write one kforth body line only. No definition, comments, semicolon or markdown. Use listed words, integers and if else then. Top at right. Forth true = -1. 5 dup 4 > if 10 + else 10 - then After > the stack is [5,-1]. if removes -1. The true branch adds 10. \\\"hi\\\" string & len nip len consumes the reference. nip can then remove the owner below the count.\",\"role\":\"system\"},{\"content\":\"{\\\"goal\\\":\\\"apply-twice\\\",\\\"signature\\\":\\\"( i32 i32 -- i32 )\\\",\\\"intent\\\":\\\"Given a value and a flag, select the rise execution token for nonzero, otherwise fall. Apply that same transformation twice to the value.\\\",\\\"loops\\\":false,\\\"vocabulary\\\":{\\\">r\\\":\\\"T --  Move the top value to this word's return stack.\\\",\\\"dup\\\":\\\"T -- T T  Copy an integer, token, location or static text.\\\",\\\"execute\\\":\\\"… xt -- …  Invoke the quoted word with its checked stack effect.\\\",\\\"fall\\\":\\\"fall ( i32 -- i32 )\\\",\\\"r>\\\":\\\"-- T  Restore the top saved value to the data stack.\\\",\\\"rise\\\":\\\"rise ( i32 -- i32 )\\\",\\\"swap\\\":\\\"A B -- B A  Exchange the top two values.\\\"},\\\"clauses\\\":[],\\\"examples\\\":[\\\"T{ 2 -1 apply-twice -> 22 }T\\\",\\\"T{ -2 1 apply-twice -> -14 }T\\\"],\\\"laws\\\":[],\\\"repair\\\":null}\",\"role\":\"user\"}],\"model\":\"gpt-5.5-2026-04-23\",\"reasoning_effort\":\"low\",\"service_tier\":\"default\"}",
+            "sha256": "4214fdd1e315a096585c8089e2a5506196864b9cecfeddaadd47999c91dc7938",
+            "response": {
+              "model": "gpt-5.5-2026-04-23",
+              "service_tier": "default",
+              "choices": [
+                {
+                  "index": 0,
+                  "message": {
+                    "role": "assistant",
+                    "content": "if rise rise else fall fall then",
+                    "refusal": null,
+                    "annotations": []
+                  },
+                  "finish_reason": "stop"
+                }
+              ],
+              "usage": {
+                "prompt_tokens": 317,
+                "completion_tokens": 528,
+                "total_tokens": 845,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0,
+                  "audio_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 512,
+                  "audio_tokens": 0,
+                  "accepted_prediction_tokens": 0,
+                  "rejected_prediction_tokens": 0
+                }
+              }
+            },
+            "elapsed_ns": 9606921917
+          }
+        ],
+        "score": "solved",
+        "attempts": [
+          {
+            "attempt": 1,
+            "body": "if rise rise else fall fall then",
+            "gate_ns": 273834,
+            "inconclusive": false,
+            "outcome": "accepted",
+            "round": 1,
+            "seed": 42
+          }
+        ],
+        "elapsed_ns": 9607427667,
+        "enum_ns": 0,
+        "enumerated": 0,
+        "seed": 42,
+        "split": 42,
+        "status": "accepted",
+        "winner": "if rise rise else fall fall then"
+      },
+      "exact_replay": true,
+      "transport_error": null
+    }
+  ],
+  "remaining_nusd_conservative": 4477673000,
+  "summary": {
+    "behavioral_solves": 6,
+    "technique_aware_solves": 5,
+    "exact_replays": 6,
+    "dispatch_technique": "Fail: direct rise/fall calls in both branches; no execution token selected or executed.",
+    "prompt_tokens": 2179,
+    "cached_input_tokens": 0,
+    "completion_tokens": 2174,
+    "reasoning_tokens": 2027,
+    "request_seconds": 40.465,
+    "estimated_nusd": 76115000,
+    "estimate_basis": "Frozen public-plan rates; not invoice-reconciled.",
+    "available_after_estimate_nusd": 4477673000
+  }
+}

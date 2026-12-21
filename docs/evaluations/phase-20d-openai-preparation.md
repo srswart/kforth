@@ -97,3 +97,9 @@ Adding a quote before each word name yields the frozen known solution, `if ' ris
 The two responses used 662 input and 1,030 output tokens, including 988 reasoning tokens. Their estimated cost was **$0.034210**. Cumulative estimated charges are **$0.213332**. The prior **$0.232880** reserve leaves **$4.553788** available.
 
 The formal comparison remains at 0/480 pending independently human-reviewed oracles, the remaining registration inputs and the authorized freeze. Phase 20E stays on hold. The [offline exercise](../learning/model-profiles.md#142--which-experiment-owns-the-answer) reproduces the public selection and scoring controls without spending.
+
+### Laptop confirmation of the six single-attempt controls
+
+The laptop authenticated to OpenAI and sent six requests to the dated GPT-5.5 snapshot. All six initial request digests matched the published harder-control run. Each returned body passed the local checker and separate oracle on its first attempt, and all six saved observations replayed exactly offline. The dispatch body again called `rise` or `fall` directly twice, giving **6/6 behavioral and 5/6 technique-aware**. This run covered condition B only. [Settings, bodies, usage and replay evidence](phase-20d-gpt55-laptop-results.json)
+
+The six calls took 40.5 seconds in total and used 2,179 input tokens and 2,174 output tokens, including 2,027 reasoning tokens. At the frozen public-plan rates the estimated fee is **$0.076115**. Cumulative estimated fees are **$0.289447**, with **$0.232880** reserved for earlier unknown usage and **$4.477673** available under the $5 ceiling.
