@@ -1,5 +1,6 @@
 """Check the public build/run boundary. Run each Linux target on its matching GNU/Linux host."""
 import argparse
+import json
 import os
 from pathlib import Path
 import shutil
@@ -20,6 +21,7 @@ def check(compiler, target, work):
         ("tests/fixtures/output.kf", 0, b"A\n", b"result: 7\n"),
         ("tests/fixtures/divide-zero.kf", 101, b"", b"division by zero"),
     ]
+    observations = []
     for file, status, stdout, stderr in cases:
         build = subprocess.run([compiler, "build", ROOT / file, "--target", target], cwd=work,
                                capture_output=True, timeout=90)
@@ -40,13 +42,19 @@ def check(compiler, target, work):
         reason_matches = stderr in p.stderr if status else stderr == p.stderr
         if (p.returncode, p.stdout) != (status, stdout) or not reason_matches:
             raise ValueError(f"{file}: exit {p.returncode}, stdout {p.stdout!r}, stderr {p.stderr!r}")
+        observations.append(dict(source=file, target=target, exit=p.returncode, stdout=os.fsdecode(p.stdout),
+                                 stderr=os.fsdecode(p.stderr), elf_machine=MACHINE.get(target)))
         print(f"PASS {target} {file}")
+    return observations
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=["native", "arm64-macos-direct", *MACHINE])
     parser.add_argument("--compiler", type=Path, default=ROOT / "target/debug/kforth")
+    parser.add_argument("--observations", type=Path, help="save observed status, streams and checked ELF machine")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        check(args.compiler.resolve(), args.target, Path(tmp))
+        observations = check(args.compiler.resolve(), args.target, Path(tmp))
+    if args.observations:
+        args.observations.write_text(json.dumps(observations, indent=2) + "\n")

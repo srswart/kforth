@@ -654,3 +654,7 @@ Run both branches in the [portable vocabulary exercise](arm64-parity.md), change
 ## T74 and D74 · Installing and replacing a Mach-O command
 
 Run the [offline kit exercise](arm64-delivery.md) and compare the old, failed and repaired builds with the [worked trace](arm64-delivery-answers.md).
+
+## T75 and D75 · Linux status, results and shift bounds
+
+Run the [Linux word exercise](linux-native-direct.md) and compare the ABI sentinel, trap and valid shift with the [worked answers](linux-native-direct-answers.md).

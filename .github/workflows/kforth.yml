@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     env:
@@ -104,4 +104,58 @@ jobs:
           path: |
             ${{ runner.temp }}/delivery.json
             ${{ runner.temp }}/publication.json
+          if-no-files-found: error
+
+  linux-direct:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04-arm
+            machine: aarch64
+            target: arm64-linux-direct
+            artifact: ARM64
+          - runner: ubuntu-24.04
+            machine: x86_64
+            target: x86_64-linux-direct
+            artifact: X64
+    runs-on: ${{ matrix.runner }}
+    container: rust:bookworm
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare the native Linux toolchain
+        run: |
+          test "$(uname -m)" = "${{ matrix.machine }}"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          apt-get update -qq
+          apt-get install -y --no-install-recommends clang
+          rustup target add wasm32-unknown-unknown
+          rustup component add rust-docs
+          cargo fetch --locked
+          cargo build --locked
+      - name: Qualify Linux commands and the portable vocabulary
+        run: |
+          python3 tests/linux_direct/commands.py "${{ matrix.target }}"
+          python3 tests/arm64_macos/integer.py -v
+          python3 tests/arm64_macos/resources.py -v
+          python3 tests/arm64_macos/parity.py --target "${{ matrix.target }}"
+          cargo test --locked -p kforth-arm64-runtime
+      - name: Qualify the kit selected for upload
+        run: |
+          python3 tests/installer.py -v
+          python3 dist/package.py target/kit
+          python3 tests/arm64_macos/delivery.py target/kit > target/install.json
+          python3 tests/arm64_macos/publication.py target/kit/kforth > target/publication.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-direct-evidence-${{ matrix.artifact }}
+          path: |
+            target/install.json
+            target/publication.json
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && matrix.artifact == 'ARM64'
+        with:
+          name: kforth-Linux-${{ matrix.artifact }}
+          path: target/kit/
           if-no-files-found: error

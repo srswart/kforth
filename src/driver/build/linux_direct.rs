@@ -51,6 +51,12 @@ fn link_with(
     tool: &Path,
 ) -> Result<PathBuf, String> {
     super::native_publication::publish(dir, assembly, entry, archive, |stage, pending| {
+        if !tool.is_file() {
+            return Err(format!(
+                "cannot start GNU/Linux C toolchain: missing {}",
+                tool.display()
+            ));
+        }
         let output = std::process::Command::new(tool)
             .current_dir(stage)
             .args([

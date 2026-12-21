@@ -226,6 +226,22 @@ The executable prints 49 and can be copied and run on its own. From a checkout, 
 
 The same target supports checked records and collections, runtime-selected words, portable image and checksum bindings, and native workers and channels. Add `--contracts=trap` to a build to enforce contracts. Run assertions and seeded laws with `kforth test --project . --target arm64-macos-direct`. [Worked exercise](docs/learning/arm64-parity.md) · [Qualification results](docs/evaluations/arm64-parity.md)
 
+## Build a direct GNU/Linux command
+
+In the matching 64-bit GNU/Linux kit, use the system C compiler, assembler, linker and glibc development files. The installer can build and run a small owned-buffer command before it replaces the installed compiler.
+
+```sh
+python3 install.py --verify-linux-direct --prefix "$PWD/tools"
+case "$(uname -m)" in
+  aarch64) target=arm64-linux-direct ;;
+  x86_64)  target=x86_64-linux-direct ;;
+esac
+tools/bin/kforth build --runtime-info "$target"
+exe=$(tools/bin/kforth build math.kf --target "$target") && "$exe"
+```
+
+The command prints 49. From a checkout, use `examples/math.kf`. Both targets also support `kforth test --project . --target TARGET --seed 42`. See the [Linux qualification report](docs/evaluations/linux-native-direct.md) for the tested userspace, loader dependencies and qualification status of each architecture.
+
 ## Try direct WebAssembly generation
 
 A Wasm backend turns checked kforth code into a `.wasm` file. The `wasm` route generates Rust and runs Cargo. The `wasm-direct` route writes the module inside kforth with no external compiler. Both can run locally in a browser or Node. Neither requires a cloud service.

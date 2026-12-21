@@ -327,9 +327,11 @@ The [direct ARM64 technical direction](tech-direction/arm64-macos-direct.md) des
 | Portable vocabulary and native behavior | [007 Records and collections](../arrive/systems/081-freecast-core/advances/ADV-ARM64-007.md) · [008 Token dispatch](../arrive/systems/081-freecast-core/advances/ADV-ARM64-008.md) · [009 Bindings](../arrive/systems/081-freecast-core/advances/ADV-ARM64-009.md) · [010 Contracts and laws](../arrive/systems/081-freecast-core/advances/ADV-ARM64-010.md) · [011 Tasks and channels](../arrive/systems/081-freecast-core/advances/ADV-ARM64-011.md) · [012 Portable-word gate](../arrive/systems/081-freecast-core/advances/ADV-ARM64-012.md) |
 | Installation, release safety and performance | [013 Offline installation](../arrive/systems/081-freecast-core/advances/ADV-ARM64-013.md) · [014 Release safety](../arrive/systems/081-freecast-core/advances/ADV-ARM64-014.md) · [015 Performance and release decision](../arrive/systems/081-freecast-core/advances/ADV-ARM64-015.md) |
 
-## Proposed Linux native-direct targets
+<a id="proposed-linux-native-direct-targets"></a>
 
-The [Linux technical direction](tech-direction/linux-native-direct.md) schedules host-native, glibc-based ELF commands on AArch64 and x86-64. The [Linux component](../arrive/systems/081-freecast-core/components/linux.yaml) owns the target-specific delivery work. Both proposed targets share the checked frontend and portable runtime. Each architecture has its own integer emitter work and release verdict.
+## Linux native-direct targets
+
+The [Linux technical direction](tech-direction/linux-native-direct.md) describes host-native, glibc-based ELF commands on AArch64 and x86-64. The [Linux component](../arrive/systems/081-freecast-core/components/linux.yaml) owns the target-specific delivery work. Both targets share the checked frontend and portable runtime. The [qualification report](evaluations/linux-native-direct.md) records the ARM64 opt-in decision and the outstanding native x86-64 hardware check.
 
 | Phase | Planned advances in dependency order |
 | --- | --- |
