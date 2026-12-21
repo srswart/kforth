@@ -1,0 +1,15 @@
+[
+  {
+    "file": "tests/arm64_macos/performance.py",
+    "quote": "def timed_batch(exe, name, answer, work, env):",
+    "kind": "tried",
+    "basis": "measured",
+    "body": "In the first bowling pilot the extra time for doubling a Rust-backed batch, measured across two different process launches, crossed zero. Timing repeated entries after warm-up was necessary to resolve the scorer throughput on this host.",
+    "evidence": "arrive/evidence/arm64-delivery/pilot-bowling.json",
+    "advance": "ADV-ARM64-015",
+    "serves": {
+      "advance": "ADV-ARM64-015",
+      "question": 2
+    }
+  }
+]

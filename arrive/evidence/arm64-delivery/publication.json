@@ -1,0 +1,54 @@
+{
+  "previous_sha256": "6f3d5d5ca1d439da3ccd936aff28e1cd6c53efe7b762a3ca83416900a3103bb7",
+  "failures": {
+    "missing_tool": {
+      "harness_exit": 101,
+      "expected_diagnostic": "cannot start Apple toolchain",
+      "returned_path": false,
+      "after_sha256": "6f3d5d5ca1d439da3ccd936aff28e1cd6c53efe7b762a3ca83416900a3103bb7"
+    },
+    "incompatible_archive": {
+      "harness_exit": 101,
+      "expected_diagnostic": "_kf_arm64_runtime_abi_v1",
+      "returned_path": false,
+      "after_sha256": "6f3d5d5ca1d439da3ccd936aff28e1cd6c53efe7b762a3ca83416900a3103bb7"
+    }
+  },
+  "killed_compiler_status": -9,
+  "abandoned_linker_status": 0,
+  "abandoned_result": 33,
+  "installed_result": 22,
+  "replacement_sha256": "dfa65b27894149c547ed06fa9f0e5dcc3986b17040745bb1be4602dd5677f6a2",
+  "after_orphan_sha256": "dfa65b27894149c547ed06fa9f0e5dcc3986b17040745bb1be4602dd5677f6a2",
+  "public_missing_sdk": {
+    "exit": 1,
+    "stdout": "",
+    "stderr_present": true,
+    "before_and_after": "9ae23f6a98ae60170e6a8b3f17cbf7be75a700af4ffe2d76c2544d0625f9631b"
+  },
+  "concurrent_builds": 8,
+  "complete_identities": {
+    "off": "99c2c70df89f74a531151d34afc099b1ce017d5847e8215be54d77467fd9bdd9",
+    "trap": "9ae23f6a98ae60170e6a8b3f17cbf7be75a700af4ffe2d76c2544d0625f9631b"
+  },
+  "observed": {
+    "9ae23f6a98ae60170e6a8b3f17cbf7be75a700af4ffe2d76c2544d0625f9631b": "trap",
+    "626b8e6621ac60f7f0c8af07b200064bd5e5edfa4394d8464037c4db8631bb96": "off",
+    "4df7a08ec1180c88a6716ea63b4c6661452a88ba44189653ef7f956323371908": "trap",
+    "0c76f2cf6058ad901fa7b9878083aaf5caf358e25d958ceecd81aec81c15c30b": "off",
+    "a90e6344f7bad2f9d3ff4242699848a97e4e17c9f549c59d635e1fc77494607e": "trap",
+    "056c809a5e6ef97e25e2be799a7c309b2b73d1e6aa3a2108ba57e2c444b9eb77": "off",
+    "f2eb3058718843c0b02dfd9eb7f2ebbeca0f2c8c2f6549c2de4e82259fb17788": "trap",
+    "2688198b32ab332f22e8039e9982eea70af5952b741a402d30e112534c5e33e4": "off",
+    "dd0e771e00b06efc05a2bea65dbe07a7a96409ef83f66fa42ad7a7733f4f1123": "trap"
+  },
+  "inspection": {
+    "file": "Mach-O 64-bit executable arm64",
+    "minimum": "13.0",
+    "sdk": "27.3",
+    "dependencies": [
+      "/usr/lib/libSystem.B.dylib"
+    ],
+    "signature_verified": true
+  }
+}

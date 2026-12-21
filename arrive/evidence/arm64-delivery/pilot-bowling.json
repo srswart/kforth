@@ -1,0 +1,17 @@
+{
+  "revision": "c35e1565579ee29af9c78d13be618cdd6e86ef86",
+  "description": "Superseded process-per-batch pilot. One entry per trial in ns, two batches minus one batch, including separate launch and exit for each invocation.",
+  "rust_native_bowling_increment_ns": [
+    56375,
+    -121709,
+    205125,
+    228250,
+    85792,
+    -234333,
+    233374,
+    282417,
+    143293,
+    24042,
+    469209
+  ]
+}

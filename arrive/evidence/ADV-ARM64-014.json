@@ -1,0 +1,15 @@
+[
+  {
+    "file": "tests/arm64_macos/publication.py",
+    "quote": "        snapshots.setdefault(hashlib.sha256(data).hexdigest(), data)",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I first accepted only the two digests from the serial reference builds. Fresh concurrent links produced additional digests whose saved images passed signature inspection and executed the expected contract modes. The extra identities alone had given a false alarm.",
+    "evidence": "arrive/evidence/arm64-delivery/publication.json, complete_identities and observed",
+    "advance": "ADV-ARM64-014",
+    "serves": {
+      "advance": "ADV-ARM64-014",
+      "question": 3
+    }
+  }
+]

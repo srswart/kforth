@@ -6,21 +6,21 @@ advance:
   primary_component: "arm64"
   components: ["arm64", "hosts", "core"]
   started_at: "2026-12-21T17:46:34.292255+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: "2026-12-21T19:00:58.644159+00:00"
   review_time_estimate_minutes: 35
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: evaluation
   facets: [performance]
   work_products: [performance_harness]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -31,12 +31,12 @@ Depends on [ADV-ARM64-013](ADV-ARM64-013.md), [ADV-ARM64-014](ADV-ARM64-014.md).
 
 ## Evaluation procedure
 
-- [ ] Measure cold and warm build latency, executable startup, steady-state throughput, peak memory, executable bytes and compiler/kit size on the same Mac. Freeze revisions, SDK, inputs, repetitions and output checks before timing.
-- [ ] Summarize the four phase gates, full portable-word inventory, installation/OS evidence and release-safety findings. Record whether to ship opt-in, defer or address specific gaps.
+- [x] Freeze revisions, SDK, input digests, batch sizes, repetitions, resource settings and independent output checks. Measure cold and warm builds, startup, in-process throughput, peak RSS, and artifact and kit size.
+- [x] Summarize the four gates and the portable inventory. Retain native as default and limit the opt-in delivery decision to the observed host.
 
 ## Acceptance and evidence
 
-Use identical arithmetic, resource and bowling workloads; check outputs before benchmarking. Separate build/link, startup and execution times. Report repeat distributions and limits of the environment. A changed result invalidates its timing sample; missing OS or safety evidence limits qualification.
+The release run retained 360 observations across three workloads and two backends. ARM direct produced smaller executables and shorter cold builds. Rust-backed native had shorter unchanged rebuilds and higher steady throughput. The only tested OS was 27.3. [Measurements and release decision](../../../../docs/evaluations/arm64-delivery.md) · [Frozen plan](../../../evidence/arm64-delivery/plan.json) · [All samples](../../../evidence/arm64-delivery/samples.json)
 
 ## Risk and rollback
 
@@ -44,7 +44,7 @@ Keep native as the default; qualify only demonstrated platforms and features. Re
 
 ## Check for Understanding
 
-1. Which compile steps belong in cold build time?
-2. How do you isolate startup from scorer throughput?
-3. Why measure the installed compiler as well as the emitted executable?
-4. Which missing result prevents an otherwise fast build from qualifying?
+1. In [the benchmark](../../../../tests/arm64_macos/performance.py), what differs between each empty-output build, its immediate repeat and a machine with cold filesystem caches?
+2. Why could subtracting the durations of two separately launched bowling commands yield a negative value? Where does the [timed host](../../../../tests/arm64_macos/throughput.c) start and stop its clock?
+3. A changed handler returns status 200 and the correct reply length but a wrong score digit. Trace the per-game checks and predict whether this result can enter the timing table.
+4. If the workload changes from frequent clean builds to long-running scoring, which two columns in the [results](../../../../docs/evaluations/arm64-delivery.md) would change your choice of target? Which evidence would a move to macOS 13 require?

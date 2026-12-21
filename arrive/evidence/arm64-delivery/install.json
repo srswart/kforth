@@ -1,0 +1,66 @@
+{
+  "os": "27.3",
+  "architecture": "arm64",
+  "kit": {
+    "runtime": {
+      "abi": "kf_arm64_runtime_abi_v1",
+      "archive_bytes": 6165656,
+      "archive_sha256": "12f02e188bfda3fe0b4f9b54f9c920f75b95085b963925078339d1e243184093",
+      "deployment_target": "13.0",
+      "target": "aarch64-apple-darwin"
+    },
+    "compiler_sha256": "46586a893e29b64b409bc7dff92c3972adb647d332e37346d22c0fa542102188",
+    "packaging_sdk": "27.3",
+    "build_os": "27.3",
+    "notices": [
+      "THIRD-PARTY.txt",
+      "COPYRIGHT-library.html",
+      "licenses/Apache-2.0.txt",
+      "licenses/BSD-2-Clause.txt",
+      "licenses/CC-BY-SA-4.0.txt",
+      "licenses/GCC-exception-3.1.txt",
+      "licenses/GPL-2.0-only.txt",
+      "licenses/GPL-3.0-or-later.txt",
+      "licenses/ISC.txt",
+      "licenses/LLVM-exception.txt",
+      "licenses/MIT.txt",
+      "licenses/NCSA.txt",
+      "licenses/OFL-1.1.txt",
+      "licenses/Unicode-3.0.txt"
+    ]
+  },
+  "previous_receipt": "5e370148c1bf4f358a75c6417150886243340f46bbbb25274f741910372f544a",
+  "failed_upgrade_status": 1,
+  "programs": {
+    "math": {
+      "sha256": "259765ff6c7f0402551ff916702fe104e9cf8e6368acf6922f1382b21153a08c",
+      "file": "Mach-O 64-bit executable arm64",
+      "minimum": "13.0",
+      "sdk": "27.3",
+      "dependencies": [
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "signature_verified": true
+    },
+    "buffer": {
+      "sha256": "a28b17141a537b0d10aae91683ba841a1821d97264ffea26800de48bd71b56df",
+      "file": "Mach-O 64-bit executable arm64",
+      "minimum": "13.0",
+      "sdk": "27.3",
+      "dependencies": [
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "signature_verified": true
+    },
+    "project": {
+      "sha256": "43af96a6b016b157a1011dbeea18cf1879cc0ed76d56fb6ce14ef9eaa780753d",
+      "file": "Mach-O 64-bit executable arm64",
+      "minimum": "13.0",
+      "sdk": "27.3",
+      "dependencies": [
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "signature_verified": true
+    }
+  }
+}

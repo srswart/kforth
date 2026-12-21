@@ -1,0 +1,93 @@
+{
+  "revision": "7ebda709e36cb97272b6fbc2cc538b92948176b3",
+  "scorer_revision": "7d0f1fd7e639cf712c99bf140359bcbcda782355",
+  "scorer_sha256": "e45185341fbb107d408d515c489f8270d8f2a70aafbe4e58e0767dd51baf4daf",
+  "sdk": "27.3",
+  "os": "27.3",
+  "hardware": "Apple M5 Max",
+  "rustc": "rustc 1.103.0-nightly (47a8f579a 2026-12-20)",
+  "architecture": "arm64",
+  "kitspec": {
+    "runtime": {
+      "abi": "kf_arm64_runtime_abi_v1",
+      "archive_bytes": 6165656,
+      "archive_sha256": "12f02e188bfda3fe0b4f9b54f9c920f75b95085b963925078339d1e243184093",
+      "deployment_target": "13.0",
+      "target": "aarch64-apple-darwin"
+    },
+    "compiler_sha256": "46586a893e29b64b409bc7dff92c3972adb647d332e37346d22c0fa542102188",
+    "packaging_sdk": "27.3",
+    "build_os": "27.3",
+    "notices": [
+      "THIRD-PARTY.txt",
+      "COPYRIGHT-library.html",
+      "licenses/Apache-2.0.txt",
+      "licenses/BSD-2-Clause.txt",
+      "licenses/CC-BY-SA-4.0.txt",
+      "licenses/GCC-exception-3.1.txt",
+      "licenses/GPL-2.0-only.txt",
+      "licenses/GPL-3.0-or-later.txt",
+      "licenses/ISC.txt",
+      "licenses/LLVM-exception.txt",
+      "licenses/MIT.txt",
+      "licenses/NCSA.txt",
+      "licenses/OFL-1.1.txt",
+      "licenses/Unicode-3.0.txt"
+    ]
+  },
+  "installed_bytes": 16394928,
+  "kit_bytes": 25775288,
+  "build_repetitions": 5,
+  "run_repetitions": 11,
+  "workers": 0,
+  "builds": "cold: new output and Cargo target per sample; warm: immediate identical rebuild; OS/tool caches warm",
+  "startup": "launch to validated stdout and exit for a zero-iteration command",
+  "throughput": "monotonic wall time inside one process, after one warmup, including fresh command context and result flush per batch",
+  "batches_per_sample": {
+    "arithmetic": 4,
+    "resource": 32,
+    "bowling": 128
+  },
+  "memory": "maximum resident bytes from a separate Darwin time -l run of 2N",
+  "workloads": {
+    "bowling": {
+      "batch": 64,
+      "source_hashes": [
+        "1d7512e5ebd7c50e5bdae5333c6ee3a2efd46a2217d698d0a87c2aa33a212f1c",
+        "8f8686dc0256409c3db88aefb938690c967cfb3c7c8c24c99ecff859ee0e4755",
+        "842e4f490d6fccf494c09179163bb0dbefae82dcb92e812843fab5e643437828"
+      ],
+      "expected": [
+        0,
+        64,
+        128
+      ]
+    },
+    "arithmetic": {
+      "batch": 2000000,
+      "source_hashes": [
+        "7ee58b0b03792402a8f96c34e57d8721509ab08b7dc521e93658390a7721453a",
+        "f1d4419db9feb0ad5a453dc3a99765ee677d28a170aee9d8a688f7bad6096705",
+        "d8f05b444a7ca168fb4d1b15df3059fe2c9615a5133f21b9b5ac7243a33f6da7"
+      ],
+      "expected": [
+        1,
+        -513808587,
+        1597415905
+      ]
+    },
+    "resource": {
+      "batch": 100000,
+      "source_hashes": [
+        "f11d310d6dbdfc5d145640cbc510c9f212931ce03c145ab01c39ae76c2dfb430",
+        "cc7e7a0c44d871347297e5d3db8d709c4dbf080672a41b02edfc019a23b134fd",
+        "2d75830fe447b2f5a44fc29944a56747b3f944a7645d437bcbe38431c115914d"
+      ],
+      "expected": [
+        1,
+        289,
+        65
+      ]
+    }
+  }
+}
