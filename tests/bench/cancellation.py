@@ -25,7 +25,7 @@ def check():
             for backend in ("native", target):
                 exe = work / (backend + "-" + variant)
                 if backend == "native":
-                    cmd = ["rustc", "--edition=2024", work / (variant + ".rs"), "-o", exe]
+                    cmd = ["rustc", "--edition=2024", "-O", work / (variant + ".rs"), "-o", exe]
                 else:
                     cmd = ["/usr/bin/cc", "-std=c11", RUNTIME / "command.c", RUNTIME / "context.c",
                            work / f"{target}-{variant}.s", work / "runtime.a", "-o", exe]
