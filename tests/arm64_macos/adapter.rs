@@ -34,7 +34,7 @@ fn build_checked_scorer() {
         assembly.jump(&format!("Lword{id}"));
         roots.push(id);
     }
-    emit_reachable(&mut assembly, words, roots, None, true).unwrap();
+    emit_reachable(&mut assembly, words, roots, None, TaskChecks::Counted).unwrap();
     let dir = exe.parent().unwrap();
     fs::write(dir.join("scorer.s"), assembly.finish()).unwrap();
     fs::write(

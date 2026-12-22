@@ -146,7 +146,7 @@ struct State {
     owners: Owners,
     literals: &'static [Literal],
     error: CString,
-    metered: bool,
+    meter_text: bool,
     last_reason: &'static str,
     last_location: Option<workers::Location>,
 }
@@ -160,7 +160,7 @@ impl State {
         unsafe { std::str::from_utf8_unchecked(slice::from_raw_parts(lit.bytes, lit.len)) }
     }
     fn charge_text(&mut self, n: usize) -> ResultOf<()> {
-        if self.metered {
+        if self.meter_text {
             tasks::text(n)?;
         }
         Ok(())
@@ -200,7 +200,7 @@ unsafe extern "C" fn kf_state_new_v1(
         owners: Owners::default(),
         literals: unsafe { slice::from_raw_parts(literals, k) },
         error: CString::default(),
-        metered: false,
+        meter_text: false,
         last_reason: "",
         last_location: None,
     }))
@@ -212,12 +212,12 @@ unsafe extern "C" fn kf_state_delete_v1(s: *mut State) {
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn kf_begin_v1(s: &mut State, snapshot: bool, metered: bool) {
+extern "C" fn kf_begin_v1(s: &mut State, snapshot: bool, task_submission: bool) {
     s.last_location = None;
     s.store.begin();
     s.saved = snapshot.then(|| s.store.clone());
-    s.metered = metered;
-    if metered {
+    s.meter_text = task_submission;
+    if task_submission {
         tasks::begin();
     }
 }
@@ -286,6 +286,10 @@ macro_rules! helper {
 }
 
 impl State {
+    fn poll_cancelled(&mut self) -> ResultOf<u32> {
+        tasks::poll_cancelled()?;
+        Ok(0)
+    }
     fn tick(&mut self) -> ResultOf<u32> {
         tasks::tick()?;
         Ok(0)
@@ -411,6 +415,7 @@ mod bindings;
 mod workers;
 
 helper!(kf_tick_v1, tick);
+helper!(kf_poll_cancelled_v1, poll_cancelled);
 helper!(kf_literal_v1, literal_id, id);
 helper!(kf_string_v1, string, id);
 helper!(kf_append_v1, append, id, txt);
@@ -454,7 +459,7 @@ mod tests {
             owners: Owners::default(),
             literals: &[],
             error: CString::default(),
-            metered: false,
+            meter_text: false,
             last_reason: "",
             last_location: None,
         }

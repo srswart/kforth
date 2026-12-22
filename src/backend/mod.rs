@@ -57,6 +57,39 @@ fn uses_output(words: &[Word<'_>]) -> bool {
         .any(|i| matches!(i.op, Op::Emit | Op::Cr | Op::Print))
 }
 
+/// Only task-enabled entries may observe their submission's cancellation flag.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TaskChecks {
+    None,
+    PollOnly,
+    Counted,
+}
+
+impl TaskChecks {
+    fn for_program(active: bool, count_steps: bool) -> Self {
+        match (active, count_steps) {
+            (false, _) => Self::None,
+            (true, false) => Self::PollOnly,
+            (true, true) => Self::Counted,
+        }
+    }
+
+    fn helper(self, op: Op<'_>) -> Option<&'static str> {
+        match self {
+            Self::Counted => Some("tick"),
+            Self::PollOnly
+                if matches!(
+                    op,
+                    Op::Repeat { .. } | Op::Call(_) | Op::Execute | Op::Spawn
+                ) =>
+            {
+                Some("poll_cancelled")
+            }
+            _ => None,
+        }
+    }
+}
+
 fn uses_tasks(words: &[Word<'_>]) -> bool {
     words.iter().filter(|w| w.emitted()).any(|w| {
         w.instructions
@@ -127,19 +160,25 @@ pub fn emit_checked(
     target: Target,
     contracts: Contracts,
 ) -> Result<Package, String> {
-    emit_package(contracts.select(module).compiled_words(), target, None)
+    emit_package(
+        contracts.select(module).compiled_words(),
+        target,
+        None,
+        true,
+    )
 }
 
 /// Build the private, per-expression harness. Tests do not need a main or exports.
 pub fn emit_tests(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
     let tests = harness::Harness::new(module)?;
-    emit_package(&tests.words, target, Some(&tests))
+    emit_package(&tests.words, target, Some(&tests), true)
 }
 
 fn emit_package(
     words: &[Word<'_>],
     target: Target,
     tests: Option<&harness::Harness<'_>>,
+    count_steps: bool,
 ) -> Result<Package, String> {
     if words
         .iter()
@@ -265,7 +304,7 @@ pub extern "C" fn failed_call()->usize{__kf_call()}
                 word,
                 words,
                 managed,
-                concurrent,
+                TaskChecks::for_program(concurrent, count_steps),
                 tests.and_then(|h| h.results(index)),
             );
         }
@@ -550,9 +589,10 @@ fn emit_word(
     word: &Word<'_>,
     words: &[Word<'_>],
     managed: bool,
-    concurrent: bool,
+    checks: TaskChecks,
     results: Option<&[Value]>,
 ) {
+    let concurrent = checks != TaskChecks::None;
     let mutable = word
         .instructions
         .iter()
@@ -568,8 +608,10 @@ fn emit_word(
     let mut indent = String::from("    ");
     for inst in &word.instructions {
         let args = &inst.inputs;
+        if let Some(helper) = checks.helper(inst.op) {
+            writeln!(out, "{indent}tasks::{helper}()?;").unwrap();
+        }
         if concurrent {
-            writeln!(out, "{indent}tasks::tick()?;").unwrap();
             match inst.op {
                 Op::Text(s) => writeln!(out, "{indent}tasks::text({})?;", s.len()).unwrap(),
                 Op::MakeString | Op::Clone
@@ -1064,3 +1106,7 @@ fn emit_export(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(all(test, kf_direct_host))]
+#[path = "../../tests/bench/cancellation.rs"]
+mod cancellation;

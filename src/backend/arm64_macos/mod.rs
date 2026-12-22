@@ -15,7 +15,7 @@ mod frame;
 mod integer;
 mod resources;
 mod workers;
-use super::Contracts;
+use super::{Contracts, TaskChecks};
 use crate::checker::{CheckedModule, Op, Word};
 use frame::{Frame, address, constant, load, store};
 use resources::Literals;
@@ -33,6 +33,15 @@ pub fn emit_native(
     contracts: Contracts,
     machine: NativeMachine,
 ) -> Result<String, String> {
+    command_with_steps(module, contracts, machine, true)
+}
+
+pub(super) fn command_with_steps(
+    module: &CheckedModule<'_>,
+    contracts: Contracts,
+    machine: NativeMachine,
+    count_steps: bool,
+) -> Result<String, String> {
     let words = contracts.select(module).linked_words();
     let main = words
         .iter()
@@ -40,7 +49,13 @@ pub fn emit_native(
         .ok_or_else(|| format!("{} requires a private main ( -- i32 )", machine.name()))?;
     let mut assembly = Assembly::new(machine);
     assembly.global("kf_entry_v1");
-    emit_reachable(&mut assembly, words, vec![main], None, command_meter(words))?;
+    emit_reachable(
+        &mut assembly,
+        words,
+        vec![main],
+        None,
+        TaskChecks::for_program(command_meter(words), count_steps),
+    )?;
     Ok(assembly.finish())
 }
 
@@ -66,7 +81,7 @@ pub fn emit_native_tests(
         &harness.words,
         probes.clone().collect(),
         Some(&harness),
-        true,
+        TaskChecks::Counted,
     )?;
     assembly.data(false);
     assembly.push_str(".p2align 3\n");
@@ -92,7 +107,7 @@ fn emit_reachable<'a>(
     words: &[Word<'a>],
     mut pending: Vec<usize>,
     harness: Option<&super::harness::Harness<'a>>,
-    metered: bool,
+    checks: TaskChecks,
 ) -> Result<(), String> {
     let mut literals = Literals::default();
     let mut emitted = vec![false; words.len()];
@@ -104,7 +119,7 @@ fn emit_reachable<'a>(
         let results = harness
             .and_then(|h| h.results(id))
             .unwrap_or(word.output.as_slice());
-        emit_word(assembly, id, word, &mut literals, results, metered)?;
+        emit_word(assembly, id, word, &mut literals, results, checks)?;
         pending.extend(word.instructions.iter().filter_map(|i| match i.op {
             Op::Call(target) | Op::Quote(target) => Some(target),
             _ => None,
@@ -112,7 +127,7 @@ fn emit_reachable<'a>(
     }
     assembly.data(false);
     assembly.global("kf_command_meter");
-    writeln!(assembly, " .byte {}", u8::from(metered)).unwrap();
+    writeln!(assembly, " .byte {}", u8::from(checks != TaskChecks::None)).unwrap();
     literals.descriptors(assembly, words);
     Ok(())
 }
@@ -122,15 +137,15 @@ fn emit_word<'a>(
     word: &Word<'a>,
     literals: &mut Literals<'a>,
     results: &[crate::checker::Value],
-    metered: bool,
+    checks: TaskChecks,
 ) -> Result<(), String> {
     writeln!(out, "Lword{id}:").unwrap();
     let frame = Frame::new(word);
     frame.enter(out, &word.inputs);
     for (pc, inst) in word.instructions.iter().enumerate() {
         writeln!(out, "L{id}_{pc}:").unwrap();
-        if metered {
-            resources::helper(out, "tick", inst.span.start, id);
+        if let Some(helper) = checks.helper(inst.op) {
+            resources::helper(out, helper, inst.span.start, id);
         }
         let inputs = &inst.inputs;
         let outputs = &inst.outputs;

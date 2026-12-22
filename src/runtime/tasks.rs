@@ -84,17 +84,32 @@ pub fn remaining() -> usize {
 
 // A host inspecting one session may run another session on the same thread.
 pub fn with_budget_saved<T>(callback: impl FnOnce() -> T) -> T {
-    let saved = CURRENT.with_borrow(Arc::clone);
-    let result = callback();
-    CURRENT.set(saved);
-    result
+    struct Restore(Arc<Budget>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            CURRENT.set(Arc::clone(&self.0));
+        }
+    }
+    let _restore = Restore(CURRENT.with_borrow(Arc::clone));
+    callback()
+}
+
+fn check_cancelled(budget: &Budget) -> ResultOf<()> {
+    if budget.cancelled.load(Relaxed) {
+        Err("task cancelled")
+    } else {
+        Ok(())
+    }
+}
+
+#[allow(dead_code)] // Also used by emitted poll-only workers.
+pub fn poll_cancelled() -> ResultOf<()> {
+    CURRENT.with_borrow(|b| check_cancelled(b))
 }
 
 pub fn tick() -> ResultOf<()> {
     CURRENT.with_borrow(|b| {
-        if b.cancelled.load(Relaxed) {
-            return Err("task cancelled");
-        }
+        check_cancelled(b)?;
         charge(
             &b.instructions,
             1,
@@ -188,7 +203,7 @@ fn dispatch<'s, T: Send + 's>(
         }))?
     } else {
         // Never queue behind another job whose parent might be waiting.
-        let value = work();
+        let value = with_budget_saved(work);
         Box::new(move || value)
     });
     Ok(job)
@@ -227,6 +242,76 @@ mod tests {
     use super::*;
     use std::sync::mpsc;
     use std::time::Duration;
+
+    #[test]
+    fn poll_only_worker_releases_owner_on_sibling_error() {
+        use std::sync::Weak;
+        CURRENT.set(Arc::new(Budget {
+            limit: 2,
+            ..Budget::default()
+        }));
+        let (ready, entered) = mpsc::channel();
+        let (observed, stopped) = mpsc::channel();
+        let owned = Arc::new(String::from("owned by worker"));
+        let witness: Weak<String> = Arc::downgrade(&owned);
+        let looping = start(move || {
+            let _owner = owned;
+            ready.send(()).unwrap();
+            // A missing poll must fail even if detaching the worker makes Drop return.
+            let deadline = std::time::Instant::now() + Duration::from_secs(3);
+            loop {
+                if poll_cancelled().is_err() {
+                    observed.send(()).unwrap();
+                    return Ok(());
+                }
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "worker missed cancellation"
+                );
+                std::thread::yield_now();
+            }
+        })
+        .unwrap();
+        entered.recv_timeout(Duration::from_secs(3)).unwrap();
+        let failure = start(|| Err::<(), _>("sibling failed")).unwrap();
+        assert_eq!(failure.join(), Err("sibling failed"));
+        drop(looping);
+        stopped.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert_eq!(poll_cancelled(), Err("task cancelled"));
+        assert_eq!(remaining(), STEP_LIMIT);
+        assert_eq!(outstanding(), (0, 0));
+        assert!(witness.upgrade().is_none());
+        begin();
+        assert!(poll_cancelled().is_ok());
+        assert_eq!(start(|| Ok(42)).unwrap().join(), Ok(42));
+    }
+
+    #[test]
+    fn inline_child_restores_submission_on_return_and_unwind() {
+        CURRENT.set(Arc::new(Budget::default()));
+        tick().unwrap();
+        let thread = std::thread::current().id();
+        let job = start(move || {
+            assert_eq!(thread, std::thread::current().id());
+            assert_eq!(remaining(), STEP_LIMIT - 1);
+            begin();
+            Ok(42)
+        })
+        .unwrap();
+        assert_eq!(job.join(), Ok(42));
+        assert_eq!(remaining(), STEP_LIMIT - 1);
+        assert!(
+            std::panic::catch_unwind(|| {
+                with_budget_saved(|| {
+                    begin();
+                    panic!("nested host unwound")
+                });
+            })
+            .is_err()
+        );
+        assert_eq!(remaining(), STEP_LIMIT - 1);
+        assert_eq!(outstanding(), (0, 0));
+    }
 
     #[test]
     fn overlap_and_select_by_handle_in_both_orders() {

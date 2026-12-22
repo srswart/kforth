@@ -96,7 +96,7 @@ impl State {
             unreachable!()
         };
         let key = &map.at(&mut self.store, index as i32)?.0;
-        if self.metered {
+        if self.meter_text {
             tasks::text(key.len())?;
         }
         let key = key.clone();

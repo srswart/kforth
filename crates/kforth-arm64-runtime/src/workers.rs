@@ -79,6 +79,7 @@ extern "C" fn kf_spawn_v1(
 ) -> i64 {
     let value = Payload::from_item(s.owners.item(arg, owned));
     let literals = s.literals;
+    let meter_text = s.meter_text;
     let result = tasks::transfer(value.bytes()).and_then(|()| {
         tasks::start(move || {
             let mut state = State {
@@ -87,7 +88,7 @@ extern "C" fn kf_spawn_v1(
                 owners: Owners::default(),
                 literals,
                 error: CString::default(),
-                metered: true,
+                meter_text,
                 last_reason: "",
                 last_location: None,
             };

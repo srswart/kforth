@@ -57,7 +57,14 @@ fn write_portable_test_dictionaries() {
             .unwrap();
             roots.push(id);
         }
-        emit_reachable(&mut assembly, words, roots, None, command_meter(words)).unwrap();
+        emit_reachable(
+            &mut assembly,
+            words,
+            roots,
+            None,
+            TaskChecks::for_program(command_meter(words), true),
+        )
+        .unwrap();
         assembly.data(true);
         assembly.push_str(".p2align 3\n");
         assembly.global("entries");

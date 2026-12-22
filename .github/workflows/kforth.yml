@@ -89,6 +89,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: rustup update stable --no-self-update && rustup default stable
       - run: cargo build --locked
+      - run: python3 tests/bench/cancellation.py
       - run: python3 tests/arm64_macos/integer.py -v
       - run: python3 tests/arm64_macos/resources.py -v
       - name: Verify offline ARM kit and publication boundaries
@@ -138,6 +139,7 @@ jobs:
           cargo build --locked
       - name: Qualify Linux commands and the portable vocabulary
         run: |
+          python3 tests/bench/cancellation.py
           python3 tests/linux_direct/commands.py "${{ matrix.target }}"
           python3 tests/arm64_macos/integer.py -v
           python3 tests/arm64_macos/resources.py -v
