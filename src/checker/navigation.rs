@@ -102,6 +102,7 @@ impl Index {
                 Form::Template(_) => "template",
                 Form::Make { .. } => "generated",
                 Form::Compiler => "compiler word",
+                Form::Enum(_) => "enum",
                 Form::Record(_) => "record",
                 Form::Sequence(_) => "collection",
                 Form::Computed(_) => "constant",
@@ -140,6 +141,11 @@ impl Index {
                 index.symbols.insert(field.path.to_ascii_lowercase(), field);
             };
             match &def.form {
+                Form::Enum(variants) => {
+                    for v in variants {
+                        member(v.name, effect(v.payload.into_iter(), output.into_iter()));
+                    }
+                }
                 Form::Record(fields) => {
                     for (field, ty) in fields.iter().zip(inputs()) {
                         member(field, effect(output.into_iter(), [ty].into_iter()));
@@ -244,6 +250,12 @@ impl Index {
         for token in tokens {
             match &token.value {
                 Token::Word(name) | Token::Quote(name) => self.reference(name, &token.span),
+                Token::Match { arms, .. } => {
+                    for arm in arms {
+                        self.reference(arm.variant.value, &arm.variant.span);
+                        self.body(&arm.body);
+                    }
+                }
                 Token::If(branch) => {
                     self.body(&branch.when_true);
                     self.body(&branch.when_false);

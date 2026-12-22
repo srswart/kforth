@@ -24,8 +24,14 @@ pub(super) fn lower(
     let args = &inst.inputs;
     let byte = inst.span.start;
     match inst.op {
-        Op::Pack => {
+        Op::Pack | Op::Variant { .. } => {
             helper(out, "record", byte, word);
+            if let Op::Variant { tag, .. } = inst.op {
+                out.isa(" mov w1, w9\n", " mov esi,eax\n");
+                constant(out, 2, tag as u32);
+                constant(out, 3, 0);
+                helper(out, "add_field", byte, word);
+            }
             for value in args {
                 out.isa(" mov w1, w9\n", " mov esi,eax\n");
                 load(out, 2, value.id);
@@ -34,7 +40,23 @@ pub(super) fn lower(
             }
             store(out, 9, inst.outputs[0].id);
         }
-        Op::Field { field, .. } => {
+        Op::VariantTag { tag, .. } => {
+            load(out, 1, args[0].id);
+            constant(out, 2, 0);
+            constant(out, 3, 1);
+            helper(out, "field", byte, word);
+            constant(out, 2, tag as u32);
+            out.isa(
+                " cmp w9, w2\n csetm w9, eq\n",
+                " cmp eax,edx\n sete al\n movzx eax,al\n neg eax\n",
+            );
+            store(out, 9, inst.outputs[1].id);
+        }
+        Op::Field { .. } | Op::VariantPayload { .. } => {
+            let field = match inst.op {
+                Op::Field { field, .. } => field,
+                _ => Some(1),
+            };
             let borrowed = matches!(args[0].ty, Type::Shared(_));
             for i in 0..inst.outputs.len() {
                 load(out, 1, args[0].id);

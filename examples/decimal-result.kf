@@ -1,0 +1,36 @@
+use: Text
+
+: parse ( String -- DecimalResult ) & utf8-bytes nip parse-decimal-result ;
+
+\ The booth uses status 0 for every accepted quantity, including zero.
+: status ( DecimalResult -- i32 )
+    MATCH
+        WHEN DecimalResult.Ok drop 0
+        WHEN DecimalResult.Err
+            MATCH
+                WHEN DecimalError.InvalidSyntax 1
+                WHEN DecimalError.OutOfRange 2
+            ENDMATCH
+    ENDMATCH ;
+
+export : zero-status ( -- i32 ) "0" string parse status ;
+export : typo-status ( -- i32 ) "12x" string parse status ;
+export : overflow-status ( -- i32 ) "2147483648" string parse status ;
+
+: main ( -- i32 ) overflow-status ;
+
+\ Check the success payload independently of status. Supply a caller's fallback.
+: value-or ( i32 DecimalResult -- i32 )
+    MATCH WHEN DecimalResult.Ok nip WHEN DecimalResult.Err drop ENDMATCH ;
+
+test: decimal-outcomes
+    T{ zero-status -> 0 }T
+    T{ typo-status -> 1 }T
+    T{ overflow-status -> 2 }T
+    T{ 7 "-2147483648" string parse value-or -> -2147483648 }T
+    T{ 7 "+2147483647" string parse value-or -> 2147483647 }T
+    T{ "-2147483649" string parse status -> 2 }T
+    T{ "+" string parse status -> 1 }T
+    T{ "" string parse status -> 1 }T
+    T{ "214748364899x" string parse status -> 1 }T
+    T{ 7 "12x" string parse value-or -> 7 }T ;

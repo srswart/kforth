@@ -67,6 +67,14 @@ fn emit_module(
     tests: Option<&super::harness::Harness<'_>>,
     level: Level,
 ) -> Result<Vec<u8>, String> {
+    if let Some(word) = words.iter().find(|w| {
+        matches!(w.origin, crate::checker::Origin::Enum(_)) && !w.output.unwrap().ty.is_copy()
+    }) {
+        return Err(format!(
+            "wasm-direct: owned enum payloads are not supported in {}",
+            word.path
+        ));
+    }
     let owned = tests.is_none() && words.iter().any(super::component::owned);
     if owned {
         super::component::validate_exports(words)?;
@@ -527,6 +535,31 @@ fn lower(
                     temp,
                     store.and_then(|s| s.strings.as_ref()),
                 );
+                continue;
+            }
+            Op::Variant { tag, .. } => {
+                let result = inst.outputs[0];
+                out.i32_const(tag as i32).local_set(result.id as u32);
+                let mut payload = inst.inputs.iter().flat_map(|&v| frame.locals(v));
+                for dst in frame.locals(result).skip(1) {
+                    if let Some(src) = payload.next() {
+                        out.local_get(src);
+                    } else {
+                        out.i32_const(0);
+                    }
+                    out.local_set(dst);
+                }
+                continue;
+            }
+            Op::VariantTag { tag, .. } => {
+                out.local_get(arg(0)).i32_const(tag as i32).i32_eq();
+                flag(out);
+            }
+            Op::VariantPayload { .. } => {
+                let payload = inst.outputs.iter().flat_map(|&v| frame.locals(v));
+                for (src, dst) in frame.locals(inst.inputs[0]).skip(1).zip(payload) {
+                    out.local_get(src).local_set(dst);
+                }
                 continue;
             }
             Op::Pack => {

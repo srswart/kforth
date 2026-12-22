@@ -18,6 +18,7 @@ pub enum Origin<'a> {
     Generic(Box<crate::syntax::Definition<'a>>),
     Instance,
     Sequence(crate::syntax::Type),
+    Enum(Vec<crate::syntax::Variant<'a>>),
     Record(Vec<&'a str>),
     Source,
     Computed(i32),

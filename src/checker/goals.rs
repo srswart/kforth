@@ -365,7 +365,12 @@ impl Program<'_> {
         // Retain table indices, but drop unrelated code and assumed signatures
         // before compiling a private harness for this one goal.
         for (id, w) in module.words.iter_mut().enumerate() {
-            if !live.contains(&id) && !matches!(w.origin, Origin::Record(_) | Origin::Sequence(_)) {
+            if !live.contains(&id)
+                && !matches!(
+                    w.origin,
+                    Origin::Record(_) | Origin::Sequence(_) | Origin::Enum(_)
+                )
+            {
                 w.instructions.clear();
                 w.inputs.clear();
                 w.output = None;
@@ -390,6 +395,13 @@ fn map_sites(tokens: &mut [Spanned<Token<'_>>], map: &impl Fn(&Span) -> Span) {
     for t in tokens {
         t.span = map(&t.span);
         match &mut t.value {
+            Token::Match { arms, end } => {
+                *end = map(end);
+                for arm in arms {
+                    arm.variant.span = map(&arm.variant.span);
+                    map_sites(&mut arm.body, map);
+                }
+            }
             Token::If(b) => {
                 map_sites(&mut b.when_true, map);
                 map_sites(&mut b.when_false, map);

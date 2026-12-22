@@ -670,3 +670,7 @@ Trace all nine charges in [the exercise](shared-optimization.md). The subtractio
 ## T78 and D78 · Native register lifetimes and caller depth
 
 Trace the public and private calls in [the native exercise](native-optimization.md) and predict 21 and 31. For D78 identify the register state an ordinary command result cannot check. The C control must detect the missing restore on both instruction sets. [Verified answers](native-optimization-answers.md)
+
+## T79 and D79 · Tagged outcomes
+
+Run the [enum exercise](tagged-enums.md), then compare the payload stacks and move-only repair with the [worked answers](tagged-enum-answers.md). The wrong overflow reply passes the first two notebook assertions. Removing its arm fails during checking. These distinguish behavioral testing from exhaustiveness.

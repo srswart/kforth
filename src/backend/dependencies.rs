@@ -12,6 +12,7 @@ impl Dependencies {
     pub fn collect(words: &[Word<'_>]) -> Self {
         let mut used = Self::default();
         for word in words {
+            used.images |= word.has_variant_payload(Type::Image);
             if !word.emitted() {
                 continue;
             }

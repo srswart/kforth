@@ -233,6 +233,7 @@ Before adding a public word, check `words` in a fresh terminal, [the checker](..
 | `Bytes::first-difference` | `Buffer Buffer -- i32` | Consume both owners. Return the first differing byte offset, the shorter length for a prefix, or −1 for equality. |
 | `Bytes::read-next` | `Cursor -- ReadResult` | From a nonnegative byte offset, return the updated cursor and unsigned byte. At EOF the offset stays put and the byte is −1. |
 | `Text::decimal` | `i32 -- String` | Format signed ASCII decimal, including zero and both i32 endpoints, without printing. |
+| `Text::parse-decimal-result` | `Buffer -- DecimalResult` | Return `Ok(i32)` or `Err(DecimalError)`. Invalid syntax takes precedence over overflow anywhere in the input. [Grammar, stack traces and target support](../learning/tagged-enums.md) |
 | `Text::parse-decimal` | `Buffer -- ParsedDecimal` | Parse the whole input. Accept one optional ASCII sign and one or more digits. Unpack to value and −1 on success, or zero and zero on failure. |
 
 Select these opt-in modules with `--stdlib bytes --stdlib text` for standalone files. In locked projects supply the ordinary module sources inline or through a locked source package. Import each module in the calling scope. The two primitive names are globally reserved.

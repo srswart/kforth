@@ -3,6 +3,7 @@ export function setupLearningPath(
   lessons,
   { getEngine, checked, stack, leaveBowling },
 ) {
+  const libraries = JSON.parse(document.querySelector("#lesson-libraries").textContent);
   const main = document.querySelector("#course");
   const bowling = document.querySelector("#start");
   const home = document.body.dataset.home || "bowling";
@@ -77,12 +78,13 @@ export function setupLearningPath(
     output.dataset.state = "running";
     output.textContent = "Running…";
     try {
+      const libs = (cell.libraries || []).map((name) => libraries[name]);
       let source = field.value;
       if (cell.wrapper)
         source = [cell.wrapper[0], source, cell.wrapper[1]].join("\n");
       if (cell.checks) source += "\n" + cell.checks;
       if (cell.checks || cell.mode === "test") {
-        const result = checked(await engine.isolated.compile(source, [], "42"));
+        const result = checked(await engine.isolated.compile(source, libs, "42"));
         if (pending !== request) return;
         const passed = result.failures.length === 0;
         output.dataset.state = passed ? "done" : "error";
@@ -92,7 +94,7 @@ export function setupLearningPath(
         ].join("\n");
         if (cell.checks) pass.textContent = passed ? "Checked" : "";
       } else {
-        const result = checked(engine.run(source));
+        const result = checked(engine.run([...libs, source].join("\n")));
         output.dataset.state = "done";
         output.textContent = [result.output, "Stack   " + stack(result)]
           .filter(Boolean)

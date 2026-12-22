@@ -102,6 +102,7 @@ CASES = [
     ("tests/fixtures/byte-span.kf", 2, [
         ("from", [0], 2), ("from", [2], 2), ("from", [3], 4), ("from", [4], 4),
     ]),
+    ("examples/decimal-result.kf", 2, [("zero-status", [], 0), ("typo-status", [], 1), ("overflow-status", [], 2)]),
     ("examples/ranges.kf", 2, [
         ("prefix-size", [0], 0), ("prefix-size", [2], 2), ("prefix-size", [3], 3),
         ("encoded-octet", [0], 195), ("encoded-octet", [1], 169), ("text-octet", [1], 169), ("octet", [0], 195), ("octet", [1], 169), ("octet", [2], 33),

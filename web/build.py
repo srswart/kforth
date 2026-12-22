@@ -72,6 +72,10 @@ def build():
     index.write_text(index.read_text(encoding="utf-8").replace("<!--library-demo-->", payload),
                      encoding="utf-8")
     notice = (WEB.parent / "src/bindings/NOTICE").read_text(encoding="utf-8")
+    notebook = OUT / "notebook.html"
+    lesson_libs = json.dumps({"text": files["text.kf"]}).replace("<", r"\u003c")
+    notebook.write_text(notebook.read_text(encoding="utf-8").replace("<!--lesson-libraries-->", lesson_libs),
+                        encoding="utf-8")
     for page in ("index.html", "notebook.html"):
         with (OUT / page).open("a", encoding="utf-8") as html:
             html.write(f"\n<!--\n{notice}\n-->\n")

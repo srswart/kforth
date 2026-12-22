@@ -26,7 +26,7 @@ For interactive review, open `kforth cockpit --project .`. Use `/` for a word, T
 
 ## Text for application protocols
 
-Write quoted JSON as `r#"{"score":42}"#`. The closing delimiter is `"#`; backslashes are literal. Use `string & utf8-bytes nip` to turn a literal into an owned Buffer. Use `& 1 utf8@` on an owned String to retain the owner and inspect its second UTF-8 byte. With the Bytes and Text modules supplied and imported, `from-text`, `first-difference`, `decimal` and `parse-decimal` implement byte-exact fixtures and signed decimal conversion. Parse results contain the integer and a validity flag. Use `Cursor` and `ReadResult` to carry a parser position together with its owned input. [Module contracts](tech-direction/standard-library.md#protocol-text-and-exact-bytes)
+Write quoted JSON as `r#"{"score":42}"#`. The closing delimiter is `"#`; backslashes are literal. Use `string & utf8-bytes nip` to turn a literal into an owned Buffer. Use `& 1 utf8@` on an owned String to retain the owner and inspect its second UTF-8 byte. With the Bytes and Text modules supplied and imported, `from-text`, `first-difference`, `decimal` and `parse-decimal` implement byte-exact fixtures and signed decimal conversion. `parse-decimal` returns a record with the integer and a validity flag. `parse-decimal-result` returns `DecimalResult.Ok` with the integer or `DecimalResult.Err` with a typed syntax or range error. Use `Cursor` and `ReadResult` to carry a parser position together with its owned input. [Module contracts](tech-direction/standard-library.md#protocol-text-and-exact-bytes)
 
 ## Read and write stack effects
 
@@ -40,6 +40,7 @@ Write quoted JSON as `r#"{"score":42}"#`. The closing delimiter is `"#`; backsla
 | Need | kforth pattern |
 | --- | --- |
 | Structured data | `record: Point ( x i32 y i32 ) ;` defines a constructor and accessors. `3 7 Point Point.x` yields 3. Field access and unpacking (`Point.*`) have stack effects. Account for owned fields when consuming a record. |
+| Alternatives | `enum: Reply Value ( i32 ) Empty ( ) ;` declares two constructors. Consume a reply with `MATCH WHEN Reply.Value WHEN Reply.Empty 0 ENDMATCH`. Each variant must appear once. An owned payload makes the entire enum move-only. Direct Wasm currently accepts enums with copyable payloads. |
 | Reuse across types | `generic: keep ( T -- T ) ;` preserves a value, including an owner. For namespaces, use `module:` … `;module`, declare public members with `pub`, and import with `use:`. Qualify a dependency word such as `Double::scale` when names overlap. |
 | Collections and storage | The standard modules include Numeric, Text, Bytes, Sequences and Maps. For a standalone experiment, start `kforth repl --stdlib numeric`, enter `use: Numeric`, then `11 0 10 clamp` for `[ 10 ]`. Cells, variables and buffers provide explicit storage; use the actual word signatures for borrowing, indexed reads and writes. |
 | Staging and concurrency | `[ 4 5 * ] constant base` computes 20 at compile time. `define:` and `make` generate checked words; `compiler:` and `postpone` build code at compilation. For tasks, `4 ' square spawn join` yields 16. Use the channel and ownership rules when passing values between tasks. |

@@ -15,6 +15,7 @@ pub(super) struct Slot<'a> {
 fn reads(tokens: &[Spanned<Token<'_>>], name: &str) -> bool {
     tokens.iter().any(|t| match &t.value {
         Token::Word(w) => w.eq_ignore_ascii_case(name),
+        Token::Match { arms, .. } => arms.iter().any(|arm| reads(&arm.body, name)),
         Token::If(b) => reads(&b.when_true, name) || reads(&b.when_false, name),
         Token::Loop(b) => {
             reads(&b.test, name) || b.while_body.as_ref().is_some_and(|w| reads(&w.value, name))
@@ -245,7 +246,12 @@ impl<'a> Body<'a, '_> {
                         matches!(w.origin, Origin::Record(_))
                             && w.output.unwrap().ty == Type::Record(r)
                     })
-                    .unwrap();
+                    .ok_or_else(|| {
+                        Diagnostic::new(
+                            span.clone(),
+                            "law inputs must be i32 or records of integers",
+                        )
+                    })?;
                 for v in &self.earlier[id].inputs {
                     self.generate(v.ty, span, state, fields)?;
                 }
@@ -289,10 +295,13 @@ impl<'a> CheckedModule<'a> {
                 if !matches!(ty, Type::Record(_)) {
                     return 1;
                 }
-                let record = words
+                let Some(record) = words
                     .iter()
                     .find(|w| matches!(w.origin, Origin::Record(_)) && w.output.unwrap().ty == ty)
-                    .unwrap();
+                else {
+                    // generate reports the unsupported input at its source span.
+                    return 1;
+                };
                 record.inputs.iter().map(|v| leaves(v.ty, words)).sum()
             }
             let width = def
@@ -425,6 +434,9 @@ pub(super) fn reviewed(op: Op<'_>) -> bool {
                 | SequenceOp::KeyAt,
             ..
         }
+        | Op::Variant { .. }
+        | Op::VariantTag { .. }
+        | Op::VariantPayload { .. }
         | Op::Pack
         | Op::Field { .. }
         | Op::SequenceLen

@@ -159,7 +159,10 @@ fn uses_sequences(words: &[Word<'_>]) -> bool {
 }
 
 fn uses_buffers(words: &[Word<'_>]) -> bool {
-    words.iter().filter(|w| w.emitted()).any(|w| {
+    words.iter().any(|w| {
+        if !w.emitted() {
+            return w.has_variant_payload(Type::Buffer);
+        }
         w.inputs.iter().any(|v| v.ty == Type::Buffer)
             || w.instructions
                 .iter()
@@ -354,6 +357,20 @@ pub extern "C" fn failed_call()->usize{__kf_call()}
                 element
             )
             .unwrap();
+        }
+        if let crate::checker::Origin::Enum(variants) = &word.origin {
+            let ty = word.output.unwrap().ty;
+            if ty.is_copy() {
+                source.push_str("#[derive(Clone,Copy)]\n");
+            }
+            writeln!(source, "enum {} {{", rust_type(ty)).unwrap();
+            for (tag, variant) in variants.iter().enumerate() {
+                let payload = variant
+                    .payload
+                    .map_or(String::new(), |t| format!("({})", rust_type(t)));
+                writeln!(source, "V{tag}{payload},").unwrap();
+            }
+            source.push_str("}\n");
         }
         if matches!(word.origin, crate::checker::Origin::Record(_)) {
             let ty = word.output.unwrap().ty;
@@ -708,6 +725,31 @@ fn emit_word(
         }
         let expr = match inst.op {
             Op::Ui(_) => unreachable!("interactive control"),
+            Op::Variant { owner, tag } => {
+                let ty = rust_type(words[owner].output.unwrap().ty);
+                let payload = args
+                    .first()
+                    .map_or(String::new(), |v| format!("(v{})", v.id));
+                format!("{ty}::V{tag}{payload}")
+            }
+            Op::VariantTag { owner, tag } | Op::VariantPayload { owner, tag } => {
+                let ty = rust_type(args[0].ty);
+                let has_payload = words[owner].variant(tag).payload.is_some();
+                if matches!(inst.op, Op::VariantTag { .. }) {
+                    let fields = if has_payload { "(..)" } else { "" };
+                    format!(
+                        "-i32::from(matches!(&v{}, {ty}::V{tag}{fields}))",
+                        args[0].id
+                    )
+                } else if has_payload {
+                    format!(
+                        "match v{} {{ {ty}::V{tag}(value) => value, _ => unreachable!() }}",
+                        args[0].id
+                    )
+                } else {
+                    format!("drop(v{})", args[0].id)
+                }
+            }
             Op::Pack => format!(
                 "{}({})",
                 rust_type(inst.outputs[0].ty),

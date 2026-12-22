@@ -30,8 +30,29 @@ impl<'a> Records<'a> {
         // qualified type from the checker, including for fields in libraries.
         for word in words
             .iter()
-            .filter(|w| matches!(w.origin, Origin::Record(_)))
+            .filter(|w| matches!(w.origin, Origin::Record(_) | Origin::Enum(_)))
         {
+            if let Origin::Enum(variants) = &word.origin {
+                // Copyable variants contain only integer leaves. Reserve room for
+                // the widest payload and one private discriminant.
+                let width = variants
+                    .iter()
+                    .filter_map(|v| v.payload)
+                    .map(|ty| match ty {
+                        Type::Record(r) => layouts[r.name()].leaves.len(),
+                        _ => 1,
+                    })
+                    .max()
+                    .unwrap_or(0);
+                layouts.insert(
+                    &word.path,
+                    Layout {
+                        fields: vec![],
+                        leaves: vec![Type::I32; width + 1],
+                    },
+                );
+                continue;
+            }
             let mut fields = Vec::new();
             let mut leaves = Vec::new();
             for input in &word.inputs {

@@ -422,6 +422,30 @@ impl Machine<'_, '_, '_> {
                     self.view.listen(event, target)?;
                     continue;
                 }
+                Op::Variant { tag, .. } => {
+                    let Type::Record(ty) = inst.outputs[0].ty else {
+                        unreachable!()
+                    };
+                    let mut fields = vec![Int(tag as i32)];
+                    fields.extend(inst.inputs.iter().map(|v| slots[v.id].take().unwrap()));
+                    Record(ty, Rc::new(fields))
+                }
+                Op::VariantTag { tag, .. } => {
+                    let Record(_, fields) = get(0) else {
+                        unreachable!()
+                    };
+                    Int(-i32::from(fields[0].integer() == tag as i32))
+                }
+                Op::VariantPayload { tag, .. } => {
+                    let Some(Record(_, fields)) = slots[id(0)].take() else {
+                        unreachable!()
+                    };
+                    debug_assert_eq!(fields[0].integer(), tag as i32);
+                    if inst.outputs.is_empty() {
+                        continue;
+                    }
+                    Rc::unwrap_or_clone(fields).pop().unwrap()
+                }
                 Op::Pack => {
                     let Type::Record(ty) = inst.outputs[0].ty else {
                         unreachable!()

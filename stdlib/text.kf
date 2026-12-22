@@ -25,12 +25,16 @@ module: Text
 
     pub record: ParsedDecimal ( value i32 valid i32 ) ;
 
-    \ Accumulate negatively. Positive 1 is an internal invalid sentinel.
+    pub enum: DecimalError InvalidSyntax ( ) OutOfRange ( ) ;
+    pub enum: DecimalResult Ok ( i32 ) Err ( DecimalError ) ;
+
+    \ Accumulate negatively. One denotes bad syntax, two denotes overflow.
+    \ Check each new byte first so trailing junk wins even after overflow.
     : next-digit ( i32 i32 -- i32 )
         48 - dup 0 10 within 0= if 2drop 1
-        else over 0> if 2drop 1
-        else over -214748364 < if 2drop 1
-        else 2dup 8 > swap -214748364 = and if 2drop 1
+        else over 0> if drop
+        else over -214748364 < if 2drop 2
+        else 2dup 8 > swap -214748364 = and if 2drop 2
         else swap 10 * swap - then then then then ;
 
     : magnitude ( Buffer i32 -- i32 )
@@ -41,10 +45,19 @@ module: Text
             repeat nip
         then r> drop ;
 
-    pub : parse-decimal ( Buffer -- ParsedDecimal )
-        & len 0= if drop 0 0
+    pub : parse-decimal-result ( Buffer -- DecimalResult )
+        & len 0= if drop DecimalError.InvalidSyntax DecimalResult.Err
         else & 0 b@ dup 45 = >r 43 = r@ or if 1 else 0 then magnitude
-            dup 0<= over -2147483648 <> r@ or and
-            if r@ 0= if negate then -1 else drop 0 0 then r> drop
-        then ParsedDecimal ;
+            dup 1 = if drop DecimalError.InvalidSyntax DecimalResult.Err
+            else dup 2 = over -2147483648 = r@ 0= and or
+                if drop DecimalError.OutOfRange DecimalResult.Err
+                else r@ 0= if negate then DecimalResult.Ok then
+            then r> drop
+        then ;
+
+    pub : parse-decimal ( Buffer -- ParsedDecimal )
+        parse-decimal-result MATCH
+            WHEN DecimalResult.Ok -1
+            WHEN DecimalResult.Err drop 0 0
+        ENDMATCH ParsedDecimal ;
 ;module

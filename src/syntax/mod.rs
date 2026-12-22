@@ -163,6 +163,10 @@ impl std::fmt::Display for Type {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Token<'a> {
+    Match {
+        arms: Vec<MatchArm<'a>>,
+        end: Span,
+    },
     Integer(i32),
     Text(&'a str),
     Word(&'a str),
@@ -172,6 +176,18 @@ pub enum Token<'a> {
     If(Box<Conditional<'a>>),
     /// The enclosing span is BEGIN. A missing WHILE body means UNTIL.
     Loop(Box<Loop<'a>>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MatchArm<'a> {
+    pub variant: Spanned<&'a str>,
+    pub body: Vec<Spanned<Token<'a>>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Variant<'a> {
+    pub name: &'a str,
+    pub payload: Option<Type>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -216,6 +232,7 @@ pub struct Effect {
 
 #[derive(Debug, Clone)]
 pub enum Form<'a> {
+    Enum(Vec<Variant<'a>>),
     Sequence(Type),
     Record(Vec<&'a str>),
     Plain,
@@ -398,6 +415,9 @@ impl<'a> Parser<'a> {
         let keyed = first.value.eq_ignore_ascii_case("map:");
         if keyed || first.value.eq_ignore_ascii_case("sequence:") {
             return Ok(Some(self.sequence(records, keyed)?));
+        }
+        if first.value.eq_ignore_ascii_case("enum:") {
+            return Ok(Some(self.enumeration(records)?));
         }
         if first.value.eq_ignore_ascii_case("record:") {
             return Ok(Some(self.record(records)?));
@@ -597,7 +617,22 @@ impl<'a> Parser<'a> {
             return Err(Diagnostic::new(token.span, "loop delimiter without BEGIN"));
         }
         let begin = token.value.eq_ignore_ascii_case("begin");
-        if !begin && !token.value.eq_ignore_ascii_case("if") {
+        // Existing programs can define and export an ordinary word called match.
+        let matching = if token.value.eq_ignore_ascii_case("match") {
+            let offset = self.offset;
+            let next = self.next()?;
+            self.offset = offset;
+            next.value.eq_ignore_ascii_case("when")
+        } else {
+            false
+        };
+        if ["when", "endmatch"]
+            .iter()
+            .any(|s| token.value.eq_ignore_ascii_case(s))
+        {
+            return Err(Diagnostic::new(token.span, "match delimiter outside MATCH"));
+        }
+        if !matching && !begin && !token.value.eq_ignore_ascii_case("if") {
             return token.instruction();
         }
         if depth >= 32 {
@@ -605,6 +640,40 @@ impl<'a> Parser<'a> {
                 token.span,
                 "control nesting exceeds 32 levels",
             ));
+        }
+        if matching {
+            let mut arms: Vec<MatchArm> = Vec::new();
+            loop {
+                let next = self.next()?;
+                if next.value.eq_ignore_ascii_case("endmatch") && !arms.is_empty() {
+                    return Ok(Spanned {
+                        value: Token::Match {
+                            arms,
+                            end: next.span,
+                        },
+                        span: token.span,
+                    });
+                }
+                if next.value.eq_ignore_ascii_case("when") {
+                    if arms.len() >= 32 {
+                        return Err(Diagnostic::new(next.span, "MATCH exceeds 32 arms"));
+                    }
+                    arms.push(MatchArm {
+                        variant: self.reference()?,
+                        body: vec![],
+                    });
+                } else if arms.is_empty() || matches!(next.value, "" | ";" | ":") {
+                    return Err(Diagnostic::new(
+                        next.span,
+                        "expected WHEN or ENDMATCH in MATCH",
+                    ));
+                } else {
+                    arms.last_mut()
+                        .unwrap()
+                        .body
+                        .push(self.instruction(next, depth + 1)?);
+                }
+            }
         }
         if begin {
             return Ok(Spanned {
@@ -710,7 +779,7 @@ impl<'a> Parser<'a> {
             return Err(Diagnostic::new(name.span, "reserved test word name"));
         }
         if loop_closer(name.value)
-            || ["if", "else", "then", "begin"]
+            || ["if", "else", "then", "begin", "when", "endmatch", "enum:"]
                 .iter()
                 .any(|w| name.value.eq_ignore_ascii_case(w))
         {

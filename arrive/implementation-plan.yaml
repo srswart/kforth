@@ -1902,3 +1902,14 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-WEB-022]
             notes: "Learners can start at an overview, edit and check each challenge and continue to the capstone on the static site or offline."
+      - id: phase-named-enums
+        title: Named enum and decimal result pilot
+        order: 55
+        items:
+          - id: ADV-CHECKER-021
+            advance_id: ADV-CHECKER-021
+            title: Check named alternatives and handle typed decimal errors
+            status: done
+            owner: 081-freecast
+            dependencies: [ADV-CHECKER-020, ADV-WEB-023]
+            notes: "Exercise signed decimal conversion, ownership and exhaustive joins in the compiler and live notebook."

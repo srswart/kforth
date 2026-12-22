@@ -153,4 +153,34 @@ export const lessons = [
       },
     ],
   },
+  {
+    id: "results",
+    title: "Handle a typed result",
+    outcome: "Tell a valid zero, malformed text, and a number outside the integer range apart.",
+    intro: "A ticket booth reads a quantity from text. Zero is a valid entry. A mistyped quantity and a number too large to store need different replies.",
+    inside: "Each constructor consumes its own payload. MATCH consumes one enum and places the active payload on the stack. kforth checks every WHEN and checks that all arms rejoin with compatible stacks and loans.",
+    cells: [
+      {
+        title: "Put a number in a variant",
+        prompt: "Predict both stack entries. Replace the final two words with Ticket.SoldOut and run it again.",
+        source: "enum: Ticket Count ( i32 ) SoldOut ( ) ;\n99 0 Ticket.Count",
+        answer: "The receipt number stays underneath Ticket.Count(0). Ticket.SoldOut takes no payload and leaves the receipt number underneath it.",
+      },
+      {
+        title: "Read three quantities",
+        prompt: "The Text module is attached to this cell. Predict each result before running it. Try −2147483648 using an ASCII minus sign.",
+        libraries: ["text"],
+        source: 'use: Text\n: parse ( String -- DecimalResult ) & utf8-bytes nip parse-decimal-result ;\n"0" string parse\n"12x" string parse\n"2147483648" string parse',
+        answer: "The first result carries the integer 0. The second carries InvalidSyntax because x is not a decimal digit. The third carries OutOfRange. The signed lower bound succeeds.",
+      },
+      {
+        title: "Distinguish the two errors",
+        prompt: "The booth uses 0 for accepted input, 1 for malformed input, and 2 for overflow. The nested match currently gives both errors the same reply. Repair it.",
+        libraries: ["text"],
+        source: "use: Text\n: reply ( Buffer -- i32 ) parse-decimal-result MATCH\n  WHEN DecimalResult.Ok drop 0\n  WHEN DecimalResult.Err MATCH\n    WHEN DecimalError.InvalidSyntax 1\n    WHEN DecimalError.OutOfRange 1\n  ENDMATCH\nENDMATCH ;",
+        checks: 'test: replies\n  T{ "0" string & utf8-bytes nip reply -> 0 }T\n  T{ "12x" string & utf8-bytes nip reply -> 1 }T\n  T{ "2147483648" string & utf8-bytes nip reply -> 2 }T ;',
+        answer: "Change the OutOfRange arm to 2. Deleting that arm instead makes the checker report the missing variant before it runs any example.",
+      },
+    ],
+  },
 ];

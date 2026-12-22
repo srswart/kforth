@@ -99,7 +99,7 @@ impl Word<'_> {
     pub(crate) fn emitted(&self) -> bool {
         !matches!(
             self.origin,
-            Origin::Template(_) | Origin::Compiler(_) | Origin::Generic(_)
+            Origin::Template(_) | Origin::Compiler(_) | Origin::Generic(_) | Origin::Enum(_)
         )
     }
 
@@ -161,6 +161,18 @@ pub enum Op<'a> {
     Sequence {
         constructor: usize,
         method: SequenceOp,
+    },
+    Variant {
+        owner: usize,
+        tag: usize,
+    },
+    VariantTag {
+        owner: usize,
+        tag: usize,
+    },
+    VariantPayload {
+        owner: usize,
+        tag: usize,
     },
     Pack,
     Field {
@@ -1052,6 +1064,9 @@ fn lower_with<'a>(
     for inst in words.iter_mut().flat_map(|word| &mut word.instructions) {
         if let Op::Call(id)
         | Op::Quote(id)
+        | Op::Variant { owner: id, .. }
+        | Op::VariantTag { owner: id, .. }
+        | Op::VariantPayload { owner: id, .. }
         | Op::Field { record: id, .. }
         | Op::Sequence {
             constructor: id, ..
@@ -1138,6 +1153,7 @@ fn index_definitions(
         .iter()
         .filter_map(|d| {
             let member = match d.form {
+                Form::Enum(_) => "variant constructor",
                 Form::Record(_) => "record field",
                 Form::Sequence(_) if d.output.as_ref().unwrap().value.is_map() => "map operation",
                 Form::Sequence(_) => "sequence operation",
@@ -1183,7 +1199,10 @@ fn check_definitions<'a>(
             words.push(generic::declare(def, names, &words)?);
             continue;
         }
-        if matches!(def.form, Form::Record(_) | Form::Sequence(_)) {
+        if matches!(
+            def.form,
+            Form::Enum(_) | Form::Record(_) | Form::Sequence(_)
+        ) {
             words.push(records::constructor(def, names));
             continue;
         }
@@ -1354,6 +1373,19 @@ fn take_inputs(
             for (&v, ty) in args.iter().zip(expected) {
                 require_type(v, ty, span)?;
             }
+            return Ok(args);
+        }
+        Op::Variant { owner, tag } => {
+            let payload = earlier[owner].variant(tag).payload;
+            let args = take(usize::from(payload.is_some()))?;
+            if let Some(ty) = payload {
+                require_type(args[0], ty, span)?;
+            }
+            return Ok(args);
+        }
+        Op::VariantPayload { owner, .. } | Op::VariantTag { owner, .. } => {
+            let args = take(1)?;
+            require_type(args[0], earlier[owner].output.unwrap().ty, span)?;
             return Ok(args);
         }
         Op::Field { record, field } => {
@@ -1862,6 +1894,19 @@ impl<'a> Body<'a, '_> {
         branch: &Conditional<'a>,
         state: &mut State,
     ) -> Result<(), Diagnostic> {
+        let head = self.branch_start(start, state)?;
+        let mut taken = state.clone();
+        self.nested(start, &branch.when_true, &mut taken)?;
+        let split = self.branch_else(
+            head,
+            branch.otherwise.as_ref().unwrap_or(&branch.end),
+            &taken,
+        );
+        self.nested(start, &branch.when_false, state)?;
+        self.branch_join(split, taken, state, &branch.end, "IF arms")
+    }
+
+    fn branch_start(&mut self, start: &Span, state: &mut State) -> Result<usize, Diagnostic> {
         let op = Op::If { otherwise: 0 };
         let flag = take_inputs(
             &mut state.stack,
@@ -1881,10 +1926,10 @@ impl<'a> Body<'a, '_> {
             span: start.clone(),
         });
 
-        // Fork only the virtual stack and loans. IDs and the instruction stream
-        // belong to the entire word, so the two arms cannot accidentally alias.
-        let mut taken = state.clone();
-        self.nested(start, &branch.when_true, &mut taken)?;
+        Ok(head)
+    }
+
+    fn branch_else(&mut self, head: usize, span: &Span, taken: &State) -> usize {
         let split = self.instructions.len();
         self.instructions[head].op = Op::If {
             otherwise: split + 1,
@@ -1894,11 +1939,20 @@ impl<'a> Body<'a, '_> {
             inputs: vec![],
             outputs: vec![],
             prefix_len: taken.stack.len(),
-            span: branch.otherwise.as_ref().unwrap_or(&branch.end).clone(),
+            span: span.clone(),
         });
-        self.nested(start, &branch.when_false, state)?;
-        let end = &branch.end;
-        taken.check_join(state, end, "IF arms")?;
+        split
+    }
+
+    fn branch_join(
+        &mut self,
+        split: usize,
+        taken: State,
+        state: &mut State,
+        end: &Span,
+        context: &str,
+    ) -> Result<(), Diagnostic> {
+        taken.check_join(state, end, context)?;
         let after = self.instructions.len() + 1;
         let yes = &mut self.instructions[split];
         yes.op = Op::Else { after };
@@ -2031,6 +2085,10 @@ impl<'a> Body<'a, '_> {
     fn block(&mut self, body: &[Spanned<Token<'a>>], state: &mut State) -> Result<(), Diagnostic> {
         let mut tokens = body.iter();
         while let Some(token) = tokens.next() {
+            if let Token::Match { arms, end } = &token.value {
+                self.match_arms(arms, end, state)?;
+                continue;
+            }
             if let Token::Loop(block) = &token.value {
                 self.loop_block(&token.span, block, state)?;
                 continue;
@@ -2198,6 +2256,14 @@ impl<'a> Body<'a, '_> {
                 };
                 method.output(item).into_iter().map(fresh).collect()
             }
+            Op::Variant { owner, .. } => vec![fresh(self.earlier[owner].output.unwrap().ty)],
+            Op::VariantTag { .. } => vec![args[0], fresh(Type::I32)],
+            Op::VariantPayload { owner, tag } => self.earlier[owner]
+                .variant(tag)
+                .payload
+                .into_iter()
+                .map(fresh)
+                .collect(),
             Op::Field { record, field } => {
                 let fields = &self.earlier[record].inputs;
                 if let Some(i) = field {
@@ -2349,6 +2415,7 @@ fn resolve<'a>(
             }
             return Ok(Op::Quote(id));
         }
+        Token::Match { .. } => unreachable!("handled as a block"),
         Token::Fragment(_) => return Err(error("quotation requires a code capture")),
         Token::Word(name) => name,
         Token::Loop(_) | Token::If(_) => unreachable!("handled as a block"),
@@ -2389,6 +2456,9 @@ fn resolve<'a>(
         Some(index) if index == earlier.len() => Err(error("recursive calls are not supported")),
         Some(index) if index > earlier.len() => {
             Err(error("forward call, define this word before using it"))
+        }
+        Some(index) if matches!(earlier[index].origin, Origin::Enum(_)) => {
+            Err(error("use a qualified enum variant constructor"))
         }
         Some(index) => Ok(Op::Call(index)),
     }

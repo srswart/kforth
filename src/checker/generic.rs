@@ -34,6 +34,25 @@ pub(super) fn declare<'a>(
     while let Some(body) = pending.pop() {
         for t in body {
             match &t.value {
+                Token::Match { arms, .. } => {
+                    for arm in arms {
+                        if !matches!(
+                            records::projection(
+                                arm.variant.value,
+                                names,
+                                words,
+                                &arm.variant.span
+                            )?,
+                            Some(Op::Variant { .. })
+                        ) {
+                            return Err(Diagnostic::new(
+                                arm.variant.span.clone(),
+                                "unknown enum variant",
+                            ));
+                        }
+                        pending.push(&arm.body);
+                    }
+                }
                 Token::If(b) => {
                     pending.push(&b.when_true);
                     pending.push(&b.when_false);

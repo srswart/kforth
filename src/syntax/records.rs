@@ -126,6 +126,82 @@ impl<'a> Parser<'a> {
         })
     }
 
+    pub(super) fn enumeration(
+        &mut self,
+        records: &mut Records,
+    ) -> Result<Definition<'a>, Diagnostic> {
+        let (name, path) = self.type_name(records, "enum")?;
+        let mut variants = Vec::new();
+        let mut seen = HashSet::new();
+        // Share the nominal aggregate identity and bounded layout accounting.
+        // Worker transfer requires a separately qualified wire representation.
+        let mut layout = RecordType {
+            name: [0; 50],
+            size: 1,
+            copy: true,
+            transfer: false,
+        };
+        layout.name[..path.len()].copy_from_slice(path.as_bytes());
+        let end = loop {
+            let field = self.next()?;
+            if field.value == ";" && !variants.is_empty() {
+                break field.span;
+            }
+            label(&field)?;
+            if !seen.insert(field.value.to_ascii_lowercase()) {
+                return Err(Diagnostic::new(field.span, "duplicate enum variant"));
+            }
+            if variants.len() >= 32 {
+                return Err(Diagnostic::new(field.span, "enum exceeds 32 variants"));
+            }
+            self.next_token(false)?.expect("(")?;
+            let first = self.next()?;
+            let payload = if first.value == ")" {
+                None
+            } else {
+                let ty = first.ty(records)?;
+                if matches!(ty.value, Type::Sequence(_)) {
+                    return Err(Diagnostic::new(
+                        ty.span,
+                        "collection payloads are not supported",
+                    ));
+                }
+                self.next()?.expect(")")?;
+                layout.copy &= ty.value.is_copy();
+                let width = match ty.value {
+                    Type::Record(r) => r.size,
+                    _ => 1,
+                };
+                layout.size = layout.size.max(1 + width);
+                if layout.size > 64 {
+                    return Err(Diagnostic::new(ty.span, "enum layout exceeds 64 values"));
+                }
+                Some(ty.value)
+            };
+            variants.push(super::Variant {
+                name: field.value,
+                payload,
+            });
+        };
+        let ty = Type::Record(layout);
+        records.types.insert(path.to_ascii_lowercase(), ty);
+        let output = Some(Spanned {
+            value: ty,
+            span: name.span.clone(),
+        });
+        Ok(Definition {
+            spec: Default::default(),
+            form: Form::Enum(variants),
+            declaration: None,
+            exported: false,
+            name,
+            inputs: vec![],
+            output,
+            body: vec![],
+            end,
+        })
+    }
+
     pub(super) fn record(&mut self, records: &mut Records) -> Result<Definition<'a>, Diagnostic> {
         let (name, path) = self.type_name(records, "record")?;
         self.next_token(false)?.expect("(")?;

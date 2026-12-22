@@ -15,6 +15,7 @@ LESSONS = [
     ("words", ": ticket-price ( i32 -- i32 ) 4 * ;\n: checkout ( i32 -- i32 ) ticket-price 2 + ;", 3),
     ("decisions", ": charge ( i32 -- i32 ) dup 12 < IF 2 + THEN ;", 3),
     ("ownership", ': stamp ( String -- String ) &mut "!" push ;', 3),
+    ("results", "use: Text\n: reply ( Buffer -- i32 ) parse-decimal-result MATCH WHEN DecimalResult.Ok drop 0 WHEN DecimalResult.Err MATCH WHEN DecimalError.InvalidSyntax 1 WHEN DecimalError.OutOfRange 2 ENDMATCH ENDMATCH ;", 3),
 ]
 
 
@@ -22,6 +23,7 @@ EXAMPLES = {
     "stack": ("[ 12 ]", "[ 20  12 ]"),
     "words": ("[ 12 ]", "[ 99  14 ]"),
     "decisions": ("[ 8  -1 ]", "2 passed, 0 failed"),
+    "results": ("Ticket.Count(0)", "Text::DecimalResult.Err(Text::DecimalError.OutOfRange)"),
     "ownership": ("[ 7  7 ]", "cannot drop a borrowed String"),
 }
 
@@ -86,7 +88,7 @@ def main():
             page.close()
         server.shutdown()
         browser.close()
-    print("PASS four notebooks, case repairs, navigation, capstone, HTTP and offline")
+    print("PASS five notebooks, case repairs, navigation, capstone, HTTP and offline")
 
 
 if __name__ == "__main__":

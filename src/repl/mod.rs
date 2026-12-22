@@ -25,6 +25,7 @@ pub struct Session {
     definitions: String,
     words: Vec<WordInfo>,
     named_types: Vec<(String, Type)>,
+    enum_labels: std::collections::BTreeMap<String, Vec<String>>,
     hidden_modules: std::collections::BTreeSet<String>,
     scopes: syntax::Namespaces,
     fields: Vec<WordInfo>,
@@ -93,6 +94,7 @@ impl WordInfo {
                     word.path
                 ),
             ),
+            Origin::Enum(_) => ("enum", definition.into()),
             Origin::Record(_) => (
                 "record",
                 format!("Record {} ( {effect} )\n{definition}", word.path),
@@ -300,6 +302,16 @@ impl Session {
             Value::Map(ty, map) => format!("{}({}/{})", ty.name(), map.items.len(), map.capacity),
             Value::Sequence(ty, seq) => {
                 format!("{}({}/{})", ty.name(), seq.items.len(), seq.capacity)
+            }
+            Value::Record(r, fields) if self.enum_labels.contains_key(r.name()) => {
+                let Value::Int(tag) = fields[0] else {
+                    unreachable!("checked enum tag")
+                };
+                let label = &self.enum_labels[r.name()][tag as usize];
+                let payload = fields
+                    .get(1)
+                    .map_or(String::new(), |v| format!("({})", self.describe(v)));
+                format!("{}.{label}{payload}", r.name())
             }
             Value::Record(r, fields) => format!(
                 "{}({})",
@@ -918,6 +930,28 @@ impl Session {
                         user: true,
                         library: false,
                         kind: info.kind,
+                        declaration: None,
+                    });
+                }
+            }
+            if let checker::Origin::Enum(variants) = &word.origin {
+                let output = word.output.unwrap().ty;
+                self.named_types
+                    .push((word.path.to_ascii_lowercase(), output));
+                self.enum_labels.insert(
+                    word.path.clone(),
+                    variants.iter().map(|v| v.name.to_owned()).collect(),
+                );
+                for variant in variants {
+                    let name = format!("{}.{}", word.path, variant.name);
+                    let effect = WordInfo::format_effect(variant.payload.into_iter(), Some(output));
+                    self.fields.push(WordInfo {
+                        detail: format!("{name} ( {effect} )\n{definition}"),
+                        name,
+                        effect,
+                        user: true,
+                        library: false,
+                        kind: "variant",
                         declaration: None,
                     });
                 }

@@ -8,6 +8,7 @@
     "tests/fixtures/algorithm-work.kf": ["stdlib/sequences.kf"],
     "examples/map-demo.kf": ["stdlib/maps.kf"],
     "examples/sequence-demo.kf": ["stdlib/sequences.kf"],
+    "examples/decimal-result.kf": ["stdlib/text.kf"],
     "examples/ranges.kf": ["stdlib/text.kf", "stdlib/bytes.kf"],
     "tests/fixtures/range-work.kf": ["stdlib/bytes.kf", "stdlib/text.kf"],
     "examples/clamp.kf": ["stdlib/numeric.kf"],

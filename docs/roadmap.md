@@ -419,3 +419,7 @@ The [one-rack lesson](learning/bowling-notebook.md) runs locally or from a stati
 ## Foundations learning path
 
 The [Foundations course](learning/foundations.md) introduces the stack, factoring, decision tests and borrowing before the bowling lab. [ADV-WEB-023](../arrive/systems/081-freecast-core/advances/ADV-WEB-023.md) records its browser and offline controls.
+
+## Named enum pilot
+
+[ADV-CHECKER-021](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-021.md) introduces named alternatives and consuming, exhaustive matching. Try the [typed decimal result](learning/tagged-enums.md) in the fifth Foundations notebook. Generic result types and early error propagation are future language decisions.

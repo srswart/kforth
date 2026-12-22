@@ -1,0 +1,28 @@
+[
+  {
+    "file": "src/syntax/mod.rs",
+    "quote": "        let matching = if token.value.eq_ignore_ascii_case(\"match\") {",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "Reserving match initially passed all eight early decimal probes on five compiled targets. The workspace suite then rejected the existing export named match at bytes 32 through 37 before Rust emission. That existing fixture determined the two-word opener.",
+    "evidence": "src/backend/tests.rs rust_keywords_and_private_names_cannot_change_the_export_table",
+    "serves": {
+      "advance": "ADV-CHECKER-021",
+      "question": 2
+    },
+    "advance": "ADV-CHECKER-021"
+  },
+  {
+    "file": "src/backend/dependencies.rs",
+    "quote": "            used.images |= word.has_variant_payload(Type::Image);",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "A test that constructed only the String alternative passed all Rust runners. Declaring a completely unused Media with Pixels(Image) beside a main returning 42 exposed E0433 from rustc. The generated type declaration itself needed image support.",
+    "evidence": "Local kforth test of the unused Media fixture on native, followed by emitted_enum_types_bring_in_their_payload_definitions.",
+    "serves": {
+      "advance": "ADV-CHECKER-021",
+      "question": 5
+    },
+    "advance": "ADV-CHECKER-021"
+  }
+]

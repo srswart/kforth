@@ -1,0 +1,8 @@
+enum: Reply Empty ( ) Text ( String ) ;
+: size ( Reply -- i32 )
+    MATCH WHEN Reply.Empty 0 WHEN Reply.Text & len nip ENDMATCH ;
+: main ( -- i32 ) "abc" string Reply.Text size ;
+test: moved
+    T{ main -> 3 }T
+    T{ Reply.Empty size -> 0 }T
+    T{ "abc" string Reply.Text drop 7 -> 7 }T ;
