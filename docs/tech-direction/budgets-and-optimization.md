@@ -1,6 +1,6 @@
 # Execution budgets and shared optimization
 
-**Command budget policy implemented and measured. Shared optimization remains proposed.** This design covers two pieces of work in order: make the step budget a policy that long-running commands can lift, then add one optimization layer that every direct backend shares. The [benchmark suite](../../bench/README.md) supplies the evidence and the acceptance gates.
+**Command budget policy and both optimization stages are implemented and measured.** Level one remains opt-in. The [native loop follow-up](native-loop-efficiency.md) plans the next improvements. This design covers two pieces of work in order: make the step budget a policy that long-running commands can lift, then add one optimization layer that every direct backend shares. The [benchmark suite](../../bench/README.md) supplies the evidence and the acceptance gates.
 
 The [implementation review](budgets-and-optimization-review.md) records the counterexamples, recommended policy decisions and qualification gates for the [planned advances](../roadmap.md#execution-budgets-and-shared-optimization).
 
@@ -46,7 +46,7 @@ KFORTH=$PWD/target/release/kforth python3 bench/run.py --par --no-python \
     --targets native,arm64-macos-direct
 ```
 
-Use the direct target that matches the host. `--kforth-args` passes extra arguments to every `kforth build`, which is how the proposed `--steps` and `--opt` flags reach the suite once they exist.
+Use the direct target that matches the host. `--kforth-args` passes extra arguments to every `kforth build`, which lets the suite select supported `--steps` and `--opt` settings.
 
 Each gate in this document reads from that output:
 

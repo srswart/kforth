@@ -394,3 +394,20 @@ Implemented on all three native targets at level one. Level zero remains the def
 - [ADV-LINUX-015 · Allocate live scalar values under System V x86-64](../arrive/systems/081-freecast-core/advances/ADV-LINUX-015.md)
 - [ADV-BACKEND-026 · Specialize direct calls and fuse single-use branches](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-026.md)
 - [ADV-HOSTS-025 · Qualify optimizer defaults per target](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-025.md)
+
+## Native loop performance follow-up
+
+The [technical direction](tech-direction/native-loop-efficiency.md) records the measured gaps, candidate changes and release criteria. All seven advances are planned.
+
+**Native arithmetic and loop transfers**
+
+- [ADV-ARM64-017 · Lower proven power-of-two quotients on AArch64](../arrive/systems/081-freecast-core/advances/ADV-ARM64-017.md)
+- [ADV-BACKEND-027 · Schedule scalar loop transfers without stack staging](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-027.md)
+- [ADV-BACKEND-028 · Keep compatible loop values in the same register](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-028.md)
+- [ADV-HOSTS-026 · Qualify arithmetic and loop improvements against the baseline](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-026.md)
+
+**Native Buffer costs and release qualification**
+
+- [ADV-HOSTS-027 · Isolate Buffer costs in the sieve workload](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-027.md)
+- [ADV-RUNTIME-016 · Specialize the measured Buffer path or record deferral](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-016.md)
+- [ADV-HOSTS-028 · Requalify native loop performance and per-target defaults](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-028.md)

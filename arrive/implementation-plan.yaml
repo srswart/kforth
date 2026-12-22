@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-22T06:14:50.108936+00:00'
+  updated_at: '2026-12-22T09:20:34.304536+00:00'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -1823,3 +1823,60 @@ passes:
             owner: 081-freecast
             dependencies: ["ADV-BACKEND-026"]
             notes: "Each direct target has a documented default-level decision, behavioral evidence, defensive checks and a same-host performance report."
+      - id: phase-native-loop-efficiency
+        title: Native arithmetic and loop transfers
+        order: 51
+        items:
+          - id: "ADV-ARM64-017"
+            advance_id: "ADV-ARM64-017"
+            title: "Lower proven power-of-two quotients on AArch64"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-HOSTS-025"]
+            notes: "Mandelbrot uses shifts for eligible fixed-point quotients on Apple and GNU/Linux AArch64."
+          - id: "ADV-BACKEND-027"
+            advance_id: "ADV-BACKEND-027"
+            title: "Schedule scalar loop transfers without stack staging"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-ARM64-017"]
+            notes: "Eligible register-only loop edges preserve simultaneous assignment without writing temporary stack slots."
+          - id: "ADV-BACKEND-028"
+            advance_id: "ADV-BACKEND-028"
+            title: "Keep compatible loop values in the same register"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-BACKEND-027"]
+            notes: "The native allocator reuses compatible registers for loop-carried scalar values, reducing repeated renaming in xorshift."
+          - id: "ADV-HOSTS-026"
+            advance_id: "ADV-HOSTS-026"
+            title: "Qualify arithmetic and loop improvements against the baseline"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-BACKEND-028"]
+            notes: "Each targeted scalar kernel has a production-code timing and instruction comparison against the previous level-one build and same-host Rust."
+      - id: phase-native-buffer-efficiency
+        title: Native Buffer costs and release qualification
+        order: 52
+        items:
+          - id: "ADV-HOSTS-027"
+            advance_id: "ADV-HOSTS-027"
+            title: "Isolate Buffer costs in the sieve workload"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-HOSTS-026"]
+            notes: "The sieve profile identifies a reproducible source of overhead and supplies an adopt-or-defer decision for one candidate."
+          - id: "ADV-RUNTIME-016"
+            advance_id: "ADV-RUNTIME-016"
+            title: "Specialize the measured Buffer path or record deferral"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-HOSTS-027"]
+            notes: "One evidence-backed Buffer access improvement preserves the public runtime contract, or the previous helper is retained with a documented reason."
+          - id: "ADV-HOSTS-028"
+            advance_id: "ADV-HOSTS-028"
+            title: "Requalify native loop performance and per-target defaults"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-RUNTIME-016", "ADV-HOSTS-026"]
+            notes: "Each direct target receives a release decision supported by production measurements, correctness evidence and documented hardware limits."

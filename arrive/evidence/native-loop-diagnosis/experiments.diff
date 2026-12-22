@@ -1,0 +1,278 @@
+--- mandelbrot/words.s
++++ mandelbrot/power2.s
+@@ -372,7 +372,2 @@
+- mov w9, w25
+- mov w10, w25
+- movz w11, #4096
+- smull x9, w9, w10
+- sxtw x10, w11
+- sdiv x11, x9, x10
+- mov w9, w11
++ smull x9, w25, w25
++ lsr x9, x9, #12
+@@ -387,7 +382,2 @@
+- mov w9, w24
+- mov w10, w24
+- movz w11, #4096
+- smull x9, w9, w10
+- sxtw x10, w11
+- sdiv x11, x9, x10
+- mov w9, w11
++ smull x9, w24, w24
++ lsr x9, x9, #12
+@@ -447,7 +437,2 @@
+- mov w9, w26
+- mov w10, w26
+- movz w11, #4096
+- smull x9, w9, w10
+- sxtw x10, w11
+- sdiv x11, x9, x10
+- mov w9, w11
++ smull x9, w26, w26
++ lsr x9, x9, #12
+@@ -462,7 +447,2 @@
+- mov w9, w25
+- mov w10, w25
+- movz w11, #4096
+- smull x9, w9, w10
+- sxtw x10, w11
+- sdiv x11, x9, x10
+- mov w9, w11
++ smull x9, w25, w25
++ lsr x9, x9, #12
+@@ -495,7 +475,4 @@
+- mov w9, w25
+- mov w10, w27
+- movz w11, #2048
+- smull x9, w9, w10
+- sxtw x10, w11
+- sdiv x11, x9, x10
+- mov w9, w11
++ smull x9, w25, w27
++ asr x10, x9, #63
++ add x9, x9, x10, lsr #53
++ asr x9, x9, #11
+@@ -557,7 +534,4 @@
+- mov w9, w19
+- mov w10, w20
+- movz w11, #2048
+- smull x9, w9, w10
+- sxtw x10, w11
+- sdiv x11, x9, x10
+- mov w9, w11
++ smull x9, w19, w20
++ asr x10, x9, #63
++ add x9, x9, x10, lsr #53
++ asr x9, x9, #11
+@@ -605,7 +579,2 @@
+- mov w9, w20
+- mov w10, w20
+- movz w11, #4096
+- smull x9, w9, w10
+- sxtw x10, w11
+- sdiv x11, x9, x10
+- mov w9, w11
++ smull x9, w20, w20
++ lsr x9, x9, #12
+@@ -620,7 +589,2 @@
+- mov w9, w19
+- mov w10, w19
+- movz w11, #4096
+- smull x9, w9, w10
+- sxtw x10, w11
+- sdiv x11, x9, x10
+- mov w9, w11
++ smull x9, w19, w19
++ lsr x9, x9, #12
+@@ -674,7 +638,2 @@
+- mov w9, w19
+- mov w10, w19
+- movz w11, #4096
+- smull x9, w9, w10
+- sxtw x10, w11
+- sdiv x11, x9, x10
+- mov w9, w11
++ smull x9, w19, w19
++ lsr x9, x9, #12
+@@ -729,7 +688,2 @@
+- mov w9, w20
+- mov w10, w20
+- movz w11, #4096
+- smull x9, w9, w10
+- sxtw x10, w11
+- sdiv x11, x9, x10
+- mov w9, w11
++ smull x9, w20, w20
++ lsr x9, x9, #12
+@@ -744,7 +698,2 @@
+- mov w9, w19
+- mov w10, w19
+- movz w11, #4096
+- smull x9, w9, w10
+- sxtw x10, w11
+- sdiv x11, x9, x10
+- mov w9, w11
++ smull x9, w19, w19
++ lsr x9, x9, #12
+@@ -816,7 +765,2 @@
+- mov w9, w20
+- mov w10, w20
+- movz w11, #4096
+- smull x9, w9, w10
+- sxtw x10, w11
+- sdiv x11, x9, x10
+- mov w9, w11
++ smull x9, w20, w20
++ lsr x9, x9, #12
+@@ -831,7 +775,2 @@
+- mov w9, w19
+- mov w10, w19
+- movz w11, #4096
+- smull x9, w9, w10
+- sxtw x10, w11
+- sdiv x11, x9, x10
+- mov w9, w11
++ smull x9, w19, w19
++ lsr x9, x9, #12
+--- gcdsum/words.s
++++ gcdsum/register-copy.s
+@@ -121,4 +121 @@
+- str w9, [sp, #136]
+- mov w9, w27
+- str w9, [sp, #140]
+- ldr w9, [sp, #136]
++ mov w22, w27
+@@ -126,2 +122,0 @@
+- ldr w9, [sp, #140]
+- mov w22, w9
+@@ -282,4 +277 @@
+- str w9, [sp, #88]
+- mov w9, w27
+- str w9, [sp, #92]
+- ldr w9, [sp, #88]
++ mov w24, w27
+@@ -287,2 +278,0 @@
+- ldr w9, [sp, #92]
+- mov w24, w9
+@@ -382,4 +372 @@
+- str w9, [sp, #32]
+- mov w9, w24
+- str w9, [sp, #36]
+- ldr w9, [sp, #32]
++ mov w20, w24
+@@ -387,2 +373,0 @@
+- ldr w9, [sp, #36]
+- mov w20, w9
+--- xorshift/words.s
++++ xorshift/regs-only.s
+@@ -48,33 +48,8 @@
+-L2_10:
+-L2_11:
+- mov w23, w20
+-L2_12:
+-L2_13:
+-L2_14:
+- lsl w26, w23, #13
+-L2_15:
+- eor w25, w23, w26
+-L2_16:
+-L2_17:
+-L2_18:
+- lsr w26, w25, #17
+-L2_19:
+- eor w23, w25, w26
+-L2_20:
+-L2_21:
+-L2_22:
+- lsl w26, w23, #5
+-L2_23:
+- eor w25, w23, w26
+-L2_24:
+-L2_25:
+-L2_26:
+- add w23, w19, w25
+-L2_27:
+-L2_28:
+-L2_29:
+- sub w26, w22, #1
+-L2_30:
+- mov w19, w23
+- mov w20, w25
+- mov w22, w26
++ lsl w9,w20,#13
++ eor w20,w20,w9
++ lsr w9,w20,#17
++ eor w20,w20,w9
++ lsl w9,w20,#5
++ eor w20,w20,w9
++ add w19,w19,w20
++ sub w22,w22,#1
+--- xorshift/words.s
++++ xorshift/control-only.s
+@@ -34,13 +33,0 @@
+-L2_6:
+- mov w21, w22
+-L2_7:
+-L2_8:
+- mov w9, w21
+- cmp w9,#0
+- b.le 1f
+- b L2_9
+-1:
+- mov w24, w19
+- mov w25, w20
+- mov w26, w22
+- b L2_31
+@@ -81 +68,5 @@
+- b L2_6
++ cmp w22,#0
++ b.gt L2_9
++ mov w24, w19
++ mov w25, w20
++ mov w26, w22
+--- sieve/words.s
++++ sieve/timed.s
+@@ -76 +76 @@
+- bl Lword4
++ bl _measure4
+@@ -94 +94 @@
+- bl Lword6
++ bl _measure6
+@@ -112 +112 @@
+- bl Lword7
++ bl _measure7
+@@ -234,0 +235,2 @@
++.globl _real7
++_real7:
+@@ -408,0 +411,2 @@
++.globl _real6
++_real6:
+@@ -614,0 +619,2 @@
++.globl _real4
++_real4:
+--- /dev/null
++++ sieve/timed.c
+@@ -0,0 +1,8 @@
++#include <stdint.h>
++#include <stdio.h>
++#include <time.h>
++static uint64_t ns(void) {struct timespec t;clock_gettime(CLOCK_MONOTONIC_RAW,&t);return t.tv_sec*1000000000ull+t.tv_nsec;}
++static uint64_t clock4; extern int real4(void*, const int*, int*, unsigned); int measure4(void *c,const int*a,int*r,unsigned d) {uint64_t start=ns();int status=real4(c,a,r,d);clock4+=ns()-start;return status;}
++static uint64_t clock6; extern int real6(void*, const int*, int*, unsigned); int measure6(void *c,const int*a,int*r,unsigned d) {uint64_t start=ns();int status=real6(c,a,r,d);clock6+=ns()-start;return status;}
++static uint64_t clock7; extern int real7(void*, const int*, int*, unsigned); int measure7(void *c,const int*a,int*r,unsigned d) {uint64_t start=ns();int status=real7(c,a,r,d);clock7+=ns()-start;return status;}
++__attribute__((destructor)) static void report(void){fprintf(stderr,"%llu %llu %llu\n",(unsigned long long)clock4,(unsigned long long)clock6,(unsigned long long)clock7);}--- sieve/program.rs
++++ sieve/program.rs
+@@ -491,0 +492 @@
++    let mut elapsed = [0u128;3];
+@@ -497,0 +499 @@
++            let t = std::time::Instant::now();
+@@ -498,0 +501,2 @@
++            elapsed[0] += t.elapsed().as_nanos();
++            let t = std::time::Instant::now();
+@@ -499,0 +504,2 @@
++            elapsed[1] += t.elapsed().as_nanos();
++            let t = std::time::Instant::now();
+@@ -500,0 +507 @@
++            elapsed[2] += t.elapsed().as_nanos();
+@@ -508,0 +516 @@
++    eprintln!("{} {} {}",elapsed[0],elapsed[1],elapsed[2]);
