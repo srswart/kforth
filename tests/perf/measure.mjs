@@ -42,7 +42,7 @@ export function measure(bytes, name) {
     const a = Int32Array.from(pairs, pair => pair[0]);
     const b = Int32Array.from(pairs, pair => pair[1]);
     const [module, compile] = timed(() => new WebAssembly.Module(bytes));
-    const [instance, instantiate] = timed(() => instantiate(module));
+    const [instance, instantiateNs] = timed(() => instantiate(module));
     const fn = instance.exports[workloads[name]];
     const [first, firstCall] = timed(() => fn(a[0], b[0]));
     assert.equal(first, expected[0]);
@@ -58,7 +58,7 @@ export function measure(bytes, name) {
         return elapsed;
     }
     batch(settings.warmup);
-    return { compile, instantiate, firstCall, batch: batch(settings.calls) };
+    return { compile, instantiate: instantiateNs, firstCall, batch: batch(settings.calls) };
 }
 
 export function compare(rust, direct) {

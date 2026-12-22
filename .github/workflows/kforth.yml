@@ -27,6 +27,8 @@ jobs:
       - name: Check benchmark controls
         run: |
           node tests/perf/perf.test.mjs
+          module=$(cargo run --locked -- build examples/math.kf --target wasm-direct)
+          node tests/perf/run.mjs --measure math "$module"
           python3 -m unittest discover -s tests/bench
       - name: Install Wasmtime and headless Chromium
         run: |
