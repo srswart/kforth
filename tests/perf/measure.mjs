@@ -33,6 +33,10 @@ export function verify(results, pairs, expected) {
     }
 }
 
+export function instantiate(bytes) {
+    return new WebAssembly.Instance(bytes instanceof WebAssembly.Module ? bytes : new WebAssembly.Module(bytes));
+}
+
 export function measure(bytes, name) {
     const { pairs, expected } = inputs(name);
     const a = Int32Array.from(pairs, pair => pair[0]);

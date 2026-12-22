@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { arch, cpus, platform, release, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { compare, inputs, measure, settings, timed, workloads } from './measure.mjs';
+import { compare, inputs, instantiate, measure, settings, timed, workloads } from './measure.mjs';
 import { estimates, hash, inputDigest, protocol, stages, targets, validateRun } from './protocol.mjs';
 import { checkExports, measureUnary, programs, table } from './workloads.mjs';
 
@@ -29,7 +29,7 @@ function preflight(name, source) {
             const bytes = readFileSync(resolve(cwd, path));
             const module = new WebAssembly.Module(bytes);
             assert.deepEqual(WebAssembly.Module.imports(module), []);
-            checkExports(name, new WebAssembly.Instance(module).exports);
+            checkExports(name, instantiate(module).exports);
             return { sha256: hash(bytes), bytes: bytes.length, verified: table(name).pairs.length, constantRejected: true };
         });
     }
