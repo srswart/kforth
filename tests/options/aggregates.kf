@@ -1,0 +1,24 @@
+map: Maybes ?i32 ;
+record: Pair ( left i32 right i32 ) ;
+map: Pairs Pair ;
+sequence: Strings String ;
+
+: classify ( ??i32 -- i32 )
+    MATCH WHEN None -2
+          WHEN Some MATCH WHEN None -1 WHEN Some ENDMATCH
+    ENDMATCH ;
+: lookup ( Maybes String -- i32 )
+    >r & r> Maybes.find swap drop classify ;
+: pair-sum ( ?Pair -- i32 )
+    MATCH WHEN None -1 WHEN Some dup Pair.left swap Pair.right + ENDMATCH ;
+: main ( -- i32 ) 1 Maybes "k" string lookup ;
+
+test: nested
+    T{ main -> -2 }T
+    T{ 1 Maybes &mut "k" string ?i32.None Maybes.put "k" string lookup -> -1 }T
+    T{ 1 Maybes &mut "k" string 0 some Maybes.put "k" string lookup -> 0 }T
+    T{ 1 Pairs &mut "k" string 2 3 Pair Pairs.put & "k" string Pairs.find
+       swap drop pair-sum -> 5 }T
+    T{ 1 Strings some some drop ?Strings.None some drop 17 -> 17 }T
+    T{ "" string some some drop ?String.None some drop ??String.None drop 23 -> 23 }T
+    T{ ?Buffer.None drop ?Image.None drop 9 -> 9 }T ;

@@ -25,7 +25,9 @@ pub(super) struct Records<'a> {
 
 impl<'a> Records<'a> {
     pub fn new(words: &'a [Word<'_>]) -> Self {
-        let mut layouts = HashMap::<&str, Layout>::new();
+        let mut records = Self {
+            layouts: HashMap::new(),
+        };
         // A constructor can mention only earlier records. Use the canonical,
         // qualified type from the checker, including for fields in libraries.
         for word in words
@@ -38,13 +40,10 @@ impl<'a> Records<'a> {
                 let width = variants
                     .iter()
                     .filter_map(|v| v.payload)
-                    .map(|ty| match ty {
-                        Type::Record(r) => layouts[r.name()].leaves.len(),
-                        _ => 1,
-                    })
+                    .map(|ty| records.leaves(&ty).len())
                     .max()
                     .unwrap_or(0);
-                layouts.insert(
+                records.layouts.insert(
                     &word.path,
                     Layout {
                         fields: vec![],
@@ -57,15 +56,14 @@ impl<'a> Records<'a> {
             let mut leaves = Vec::new();
             for input in &word.inputs {
                 let start = leaves.len();
-                match input.ty {
-                    Type::Record(r) => leaves.extend_from_slice(&layouts[r.name()].leaves),
-                    ty => leaves.push(ty),
-                }
+                leaves.extend_from_slice(&records.leaves(&input.ty));
                 fields.push(start..leaves.len());
             }
-            layouts.insert(&word.path, Layout { fields, leaves });
+            records
+                .layouts
+                .insert(&word.path, Layout { fields, leaves });
         }
-        Self { layouts }
+        records
     }
 
     fn layout(&self, value: Value) -> Option<&Layout> {
@@ -75,10 +73,15 @@ impl<'a> Records<'a> {
         }
     }
 
-    pub fn leaves<'b>(&'b self, ty: &'b Type) -> &'b [Type] {
+    pub fn leaves<'b>(&'b self, ty: &'b Type) -> std::borrow::Cow<'b, [Type]> {
         match ty {
-            Type::Record(r) => &self.layouts[r.name()].leaves,
-            _ => std::slice::from_ref(ty),
+            Type::Record(r) => (&self.layouts[r.name()].leaves[..]).into(),
+            Type::Optional(t) => {
+                let mut leaves = vec![Type::I32; ty.option_depth()];
+                leaves.extend_from_slice(&self.leaves(&t.base()));
+                leaves.into()
+            }
+            _ => std::slice::from_ref(ty).into(),
         }
     }
 
@@ -91,11 +94,15 @@ impl<'a> Records<'a> {
             end: slots as u32,
         };
         for &v in values(word) {
-            if let Some(layout) = self.layout(v)
-                && frame.extra[v.id].is_empty()
-            {
+            let width = match payload(v) {
+                Type::Optional(t) | Type::Shared(Resource::Optional(t)) => {
+                    self.leaves(&Type::Optional(t)).len()
+                }
+                _ => self.layout(v).map_or(1, |l| l.leaves.len()),
+            };
+            if width > 1 && frame.extra[v.id].is_empty() {
                 let start = frame.end;
-                frame.end += layout.leaves.len() as u32 - 1;
+                frame.end += width as u32 - 1;
                 frame.extra[v.id] = start..frame.end;
             }
         }

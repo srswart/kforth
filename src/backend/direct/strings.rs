@@ -23,9 +23,12 @@ pub(super) fn literals<'a>(
     let mut bytes = Vec::new();
     let base = *arena;
     for word in words.iter().filter(|w| w.emitted()) {
-        used |= word.inputs.iter().any(|v| v.ty == Type::String);
+        used |= word.inputs.iter().any(|v| v.ty.base_type() == Type::String);
         for inst in &word.instructions {
-            used |= inst.outputs.iter().any(|v| v.ty == Type::String);
+            used |= inst
+                .outputs
+                .iter()
+                .any(|v| v.ty.base_type() == Type::String);
             let Op::Text(text) = inst.op else { continue };
             if literals.contains_key(text) {
                 continue;
@@ -137,8 +140,11 @@ impl<'a> Strings<'a> {
     // Recycle even zero-byte owners, which cost no work. Their first field
     // becomes the next free handle until acquired again in this call.
     pub fn release(&self, out: &mut InstructionSink<'_>, local: u32) {
+        // Zero is the inactive payload of None. Every live owner, even an
+        // empty String, has a nonzero descriptor.
+        out.local_get(local).if_(BlockType::Empty);
         out.local_get(local).global_get(self.free).i32_store(mem(0));
-        out.local_get(local).global_set(self.free);
+        out.local_get(local).global_set(self.free).end();
     }
 }
 

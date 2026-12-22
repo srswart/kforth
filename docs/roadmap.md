@@ -423,3 +423,7 @@ The [Foundations course](learning/foundations.md) introduces the stack, factorin
 ## Named enum pilot
 
 [ADV-CHECKER-021](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-021.md) introduces named alternatives and consuming, exhaustive matching. Try the [typed decimal result](learning/tagged-enums.md) in the fifth Foundations notebook. Generic result types and early error propagation are future language decisions.
+
+## Typed options and map lookup
+
+[ADV-CHECKER-022](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-022.md) introduces optional values, generic option signatures, and a shared map lookup. Follow a stored zero through [Maps::tally](learning/options.md).

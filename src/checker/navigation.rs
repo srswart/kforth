@@ -155,7 +155,7 @@ impl Index {
                 Form::Sequence(item) => {
                     let owner = output.unwrap();
                     for &(name, method) in SequenceOp::methods(owner) {
-                        if !method.needs_copy() || item.is_copy() {
+                        if method.available(*item) {
                             member(
                                 name,
                                 effect(

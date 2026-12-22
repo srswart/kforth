@@ -139,9 +139,16 @@ pub enum SequenceOp {
     Capacity,
     Put,
     Has,
+    Find,
     Get,
     Remove,
     KeyAt,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VariantOwner {
+    Named(usize),
+    Optional(crate::syntax::OptionType),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -163,15 +170,15 @@ pub enum Op<'a> {
         method: SequenceOp,
     },
     Variant {
-        owner: usize,
+        owner: VariantOwner,
         tag: usize,
     },
     VariantTag {
-        owner: usize,
+        owner: VariantOwner,
         tag: usize,
     },
     VariantPayload {
-        owner: usize,
+        owner: VariantOwner,
         tag: usize,
     },
     Pack,
@@ -1064,9 +1071,18 @@ fn lower_with<'a>(
     for inst in words.iter_mut().flat_map(|word| &mut word.instructions) {
         if let Op::Call(id)
         | Op::Quote(id)
-        | Op::Variant { owner: id, .. }
-        | Op::VariantTag { owner: id, .. }
-        | Op::VariantPayload { owner: id, .. }
+        | Op::Variant {
+            owner: VariantOwner::Named(id),
+            ..
+        }
+        | Op::VariantTag {
+            owner: VariantOwner::Named(id),
+            ..
+        }
+        | Op::VariantPayload {
+            owner: VariantOwner::Named(id),
+            ..
+        }
         | Op::Field { record: id, .. }
         | Op::Sequence {
             constructor: id, ..
@@ -1376,8 +1392,14 @@ fn take_inputs(
             return Ok(args);
         }
         Op::Variant { owner, tag } => {
-            let payload = earlier[owner].variant(tag).payload;
+            let payload = owner.payload(earlier, tag);
             let args = take(usize::from(payload.is_some()))?;
+            if owner.ty(earlier).parameter().is_some() {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    "option constructor needs a bound payload type",
+                ));
+            }
             if let Some(ty) = payload {
                 require_type(args[0], ty, span)?;
             }
@@ -1385,7 +1407,7 @@ fn take_inputs(
         }
         Op::VariantPayload { owner, .. } | Op::VariantTag { owner, .. } => {
             let args = take(1)?;
-            require_type(args[0], earlier[owner].output.unwrap().ty, span)?;
+            require_type(args[0], owner.ty(earlier), span)?;
             return Ok(args);
         }
         Op::Field { record, field } => {
@@ -1481,6 +1503,12 @@ fn take_inputs(
                     } else {
                         "cannot clone a sequence, move it instead"
                     },
+                ));
+            }
+            if matches!(args[0].ty, Type::Optional(_)) && op != Op::Borrow {
+                return Err(Diagnostic::new(
+                    span.clone(),
+                    "move an option or match its payload",
                 ));
             }
             if matches!(args[0].ty, Type::Record(_)) && op != Op::Borrow {
@@ -1600,7 +1628,7 @@ fn take_inputs(
             let parameters = &target.inputs;
             let args = take(parameters.len() + extra)?;
             for (&arg, param) in args.iter().zip(parameters) {
-                if !matches!(param.ty, Type::Parameter(_)) {
+                if param.ty.parameter().is_none() {
                     require_type(arg, param.ty, span)?;
                 }
             }
@@ -1724,6 +1752,11 @@ fn check_copy(value: Value, action: &str, span: &Span) -> Result<(), Diagnostic>
     }
     let reason = if value.ty.linear() {
         "cannot copy a task or endpoint".to_string()
+    } else if matches!(value.ty, Type::Optional(_)) {
+        format!(
+            "cannot {action} an owned {}, use MATCH to move its payload",
+            value.ty
+        )
     } else if matches!(value.ty, Type::Sequence(_)) {
         format!(
             "cannot {action} an owned {}, move it or borrow it",
@@ -2105,6 +2138,7 @@ impl<'a> Body<'a, '_> {
                 self.names,
                 self.earlier,
                 state.stack.last().map(|v| v.ty),
+                self.budget.as_deref().map_or(&[None; 3], |b| &b.bindings),
             )?;
             if matches!(op, Op::Parameter(_) | Op::Splice(_)) {
                 let slots = self.template.ok_or_else(|| {
@@ -2256,11 +2290,10 @@ impl<'a> Body<'a, '_> {
                 };
                 method.output(item).into_iter().map(fresh).collect()
             }
-            Op::Variant { owner, .. } => vec![fresh(self.earlier[owner].output.unwrap().ty)],
+            Op::Variant { owner, .. } => vec![fresh(owner.ty(self.earlier))],
             Op::VariantTag { .. } => vec![args[0], fresh(Type::I32)],
-            Op::VariantPayload { owner, tag } => self.earlier[owner]
-                .variant(tag)
-                .payload
+            Op::VariantPayload { owner, tag } => owner
+                .payload(self.earlier, tag)
                 .into_iter()
                 .map(fresh)
                 .collect(),
@@ -2395,6 +2428,7 @@ fn resolve<'a>(
     names: &Names,
     earlier: &[Word<'_>],
     top: Option<Type>,
+    bindings: &[Option<Type>; 3],
 ) -> Result<Op<'a>, Diagnostic> {
     let error = |reason: &str| Diagnostic::new(token.span.clone(), reason);
     let name = match token.value {
@@ -2450,8 +2484,24 @@ fn resolve<'a>(
         }
         return Ok(op);
     }
-    match names.get(name, &token.span)? {
-        None => records::projection(name, names, earlier, &token.span)?
+    // In ?Module::Type.None the question mark qualifies the type, not the module.
+    let qualified_option = name.starts_with('?') && name.contains("::") && name.contains('.');
+    let word = if qualified_option {
+        None
+    } else {
+        names.get(name, &token.span)?
+    };
+    match word {
+        None if name.eq_ignore_ascii_case("some") => {
+            let payload = top.unwrap_or(Type::Parameter(0));
+            let ty = crate::syntax::OptionType::wrap(payload)
+                .ok_or_else(|| error("unsupported option payload or layout exceeds 64 values"))?;
+            Ok(Op::Variant {
+                owner: VariantOwner::Optional(ty),
+                tag: 1,
+            })
+        }
+        None => records::projection(name, names, earlier, &token.span, bindings)?
             .ok_or_else(|| error("unknown word")),
         Some(index) if index == earlier.len() => Err(error("recursive calls are not supported")),
         Some(index) if index > earlier.len() => {

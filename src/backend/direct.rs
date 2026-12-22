@@ -175,11 +175,13 @@ fn emit_module(
                     | Type::Sending(_)
                     | Type::Image
                     | Type::Sequence(_)
+                    | Type::Optional(_)
                     | Type::Record(_)
                     | Type::Shared(
                         Resource::Buffer
                             | Resource::String
                             | Resource::Image
+                            | Resource::Optional(_)
                             | Resource::Record(_)
                             | Resource::Sequence(_)
                     )
@@ -514,15 +516,23 @@ fn lower(
         let release = |out: &mut InstructionSink<'_>, i: usize| {
             if inst.inputs[i].ty == Type::String {
                 strings().release(out, arg(i));
-            } else if let Type::Sequence(ty) = inst.inputs[i].ty {
+            } else if let Type::Sequence(ty) = inst.inputs[i].ty.base_type() {
+                let handle = frame.locals(inst.inputs[i]).next_back().unwrap();
+                let optional = matches!(inst.inputs[i].ty, Type::Optional(_));
+                if optional {
+                    out.local_get(handle).if_(wasm_encoder::BlockType::Empty);
+                }
                 sequences().release(
                     out,
-                    arg(i),
+                    handle,
                     ty,
                     store.and_then(|s| s.strings.as_ref()),
                     temp,
                 );
-            } else if matches!(inst.inputs[i].ty, Type::Record(_)) {
+                if optional {
+                    out.end();
+                }
+            } else if matches!(inst.inputs[i].ty, Type::Record(_) | Type::Optional(_)) {
                 frame.visit_strings(inst.inputs[i], |local| strings().release(out, local));
             }
         };

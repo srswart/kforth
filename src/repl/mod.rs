@@ -303,6 +303,13 @@ impl Session {
             Value::Sequence(ty, seq) => {
                 format!("{}({}/{})", ty.name(), seq.items.len(), seq.capacity)
             }
+            Value::Optional(t, value) => {
+                let ty = Type::Optional(*t);
+                value.as_deref().map_or_else(
+                    || format!("{ty}.None"),
+                    |v| format!("{ty}.Some({})", self.describe(v)),
+                )
+            }
             Value::Record(r, fields) if self.enum_labels.contains_key(r.name()) => {
                 let Value::Int(tag) = fields[0] else {
                     unreachable!("checked enum tag")
@@ -882,10 +889,15 @@ impl Session {
         check_pixels(&stack, 0)?;
         let reserved: usize = stack
             .iter()
-            .map(|v| match v {
-                Value::Map(_, map) => 1 + map.capacity * map.weight,
-                Value::Sequence(_, seq) => 1 + seq.capacity * seq.weight,
-                _ => 0,
+            .map(|mut v| {
+                while let Value::Optional(_, Some(inner)) = v {
+                    v = inner;
+                }
+                match v {
+                    Value::Map(_, map) => 1 + map.capacity * map.weight,
+                    Value::Sequence(_, seq) => 1 + seq.capacity * seq.weight,
+                    _ => 0,
+                }
             })
             .sum();
         if reserved > runtime::storage::SEQUENCE_RETAINED {
@@ -915,7 +927,7 @@ impl Session {
                 let seq = &word.path;
                 let owner = word.output.unwrap().ty;
                 for &(method, op) in checker::SequenceOp::methods(owner) {
-                    if op.needs_copy() && !item.is_copy() {
+                    if !op.available(item) {
                         continue;
                     }
                     let effect = WordInfo::format_effect(

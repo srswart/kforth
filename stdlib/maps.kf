@@ -7,11 +7,7 @@ module: Maps
 
     \ Preserve first-seen order. Only the query strings are copied.
     pub : tally ( IntMap String -- IntMap )
-        clone >r swap & rot IntMap.has?
-        if
-            r> clone >r swap & rot IntMap.get 1+
-        else
-            1
-        then
+        clone >r swap & rot IntMap.find
+        MATCH WHEN Some 1+ WHEN None 1 ENDMATCH
         swap &mut rot r> swap IntMap.put ;
 ;module

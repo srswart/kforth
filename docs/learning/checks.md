@@ -674,3 +674,7 @@ Trace the public and private calls in [the native exercise](native-optimization.
 ## T79 and D79 · Tagged outcomes
 
 Run the [enum exercise](tagged-enums.md), then compare the payload stacks and move-only repair with the [worked answers](tagged-enum-answers.md). The wrong overflow reply passes the first two notebook assertions. Removing its arm fails during checking. These distinguish behavioral testing from exhaustiveness.
+
+## T80 and D80 · Typed options
+
+Run the [scoreboard exercise](options.md). The stored zero and the absent key both become a count of one after a tally, so a tally result alone cannot establish which arm ran. The direct lookup assertions distinguish them. Compare the stack and owner traces with the [worked answers](option-answers.md).

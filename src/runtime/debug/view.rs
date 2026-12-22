@@ -66,6 +66,9 @@ impl Stack {
                     Value::Reference(id) => format!("{} → slot {id}", slot.ty),
                     Value::Buffer(b) => format!("{} bytes {:?}", b.len(), b.preview()),
                     Value::Image(img) => format!("{}×{} RGBA8", img.width(), img.height()),
+                    Value::Optional(_, v) => {
+                        format!("{}.{}", slot.ty, if v.is_some() { "Some" } else { "None" })
+                    }
                     Value::Record(r, fields) => format!("{} ({} fields)", r.name(), fields.len()),
                     Value::Map(t, map) => {
                         format!("{}({}/{})", t.name(), map.items.len(), map.capacity)

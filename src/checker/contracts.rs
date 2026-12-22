@@ -428,6 +428,7 @@ pub(super) fn reviewed(op: Op<'_>) -> bool {
         Op::Sequence {
             method:
                 SequenceOp::At
+                | SequenceOp::Find
                 | SequenceOp::Has
                 | SequenceOp::Get
                 | SequenceOp::Capacity

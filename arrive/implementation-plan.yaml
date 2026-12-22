@@ -1913,3 +1913,14 @@ passes:
             owner: 081-freecast
             dependencies: [ADV-CHECKER-020, ADV-WEB-023]
             notes: "Exercise signed decimal conversion, ownership and exhaustive joins in the compiler and live notebook."
+      - id: phase-typed-options
+        title: Typed options and map lookup
+        order: 56
+        items:
+          - id: ADV-CHECKER-022
+            advance_id: ADV-CHECKER-022
+            title: Distinguish missing values in generic words and map tallies
+            status: done
+            owner: 081-freecast
+            dependencies: [ADV-CHECKER-021]
+            notes: "Check nested option matches, preserve payload ownership and query the tally map once before writing."

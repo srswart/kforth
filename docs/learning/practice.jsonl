@@ -286,3 +286,5 @@
 {"id":"D78","version":"0.12.0","kind":"diagnose","prompt":"A native command returns 66 correctly, but an independent C caller observes that x19 changed across its call. Diagnose the ABI error, say which exits to inspect and describe a negative control with a sentinel wider than an i32."}
 {"id":"T79","version":"0.12.0","kind":"trace","prompt":"Predict the payload stack after each WHEN for a valid zero, 12x and 2147483648 in examples/decimal-result.kf. Which arm consumes the DecimalError?"}
 {"id":"D79","version":"0.12.0","kind":"diagnose","prompt":"Reply has Empty ( ) and Text ( String ). Explain why Reply.Empty dup fails. Recover the text length or zero without cloning or discarding a live loan."}
+{"id":"T80","version":"0.12.0","kind":"trace","prompt":"Trace the data and return stacks of Maps::tally for a stored zero and a missing key. Which owner is saved for the write? Which two operations search the map?"}
+{"id":"D80","version":"0.12.0","kind":"diagnose","prompt":"In value-or ( T ?T -- T ), the Some arm uses drop and the None arm is empty. Why does this check yet return the wrong score? Repair it and explain the result for a present empty String."}
