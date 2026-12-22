@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "revision": "3a3355c29506983c049e4d95f3707a286f38ec49",
+  "platform": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "versions": {
+    "kforth": "kforth 0.12.0",
+    "rustc": "rustc 1.103.0-nightly (47a8f579a 2026-12-20)",
+    "python": "Python 3.13.5",
+    "wasi": "wasmtime 52.0.0 (78604e5c0 2026-12-21)",
+    "wasm": "v26.13.1"
+  },
+  "compiler_sha256": "64e75616eada089ba51187aad60287ab829f14368cd28bd4014bb4d116b49dd5",
+  "settings": {
+    "strict": true,
+    "runs": 1,
+    "par": false,
+    "par_runs": 1,
+    "no_python": true,
+    "targets": [
+      "wasi",
+      "wasm",
+      "wasm-direct"
+    ],
+    "kforth_args": "",
+    "timeout": 600,
+    "build_timeout": 600,
+    "only": [
+      "xorshift"
+    ],
+    "extra": []
+  },
+  "inherited_workers": null,
+  "inputs": {
+    "kf/gcdsum.kf": "5875d60d167008ef0baef9e08ec5e521e4271f899c93adb64da8e5bbdf101948",
+    "kf/mandelbrot-par.kf": "a77355f48e74ead296ee682a9d79c3618ef04f8a71af180c73bac708d75b75fa",
+    "kf/mandelbrot.kf": "78defbba66e53a400a038c7071c21850193d87ab64109cc28dd57678246e687b",
+    "kf/sieve.kf": "32aa8b32b8050a86a37dc2cfe6945698a63629e6e80ec129479ac1cc1712c653",
+    "kf/xorshift.kf": "d03e60a9377d8fc186003c1e44528e136b108cf50504d9980a666d4a00db8623",
+    "python/gcdsum.py": "42e8a457d5fd88649a2735cf6f393d099f7dbfd780f5c10772b04d2a624449b5",
+    "python/mandelbrot.py": "35239726bfdae36dc579c1a251a37e7c09bd00f59930eb2d4218827ef282490e",
+    "python/sieve.py": "f0a0efb261beec263ac8c02413df404f8c94c55800210c8ac8bf568e028adb55",
+    "python/xorshift.py": "6e47e651bfc8c3d0c6d2fa89935187d19d9a01467e3939822c45e2680d4988df",
+    "rust/gcdsum.rs": "c9835ef29ec00735a9606d11785e3365f2eaee9420ca042470a61c1bd99ca918",
+    "rust/mandelbrot.rs": "2b7b9890ee0babaaefdc53f4cb4e9cb3b32de8dc686cc9fa0e5ebb9f5118c79a",
+    "rust/sieve.rs": "15e06f3d7088a8b40b04faa78863c6b8fb5cf53cecc43aec98cf1a1d2118b0bb",
+    "rust/xorshift.rs": "3ebb6fe8cb7da3d8a814396f094d0993bf61fbdea1ce3b98c0c3dcf0f36aa288"
+  },
+  "builds": [
+    {
+      "status": "ok",
+      "exit": 0,
+      "stdout": "/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/kforth-bench-ny_xxouh/target/kforth/a757864adbbb48a7/wasi/target/wasm32-wasip1/release/program.wasm\n",
+      "stderr": "",
+      "elapsed_ns": 244322584,
+      "workload": "xorshift",
+      "target": "wasi",
+      "source_sha256": "d03e60a9377d8fc186003c1e44528e136b108cf50504d9980a666d4a00db8623",
+      "artifact_sha256": "5413e38a0be6808a2570222f6d94ed125d19038cc6bbe389dff77cc58a1b920d"
+    },
+    {
+      "status": "ok",
+      "exit": 0,
+      "stdout": "/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/kforth-bench-ny_xxouh/target/kforth/fec770c32a0a4939/wasm/target/wasm32-unknown-unknown/release/program.wasm\n",
+      "stderr": "",
+      "elapsed_ns": 222424833,
+      "workload": "xorshift",
+      "target": "wasm",
+      "source_sha256": "bef471e4c52854a1e61fd2f4caf380e37889a0471cf662ff5c4148d8bfa70f02",
+      "artifact_sha256": "7a42713867053b7b77fed0c5c34fcb8226a5f8a396f4e005704037c9a3fbafe2"
+    },
+    {
+      "status": "ok",
+      "exit": 0,
+      "stdout": "/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/kforth-bench-ny_xxouh/target/kforth/fec770c32a0a4939/wasm-direct/program.wasm\n",
+      "stderr": "",
+      "elapsed_ns": 3830959,
+      "workload": "xorshift",
+      "target": "wasm-direct",
+      "source_sha256": "bef471e4c52854a1e61fd2f4caf380e37889a0471cf662ff5c4148d8bfa70f02",
+      "artifact_sha256": "2c3a4ed9fd5e0a199f42a927f26fab8b8f8d73395f974d3764b3aacf6beb2363"
+    },
+    {
+      "status": "ok",
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "elapsed_ns": 79532458,
+      "workload": "xorshift",
+      "target": "rust",
+      "source_sha256": "3ebb6fe8cb7da3d8a814396f094d0993bf61fbdea1ce3b98c0c3dcf0f36aa288",
+      "artifact_sha256": "6e543fb7e645d16925d99745f58be9a54a025a0ecacd72d9afe3c1b8b8f199f7"
+    }
+  ],
+  "samples": [
+    {
+      "status": "ok",
+      "exit": 0,
+      "stdout": "-10284706\n",
+      "stderr": "",
+      "elapsed_ns": 174980917,
+      "expected": -10284706,
+      "checksum": -10284706,
+      "workload": "xorshift",
+      "target": "wasi",
+      "trial": 0,
+      "workers": null
+    },
+    {
+      "status": "ok",
+      "exit": 0,
+      "stdout": "-10284706\n",
+      "stderr": "",
+      "elapsed_ns": 273095250,
+      "expected": -10284706,
+      "checksum": -10284706,
+      "workload": "xorshift",
+      "target": "wasm",
+      "trial": 0,
+      "workers": null
+    },
+    {
+      "status": "ok",
+      "exit": 0,
+      "stdout": "-10284706\n",
+      "stderr": "",
+      "elapsed_ns": 423110041,
+      "expected": -10284706,
+      "checksum": -10284706,
+      "workload": "xorshift",
+      "target": "wasm-direct",
+      "trial": 0,
+      "workers": null
+    },
+    {
+      "status": "ok",
+      "exit": 0,
+      "stdout": "-10284706\n",
+      "stderr": "",
+      "elapsed_ns": 147749916,
+      "expected": -10284706,
+      "checksum": -10284706,
+      "workload": "xorshift",
+      "target": "rust",
+      "trial": 0,
+      "workers": null
+    }
+  ],
+  "passed": true
+}

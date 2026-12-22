@@ -1,0 +1,15 @@
+[
+  {
+    "file": "src/runtime/tasks.rs",
+    "quote": "        let value = with_budget_saved(work);",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "Calling work() directly in the inline branch returned 42 successfully, then exposed 100000 remaining steps to a parent that had already spent one. The nested begin() replaced the caller’s thread-local submission on the normal return path.",
+    "evidence": "Temporary one-line mutation of src/runtime/tasks.rs with rustc --edition=2024 --test; tests::inline_child_restores_submission_on_return_and_unwind failed with left 100000, right 99999.",
+    "advance": "ADV-RUNTIME-013",
+    "serves": {
+      "advance": "ADV-RUNTIME-013",
+      "question": 3
+    }
+  }
+]

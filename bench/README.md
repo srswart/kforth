@@ -12,6 +12,22 @@ python3 bench/run.py --kforth-args="--contracts=off"       # extra arguments for
 
 The runner needs `kforth`, `rustc` and Python 3.10 or newer. Set `KFORTH` to test a specific compiler binary. Build output goes to a temporary directory.
 
+## Using the runner as a gate
+
+From the repository root on Apple Silicon, build a release compiler and require every requested build and checksum to pass. On GNU/Linux use the direct target for the host.
+
+```sh
+cargo build --release --locked
+KFORTH="$PWD/target/release/kforth" python3 bench/run.py --strict --json /tmp/bench.json \
+    --runs 2 --no-python --targets native,arm64-macos-direct
+```
+
+The default exploratory mode prints failures and exits successfully after completing the suite. Strict mode exits 1 if any required observation fails and writes `bench-results.json` in the current directory unless you supply `--json PATH`. Rust is a required reference. Python runs once per workload unless you pass `--no-python`. JSON records the compiler digest, source digests, host, tool versions, arguments, trial order, elapsed nanoseconds, outputs and verdicts. Sample times include process startup. Build times are recorded separately.
+
+`--par` adds paired zero- and two-permit runs of the same compiled task program. The runner reverses the order on alternate rounds. Set `--par-runs N` to override the default of `--runs` rounds. A failed case keeps its first failure and ends sampling for that setting. Other cases continue. The shipped task budget currently exhausts on this workload, so a strict run with `--par` should exit 1. Use `--timeout` and `--build-timeout` to bound each operation in seconds.
+
+For `--targets wasi,wasm,wasm-direct`, install Wasmtime and Node. The WASI command runs through Wasmtime. The module targets expose a temporary export that calls the same `main` and use the V8 loader shared with `tests/perf`. The supplied sources and three original host reports are preserved at `b8a81d3`. [Control results and reproduction commands](../docs/evaluations/budget-controls.md)
+
 | Benchmark | What it stresses | Checksum |
 | --- | --- | ---: |
 | `mandelbrot` | Nested loops, `*/` fixed-point arithmetic, stack shuffling across five live values | 96849353 |
@@ -48,6 +64,6 @@ With `STEP_LIMIT` raised in a private copy of the compiler (not in this reposito
 | Rust, two threads | 0.15 s |
 | Python, two processes | 16.8 s |
 
-Metering costs about 170 times the unmetered run, and two workers are slower than inline because both threads update one shared atomic counter on every instruction. A throughput comparison needs two compiler changes first: a way to lift or raise the step budget for native builds, and a step counter that workers keep locally and reconcile in batches.
+The private inline task sample took about 170 times the sequential time. Dispatch, task ownership and instruction charging all changed between these runs. The two-permit sample also added scheduling and contention. Measuring the cost of charging alone requires running the same task program, at the same worker count, with the counter enabled and disabled.
 
 Workers cannot spawn tasks or use channels, so message-passing benchmarks such as a thread ring are not expressible today.

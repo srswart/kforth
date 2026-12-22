@@ -362,6 +362,8 @@ Planned. The [technical direction](tech-direction/budgets-and-optimization.md) s
 
 **Benchmark and cancellation controls**
 
+Completed. [Results, cancellation counterexample and reproduction commands](evaluations/budget-controls.md)
+
 - [ADV-HOSTS-022 · Freeze the benchmark inputs and make failures visible](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-022.md)
 - [ADV-RUNTIME-013 · Preserve worker cancellation independently of step charging](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-013.md)
 

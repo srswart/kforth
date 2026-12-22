@@ -1,6 +1,6 @@
 # Execution budgets and shared optimization
 
-**Proposed. Nothing here is implemented.** This design covers two pieces of work in order: make the step budget a policy that long-running commands can lift, then add one optimization layer that every direct backend shares. The [benchmark suite](../../bench/README.md) supplies the evidence and the acceptance gates.
+**Benchmark and cancellation controls implemented. Command budget policy and shared optimization remain proposed.** This design covers two pieces of work in order: make the step budget a policy that long-running commands can lift, then add one optimization layer that every direct backend shares. The [benchmark suite](../../bench/README.md) supplies the evidence and the acceptance gates.
 
 The [implementation review](budgets-and-optimization-review.md) records the counterexamples, recommended policy decisions and qualification gates for the [planned advances](../roadmap.md#execution-budgets-and-shared-optimization).
 
@@ -24,11 +24,11 @@ Medians of seven runs of the four `bench/` programs, in seconds. Every checksum 
 | Tasks, `KFORTH_WORKERS=2` | 266.7 s |
 | Hand-written Rust, two threads | 0.15 s |
 
-Two separate costs appear. Metering each instruction costs about 170 times the unmetered run. Two workers are then about five times slower than inline execution because both threads update one atomic counter.
+The private inline task sample took about 170 times the sequential time. The two-worker sample took about five times the inline time. These comparisons change dispatch or scheduling as well as charging. Isolating charging requires the same task program and worker count with the counter enabled and disabled.
 
 ## Performance tests
 
-The suite lives in [`bench/`](../../bench/README.md). It is not yet committed. An evaluation of this design should run it before and after each advance and compare against the recorded baselines.
+The suite lives in [`bench/`](../../bench/README.md). The supplied inputs and original host reports are frozen at `b8a81d3`. See the [control results](../evaluations/budget-controls.md). An evaluation of this design should run it before and after each advance and compare against the recorded baselines.
 
 | Path | Contents |
 | --- | --- |
@@ -53,13 +53,13 @@ Each gate in this document reads from that output:
 | Gate | Compare |
 | --- | --- |
 | `mandelbrot-par` completes | Both `KFORTH_WORKERS` lines under "mandelbrot, two workers" show a time instead of `instruction budget exceeded` |
-| Metering overhead | The `KFORTH_WORKERS=0` time against the sequential `mandelbrot` time for the same target. Both run the same `band` word; only the first is metered |
+| Metering overhead | The same `mandelbrot-par` command and zero permits with charging enabled and disabled under the proposed policy |
 | Two-worker scaling | The `KFORTH_WORKERS=2` time against the `KFORTH_WORKERS=0` time |
 | Direct against `native` | The two kforth lines for each of the four sequential benchmarks |
 
 Limits of the suite as it stands:
 
-- The two-worker comparison takes one sample per setting with a 600-second timeout, because a metered run currently takes minutes. Raise the sample count once B2 lands.
+- The frozen reports contain one private high-limit observation per setting. The strict runner now alternates paired worker settings over repeated rounds. The public build still exhausts its budget on this program.
 - All workloads are `i32` loops and one byte buffer. Strings, records, sequences, maps and channels are not measured.
 - The cloud VM numbers vary by 10 to 30 percent between runs. Judge a gate by the ratio within one run on one machine, never across result files.
 - Timings include process startup, which is a few milliseconds against runs of 0.1 seconds or more.

@@ -1,0 +1,15 @@
+[
+  {
+    "file": "bench/run.py",
+    "quote": "            row = sample(cmd, EXPECTED[name], workers, args.timeout)",
+    "kind": "reason",
+    "basis": "observed",
+    "body": "The supplied two-permit direct run reported budget exhaustion at byte 382. Repeating it here produced byte 320. The same zero-permit workload reported byte 1085 both times. Matching the source byte across concurrent runs would make a checksum gate depend on scheduling.",
+    "evidence": "bench/results-mac.txt and arrive/evidence/budget-controls/bounded-parallel.json, Mandelbrot with zero and two permits.",
+    "advance": "ADV-HOSTS-022",
+    "serves": {
+      "advance": "ADV-HOSTS-022",
+      "question": 3
+    }
+  }
+]
