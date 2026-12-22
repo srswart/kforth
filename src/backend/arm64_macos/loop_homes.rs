@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 pub(super) struct Preferences {
     pub header: Vec<Option<usize>>,
-    pub straight: Vec<bool>,
+    straight: Vec<bool>,
 }
 
 impl Preferences {

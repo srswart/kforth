@@ -9,6 +9,16 @@
     REPEAT drop r> + ;
 : alternate ( i32 -- i32 )
     0 swap BEGIN dup 0> WHILE dup 1 and IF swap 10 + ELSE swap 1+ THEN swap 1- REPEAT drop ;
+
+\ Swap all six pairs at once on the back edge. Twelve distinct destinations
+\ exceed both native register sets. The weighted sum detects changed order.
+: pressured-pairs ( i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 i32 -- i32 )
+    >r BEGIN r@ 0> WHILE
+        swap >r >r swap >r >r swap >r >r swap >r >r swap >r >r swap
+        r> r> r> r> r> r> r> r> r> r> r> 1- >r
+    REPEAT r> drop
+    3 * + 3 * + 3 * + 3 * + 3 * + 3 * + 3 * + 3 * + 3 * + 3 * + 3 * + ;
+
 test: native-loop-edges
     T{ -7 quarters -> -5 }T
     T{ 7 quarters -> 5 }T
@@ -18,6 +28,9 @@ test: native-loop-edges
     T{ 1 2 3 1 rotate-trips -> 132 }T
     T{ 1 2 3 2 rotate-trips -> 213 }T
     T{ 1 2 3 3 rotate-trips -> 321 }T
+    T{ 1 2 3 4 5 6 7 8 9 10 11 12 0 pressured-pairs -> 3055786 }T
+    T{ 1 2 3 4 5 6 7 8 9 10 11 12 1 pressured-pairs -> 2922926 }T
+    T{ 1 2 3 4 5 6 7 8 9 10 11 12 2 pressured-pairs -> 3055786 }T
     T{ 9 nested-trips -> 51 }T
     T{ 0 alternate -> 0 }T
     T{ 3 alternate -> 21 }T ;

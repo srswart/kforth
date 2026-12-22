@@ -12,6 +12,38 @@ RUNNER = Path(__file__).resolve().parents[2] / "bench/run.py"
 
 @unittest.skipIf(os.name == "nt", "POSIX compiler fixtures")
 class StrictRunner(unittest.TestCase):
+    def test_staged_compilers_cannot_overwrite_another_sample(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            for name in ("good", "bad"):
+                cli = work / name
+                cli.write_text("""#!/bin/sh
+case "$2" in
+    */mandelbrot.kf) n=96849353 ;;
+    */gcdsum.kf) n=84622840 ;;
+    */xorshift.kf) n=-10284706 ;;
+    */sieve.kf) n=2354940 ;;
+    *) exit 2 ;;
+esac
+case "$0" in */bad) n=0 ;; esac
+echo '#!/bin/sh' > program
+echo "echo $n" >> program
+chmod +x program
+echo "$PWD/program"
+""")
+                cli.chmod(0o755)
+            report = work / "stages.json"
+            cmd = [sys.executable, RUNNER.with_name("shared_optimization.py"), "arm64-macos-direct",
+                   "--stage", "earlier", work / "bad", "--json", report, "--rounds", "1"]
+            result = subprocess.run(cmd, env=dict(os.environ, KFORTH=str(work / "good")), capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            data = json.loads(report.read_text())
+            self.assertFalse(data["correct"])
+            for rows in (data["samples"], data["warmups"]):
+                self.assertEqual(len(rows), 16)
+                for row in rows:
+                    self.assertEqual(row["status"], "wrong_checksum" if row["level"] == "earlier" else "ok")
+
     def test_required_observations(self):
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder)

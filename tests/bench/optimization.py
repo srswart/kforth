@@ -58,6 +58,11 @@ def qualify(target, work):
     body=": guarded ( n i32 -- i32 ) requires{ n 0> } ; : middle ( i32 -- i32 ) guarded ; : main ( -- i32 ) 0 middle ;"
     compare("contract through two calls",body,"called at byte",flags=["--contracts=trap"])
 
+    body = "-7 variable n\n: main ( -- i32 ) n @ 3 4 */ ;"
+    compare("signed power quotient",body,-5,range(7))
+    body = "0 variable n\n: main ( -- i32 ) 3 n @ / ;"
+    compare("dynamic zero divisor",body,f"byte {body.index('/')}: division by zero",range(6))
+
     snippets = {}
     for name in ("xorshift","dynamic"):
         src.write_text((ROOT/"bench/kf/xorshift.kf").read_text() if name=="xorshift" else
@@ -73,6 +78,18 @@ def qualify(target, work):
         assert bool(guard)==(name=="dynamic"),(name,guard[:3])
         if name=="xorshift": assert len(shifts)>=3, shifts
         snippets[name]=dict(shift=shifts[:6],guard=guard[:2])
+    if target.startswith("arm64-"):
+        for name, divisor in [("power divisor","4"), ("dynamic divisor","n @")]:
+            src.write_text(f"-7 variable n\n: main ( -- i32 ) n @ 3 {divisor} */ ;")
+            exe = build(1,[])
+            cmd = ["otool", "-tvV", exe] if target == "arm64-macos-direct" else ["objdump","-d",exe]
+            listing = subprocess.check_output(cmd,text=True)
+            entry = re.split(r"(?m)^.*(?:<_?kf_entry_v1>:|^_kf_entry_v1:)$",listing,maxsplit=1)[1]
+            entry = re.split(r"(?m)^.*\bret\s*$", entry,maxsplit=1)[0]
+            ops = [line.strip() for line in entry.splitlines() if re.search(r"\b(?:smull|asr|sdiv)\s+x",line)]
+            assert any("smull" in line for line in ops), (name,ops)
+            assert any("sdiv" in line for line in ops) == (name == "dynamic divisor"), (name,ops)
+            snippets[name] = ops
     selections = []
     subprocess.run([CLI, "init", "app"], cwd=work, capture_output=True, check=True)
     subprocess.run([CLI, "project", "bundle", "app", "app.kfb"], cwd=work, capture_output=True, check=True)

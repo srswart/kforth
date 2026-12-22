@@ -3,6 +3,12 @@ use super::Assembly;
 use crate::checker::{Value, Word};
 use std::fmt::Write;
 
+#[derive(PartialEq, Eq, Hash)]
+enum Home {
+    Register(u8),
+    Stack(usize),
+}
+
 pub(super) struct Frame {
     pub scratch: usize,
     bytes: usize,
@@ -90,8 +96,12 @@ impl Frame {
     pub fn parallel_copy(&self, out: &mut Assembly, inputs: &[Value], outputs: &[Value]) {
         debug_assert_eq!(inputs.len(), outputs.len());
         if out.allocation.used != 0 {
-            // Locations, rather than checked identities, determine interference.
-            let home = |v: &Value| out.allocation.reg(v.id).map_or(Err(v.id), Ok);
+            // Compare physical locations when testing parallel-copy dependencies.
+            let home = |v: &Value| {
+                out.allocation
+                    .reg(v.id)
+                    .map_or(Home::Stack(v.id), Home::Register)
+            };
             let mut destinations = std::collections::HashSet::new();
             if outputs.iter().all(|v| destinations.insert(home(v))) {
                 let moves: Vec<_> = inputs
@@ -101,7 +111,12 @@ impl Frame {
                     .collect();
                 let saved: Option<Vec<_>> = moves
                     .iter()
-                    .map(|(src, dst)| Some((Some(home(src).ok()?), home(dst).ok()?)))
+                    .map(|(src, dst)| {
+                        Some((
+                            Some(out.allocation.reg(src.id)?),
+                            out.allocation.reg(dst.id)?,
+                        ))
+                    })
                     .collect();
                 if let Some(mut saved) = saved {
                     super::parallel::schedule(&mut saved, |src, dst| {
