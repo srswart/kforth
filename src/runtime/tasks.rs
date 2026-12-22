@@ -117,7 +117,23 @@ pub fn tick() -> ResultOf<()> {
     spend(1)
 }
 
-fn spend(n: u64) -> ResultOf<()> {
+#[allow(dead_code)]
+pub fn charge_steps(n: u32) -> ResultOf<()> {
+    if n == 1 {
+        return tick();
+    }
+    if spend(n.into()).is_ok() {
+        return Ok(());
+    }
+    // Only pure scalar operations are grouped. Consume the exact available
+    // prefix on failure, without replaying output, ownership or host effects.
+    for _ in 0..n {
+        tick()?;
+    }
+    Ok(())
+}
+
+pub fn spend(n: u64) -> ResultOf<()> {
     CURRENT.with_borrow(|b| {
         check_cancelled(b)?;
         let limit = if b.command {

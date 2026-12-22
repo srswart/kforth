@@ -108,6 +108,40 @@ impl TaskChecks {
     }
 }
 
+/// Each positive entry pays for that many original instructions on this path.
+/// Only pure scalar prefixes may move ahead of their individual charge sites.
+/// Control markers stand alone since another edge can enter or leave there.
+fn charge_groups(word: &Word<'_>) -> Vec<u32> {
+    let mut groups = vec![0; word.instructions.len()];
+    let mut start = 0;
+    while start < groups.len() {
+        let width = word.instructions[start..]
+            .iter()
+            .take_while(|inst| match inst.op {
+                Op::Integer(_)
+                | Op::Add
+                | Op::Multiply
+                | Op::Unary(_)
+                | Op::Within
+                | Op::Depth
+                | Op::Quote(_)
+                | Op::Swap
+                | Op::ToReturn
+                | Op::FromReturn => true,
+                Op::Binary(op) => !matches!(op, Binary::LeftShift | Binary::RightShift),
+                Op::Stack(_) | Op::Drop | Op::Dup | Op::PeekReturn => {
+                    inst.inputs.iter().all(|v| v.ty == Type::I32)
+                }
+                _ => false,
+            })
+            .count()
+            .max(1);
+        groups[start] = width.try_into().expect("word fits in a source file");
+        start += width;
+    }
+    groups
+}
+
 fn uses_tasks(words: &[Word<'_>]) -> bool {
     words.iter().filter(|w| w.emitted()).any(|w| {
         w.instructions
@@ -647,9 +681,14 @@ fn emit_word(
     )
     .unwrap();
     let mut indent = String::from("    ");
-    for inst in &word.instructions {
+    let groups = charge_groups(word);
+    for (inst, weight) in word.instructions.iter().zip(groups) {
         let args = &inst.inputs;
-        if let Some(helper) = checks.helper(inst.op) {
+        if checks == TaskChecks::Counted {
+            if weight != 0 {
+                writeln!(out, "{indent}tasks::charge_steps({weight})?;").unwrap();
+            }
+        } else if let Some(helper) = checks.helper(inst.op) {
             writeln!(out, "{indent}tasks::{helper}()?;").unwrap();
         }
         if concurrent {

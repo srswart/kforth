@@ -464,11 +464,13 @@ fn lower(
             .and_then(|s| s.strings.as_ref())
             .expect("checked string operation")
     };
-    for inst in &word.instructions {
+    for (inst, weight) in word.instructions.iter().zip(super::charge_groups(word)) {
         // Match the generated Rust program, including stack moves and control
         // instructions. BEGIN costs one tick before entering the loop.
-        if let Some(tasks) = scheduler {
-            out.call(tasks.tick);
+        if let Some(tasks) = scheduler
+            && weight != 0
+        {
+            out.i32_const(weight as i32).call(tasks.charge);
         }
         if let Some((_, call)) = sites
             && matches!(inst.op, Op::Call(_) | Op::Execute | Op::Spawn)

@@ -80,6 +80,7 @@ impl Frame {
 // Scratch 9..11 and outgoing ABI arguments 1..6. Argument 6 is staged for a stack call.
 fn x86_reg(reg: u8) -> &'static str {
     match reg {
+        0 => "edi",
         1 => "esi",
         2 => "edx",
         3 => "ecx",

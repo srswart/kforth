@@ -13,7 +13,7 @@ pub(super) struct Scheduler {
     starts: u32,
     slots: u32,
     transfers: Option<(u32, u32)>,
-    pub tick: u32,
+    pub charge: u32,
 }
 
 fn spend_one(out: &mut InstructionSink<'_>, remaining: u32) {
@@ -34,10 +34,15 @@ impl Scheduler {
         globals: &mut GlobalSection,
     ) -> Self {
         let steps = global(globals, 0);
-        let tick = declare(types, funcs, 0, false);
+        let charge = declare(types, funcs, 1, false);
         let mut body = Function::new([]);
         let out = &mut body.instructions();
-        spend_one(out, steps);
+        out.global_get(steps).local_get(0).i32_lt_u();
+        trap_if(out);
+        out.global_get(steps)
+            .local_get(0)
+            .i32_sub()
+            .global_set(steps);
         out.end();
         code.function(&body);
         let transfers = strings.then(|| {
@@ -51,7 +56,7 @@ impl Scheduler {
             starts: global(globals, 0),
             slots: global(globals, 0),
             transfers,
-            tick,
+            charge,
         }
     }
 

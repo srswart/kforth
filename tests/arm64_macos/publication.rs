@@ -40,7 +40,7 @@ fn link_fixture() {
         };
         let mut matches = 0;
         while let Some(at) = archive.windows(marker.len()).position(|s| s == marker) {
-            archive[at + marker.len() - 1] = b'0';
+            archive[at + marker.len() - 1] = b'1';
             matches += 1;
         }
         assert!(

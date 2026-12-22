@@ -156,9 +156,21 @@ fn emit_word<'a>(
     writeln!(out, "Lword{id}:").unwrap();
     let frame = Frame::new(word);
     frame.enter(out, &word.inputs);
+    let groups = super::charge_groups(word);
     for (pc, inst) in word.instructions.iter().enumerate() {
         writeln!(out, "L{id}_{pc}:").unwrap();
-        if let Some(helper) = checks.helper(inst.op) {
+        if checks == TaskChecks::Counted && groups[pc] != 1 {
+            let width = groups[pc] as usize;
+            if width > 1 {
+                constant(out, 0, groups[pc]);
+                out.call("kf_try_steps_v2");
+                out.isa(" cbnz w0, 2f\n", " test eax,eax\n jnz 2f\n");
+                for site in &word.instructions[pc..pc + width] {
+                    resources::helper(out, "tick", site.span.start, id);
+                }
+                out.push_str("2:\n");
+            }
+        } else if let Some(helper) = checks.helper(inst.op) {
             resources::helper(out, helper, inst.span.start, id);
         }
         let inputs = &inst.inputs;

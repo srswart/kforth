@@ -212,6 +212,11 @@ unsafe extern "C" fn kf_state_delete_v1(s: *mut State) {
 }
 
 #[unsafe(no_mangle)]
+extern "C" fn kf_try_steps_v2(count: u32) -> u32 {
+    u32::from(tasks::spend(count.into()).is_ok())
+}
+
+#[unsafe(no_mangle)]
 extern "C" fn kf_command_begin_v2(finite: bool, steps: u64) {
     tasks::begin_command(finite.then_some(steps));
 }
