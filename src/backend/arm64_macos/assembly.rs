@@ -31,6 +31,8 @@ impl NativeMachine {
 
 pub(super) struct Assembly {
     pub machine: NativeMachine,
+    pub scalar_calls: bool,
+    pub fuse_branches: bool,
     pub allocation: super::allocation::Allocation,
     pub text: String,
 }
@@ -47,6 +49,8 @@ impl Assembly {
         let mut asm = Self {
             machine,
             allocation: Default::default(),
+            scalar_calls: true,
+            fuse_branches: true,
             text: String::from(".text\n.p2align 2\n"),
         };
         if asm.x86() {

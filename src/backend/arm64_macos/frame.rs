@@ -33,7 +33,7 @@ impl Frame {
         Self { scratch, bytes }
     }
 
-    pub fn enter(&self, out: &mut Assembly, args: &[Value]) {
+    pub fn enter(&self, out: &mut Assembly, args: &[Value], fast: bool) {
         if out.x86() {
             out.push_str(" push rbp\n mov rbp,rsp\n");
             for _ in 0..self.bytes / 4096 {
@@ -60,8 +60,12 @@ impl Frame {
         }
         self.preserved(out, false);
         for (index, arg) in args.iter().enumerate() {
-            access(out, "ldr", 9, "x1", index);
-            store(out, 9, arg.id);
+            if fast {
+                store(out, 4 + index as u8, arg.id);
+            } else {
+                access(out, "ldr", 9, "x1", index);
+                store(out, 9, arg.id);
+            }
         }
     }
 

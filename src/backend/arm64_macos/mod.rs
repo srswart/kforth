@@ -9,6 +9,8 @@ mod assembly;
 mod x86_integer;
 use assembly::Assembly;
 pub use assembly::NativeMachine;
+mod branches;
+mod calls;
 #[cfg(all(test, kf_direct_host))]
 #[path = "../../../tests/arm64_macos/dictionaries.rs"]
 mod dictionaries;
@@ -163,6 +165,17 @@ fn emit_level<'a>(
 ) -> Result<(), String> {
     let mut growth = crate::optimizer::MODULE_GROWTH;
     let mut literals = Literals::default();
+    let mut scalar_targets = vec![false; words.len()];
+    if level == Level::One && assembly.scalar_calls {
+        for i in words.iter().flat_map(|w| &w.instructions) {
+            if let Op::Call(target) = i.op
+                && calls::eligible(&words[target])
+                && harness.is_none_or(|h| target < h.first)
+            {
+                scalar_targets[target] = true;
+            }
+        }
+    }
     let mut emitted = vec![false; words.len()];
     while let Some(id) = pending.pop() {
         if std::mem::replace(&mut emitted[id], true) {
@@ -178,7 +191,15 @@ fn emit_level<'a>(
         } else {
             Default::default()
         };
-        emit_word(assembly, id, &plan, &mut literals, results, checks)?;
+        emit_word(
+            assembly,
+            id,
+            &plan,
+            &mut literals,
+            results,
+            checks,
+            &scalar_targets,
+        )?;
         pending.extend(word.instructions.iter().filter_map(|i| match i.op {
             Op::Call(target) | Op::Quote(target) => Some(target),
             _ => None,
@@ -197,11 +218,21 @@ fn emit_word<'a>(
     literals: &mut Literals<'a>,
     results: &[crate::checker::Value],
     checks: TaskChecks,
+    scalar_targets: &[bool],
 ) -> Result<(), String> {
     let word = &plan.word;
     writeln!(out, "Lword{id}:").unwrap();
     let frame = Frame::new(word, out.allocation.used);
-    frame.enter(out, &word.inputs);
+    let fast = scalar_targets[id];
+    if fast {
+        calls::adapter(out, id, word.inputs.len());
+    }
+    frame.enter(out, &word.inputs, fast);
+    let fused = if out.fuse_branches && out.allocation.used != 0 {
+        branches::candidates(word, results)
+    } else {
+        vec![false; word.instructions.len()]
+    };
 
     for (pc, inst) in word.instructions.iter().enumerate() {
         writeln!(out, "L{id}_{pc}:").unwrap();
@@ -223,6 +254,13 @@ fn emit_word<'a>(
         } else if let Some(helper) = plan.sites[pc].original.and_then(|op| checks.helper(op)) {
             resources::helper(out, helper, inst.span.start, id);
         }
+        if fused[pc] {
+            continue;
+        }
+        let delayed = pc
+            .checked_sub(1)
+            .filter(|&p| fused[p])
+            .map(|p| &word.instructions[p]);
         let inputs = &inst.inputs;
         let outputs = &inst.outputs;
         match inst.op {
@@ -274,56 +312,16 @@ fn emit_word<'a>(
                 );
             }
             Op::Call(_) | Op::Execute => {
-                let args = if inst.op == Op::Execute {
-                    let (token, args) = inputs.split_last().unwrap();
-                    select_target(out, word, *token);
-                    args
-                } else {
-                    inputs
-                };
-                for (index, input) in args.iter().enumerate() {
-                    load(out, 9, input.id);
-                    store(out, 9, frame.scratch + index);
-                }
-                out.context();
-                address(out, 1, frame.scratch);
-                let result = outputs.first().map_or(frame.scratch, |v| v.id);
-                let register_result = out.allocation.reg(result).is_some();
-                address(
-                    out,
-                    2,
-                    if register_result {
-                        frame.scratch
-                    } else {
-                        result
-                    },
-                );
-                constant(out, 3, inst.prefix_len as u32);
-                out.isa(
-                    " ldur w9, [x29, #-20]\n add w3, w3, w9\n",
-                    " add ecx,[rbp-20]\n",
-                );
-                if let Op::Call(target) = inst.op {
-                    let call = if out.x86() { "call" } else { "bl" };
-                    writeln!(out, " {call} Lword{target}").unwrap();
-                } else {
-                    out.isa(" blr x12\n", " call r8\n");
-                }
-                out.isa(" cbz w0, 1f\n", " test eax,eax\n jz 1f\n");
-                out.context();
-                constant(out, 1, inst.span.start as u32);
-                out.call("kf_record_call");
-                out.jump(&format!("Lreturn{id}"));
-                out.push_str("1:\n");
-                if register_result {
-                    load(out, 9, frame.scratch);
-                    store(out, 9, result);
-                }
+                calls::emit(out, word, id, inst, &frame, scalar_targets);
                 continue;
             }
             Op::If { otherwise } => {
-                load(out, 9, inputs[0].id);
-                out.isa(" cbnz w9, 1f\n", " test eax,eax\n jnz 1f\n");
+                if let Some(cmp) = delayed {
+                    branches::jump(out, cmp, true, "1f");
+                } else {
+                    load(out, 9, inputs[0].id);
+                    out.isa(" cbnz w9, 1f\n", " test eax,eax\n jnz 1f\n");
+                }
                 out.jump(&format!("L{id}_{otherwise}"));
                 out.push_str("1:\n");
                 continue;
@@ -338,11 +336,15 @@ fn emit_word<'a>(
                 continue;
             }
             Op::LoopTest { until, after } => {
-                load(out, 9, inputs[0].id);
-                if until {
-                    out.isa(" cbnz w9, 1f\n", " test eax,eax\n jnz 1f\n");
+                if let Some(cmp) = delayed {
+                    branches::jump(out, cmp, until, "1f");
                 } else {
-                    out.isa(" cbz w9, 1f\n", " test eax,eax\n jz 1f\n");
+                    load(out, 9, inputs[0].id);
+                    if until {
+                        out.isa(" cbnz w9, 1f\n", " test eax,eax\n jnz 1f\n");
+                    } else {
+                        out.isa(" cbz w9, 1f\n", " test eax,eax\n jz 1f\n");
+                    }
                 }
                 out.jump(&format!("L{id}_{}", pc + 1));
                 out.push_str("1:\n");
@@ -408,7 +410,9 @@ fn emit_word<'a>(
         }
     }
     writeln!(out, "L{id}_{}:", word.instructions.len()).unwrap();
-    if !results.is_empty() {
+    if fast {
+        load(out, if out.x86() { 2 } else { 1 }, results[0].id);
+    } else if !results.is_empty() {
         out.isa(" ldur x2, [x29, #-8]\n", " mov rdx,[rbp-8]\n");
         for (index, value) in results.iter().enumerate() {
             load(out, 9, value.id);
