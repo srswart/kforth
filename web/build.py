@@ -75,8 +75,18 @@ def build():
     for page in ("index.html", "notebook.html"):
         with (OUT / page).open("a", encoding="utf-8") as html:
             html.write(f"\n<!--\n{notice}\n-->\n")
+    lesson_page = (OUT / "notebook.html").read_text(encoding="utf-8")
+    (OUT / "learn.html").write_text(
+        lesson_page.replace("<body>", '<body data-home="path">').replace('<main id="start">', '<main id="start" hidden>'),
+        encoding="utf-8",
+    )
     standalone(module)
+    # The standalone playground travels on its own. The static edition has the course beside it.
+    index.write_text(index.read_text(encoding="utf-8").replace(
+        "<!--learning-path-->", '<p>New to kforth? <a href="./learn.html">Open the live learning path</a>.</p>'),
+        encoding="utf-8")
     standalone(module, "notebook", "notebook", "notebook", "kforth-notebook")
+    standalone(module, "learn", "notebook", "notebook", "kforth-learn")
     print(f"Built {OUT} ({module.stat().st_size:,} bytes of Wasm)")
 
 

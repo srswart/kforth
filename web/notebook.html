@@ -11,12 +11,30 @@
   <body>
     <header>
       <div class="top">
-        <a href="#start" class="brand" aria-label="kforth notebook"
-          ><span class="brandmark" aria-hidden="true">≋</span>kforth</a
-        ><span class="section-name">Learning notebook</span
-        ><span id="engine" role="status">Loading engine…</span>
+        <a href="#path" class="brand" aria-label="kforth learning home"><span class="brandmark" aria-hidden="true">≋</span>kforth</a>
+        <a class="section-name" href="#path">Learning path</a>
+        <span id="engine" role="status">Loading Wasm…</span>
       </div>
     </header>
+    <main id="course" hidden>
+      <div id="path-index">
+        <div class="course-cover">
+          <div><span class="overline">Learning path · Foundations</span>
+            <h1>Think in <em>Forth.</em></h1>
+            <p>Start with a stack of numbers. Build words for a ticket booth, test a pricing rule, then borrow an owned ticket label. Bring it all together at the bowling rack.</p>
+            <a class="continue" href="#stack">Start the first lesson</a>
+          </div>
+          <figure class="receipt"><figcaption>Ticket booth <span>Stack trace</span></figcaption>
+            <div><code>3</code><span>[ 3 ]</span></div>
+            <div><code>4</code><span>[ 3, 4 ]</span></div>
+            <div><code>*</code><strong>[ 12 ]</strong></div>
+          </figure>
+        </div>
+        <div class="path-body"><div><h2>Your route</h2><p>Each cell starts fresh. Open a worked answer after your attempt. A checked challenge stays marked as you move between lessons during this visit.</p></div>
+          <ol aria-label="Lessons in order"></ol>
+        </div>
+      </div>
+    </main>
     <main id="start">
       <div class="cover">
         <div class="cover-text">
@@ -236,6 +254,7 @@ test: rack
               </p>
             </details>
           </section>
+          <p><a class="continue" href="#path">Return to learning path</a></p>
         </article>
       </div>
     </main>

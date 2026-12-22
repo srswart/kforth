@@ -1,0 +1,11 @@
+[
+  {
+    "file": "web/learning-path.js",
+    "quote": "      else window.scrollTo({ top: 0, behavior: \"instant\" });",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "At 375 pixels wide, scrolling a direct lesson link to the focused heading put the entire path link and lesson position above the viewport. The exercise was readable, so checking only whether the lesson was visible missed the loss of orientation. A direct link to a bowling cell still needs its own scroll position.",
+    "evidence": "tests/learning_path.py checks the header at #ownership and the target cell at #wasm in the offline and served editions.",
+    "advance": "ADV-WEB-023"
+  }
+]

@@ -2,6 +2,8 @@
 
 kforth is a Forth-inspired language with checked stack effects, ownership and borrowing. Try a definition in the REPL, check a file, or compile it for your computer, browser WebAssembly or WASI.
 
+New to stack programming? Work through the [live Foundations notebooks](docs/learning/foundations.md), then build and download a bowling word as WebAssembly.
+
 ## Install
 
 **Binary kit.** Open [kforth builds](https://github.com/srswart/freecast/actions/workflows/kforth.yml), choose a successful `master` push with installer artifacts, then download the ZIP for your operating system and CPU. Extract the entire archive. Open **`phase-15.html`** for the interactive Wasm comparison or `kforth.html` for the offline REPL. For the terminal, open a shell in the extracted folder. The installer needs Python 3.10 or newer. The bundled command can run `repl`, `check` and `build --target wasm-direct` without Rust.

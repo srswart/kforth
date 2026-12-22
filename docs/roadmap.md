@@ -415,3 +415,7 @@ The [technical direction](tech-direction/native-loop-efficiency.md) records the 
 ## Browser learning notebook pilot
 
 The [one-rack lesson](learning/bowling-notebook.md) runs locally or from a static site. [ADV-WEB-022](../arrive/systems/081-freecast-core/advances/ADV-WEB-022.md) records the pilot and its offline replay.
+
+## Foundations learning path
+
+The [Foundations course](learning/foundations.md) introduces the stack, factoring, decision tests and borrowing before the bowling lab. [ADV-WEB-023](../arrive/systems/081-freecast-core/advances/ADV-WEB-023.md) records its browser and offline controls.

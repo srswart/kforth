@@ -1,7 +1,10 @@
 import { connect } from "./engine.js";
 
+import { lessons } from "./lessons.js";
+import { setupLearningPath } from "./learning-path.js";
+
 const byId = (id) => document.getElementById(id);
-const cells = [...document.querySelectorAll("article section")];
+const cells = [...document.querySelectorAll("#start article section")];
 const runAll = byId("run-all");
 let engine;
 let revision = 0;
@@ -19,7 +22,7 @@ function setResult(cell, state, text) {
 
 function busy(value) {
   running = value;
-  for (const button of document.querySelectorAll(".run, #run-all")) {
+  for (const button of document.querySelectorAll("#start .run, #run-all")) {
     button.disabled = value || !engine;
   }
 }
@@ -184,7 +187,7 @@ function highlight() {
     cells
       .filter((cell) => cell.getBoundingClientRect().top <= innerHeight * 0.4)
       .at(-1) ?? cells[0];
-  for (const link of document.querySelectorAll("nav a")) {
+  for (const link of document.querySelectorAll("#start nav a")) {
     if (link.hash === "#" + current.id)
       link.setAttribute("aria-current", "location");
     else link.removeAttribute("aria-current");
@@ -193,10 +196,26 @@ function highlight() {
 window.addEventListener("scroll", highlight, { passive: true });
 highlight();
 
+setupLearningPath(lessons, {
+  getEngine: () => engine,
+  checked,
+  stack,
+  leaveBowling() {
+    ++revision;
+    engine?.isolated.cancel();
+    for (const cell of cells) {
+      if (cell.querySelector("output").dataset.state === "running") {
+        setResult(cell, "stale", "Run again");
+      }
+    }
+  },
+});
+
 try {
   engine = await connect();
   byId("engine").textContent = "Wasm ready";
   busy(false);
+  for (const button of document.querySelectorAll("#course .run")) button.disabled = false;
 } catch (error) {
   byId("engine").textContent = "Engine unavailable";
   setResult(
