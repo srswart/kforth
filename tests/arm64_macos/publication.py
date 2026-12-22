@@ -35,12 +35,11 @@ def harness():
 def qualify(cli, work):
     test = harness()
     env = dict(os.environ, KF_LINK_TEST_DIR=str(work))
-    if LINUX:
-        abi=[arg.replace("::link_fixture","::abi_fixture") for arg in test]
-        subprocess.run(abi,cwd=work,env=dict(env,KF_ABI_DIR=str(work/"abi")),check=True,capture_output=True)
-        exe=work/"abi/program"
-        assert subprocess.run([exe]).returncode==0
-        assert subprocess.run([exe,"wrong-status"]).returncode==1
+    abi=[arg.replace("::link_fixture","::abi_fixture") for arg in test]
+    subprocess.run(abi,cwd=work,env=dict(env,KF_ABI_DIR=str(work/"abi")),check=True,capture_output=True)
+    exe=work/"abi/program"
+    assert subprocess.run([exe]).returncode==0
+    assert subprocess.run([exe,"wrong-status"]).returncode==1
     main = work / "main.kf"
     final = work / "published/program"
     success = work / "success"
@@ -125,57 +124,57 @@ exit "$status"
     assert subprocess.check_output([abandoned]) == b"33\n"
     assert expect(22) == replacement != previous
 
-    # The public entry points share one canonical source/output path across both modes.
+    # Contract modes share a source but publish into separate cache directories.
     main.write_text(": main ( -- r i32 ) ensures{ r 0= } 42 ;")
+    opt = ["--opt="+os.environ["KF_TEST_OPT"]] if "KF_TEST_OPT" in os.environ else []
     def command(mode, **options):
-        return subprocess.run([cli, "build", main, "--target", ARM, f"--contracts={mode}"], cwd=work,
+        return subprocess.run([cli, "build", main, "--target", ARM, f"--contracts={mode}", *opt], cwd=work,
                               env=dict(env, **options), capture_output=True, timeout=90)
+    paths = {}
     identities = {}
     for mode in ("off", "trap"):
         r = command(mode)
         assert (r.returncode, r.stderr) == (0, b"")
-        path = Path(os.fsdecode(r.stdout.strip()))
-        identities[mode] = digest(path)
-    assert identities["off"] != identities["trap"]
-    last_good = digest(path)
+        paths[mode] = Path(os.fsdecode(r.stdout.strip()))
+        identities[mode] = digest(paths[mode])
+    assert paths["off"] != paths["trap"] and identities["off"] != identities["trap"]
     failed = command("off", **({"PATH":""} if LINUX else {"DEVELOPER_DIR":str(work / "missing SDK")}))
-    assert failed.returncode and not failed.stdout and failed.stderr and digest(path) == last_good
-    snapshots = {}
-    def observe():
+    last_good = identities["off"]
+    assert failed.returncode and not failed.stdout and failed.stderr and digest(paths["off"]) == last_good
+    images = {mode: {} for mode in paths}
+    def observe(path, snapshots):
         data = path.read_bytes()
         snapshots.setdefault(hashlib.sha256(data).hexdigest(), data)
-    observe()
     with ThreadPoolExecutor(max_workers=4) as pool:
-        builds = [pool.submit(command, mode) for mode in ["off","trap"] * 4]
+        builds = {pool.submit(command, mode): mode for mode in ["off","trap"] * 4}
         while not all(f.done() for f in builds):
-            # Read one open file descriptor per identity; rename may occur between observations.
-            observe()
+            for mode,path in paths.items():
+                observe(path, images[mode])
             time.sleep(0.003)
-        for f in builds:
-            r = f.result()
-            assert r.returncode == 0 and r.stdout.strip() == os.fsencode(path) and not r.stderr
-    observe()
+        for future,mode in builds.items():
+            r = future.result()
+            assert r.returncode == 0 and r.stdout.strip() == os.fsencode(paths[mode]) and not r.stderr
     observed = {}
-    for identity, data in snapshots.items():
-        sample = work / identity
-        sample.write_bytes(data)
-        sample.chmod(0o755)
-        inspect(sample, work, env)
-        p = subprocess.run([sample], capture_output=True, timeout=10)
-        if (p.returncode, p.stdout, p.stderr) == (0, b"42\n", b""):
-            observed[identity] = "off"
-        elif p.returncode == 101 and not p.stdout and b"postcondition failed" in p.stderr:
-            observed[identity] = "trap"
-        else:
-            raise AssertionError((identity, p))
-    assert set(observed.values()) == {"off", "trap"}
+    for mode,path in paths.items():
+        observe(path,images[mode])
+        for identity,data in images[mode].items():
+            sample = work / identity
+            sample.write_bytes(data)
+            sample.chmod(0o755)
+            inspect(sample, work, env)
+            p = subprocess.run([sample], capture_output=True, timeout=10)
+            if mode == "off":
+                assert (p.returncode, p.stdout, p.stderr) == (0, b"42\n", b""), p
+            else:
+                assert p.returncode == 101 and not p.stdout and b"postcondition failed" in p.stderr, p
+            observed[identity] = mode
     return dict(previous_sha256=previous, failures=failures, killed_compiler_status=killed,
                 abandoned_linker_status=0, abandoned_result=33, installed_result=22,
                 replacement_sha256=replacement, after_orphan_sha256=digest(final),
                 **({"public_missing_toolchain" if LINUX else "public_missing_sdk": dict(exit=failed.returncode, stdout=failed.stdout.decode(),
                                         stderr_present=bool(failed.stderr), before_and_after=last_good)}),
                 concurrent_builds=len(builds), complete_identities=identities, observed=observed,
-                inspection=inspect(path, work, env))
+                inspection=inspect(paths["off"], work, env))
 
 
 if __name__ == "__main__":

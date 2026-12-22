@@ -90,7 +90,8 @@ def qualify(kit, work):
         ("math", [kit / "math.kf"], b"49\n"), ("buffer", [kit / "buffer.kf"], b"42\n"),
         ("project", ["--project", kit / "examples/library"], b"20\n"),
     ]:
-        build = run([exe, "build", *args, "--target", ARM], work, env)
+        opt = ["--opt="+os.environ["KF_TEST_OPT"]] if "KF_TEST_OPT" in os.environ else []
+        build = run([exe, "build", *args, "--target", ARM, *opt], work, env)
         path = Path(os.fsdecode(build.stdout.strip()))
         assert path.is_absolute() and not build.stderr
         executable = copied / name

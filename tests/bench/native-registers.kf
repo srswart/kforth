@@ -7,3 +7,13 @@
 : signed-route ( i32 i32 -- i32 ) < IF 73 ELSE 37 THEN ;
 : unsigned-route ( i32 i32 -- i32 ) u< IF 73 ELSE 37 THEN ;
 : shared-flag ( i32 -- i32 ) 0< dup IF 5 + THEN ;
+: invariant-loop ( i32 -- i32 )
+    >r 0 3 BEGIN over r@ + rot drop swap 1- dup 0= UNTIL drop r> drop ;
+test: native-placements
+    T{ 1 2 3 4 5 6 7 8 9 10 11 12 pressure -> 56 }T
+    T{ 5 mixed-entries -> 21 }T
+    T{ -1 1 signed-route -> 73 }T
+    T{ -1 1 unsigned-route -> 37 }T
+    T{ -1 shared-flag -> 4 }T
+    T{ 1 shared-flag -> 0 }T
+    T{ 7 invariant-loop -> 21 }T ;

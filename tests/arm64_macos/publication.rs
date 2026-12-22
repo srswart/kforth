@@ -4,6 +4,22 @@ use crate::driver::build::native_publication::ARCHIVE;
 use kforth::backend::{Contracts, NativeMachine, emit_native};
 use std::{env, fs};
 
+fn fixture_assembly(module: &kforth::checker::CheckedModule<'_>) -> String {
+    let level = match env::var("KF_TEST_OPT").as_deref() {
+        Ok("1") => kforth::optimizer::Level::One,
+        Ok("0") | Err(_) => kforth::optimizer::Level::Zero,
+        _ => panic!("invalid fixture level"),
+    };
+    kforth::backend::emit_native_optimized(
+        module,
+        Contracts::Off,
+        machine(),
+        kforth::backend::CommandSteps::Unlimited,
+        level,
+    )
+    .unwrap()
+}
+
 fn machine() -> NativeMachine {
     if cfg!(target_os = "macos") {
         NativeMachine::MacArm64
@@ -26,7 +42,7 @@ fn tool() -> &'static Path {
 fn link_fixture() {
     let root = PathBuf::from(env::var_os("KF_LINK_TEST_DIR").unwrap());
     let text = fs::read_to_string(root.join("main.kf")).unwrap();
-    let assembly = emit_native(&kforth::check(&text).unwrap(), Contracts::Off, machine()).unwrap();
+    let assembly = fixture_assembly(&kforth::check(&text).unwrap());
     let mut archive = env::var_os("KF_TEST_ARCHIVE")
         .map(|p| fs::read(p).unwrap())
         .unwrap_or_else(|| ARCHIVE.to_vec());
@@ -98,7 +114,7 @@ fn abi_fixture() {
         ": square ( i32 -- i32 ) dup * ; : main ( -- i32 ) 65 emit depth 3 - square ;",
     )
     .unwrap();
-    let mut asm = emit_native(&module, Contracts::Off, machine()).unwrap();
+    let mut asm = fixture_assembly(&module);
     // Observe the real call site before a C prologue can realign the stack.
     let (call, observer) = match machine() {
         NativeMachine::LinuxX86_64 => ("call kf_emit", "lea rax,[rsp+8]\n and eax,15\n ret"),

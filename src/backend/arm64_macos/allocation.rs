@@ -108,3 +108,49 @@ impl Allocation {
         self.slots.get(slot).copied().flatten()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::optimizer::{Level, Lowered, MODULE_GROWTH};
+
+    #[test]
+    fn saved_input_interferes_with_later_temporaries_on_every_iteration() {
+        let module =
+            crate::check(include_str!("../../../tests/bench/native-registers.kf")).unwrap();
+        let words = module.linked_words();
+        let id = words
+            .iter()
+            .position(|w| w.name == "invariant-loop")
+            .unwrap();
+        let mut budget = MODULE_GROWTH;
+        let word = Lowered::new(
+            words,
+            id,
+            Level::One,
+            words[id].output.as_slice(),
+            &mut budget,
+        )
+        .unwrap()
+        .word;
+        let saved = word.inputs[0];
+        let back = word
+            .instructions
+            .iter()
+            .position(|i| matches!(i.op, Op::Repeat { .. }))
+            .unwrap();
+        let last_use = word.instructions[..=back]
+            .iter()
+            .rposition(|i| i.inputs.contains(&saved))
+            .unwrap();
+        assert!(last_use < back);
+        let registers = Allocation::new(&word, word.output.as_slice(), NativeMachine::MacArm64);
+        let live = registers.reg(saved.id).unwrap();
+        let later = word.instructions[last_use + 1..=back]
+            .iter()
+            .flat_map(|i| &i.outputs)
+            .filter(|v| v.id != saved.id);
+        assert!(later.clone().count() > 0);
+        assert!(later.into_iter().all(|v| registers.reg(v.id) != Some(live)));
+    }
+}
