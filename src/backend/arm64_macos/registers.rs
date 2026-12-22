@@ -67,12 +67,32 @@ pub fn arithmetic(out: &mut Assembly, inst: &Instruction<'_>, immediate: Option<
     true
 }
 
+pub(super) fn move_saved(out: &mut Assembly, src: Option<u8>, dst: Option<u8>) {
+    if src == dst {
+        return;
+    }
+    if out.x86() {
+        writeln!(
+            out,
+            " mov {},{}",
+            dst.map_or("eax", saved32),
+            src.map_or("eax", saved32)
+        )
+        .unwrap();
+    } else {
+        writeln!(
+            out,
+            " mov w{}, w{}",
+            dst.map_or(9, |r| 19 + r),
+            src.map_or(9, |r| 19 + r)
+        )
+        .unwrap();
+    }
+}
+
 pub fn copy(out: &mut Assembly, src: usize, dst: usize) {
     match (out.allocation.reg(src), out.allocation.reg(dst)) {
-        (Some(a), Some(b)) if out.x86() => {
-            writeln!(out, " mov {},{}", saved32(b), saved32(a)).unwrap()
-        }
-        (Some(a), Some(b)) => writeln!(out, " mov w{}, w{}", 19 + b, 19 + a).unwrap(),
+        (Some(a), Some(b)) => move_saved(out, Some(a), Some(b)),
         _ => {
             super::load(out, 9, src);
             super::store(out, 9, dst);

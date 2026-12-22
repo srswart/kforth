@@ -19,6 +19,7 @@ mod calls;
 mod dictionaries;
 mod frame;
 mod integer;
+mod parallel;
 mod registers;
 mod resources;
 mod workers;

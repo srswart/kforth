@@ -90,17 +90,33 @@ impl Frame {
     pub fn parallel_copy(&self, out: &mut Assembly, inputs: &[Value], outputs: &[Value]) {
         debug_assert_eq!(inputs.len(), outputs.len());
         if out.allocation.used != 0 {
-            let moves: Vec<_> = inputs
-                .iter()
-                .zip(outputs)
-                .filter(|(a, b)| a.id != b.id)
-                .collect();
-            let sources: std::collections::HashSet<_> = moves.iter().map(|(a, _)| a.id).collect();
-            if moves.iter().all(|(_, b)| !sources.contains(&b.id)) {
-                for (a, b) in moves {
-                    super::registers::copy(out, a.id, b.id);
+            // Locations, rather than checked identities, determine interference.
+            let home = |v: &Value| out.allocation.reg(v.id).map_or(Err(v.id), Ok);
+            let mut destinations = std::collections::HashSet::new();
+            if outputs.iter().all(|v| destinations.insert(home(v))) {
+                let moves: Vec<_> = inputs
+                    .iter()
+                    .zip(outputs)
+                    .filter(|(src, dst)| home(src) != home(dst))
+                    .collect();
+                let saved: Option<Vec<_>> = moves
+                    .iter()
+                    .map(|(src, dst)| Some((Some(home(src).ok()?), home(dst).ok()?)))
+                    .collect();
+                if let Some(mut saved) = saved {
+                    super::parallel::schedule(&mut saved, |src, dst| {
+                        super::registers::move_saved(out, src, dst);
+                    });
+                    return;
                 }
-                return;
+                let sources: std::collections::HashSet<_> =
+                    moves.iter().map(|(src, _)| home(src)).collect();
+                if moves.iter().all(|(_, dst)| !sources.contains(&home(dst))) {
+                    for (src, dst) in moves {
+                        super::registers::copy(out, src.id, dst.id);
+                    }
+                    return;
+                }
             }
         }
         for (index, input) in inputs.iter().enumerate() {
