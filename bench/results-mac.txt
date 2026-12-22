@@ -1,0 +1,32 @@
+
+mandelbrot
+  kforth native                 0.180 s median,    0.178 s min (7 runs)
+  kforth arm64-macos-direct     2.248 s median,    2.231 s min (7 runs)
+  rust                          0.162 s median,    0.161 s min (7 runs)
+  python                       24.007 s median,   24.007 s min (1 runs)
+
+gcdsum
+  kforth native                 0.218 s median,    0.217 s min (7 runs)
+  kforth arm64-macos-direct     0.806 s median,    0.793 s min (7 runs)
+  rust                          0.216 s median,    0.215 s min (7 runs)
+  python                        2.157 s median,    2.157 s min (1 runs)
+
+xorshift
+  kforth native                 0.135 s median,    0.135 s min (7 runs)
+  kforth arm64-macos-direct     1.364 s median,    1.342 s min (7 runs)
+  rust                          0.135 s median,    0.134 s min (7 runs)
+  python                       12.200 s median,   12.200 s min (1 runs)
+
+sieve
+  kforth native                 0.147 s median,    0.140 s min (7 runs)
+  kforth arm64-macos-direct     0.674 s median,    0.673 s min (7 runs)
+  rust                          0.035 s median,    0.034 s min (7 runs)
+  python                        2.037 s median,    2.037 s min (1 runs)
+
+mandelbrot, two workers
+  kforth native, KFORTH_WORKERS=0: failed: program failed: "instruction budget exceeded"
+  kforth native, KFORTH_WORKERS=2: failed: program failed: "instruction budget exceeded"
+  kforth arm64-macos-direct, KFORTH_WORKERS=0: failed: byte 1085: instruction budget exceeded
+  kforth arm64-macos-direct, KFORTH_WORKERS=2: failed: byte 382: instruction budget exceeded
+  rust                          0.085 s median,    0.084 s min (7 runs)
+  python                       13.074 s median,   13.074 s min (1 runs)

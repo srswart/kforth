@@ -1,0 +1,44 @@
+\ Same kernel as mandelbrot.kf, with the two bands run as tasks.
+\ Needs a kforth without the 100,000-step task budget; see bench/README.md.
+800 constant size
+600 constant maxit
+
+: sq ( i32 -- i32 ) dup 4096 */ ;
+: escaped? ( i32 i32 -- i32 ) sq swap sq + 16384 > ;
+: go? ( i32 i32 i32 -- i32 ) maxit < -rot escaped? 0= and ;
+: next-r ( i32 i32 i32 -- i32 ) >R sq swap sq swap - R> + ;
+: next-i ( i32 i32 i32 -- i32 ) >R 2048 */ R> + ;
+
+\ cx cy -- iterations
+: pixel ( i32 i32 -- i32 )
+    >R >R 0 0 0
+    BEGIN >R 2dup R@ go? R> swap WHILE
+        1+ -rot
+        2dup R@ next-r -rot
+        R> R@ swap >R next-i
+        rot
+    REPEAT
+    nip nip R> drop R> drop ;
+
+: coord ( i32 -- i32 ) 10240 size */ ;
+
+\ y -- iterations in that row
+: row ( i32 -- i32 )
+    coord 5120 - >R 0 0
+    BEGIN dup size < WHILE
+        dup coord 8192 - R@ pixel rot + swap 1+
+    REPEAT
+    drop R> drop ;
+
+\ k -- iterations in rows k, k+2, k+4 ...
+: band ( i32 -- i32 )
+    0 swap
+    BEGIN dup size < WHILE
+        dup row rot + swap 2+
+    REPEAT
+    drop ;
+
+: main ( -- i32 )
+    0 ' band spawn
+    1 ' band spawn
+    join swap join + ;

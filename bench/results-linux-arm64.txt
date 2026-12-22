@@ -1,0 +1,17 @@
+# kforth 0.12.0 at 913c024, arm64-linux-direct kit, four-core arm64 Linux VM on Apple Silicon, 2026-12-22
+# No Rust toolchain on this host, so only the direct target ran. Seven runs each.
+
+mandelbrot
+  kforth arm64-linux-direct     2.540 s median,    2.509 s min (7 runs)
+
+gcdsum
+  kforth arm64-linux-direct     0.976 s median,    0.959 s min (7 runs)
+
+xorshift
+  kforth arm64-linux-direct     1.688 s median,    1.634 s min (7 runs)
+
+sieve
+  kforth arm64-linux-direct     0.818 s median,    0.813 s min (7 runs)
+
+mandelbrot, two workers
+  kforth arm64-linux-direct: failed: byte 565: instruction budget exceeded

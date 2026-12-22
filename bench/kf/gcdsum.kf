@@ -1,0 +1,20 @@
+\ Sum of gcd(i, j) for 1 <= i, j <= 4000. Word calls, mod and nested loops.
+4000 constant limit
+
+: gcd ( i32 i32 -- i32 )
+    BEGIN dup 0<> WHILE tuck mod REPEAT drop ;
+
+\ i -- sum of gcd(i, j) over j
+: line ( i32 -- i32 )
+    >R 0 1
+    BEGIN dup limit <= WHILE
+        dup R@ gcd rot + swap 1+
+    REPEAT
+    drop R> drop ;
+
+: main ( -- i32 )
+    0 1
+    BEGIN dup limit <= WHILE
+        dup line rot + swap 1+
+    REPEAT
+    drop ;

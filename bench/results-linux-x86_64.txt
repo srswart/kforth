@@ -1,0 +1,33 @@
+# kforth 0.12.0 at 913c024, x86_64-linux-direct kit, two-core x86-64 Linux cloud VM, rustc 1.97, 2026-12-22
+
+mandelbrot
+  kforth native                 0.405 s median,    0.363 s min (7 runs)
+  kforth x86_64-linux-direct    4.927 s median,    3.787 s min (7 runs)
+  rust                          0.415 s median,    0.402 s min (7 runs)
+  python                       51.074 s median,   51.074 s min (1 runs)
+
+gcdsum
+  kforth native                 0.563 s median,    0.546 s min (7 runs)
+  kforth x86_64-linux-direct    1.068 s median,    1.044 s min (7 runs)
+  rust                          0.558 s median,    0.517 s min (7 runs)
+  python                        3.668 s median,    3.668 s min (1 runs)
+
+xorshift
+  kforth native                 0.217 s median,    0.205 s min (7 runs)
+  kforth x86_64-linux-direct    0.826 s median,    0.719 s min (7 runs)
+  rust                          0.211 s median,    0.206 s min (7 runs)
+  python                       31.490 s median,   31.490 s min (1 runs)
+
+sieve
+  kforth native                 0.326 s median,    0.303 s min (7 runs)
+  kforth x86_64-linux-direct    1.741 s median,    1.506 s min (7 runs)
+  rust                          0.084 s median,    0.081 s min (7 runs)
+  python                        6.415 s median,    6.415 s min (1 runs)
+
+mandelbrot, two workers
+  kforth native, KFORTH_WORKERS=0: failed: program failed: "instruction budget exceeded"
+  kforth native, KFORTH_WORKERS=2: failed: program failed: "instruction budget exceeded"
+  kforth x86_64-linux-direct, KFORTH_WORKERS=0: failed: byte 1085: instruction budget exceeded
+  kforth x86_64-linux-direct, KFORTH_WORKERS=2: failed: byte 520: instruction budget exceeded
+  rust                          0.190 s median,    0.184 s min (7 runs)
+  python                       26.598 s median,   26.598 s min (1 runs)

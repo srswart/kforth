@@ -1,0 +1,32 @@
+\ Sieve of Eratosthenes below one million, repeated 30 times in a byte buffer.
+\ Result: 30 * 78498 primes.
+1000000 constant limit
+30 constant reps
+0 variable total
+1000000 buffer: flags
+
+: clear ( Buffer -- Buffer )
+    0 BEGIN dup limit < WHILE >R &mut R@ 0 b! R> 1+ REPEAT drop ;
+
+\ buffer i -- buffer, with multiples of i from i*i marked
+: mark ( Buffer i32 -- Buffer )
+    dup dup *
+    BEGIN dup limit < WHILE
+        swap >R >R &mut R@ 1 b! R> R> swap over +
+    REPEAT
+    2drop ;
+
+: sieve ( Buffer -- Buffer )
+    2 BEGIN dup dup * limit < WHILE
+        >R & R@ b@ 0= IF R@ mark THEN R> 1+
+    REPEAT drop ;
+
+: tally ( Buffer -- Buffer )
+    2 BEGIN dup limit < WHILE
+        >R & R@ b@ 0= IF total @ 1+ total ! THEN R> 1+
+    REPEAT drop ;
+
+: main ( -- i32 )
+    flags take-buffer reps
+    BEGIN dup 0> WHILE >R clear sieve tally R> 1- REPEAT
+    drop flags ! total @ ;

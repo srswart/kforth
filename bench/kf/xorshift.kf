@@ -1,0 +1,14 @@
+\ 100 million xorshift32 steps, summing the states with wrapping addition.
+100000000 constant rounds
+
+: step ( i32 -- i32 )
+    dup 13 lshift xor
+    dup 17 rshift xor
+    dup 5 lshift xor ;
+
+: main ( -- i32 )
+    0 -1831433054 rounds
+    BEGIN dup 0> WHILE
+        >R step tuck + swap R> 1-
+    REPEAT
+    2drop ;
