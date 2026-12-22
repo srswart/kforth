@@ -1,0 +1,15 @@
+[
+  {
+    "file": "src/runtime/tasks.rs",
+    "quote": "            self.instructions.fetch_sub(unused, Relaxed);",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "Removing only the unused-credit refund left 8,193 steps reserved after the 4,095-step and 4,097-step workers completed. Both jobs still returned success. The total consumed was 8,192.",
+    "evidence": "Isolated rustc --test mutation of finite_accounts_conserve_steps_in_both_completion_orders, observed left 8193 versus expected 8192.",
+    "advance": "ADV-RUNTIME-015",
+    "serves": {
+      "advance": "ADV-RUNTIME-015",
+      "question": 4
+    }
+  }
+]

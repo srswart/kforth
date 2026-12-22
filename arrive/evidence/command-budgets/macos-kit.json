@@ -1,0 +1,28 @@
+{
+  "runtime": {
+    "abi": "kf_arm64_runtime_abi_v2",
+    "archive_bytes": 6168784,
+    "archive_sha256": "fc1129d2054cfa4dcba4e7d31cefb51305e96a3ef4cba22cb8b08ee2e67cf2e2",
+    "deployment_target": "13.0",
+    "target": "aarch64-apple-darwin"
+  },
+  "compiler_sha256": "78f129bd48096889f07f95a9146da6a552138023ee6c4d80b2223c1bb1a7d62a",
+  "build_os": "27.3",
+  "notices": [
+    "THIRD-PARTY.txt",
+    "COPYRIGHT-library.html",
+    "licenses/Apache-2.0.txt",
+    "licenses/BSD-2-Clause.txt",
+    "licenses/CC-BY-SA-4.0.txt",
+    "licenses/GCC-exception-3.1.txt",
+    "licenses/GPL-2.0-only.txt",
+    "licenses/GPL-3.0-or-later.txt",
+    "licenses/ISC.txt",
+    "licenses/LLVM-exception.txt",
+    "licenses/MIT.txt",
+    "licenses/NCSA.txt",
+    "licenses/OFL-1.1.txt",
+    "licenses/Unicode-3.0.txt"
+  ],
+  "packaging_sdk": "27.3"
+}

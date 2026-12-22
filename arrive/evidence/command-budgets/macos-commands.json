@@ -1,0 +1,1262 @@
+[
+  {
+    "target": "native",
+    "case": "zero",
+    "steps": 0,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5811537) panicked at program.rs:1095:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "one",
+    "steps": 1,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "width",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "width",
+    "steps": 18446744073709551615,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "width",
+    "steps": "unlimited",
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "width",
+    "steps": null,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "first fault",
+    "steps": 2,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5814091) panicked at program.rs:1111:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "first fault",
+    "steps": 3,
+    "workers": 0,
+    "expected": "division by zero",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5814483) panicked at program.rs:1111:34:\nprogram failed: \"division by zero\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "scalar group",
+    "steps": 4,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5814671) panicked at program.rs:1099:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "scalar group",
+    "steps": 5,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "call",
+    "steps": 2,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5815146) panicked at program.rs:1103:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "call",
+    "steps": 3,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "if true",
+    "steps": 3,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5815556) panicked at program.rs:1143:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "if true",
+    "steps": 4,
+    "workers": 0,
+    "expected": 2,
+    "exit": 0,
+    "stdout": "2\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "if false",
+    "steps": 3,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5815898) panicked at program.rs:1143:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "if false",
+    "steps": 4,
+    "workers": 0,
+    "expected": 3,
+    "exit": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "empty arm",
+    "steps": 3,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5816317) panicked at program.rs:1143:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "empty arm",
+    "steps": 4,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "until",
+    "steps": 12,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5816666) panicked at program.rs:1146:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "until",
+    "steps": 13,
+    "workers": 0,
+    "expected": 2,
+    "exit": 0,
+    "stdout": "2\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "while",
+    "steps": 7,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5817061) panicked at program.rs:1145:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "while",
+    "steps": 8,
+    "workers": 0,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "shared child",
+    "steps": 4,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5817359) panicked at program.rs:1143:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "shared child",
+    "steps": 5,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "shared child",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "shared child",
+    "steps": "unlimited",
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "65 starts",
+    "steps": null,
+    "workers": 0,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "9 live",
+    "steps": null,
+    "workers": 0,
+    "expected": "live task limit",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5818179) panicked at program.rs:1507:27:\nprogram failed: \"live task limit exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "65 starts",
+    "steps": 100000,
+    "workers": 0,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "9 live",
+    "steps": 100000,
+    "workers": 0,
+    "expected": "live task limit",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5818466) panicked at program.rs:1622:27:\nprogram failed: \"live task limit exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "shared child",
+    "steps": 4,
+    "workers": 2,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5818526) panicked at program.rs:1143:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "shared child",
+    "steps": 5,
+    "workers": 2,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "shared child",
+    "steps": 4294967296,
+    "workers": 2,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "shared child",
+    "steps": "unlimited",
+    "workers": 2,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "65 starts",
+    "steps": null,
+    "workers": 2,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "9 live",
+    "steps": null,
+    "workers": 2,
+    "expected": "live task limit",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5819121) panicked at program.rs:1507:27:\nprogram failed: \"live task limit exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "65 starts",
+    "steps": 100000,
+    "workers": 2,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "9 live",
+    "steps": 100000,
+    "workers": 2,
+    "expected": "live task limit",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5819449) panicked at program.rs:1622:27:\nprogram failed: \"live task limit exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "--project",
+    "steps": 0,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5819608) panicked at program.rs:1131:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "--project",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "native",
+    "case": "--bundle",
+    "steps": 0,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "\nthread 'main' (5819955) panicked at program.rs:1131:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "target": "native",
+    "case": "--bundle",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "zero",
+    "steps": 0,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 18: instruction budget exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "one",
+    "steps": 1,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "width",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "width",
+    "steps": 18446744073709551615,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "width",
+    "steps": "unlimited",
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "width",
+    "steps": null,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "first fault",
+    "steps": 2,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 22: instruction budget exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "first fault",
+    "steps": 3,
+    "workers": 0,
+    "expected": "division by zero",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 22: division by zero\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "scalar group",
+    "steps": 4,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 27: instruction budget exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "scalar group",
+    "steps": 5,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "call",
+    "steps": 2,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 21: instruction budget exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "call",
+    "steps": 3,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "if true",
+    "steps": 3,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 25: instruction budget exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "if true",
+    "steps": 4,
+    "workers": 0,
+    "expected": 2,
+    "exit": 0,
+    "stdout": "2\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "if false",
+    "steps": 3,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 32: instruction budget exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "if false",
+    "steps": 4,
+    "workers": 0,
+    "expected": 3,
+    "exit": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "empty arm",
+    "steps": 3,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 26: instruction budget exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "empty arm",
+    "steps": 4,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "until",
+    "steps": 12,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 37: instruction budget exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "until",
+    "steps": 13,
+    "workers": 0,
+    "expected": 2,
+    "exit": 0,
+    "stdout": "2\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "while",
+    "steps": 7,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 30: instruction budget exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "while",
+    "steps": 8,
+    "workers": 0,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "shared child",
+    "steps": 4,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 59: instruction budget exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "shared child",
+    "steps": 5,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "shared child",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "shared child",
+    "steps": "unlimited",
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "65 starts",
+    "steps": null,
+    "workers": 0,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "9 live",
+    "steps": null,
+    "workers": 0,
+    "expected": "live task limit",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 433: live task limit exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "65 starts",
+    "steps": 100000,
+    "workers": 0,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "9 live",
+    "steps": 100000,
+    "workers": 0,
+    "expected": "live task limit",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 433: live task limit exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "shared child",
+    "steps": 4,
+    "workers": 2,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 21: instruction budget exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "shared child",
+    "steps": 5,
+    "workers": 2,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "shared child",
+    "steps": 4294967296,
+    "workers": 2,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "shared child",
+    "steps": "unlimited",
+    "workers": 2,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "65 starts",
+    "steps": null,
+    "workers": 2,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "9 live",
+    "steps": null,
+    "workers": 2,
+    "expected": "live task limit",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 433: live task limit exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "65 starts",
+    "steps": 100000,
+    "workers": 2,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "9 live",
+    "steps": 100000,
+    "workers": 2,
+    "expected": "live task limit",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 433: live task limit exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "--project",
+    "steps": 0,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 18: instruction budget exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "--project",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "--bundle",
+    "steps": 0,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 18: instruction budget exceeded\n"
+  },
+  {
+    "target": "arm64-macos-direct",
+    "case": "--bundle",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "zero",
+    "steps": 0,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1131:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/steps-0/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0x54c2 - program.wasm!abort\n           1:   0x318d - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x1e9b - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x23bb - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0x5207 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x22fa - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x187d - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x1454 - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x13bc - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x249e - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:   0x98c6 - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:   0x9336 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:    0x749 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:    0xa4f - program.wasm!program[fd6c7211e16ca688]::main\n          14:    0x755 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:    0x768 - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0x2eba - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:    0xb12 - program.wasm!__main_void\n          18:    0x31a - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "one",
+    "steps": 1,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "width",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "width",
+    "steps": 18446744073709551615,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "width",
+    "steps": "unlimited",
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "width",
+    "steps": null,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "first fault",
+    "steps": 2,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1147:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/steps-2/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0x49e3 - program.wasm!abort\n           1:   0x2f26 - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x1e27 - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x2347 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0x4728 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x2286 - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x1809 - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x13e0 - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x1348 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x242a - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:   0x8de7 - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:   0x8857 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:    0x732 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:    0x92a - program.wasm!program[fd6c7211e16ca688]::main\n          14:    0x73e - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:    0x751 - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0x2c53 - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:    0xb62 - program.wasm!__main_void\n          18:    0x303 - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "first fault",
+    "steps": 3,
+    "workers": 0,
+    "expected": "division by zero",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1147:34:\nprogram failed: \"division by zero\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/steps-3/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0x49e3 - program.wasm!abort\n           1:   0x2f26 - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x1e27 - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x2347 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0x4728 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x2286 - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x1809 - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x13e0 - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x1348 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x242a - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:   0x8de7 - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:   0x8857 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:    0x732 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:    0x92a - program.wasm!program[fd6c7211e16ca688]::main\n          14:    0x73e - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:    0x751 - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0x2c53 - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:    0xb62 - program.wasm!__main_void\n          18:    0x303 - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "scalar group",
+    "steps": 4,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1135:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/steps-4/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0x55bb - program.wasm!abort\n           1:   0x3286 - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x1f94 - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x24b4 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0x5300 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x23f3 - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x1976 - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x154d - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x14b5 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x2597 - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:   0x99bf - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:   0x942f - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:    0x750 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:    0x996 - program.wasm!program[fd6c7211e16ca688]::main\n          14:    0x75c - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:    0x76f - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0x2fb3 - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:    0xc0b - program.wasm!__main_void\n          18:    0x321 - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "scalar group",
+    "steps": 5,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "call",
+    "steps": 2,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1139:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/steps-2/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0x552d - program.wasm!abort\n           1:   0x31f8 - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x1f06 - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x2426 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0x5272 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x2365 - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x18e8 - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x14bf - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x1427 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x2509 - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:   0x9931 - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:   0x93a1 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:    0x74b - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:    0x921 - program.wasm!program[fd6c7211e16ca688]::main\n          14:    0x757 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:    0x76a - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0x2f25 - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:    0xb7d - program.wasm!__main_void\n          18:    0x31c - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "call",
+    "steps": 3,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "if true",
+    "steps": 3,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1143:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/steps-3/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0x5558 - program.wasm!abort\n           1:   0x3223 - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x1f31 - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x2451 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0x529d - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x2390 - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x1913 - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x14ea - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x1452 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x2534 - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:   0x995c - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:   0x93cc - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:    0x74b - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:    0x94b - program.wasm!program[fd6c7211e16ca688]::main\n          14:    0x757 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:    0x76a - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0x2f50 - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:    0xba8 - program.wasm!__main_void\n          18:    0x31c - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "if true",
+    "steps": 4,
+    "workers": 0,
+    "expected": 2,
+    "exit": 0,
+    "stdout": "2\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "if false",
+    "steps": 3,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1143:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/steps-3/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0x5558 - program.wasm!abort\n           1:   0x3223 - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x1f31 - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x2451 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0x529d - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x2390 - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x1913 - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x14ea - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x1452 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x2534 - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:   0x995c - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:   0x93cc - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:    0x74b - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:    0x94b - program.wasm!program[fd6c7211e16ca688]::main\n          14:    0x757 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:    0x76a - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0x2f50 - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:    0xba8 - program.wasm!__main_void\n          18:    0x31c - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "if false",
+    "steps": 4,
+    "workers": 0,
+    "expected": 3,
+    "exit": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "empty arm",
+    "steps": 3,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1143:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/steps-3/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0x558e - program.wasm!abort\n           1:   0x3259 - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x1f67 - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x2487 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0x52d3 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x23c6 - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x1949 - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x1520 - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x1488 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x256a - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:   0x9992 - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:   0x9402 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:    0x750 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:    0x96a - program.wasm!program[fd6c7211e16ca688]::main\n          14:    0x75c - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:    0x76f - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0x2f86 - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:    0xbde - program.wasm!__main_void\n          18:    0x321 - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "empty arm",
+    "steps": 4,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "until",
+    "steps": 12,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1146:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/steps-12/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0x571a - program.wasm!abort\n           1:   0x33e5 - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x20f3 - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x2613 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0x545f - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x2552 - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x1ad5 - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x16ac - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x1614 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x26f6 - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:   0x9b1e - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:   0x958e - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:    0x750 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:    0xaf3 - program.wasm!program[fd6c7211e16ca688]::main\n          14:    0x75c - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:    0x76f - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0x3112 - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:    0xd6a - program.wasm!__main_void\n          18:    0x321 - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "until",
+    "steps": 13,
+    "workers": 0,
+    "expected": 2,
+    "exit": 0,
+    "stdout": "2\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "while",
+    "steps": 7,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1145:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/steps-7/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0x55f4 - program.wasm!abort\n           1:   0x32bf - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x1fcd - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x24ed - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0x5339 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x242c - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x19af - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x1586 - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x14ee - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x25d0 - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:   0x99f8 - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:   0x9468 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:    0x74b - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:    0x9e5 - program.wasm!program[fd6c7211e16ca688]::main\n          14:    0x757 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:    0x76a - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0x2fec - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:    0xc44 - program.wasm!__main_void\n          18:    0x31c - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "while",
+    "steps": 8,
+    "workers": 0,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "shared child",
+    "steps": 4,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1143:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/steps-4/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0x80e4 - program.wasm!abort\n           1:   0x5871 - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x3bae - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x40ce - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0x7e29 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x400d - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x3590 - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x30a5 - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x300d - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x41b1 - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:   0xc871 - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:   0xc2e1 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:   0x18ae - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:   0x11df - program.wasm!program[fd6c7211e16ca688]::main\n          14:   0x1e43 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:   0x1e94 - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0x559e - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:   0x1544 - program.wasm!__main_void\n          18:    0x3c7 - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "shared child",
+    "steps": 5,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "shared child",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "shared child",
+    "steps": "unlimited",
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "65 starts",
+    "steps": null,
+    "workers": 0,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "9 live",
+    "steps": null,
+    "workers": 0,
+    "expected": "live task limit",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1507:27:\nprogram failed: \"live task limit exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0xddef - program.wasm!abort\n           1:   0xaffc - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x9256 - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x9776 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0xdb34 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x96b5 - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x8c38 - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x874d - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x86b5 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x9859 - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:  0x1257c - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:  0x11fec - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:   0x7659 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:   0x145e - program.wasm!program[fd6c7211e16ca688]::main\n          14:   0x7665 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:   0x76b6 - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0xad29 - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:   0x1829 - program.wasm!__main_void\n          18:    0x414 - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "65 starts",
+    "steps": 100000,
+    "workers": 0,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "9 live",
+    "steps": 100000,
+    "workers": 0,
+    "expected": "live task limit",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1622:27:\nprogram failed: \"live task limit exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/steps-100000/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0xe507 - program.wasm!abort\n           1:   0xb714 - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x996e - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x9e8e - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0xe24c - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x9dcd - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x9350 - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x8e65 - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x8dcd - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x9f71 - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:  0x12c94 - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:  0x12704 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:   0x7ff0 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:   0x19fc - program.wasm!program[fd6c7211e16ca688]::main\n          14:   0x7ffc - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:   0x804d - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0xb441 - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:   0x21a7 - program.wasm!__main_void\n          18:    0x418 - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "shared child",
+    "steps": 4,
+    "workers": 2,
+    "expected": "instruction budget exceeded",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1143:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/steps-4/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0x80e4 - program.wasm!abort\n           1:   0x5871 - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x3bae - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x40ce - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0x7e29 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x400d - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x3590 - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x30a5 - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x300d - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x41b1 - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:   0xc871 - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:   0xc2e1 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:   0x18ae - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:   0x11df - program.wasm!program[fd6c7211e16ca688]::main\n          14:   0x1e43 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:   0x1e94 - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0x559e - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:   0x1544 - program.wasm!__main_void\n          18:    0x3c7 - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "shared child",
+    "steps": 5,
+    "workers": 2,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "shared child",
+    "steps": 4294967296,
+    "workers": 2,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "shared child",
+    "steps": "unlimited",
+    "workers": 2,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "65 starts",
+    "steps": null,
+    "workers": 2,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "9 live",
+    "steps": null,
+    "workers": 2,
+    "expected": "live task limit",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1507:27:\nprogram failed: \"live task limit exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0xddef - program.wasm!abort\n           1:   0xaffc - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x9256 - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x9776 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0xdb34 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x96b5 - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x8c38 - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x874d - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x86b5 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x9859 - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:  0x1257c - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:  0x11fec - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:   0x7659 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:   0x145e - program.wasm!program[fd6c7211e16ca688]::main\n          14:   0x7665 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:   0x76b6 - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0xad29 - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:   0x1829 - program.wasm!__main_void\n          18:    0x414 - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "65 starts",
+    "steps": 100000,
+    "workers": 2,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "9 live",
+    "steps": 100000,
+    "workers": 2,
+    "expected": "live task limit",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1622:27:\nprogram failed: \"live task limit exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/7de87c4149a9ea58/wasi/steps-100000/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0xe507 - program.wasm!abort\n           1:   0xb714 - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x996e - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x9e8e - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0xe24c - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x9dcd - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x9350 - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x8e65 - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x8dcd - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x9f71 - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:  0x12c94 - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:  0x12704 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:   0x7ff0 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:   0x19fc - program.wasm!program[fd6c7211e16ca688]::main\n          14:   0x7ffc - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:   0x804d - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0xb441 - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:   0x21a7 - program.wasm!__main_void\n          18:    0x418 - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "--project",
+    "steps": 0,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1131:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/980016aa85fec7de/wasi/steps-0/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0x54c2 - program.wasm!abort\n           1:   0x318d - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x1e9b - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x23bb - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0x5207 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x22fa - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x187d - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x1454 - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x13bc - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x249e - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:   0x98c6 - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:   0x9336 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:    0x749 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:    0xa4f - program.wasm!program[fd6c7211e16ca688]::main\n          14:    0x755 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:    0x768 - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0x2eba - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:    0xb12 - program.wasm!__main_void\n          18:    0x31a - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "--project",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "wasi",
+    "case": "--bundle",
+    "steps": 0,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 134,
+    "stdout": "",
+    "stderr": "\nthread 'main' (1) panicked at program.rs:1131:34:\nprogram failed: \"instruction budget exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nError: failed to run main module `/private/var/folders/k7/7bqgt45n5fb91bv4kgrz5tbc0000gn/T/tmpi6wv9_r1/target/kforth/04e2ca6c4ad60fb7/wasi/steps-0/target/wasm32-wasip1/release/program.wasm`\n\nCaused by:\n    0: failed to invoke command default\n    1: error while executing at wasm backtrace:\n           0:   0x54c2 - program.wasm!abort\n           1:   0x318d - program.wasm!std[5204a266b87caf35]::sys::pal::wasi::abort_internal\n           2:   0x1e9b - program.wasm!std[5204a266b87caf35]::process::abort\n           3:   0x23bb - program.wasm!__rustc[cc94cba8f95004b1]::__rust_abort\n           4:   0x5207 - program.wasm!__rustc[cc94cba8f95004b1]::__rust_start_panic\n           5:   0x22fa - program.wasm!__rustc[cc94cba8f95004b1]::rust_panic\n           6:   0x187d - program.wasm!std[5204a266b87caf35]::panicking::panic_with_hook\n           7:   0x1454 - program.wasm!std[5204a266b87caf35]::panicking::panic_handler::{closure#0}\n           8:   0x13bc - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_end_short_backtrace::<std[5204a266b87caf35]::panicking::panic_handler::{closure#0}, !>\n           9:   0x249e - program.wasm!__rustc[cc94cba8f95004b1]::rust_begin_unwind\n          10:   0x98c6 - program.wasm!core[cc94cba8f95004b1]::panicking::panic_fmt\n          11:   0x9336 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::unwrap_failed_inner\n          12:    0x749 - program.wasm!core[cc94cba8f95004b1]::result::unwrap_failed::<&str>\n          13:    0xa4f - program.wasm!program[fd6c7211e16ca688]::main\n          14:    0x755 - program.wasm!std[5204a266b87caf35]::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>\n          15:    0x768 - program.wasm!std[5204a266b87caf35]::rt::lang_start::<()>::{closure#0}\n          16:   0x2eba - program.wasm!std[5204a266b87caf35]::rt::lang_start_internal\n          17:    0xb12 - program.wasm!__main_void\n          18:    0x31a - program.wasm!_start\n    2: wasm trap: wasm `unreachable` instruction executed\n\n"
+  },
+  {
+    "target": "wasi",
+    "case": "--bundle",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  }
+]

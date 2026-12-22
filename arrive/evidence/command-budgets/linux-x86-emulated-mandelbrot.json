@@ -1,0 +1,25 @@
+{
+  "environment": "Docker linux/amd64 on Apple Silicon, Rust compiler cross-built in Debian ARM64",
+  "runtime": {
+    "abi": "kf_linux_runtime_abi_v2",
+    "archive_bytes": 8350532,
+    "archive_sha256": "9a493962565028988ad5888d1b962c2b5b593b0f9dd370c4b2f4e8a2e7861cd4",
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "target": "x86_64-linux-direct",
+  "workers": 2,
+  "samples": [
+    {
+      "policy": "unlimited",
+      "exit": 0,
+      "checksum": 96849353,
+      "artifact_sha256": "4248d1f5bc5c70d0e94e1d099df06e6856041418915027b3681e469cddedcd89"
+    },
+    {
+      "policy": "10000000000",
+      "exit": 0,
+      "checksum": 96849353,
+      "artifact_sha256": "a1dd3277070272ee2181adc89589aff6a9c9b7b63550a0614f6f00f9257f2d62"
+    }
+  ]
+}

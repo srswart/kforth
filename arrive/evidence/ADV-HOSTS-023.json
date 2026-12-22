@@ -1,0 +1,11 @@
+[
+  {
+    "file": "tests/compiler_offline.py",
+    "quote": "            self.page.keyboard.type(name)",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "Home followed by ArrowDown left the export set to diff when the keyboard-only test requested spin on this Mac, in both Chromium 158 and Chrome 159. Typing the export name reached the intended worker in the hosted and standalone workflows.",
+    "evidence": "Local tests/browser.py runs with Chromium 158.0.8127.18 and Chrome 159.0.8154.113. The earlier failure occurred at #export-name before the worker entered its loop.",
+    "advance": "ADV-HOSTS-023"
+  }
+]

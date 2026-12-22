@@ -1,0 +1,422 @@
+[
+  {
+    "target": "x86_64-linux-direct",
+    "case": "zero",
+    "steps": 0,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 18: instruction budget exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "one",
+    "steps": 1,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "width",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "width",
+    "steps": 18446744073709551615,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "width",
+    "steps": "unlimited",
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "width",
+    "steps": null,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "first fault",
+    "steps": 2,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 22: instruction budget exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "first fault",
+    "steps": 3,
+    "workers": 0,
+    "expected": "division by zero",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 22: division by zero\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "scalar group",
+    "steps": 4,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 27: instruction budget exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "scalar group",
+    "steps": 5,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "call",
+    "steps": 2,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 21: instruction budget exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "call",
+    "steps": 3,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "if true",
+    "steps": 3,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 25: instruction budget exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "if true",
+    "steps": 4,
+    "workers": 0,
+    "expected": 2,
+    "exit": 0,
+    "stdout": "2\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "if false",
+    "steps": 3,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 32: instruction budget exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "if false",
+    "steps": 4,
+    "workers": 0,
+    "expected": 3,
+    "exit": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "empty arm",
+    "steps": 3,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 26: instruction budget exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "empty arm",
+    "steps": 4,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "until",
+    "steps": 12,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 37: instruction budget exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "until",
+    "steps": 13,
+    "workers": 0,
+    "expected": 2,
+    "exit": 0,
+    "stdout": "2\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "while",
+    "steps": 7,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 30: instruction budget exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "while",
+    "steps": 8,
+    "workers": 0,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "shared child",
+    "steps": 4,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 59: instruction budget exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "shared child",
+    "steps": 5,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "shared child",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "shared child",
+    "steps": "unlimited",
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "65 starts",
+    "steps": null,
+    "workers": 0,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "9 live",
+    "steps": null,
+    "workers": 0,
+    "expected": "live task limit",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 433: live task limit exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "65 starts",
+    "steps": 100000,
+    "workers": 0,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "9 live",
+    "steps": 100000,
+    "workers": 0,
+    "expected": "live task limit",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 433: live task limit exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "shared child",
+    "steps": 4,
+    "workers": 2,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 21: instruction budget exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "shared child",
+    "steps": 5,
+    "workers": 2,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "shared child",
+    "steps": 4294967296,
+    "workers": 2,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "shared child",
+    "steps": "unlimited",
+    "workers": 2,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "65 starts",
+    "steps": null,
+    "workers": 2,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "9 live",
+    "steps": null,
+    "workers": 2,
+    "expected": "live task limit",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 433: live task limit exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "65 starts",
+    "steps": 100000,
+    "workers": 2,
+    "expected": 0,
+    "exit": 0,
+    "stdout": "0\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "9 live",
+    "steps": 100000,
+    "workers": 2,
+    "expected": "live task limit",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 433: live task limit exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "--project",
+    "steps": 0,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 18: instruction budget exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "--project",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "--bundle",
+    "steps": 0,
+    "workers": 0,
+    "expected": "instruction budget exceeded",
+    "exit": 101,
+    "stdout": "",
+    "stderr": "byte 18: instruction budget exceeded\n"
+  },
+  {
+    "target": "x86_64-linux-direct",
+    "case": "--bundle",
+    "steps": 4294967296,
+    "workers": 0,
+    "expected": 42,
+    "exit": 0,
+    "stdout": "42\n",
+    "stderr": ""
+  }
+]

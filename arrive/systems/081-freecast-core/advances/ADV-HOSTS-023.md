@@ -6,21 +6,21 @@ advance:
   primary_component: "hosts"
   components: ["hosts", "runtime", "backend", "web", "arm64", "linux"]
   started_at: "2026-12-22T05:31:06.214437+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: "2026-12-22T06:14:50.108936+00:00"
   review_time_estimate_minutes: 45
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: evaluation
   facets: [performance]
   work_products: [performance_harness]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -29,21 +29,22 @@ The budget phase ends with bounded-host parity, command completion and a measure
 
 Depends on [ADV-RUNTIME-015](ADV-RUNTIME-015.md). [Design review and policy decisions](../../../../docs/tech-direction/budgets-and-optimization-review.md)
 
-## Planned outcome
+## Qualify correctness and measure worker scaling
 
-Compare the same parallel Mandelbrot command at a sufficient finite budget and unlimited with zero permits. Compare zero and two permits on the identical artifact separately for finite and unlimited. Use the two-band sequential version as a separate scheduler control. Repeat the public host boundaries and publish run conditions.
+The paired benchmark compiles a sequential control and two identical-source parallel programs with different budgets. It runs zero and two permits on each threaded artifact and records a warm-up, individually verified timed trials, build identities and checksum verdicts. WASI runs inline. Emulated x86-64 supplies functional evidence.
 
 ## Acceptance and evidence
 
-Require 96849353 on native, WASI and matching native-direct targets. Re-run tests/tasks.rs, tests/debug.rs, test/law and Wasm export boundaries. Aim for finite/unlimited ≤1.30 and two-worker/inline ≤0.65 on two free cores for threaded backends. Record sample distributions, rejected cases and any unqualified target. Test an incorrect checksum and a missed cancellation.
+The command matrix covers Rust-native, WASI and all three native-direct targets. Mandelbrot returns 96849353. The finite overhead exceeds the 1.30 target. The report records the observed scaling decisions, hardware limits, wrapper and emitter controls, and the exact test entry points. [Qualification report and commands](../../../../docs/evaluations/command-budgets.md) · [Runnable lesson](../../../../docs/learning/budget-policy.md)
 
 ## Risk and rollback
 
-Retain the exact bounded implementation on a failing host. Record an inconclusive speed result if a matched reference or two cores are unavailable.
+Retain the bounded-host implementation and publish the finite overhead miss. Emulated execution cannot qualify native throughput. Re-run the paired benchmark after a charging change.
 
 ## Check for Understanding
 
-1. What denominator isolates step counting?
-2. Why does a single-threaded Wasm host have no native scaling verdict?
-3. How can the command succeed while a hosted budget regresses?
-4. What must be recorded before interpreting a ratio of 0.64?
+1. Which two rows isolate finite charging? Why does using the sequential control as denominator change the question?
+2. Why is there no WASI two-worker ratio even when the environment supplies two permits?
+3. Which paired export and test probes would catch a command default leaking into the hosted runtime?
+4. The finite two-worker/inline ratio is below 0.65 but finite/unlimited exceeds 1.30. Which goal was met in this sample?
+5. How would you reproduce the x86-64 functional run and what extra conditions would qualify a native throughput report?

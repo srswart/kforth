@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-22T05:46:17.883446+00:00'
+  updated_at: '2026-12-22T06:14:50.108936+00:00'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -1727,28 +1727,28 @@ passes:
           - id: "ADV-RUNTIME-014"
             advance_id: "ADV-RUNTIME-014"
             title: "Select budget policy at the command or host entry"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-RUNTIME-013"]
             notes: "Standalone commands can run beyond the interactive limit and can be built with an explicit finite limit."
           - id: "ADV-BACKEND-021"
             advance_id: "ADV-BACKEND-021"
             title: "Charge straight-line paths while preserving the first failure"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-RUNTIME-014"]
             notes: "Compiled finite execution pays one common-path charge for a run of checked instructions and preserves its logical steps."
           - id: "ADV-RUNTIME-015"
             advance_id: "ADV-RUNTIME-015"
             title: "Account for worker-local step allowances across task exits"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-BACKEND-021"]
             notes: "Large finite jobs use worker-local allowance while one submission owns the total and cancellation state."
           - id: "ADV-HOSTS-023"
             advance_id: "ADV-HOSTS-023"
             title: "Qualify command budgets and native worker scaling"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-RUNTIME-015"]
             notes: "The budget phase ends with bounded-host parity, command completion and a measured worker decision per host."
