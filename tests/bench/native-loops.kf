@@ -1,0 +1,23 @@
+: quarters ( i32 -- i32 ) 3 4 */ ;
+: swap-trips ( i32 i32 i32 -- i32 )
+    >r BEGIN r@ 0> WHILE swap r> 1- >r REPEAT r> drop 10 * + ;
+: rotate-trips ( i32 i32 i32 i32 -- i32 )
+    >r BEGIN r@ 0> WHILE rot r> 1- >r REPEAT r> drop 100 * swap 10 * + + ;
+: nested-trips ( i32 -- i32 )
+    >r 0 3 BEGIN dup 0> WHILE
+        >r 2 BEGIN dup 0> WHILE swap 7 + swap 1- REPEAT drop r> 1-
+    REPEAT drop r> + ;
+: alternate ( i32 -- i32 )
+    0 swap BEGIN dup 0> WHILE dup 1 and IF swap 10 + ELSE swap 1+ THEN swap 1- REPEAT drop ;
+test: native-loop-edges
+    T{ -7 quarters -> -5 }T
+    T{ 7 quarters -> 5 }T
+    T{ 2 8 0 swap-trips -> 82 }T
+    T{ 2 8 1 swap-trips -> 28 }T
+    T{ 1 2 3 0 rotate-trips -> 321 }T
+    T{ 1 2 3 1 rotate-trips -> 132 }T
+    T{ 1 2 3 2 rotate-trips -> 213 }T
+    T{ 1 2 3 3 rotate-trips -> 321 }T
+    T{ 9 nested-trips -> 51 }T
+    T{ 0 alternate -> 0 }T
+    T{ 3 alternate -> 21 }T ;

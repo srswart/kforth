@@ -73,17 +73,31 @@ impl Allocation {
                 ids_by_end.next();
             }
         }
+        let prefs = super::loop_homes::Preferences::new(word, &mut ranges);
         ids.sort_unstable_by_key(|&id| (ranges[id].0, id));
         let mut slots = vec![None; ranges.len()];
         let mut active = vec![None::<usize>; capacity];
         let mut used = 0;
         for id in ids {
             let (start, end) = ranges[id];
-            // Inputs and outputs of a single operation interfere. Aggregate
-            // and loop transfers may still be reading when the first result is written.
-            let free = active
-                .iter()
-                .position(|r| r.is_none_or(|v| ranges[v].1 < start));
+            let scalar = prefs.scalar_input(start, id, code);
+            let available = |r: &Option<usize>| {
+                r.is_none_or(|v| {
+                    ranges[v].1 < start
+                        || (ranges[v].1 == start
+                            && scalar.is_some_and(|i| i.inputs.iter().any(|a| a.id == v)))
+                })
+            };
+            let header = prefs.header[id].and_then(|h| slots[h]);
+            let operand = scalar
+                .and_then(|i| i.inputs.first())
+                .and_then(|v| slots[v.id]);
+            let free = [header, operand]
+                .into_iter()
+                .flatten()
+                .map(usize::from)
+                .find(|&r| available(&active[r]))
+                .or_else(|| active.iter().position(available));
             let reg = free.or_else(|| {
                 let (reg, &old) = active
                     .iter()
@@ -152,5 +166,33 @@ mod tests {
             .filter(|v| v.id != saved.id);
         assert!(later.clone().count() > 0);
         assert!(later.into_iter().all(|v| registers.reg(v.id) != Some(live)));
+    }
+
+    #[test]
+    fn xorshift_reuses_all_three_back_edge_homes() {
+        let checked = crate::check(include_str!("../../../bench/kf/xorshift.kf")).unwrap();
+        let words = checked.erased().linked_words();
+        let id = words.iter().position(|w| w.name == "main").unwrap();
+        let mut budget = MODULE_GROWTH;
+        let word = Lowered::new(
+            words,
+            id,
+            Level::One,
+            words[id].output.as_slice(),
+            &mut budget,
+        )
+        .unwrap()
+        .word;
+        let edge = word
+            .instructions
+            .iter()
+            .find(|i| matches!(i.op, Op::Repeat { .. }))
+            .unwrap();
+        let alloc = Allocation::new(&word, word.output.as_slice(), NativeMachine::MacArm64);
+        assert_eq!(edge.inputs.len(), 3);
+        for (src, dst) in edge.inputs.iter().zip(&edge.outputs) {
+            assert!(alloc.reg(src.id).is_some());
+            assert_eq!(alloc.reg(src.id), alloc.reg(dst.id));
+        }
     }
 }

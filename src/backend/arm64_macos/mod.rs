@@ -19,6 +19,7 @@ mod calls;
 mod dictionaries;
 mod frame;
 mod integer;
+mod loop_homes;
 mod parallel;
 mod registers;
 mod resources;
