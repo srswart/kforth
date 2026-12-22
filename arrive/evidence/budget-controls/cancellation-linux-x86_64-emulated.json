@@ -1,0 +1,26 @@
+[
+  {
+    "backend": "native",
+    "variant": "good",
+    "verdict": "sibling diagnostic retained",
+    "exit": 101,
+    "stderr": "\nthread 'main' (800) panicked at /in/good.rs:922:34:\nprogram failed: \"division by zero\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  {
+    "backend": "x86_64-linux-direct",
+    "variant": "good",
+    "verdict": "sibling diagnostic retained",
+    "exit": 101,
+    "stderr": "byte 81: division by zero\n"
+  },
+  {
+    "backend": "native",
+    "variant": "mutant",
+    "verdict": "timeout"
+  },
+  {
+    "backend": "x86_64-linux-direct",
+    "variant": "mutant",
+    "verdict": "timeout"
+  }
+]

@@ -29,6 +29,8 @@ The compiled control sends an owned String into a loop and joins the sibling tha
 
 The same four compiled observations passed in a Debian Bookworm ARM64 container on this laptop. [Linux ARM64 command observations](../../arrive/evidence/budget-controls/cancellation-linux-arm64.json)
 
+The x86-64 controls also passed under QEMU user-mode emulation. The compiler emitted x86-64 assembly and Rust source from the same owned-String fixture at `b630841`. An ARM64 Bookworm container cross-compiled the Rust command and runtime archive for `x86_64-unknown-linux-gnu`, linked the direct command with x86-64 GCC, and executed both ELF variants using `qemu-x86_64 -L /usr/x86_64-linux-gnu`. Each good command retained the sibling diagnostic. Both missing-poll variants timed out. This establishes functional behavior under emulation. Native x86-64 hardware qualification remains open. [Emulated x86-64 command observations](../../arrive/evidence/budget-controls/cancellation-linux-x86_64-emulated.json)
+
 ## Reproduce from the repository root
 
 ```sh
