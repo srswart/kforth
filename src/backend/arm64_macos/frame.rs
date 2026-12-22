@@ -9,7 +9,7 @@ pub(super) struct Frame {
 }
 
 impl Frame {
-    pub fn new(word: &Word<'_>) -> Self {
+    pub fn new(word: &Word<'_>, used: usize) -> Self {
         let scratch = word
             .inputs
             .iter()
@@ -29,7 +29,7 @@ impl Frame {
             .unwrap_or(0)
             .max(1);
         // Above the slot areas, save ctx, result pointer and hidden caller depth.
-        let bytes = ((scratch + width) * 4 + 24).next_multiple_of(16);
+        let bytes = ((scratch + width) * 4 + 24 + used * 8).next_multiple_of(16);
         Self { scratch, bytes }
     }
 
@@ -58,14 +58,48 @@ impl Frame {
             )
             .unwrap();
         }
+        self.preserved(out, false);
         for (index, arg) in args.iter().enumerate() {
             access(out, "ldr", 9, "x1", index);
             store(out, 9, arg.id);
         }
     }
 
+    // A saved register is always pointer width, including on a fault exit.
+    pub fn preserved(&self, out: &mut Assembly, restore: bool) {
+        for reg in 0..out.allocation.used {
+            let offset = 32 + reg * 8;
+            if out.x86() {
+                let name = ["rbx", "r12", "r13", "r14", "r15"][reg];
+                if restore {
+                    writeln!(out, " mov {name},[rbp-{offset}]").unwrap();
+                } else {
+                    writeln!(out, " mov [rbp-{offset}],{name}").unwrap();
+                }
+            } else {
+                let op = if restore { "ldur" } else { "stur" };
+                writeln!(out, " {op} x{}, [x29, #-{offset}]", 19 + reg).unwrap();
+            }
+        }
+    }
+
     pub fn parallel_copy(&self, out: &mut Assembly, inputs: &[Value], outputs: &[Value]) {
         debug_assert_eq!(inputs.len(), outputs.len());
+        if out.allocation.used != 0 {
+            let moves: Vec<_> = inputs
+                .iter()
+                .zip(outputs)
+                .filter(|(a, b)| a.id != b.id)
+                .collect();
+            let sources: std::collections::HashSet<_> = moves.iter().map(|(a, _)| a.id).collect();
+            if moves.iter().all(|(_, b)| !sources.contains(&b.id)) {
+                for (a, b) in moves {
+                    load(out, 9, a.id);
+                    store(out, 9, b.id);
+                }
+                return;
+            }
+        }
         for (index, input) in inputs.iter().enumerate() {
             load(out, 9, input.id);
             store(out, 9, self.scratch + index);
@@ -146,8 +180,28 @@ pub(super) fn access(out: &mut Assembly, op: &str, reg: u8, base: &str, slot: us
 }
 
 pub(super) fn load(out: &mut Assembly, reg: u8, slot: usize) {
-    access(out, "ldr", reg, "sp", slot);
+    if let Some(saved) = out.allocation.reg(slot) {
+        if out.x86() {
+            writeln!(out, " mov {},{}", x86_reg(reg), saved32(saved)).unwrap();
+        } else {
+            writeln!(out, " mov w{reg}, w{}", 19 + saved).unwrap();
+        }
+    } else {
+        access(out, "ldr", reg, "sp", slot);
+    }
 }
 pub(super) fn store(out: &mut Assembly, reg: u8, slot: usize) {
-    access(out, "str", reg, "sp", slot);
+    if let Some(saved) = out.allocation.reg(slot) {
+        if out.x86() {
+            writeln!(out, " mov {},{}", saved32(saved), x86_reg(reg)).unwrap();
+        } else {
+            writeln!(out, " mov w{}, w{reg}", 19 + saved).unwrap();
+        }
+    } else {
+        access(out, "str", reg, "sp", slot);
+    }
+}
+
+fn saved32(reg: u8) -> &'static str {
+    ["ebx", "r12d", "r13d", "r14d", "r15d"][reg as usize]
 }

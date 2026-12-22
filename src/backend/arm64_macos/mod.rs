@@ -3,6 +3,7 @@
 #[path = "../../../tests/arm64_macos/adapter.rs"]
 mod adapter;
 mod aggregate;
+mod allocation;
 mod assembly;
 #[path = "../linux_direct/x86_integer.rs"]
 mod x86_integer;
@@ -172,6 +173,11 @@ fn emit_level<'a>(
             .and_then(|h| h.results(id))
             .unwrap_or(word.output.as_slice());
         let plan = Lowered::new(words, id, level, results, &mut growth)?;
+        assembly.allocation = if level == Level::One {
+            allocation::Allocation::new(&plan.word, results, assembly.machine)
+        } else {
+            Default::default()
+        };
         emit_word(assembly, id, &plan, &mut literals, results, checks)?;
         pending.extend(word.instructions.iter().filter_map(|i| match i.op {
             Op::Call(target) | Op::Quote(target) => Some(target),
@@ -194,7 +200,7 @@ fn emit_word<'a>(
 ) -> Result<(), String> {
     let word = &plan.word;
     writeln!(out, "Lword{id}:").unwrap();
-    let frame = Frame::new(word);
+    let frame = Frame::new(word, out.allocation.used);
     frame.enter(out, &word.inputs);
 
     for (pc, inst) in word.instructions.iter().enumerate() {
@@ -281,7 +287,17 @@ fn emit_word<'a>(
                 }
                 out.context();
                 address(out, 1, frame.scratch);
-                address(out, 2, outputs.first().map_or(frame.scratch, |v| v.id));
+                let result = outputs.first().map_or(frame.scratch, |v| v.id);
+                let register_result = out.allocation.reg(result).is_some();
+                address(
+                    out,
+                    2,
+                    if register_result {
+                        frame.scratch
+                    } else {
+                        result
+                    },
+                );
                 constant(out, 3, inst.prefix_len as u32);
                 out.isa(
                     " ldur w9, [x29, #-20]\n add w3, w3, w9\n",
@@ -299,6 +315,10 @@ fn emit_word<'a>(
                 out.call("kf_record_call");
                 out.jump(&format!("Lreturn{id}"));
                 out.push_str("1:\n");
+                if register_result {
+                    load(out, 9, frame.scratch);
+                    store(out, 9, result);
+                }
                 continue;
             }
             Op::If { otherwise } => {
@@ -397,6 +417,7 @@ fn emit_word<'a>(
     }
     out.isa(" mov w0, #0\n", " xor eax,eax\n");
     writeln!(out, "Lreturn{id}:").unwrap();
+    frame.preserved(out, true);
     out.isa(
         " mov sp, x29\n ldp x29, x30, [sp], #16\n ret\n",
         " leave\n ret\n",

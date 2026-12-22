@@ -31,6 +31,7 @@ impl NativeMachine {
 
 pub(super) struct Assembly {
     pub machine: NativeMachine,
+    pub allocation: super::allocation::Allocation,
     pub text: String,
 }
 
@@ -45,6 +46,7 @@ impl Assembly {
     pub fn new(machine: NativeMachine) -> Self {
         let mut asm = Self {
             machine,
+            allocation: Default::default(),
             text: String::from(".text\n.p2align 2\n"),
         };
         if asm.x86() {
