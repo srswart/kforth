@@ -283,8 +283,10 @@ fn dispatch<'s, T: Send + 's>(
     job.wait = Some(if charge(&b.workers, 1, b.limit, "busy").is_ok() {
         let permit = Permit(b.clone());
         launch(Box::new(move || {
-            install(permit.0.clone());
-            let answer = work();
+            let answer = with_budget_saved(|| {
+                install(permit.0.clone());
+                work()
+            });
             drop(permit);
             answer
         }))?
@@ -398,6 +400,136 @@ mod tests {
         );
         assert_eq!(remaining(), STEP_LIMIT - 1);
         assert_eq!(outstanding(), (0, 0));
+    }
+
+    #[test]
+    fn finite_accounts_conserve_steps_in_both_completion_orders() {
+        for limit in [99_999, 100_000, 100_001] {
+            for first in [0, 1] {
+                let b = Arc::new(Budget {
+                    command: true,
+                    step_limit: Some(limit),
+                    limit: 2,
+                    ..Budget::default()
+                });
+                install(b.clone());
+                let mut jobs = Vec::new();
+                let (tx, rx) = mpsc::channel();
+                for n in [REFILL - 1, REFILL + 1] {
+                    let (release, gate) = mpsc::channel();
+                    let ready = tx.clone();
+                    let job = start(move || {
+                        spend(n)?;
+                        ready.send(()).unwrap();
+                        gate.recv().unwrap();
+                        Ok(())
+                    })
+                    .unwrap();
+                    jobs.push((release, job));
+                }
+                rx.recv_timeout(Duration::from_secs(3)).unwrap();
+                rx.recv_timeout(Duration::from_secs(3)).unwrap();
+                let reserved = if limit > STEP_LIMIT as u64 {
+                    2 * REFILL + 1
+                } else {
+                    2 * REFILL
+                };
+                assert_eq!(b.instructions.load(Relaxed), reserved);
+                for index in [first, 0] {
+                    let (release, job) = jobs.remove(index);
+                    release.send(()).unwrap();
+                    job.join().unwrap();
+                }
+                assert_eq!(b.instructions.load(Relaxed), 2 * REFILL);
+                spend(limit - 2 * REFILL).unwrap();
+                assert_eq!(tick(), Err("instruction budget exceeded"));
+                assert_eq!(outstanding(), (0, 0));
+            }
+        }
+    }
+
+    #[test]
+    fn a_parked_lease_never_blocks_join_and_all_exit_paths_refund_it() {
+        let b = Arc::new(Budget {
+            command: true,
+            step_limit: Some(100_001),
+            limit: 2,
+            ..Budget::default()
+        });
+        install(b.clone());
+        tick().unwrap(); // Parent holds 4,095 credits.
+        let job = start(|| {
+            spend(100_001 - REFILL)?;
+            assert_eq!(tick(), Err("instruction budget exceeded"));
+            Ok(())
+        })
+        .unwrap();
+        job.join().unwrap();
+        spend(REFILL - 1).unwrap();
+        assert!(tick().is_err());
+        for fail in [false, true] {
+            let b = Arc::new(Budget {
+                command: true,
+                step_limit: Some(100_001),
+                limit: 2,
+                ..Budget::default()
+            });
+            install(b.clone());
+            let (ready, entered) = mpsc::channel();
+            let job = start(move || -> ResultOf<()> {
+                tick()?;
+                ready.send(()).unwrap();
+                if fail {
+                    panic!("worker unwound");
+                }
+                while poll_cancelled().is_ok() {
+                    std::thread::yield_now();
+                }
+                Ok(())
+            })
+            .unwrap();
+            entered.recv_timeout(Duration::from_secs(3)).unwrap();
+            if fail {
+                assert_eq!(job.join(), Err("worker panicked"));
+            } else {
+                drop(job);
+            }
+            assert_eq!(b.instructions.load(Relaxed), 1);
+            assert_eq!(outstanding(), (0, 0));
+        }
+        begin_command(Some(100_001));
+        let failed = dispatch(|| Ok(()), |_| Err("worker startup failed"));
+        assert!(matches!(failed, Err("worker startup failed")));
+        assert_eq!(outstanding(), (0, 0));
+        spend(100_001).unwrap();
+    }
+
+    #[test]
+    fn inline_refill_cost_and_unlimited_shared_writes() {
+        for (limit, expected) in [(Some(100_000), 4097), (Some(100_001), 2), (None, 0)] {
+            let b = Arc::new(Budget {
+                command: true,
+                step_limit: limit,
+                limit: 0,
+                ..Budget::default()
+            });
+            install(b.clone());
+            let job = start(|| {
+                for _ in 0..=REFILL {
+                    tick()?;
+                }
+                Ok(())
+            })
+            .unwrap();
+            job.join().unwrap();
+            assert_eq!(b.refills.load(Relaxed), expected);
+            if let Some(limit) = limit {
+                spend(limit - REFILL - 1).unwrap();
+                assert!(tick().is_err());
+            } else {
+                assert_eq!(b.instructions.load(Relaxed), 0);
+            }
+        }
     }
 
     #[test]

@@ -370,7 +370,6 @@ pub extern "C" fn failed_call()->usize{__kf_call()}
             emit_word(
                 &mut source,
                 index,
-                word,
                 words,
                 managed,
                 checks,
@@ -661,13 +660,13 @@ fn quoted_targets(word: &Word<'_>, effect: Type) -> impl Iterator<Item = usize> 
 fn emit_word(
     out: &mut String,
     index: usize,
-    word: &Word<'_>,
     words: &[Word<'_>],
     managed: bool,
     checks: TaskChecks,
     concurrent: bool,
     results: Option<&[Value]>,
 ) {
+    let word = &words[index];
     let mutable = word
         .instructions
         .iter()
