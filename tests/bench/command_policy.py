@@ -32,6 +32,9 @@ def qualify(target, work):
             assert result.returncode == 0 and result.stdout == f"{answer}\n", (name, steps, result)
         else:
             assert result.returncode and not result.stdout and answer in result.stderr, (name, steps, result)
+        if name == "scalar group" and steps == 4 and target.endswith("-direct"):
+            site = body.rindex("+")
+            assert f"byte {site}: {FAULT}" in result.stderr, result.stderr
         rows.append(dict(target=target, case=name, steps=steps, workers=workers, expected=answer,
                          exit=result.returncode, stdout=result.stdout, stderr=result.stderr))
         return artifact
@@ -73,6 +76,7 @@ def qualify(target, work):
     subprocess.run([CLI, "project", "bundle", "app", "app.kfb"], cwd=work, capture_output=True, check=True)
     for args in [["--project", "app"], ["--bundle", "app.kfb", "--lock", "app/kforth.lock"]]:
         check(args[0], scalar, 0, FAULT, args=args)
+        check(args[0], scalar, 2**32, 42, args=args)
     return rows
 
 

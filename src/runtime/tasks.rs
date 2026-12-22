@@ -505,6 +505,42 @@ mod tests {
     }
 
     #[test]
+    fn two_parked_accounts_bound_early_exhaustion_at_8190() {
+        let b = Arc::new(Budget {
+            command: true,
+            step_limit: Some(100_001),
+            limit: 2,
+            ..Budget::default()
+        });
+        install(b.clone());
+        tick().unwrap();
+        let (ready, entered) = mpsc::channel();
+        let (release, gate) = mpsc::channel();
+        let parked = start(move || {
+            tick()?;
+            ready.send(()).unwrap();
+            gate.recv().unwrap();
+            Ok(())
+        })
+        .unwrap();
+        entered.recv_timeout(Duration::from_secs(3)).unwrap();
+        start(|| {
+            spend(100_001 - 2 * REFILL)?;
+            assert_eq!(tick(), Err("instruction budget exceeded"));
+            Ok(())
+        })
+        .unwrap()
+        .join()
+        .unwrap();
+        release.send(()).unwrap();
+        parked.join().unwrap();
+        spend(REFILL).unwrap(); // Combine the parent's tail with returned credits.
+        spend(REFILL - 2).unwrap();
+        assert!(tick().is_err());
+        assert_eq!(b.instructions.load(Relaxed), 100_001);
+    }
+
+    #[test]
     fn inline_refill_cost_and_unlimited_shared_writes() {
         for (limit, expected) in [(Some(100_000), 4097), (Some(100_001), 2), (None, 0)] {
             let b = Arc::new(Budget {

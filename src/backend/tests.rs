@@ -340,3 +340,13 @@ fn only_owned_wasm_exports_add_canonical_entry_points() {
             .contains("16 flat")
     );
 }
+
+#[test]
+fn charge_groups_keep_fault_and_control_sites_separate() {
+    let module = check(": main ( -- i32 ) 1 0 / 99 + ;").unwrap();
+    let word = &module.compiled_words()[0];
+    assert_eq!(super::charge_groups(word), [2, 0, 1, 2, 0]);
+    let module = check(": main ( -- i32 ) 0 BEGIN 1+ dup 2 = UNTIL ;").unwrap();
+    let word = &module.compiled_words()[0];
+    assert_eq!(super::charge_groups(word), [1, 1, 4, 0, 0, 0, 1, 1]);
+}
