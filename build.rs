@@ -56,7 +56,7 @@ fn main() {
     );
     fs::copy(
         dir.join(target).join("release/libkforth_arm64_runtime.a"),
-        out.join("libkf_resource_v1.a"),
+        out.join("libkf_resource_v2.a"),
     )
     .unwrap();
 }

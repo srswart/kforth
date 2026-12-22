@@ -15,7 +15,7 @@ mod frame;
 mod integer;
 mod resources;
 mod workers;
-use super::{Contracts, TaskChecks};
+use super::{CommandSteps, Contracts, TaskChecks};
 use crate::checker::{CheckedModule, Op, Word};
 use frame::{Frame, address, constant, load, store};
 use resources::Literals;
@@ -33,14 +33,14 @@ pub fn emit_native(
     contracts: Contracts,
     machine: NativeMachine,
 ) -> Result<String, String> {
-    command_with_steps(module, contracts, machine, true)
+    emit_native_with_steps(module, contracts, machine, CommandSteps::Unlimited)
 }
 
-pub(super) fn command_with_steps(
+pub fn emit_native_with_steps(
     module: &CheckedModule<'_>,
     contracts: Contracts,
     machine: NativeMachine,
-    count_steps: bool,
+    steps: CommandSteps,
 ) -> Result<String, String> {
     let words = contracts.select(module).linked_words();
     let main = words
@@ -54,8 +54,22 @@ pub(super) fn command_with_steps(
         words,
         vec![main],
         None,
-        TaskChecks::for_program(command_meter(words), count_steps),
+        TaskChecks::for_program(
+            command_meter(words) || steps.limit().is_some(),
+            steps.limit().is_some(),
+        ),
     )?;
+    assembly.data(false);
+    assembly.push_str(".p2align 3\n");
+    assembly.global("kf_command_policy_v2");
+    writeln!(
+        assembly,
+        " .quad {}\n .byte {}, {}",
+        steps.limit().unwrap_or(0),
+        u8::from(steps.limit().is_some()),
+        u8::from(command_meter(words))
+    )
+    .unwrap();
     Ok(assembly.finish())
 }
 

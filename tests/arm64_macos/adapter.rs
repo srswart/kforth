@@ -39,7 +39,7 @@ fn build_checked_scorer() {
     fs::write(dir.join("scorer.s"), assembly.finish()).unwrap();
     fs::write(
         dir.join("runtime.a"),
-        include_bytes!(concat!(env!("OUT_DIR"), "/libkf_resource_v1.a")),
+        include_bytes!(concat!(env!("OUT_DIR"), "/libkf_resource_v2.a")),
     )
     .unwrap();
     let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR"));

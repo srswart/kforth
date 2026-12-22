@@ -89,7 +89,7 @@ fn write_portable_test_dictionaries() {
     }
     fs::write(
         dir.join("runtime.a"),
-        include_bytes!(concat!(env!("OUT_DIR"), "/libkf_resource_v1.a")),
+        include_bytes!(concat!(env!("OUT_DIR"), "/libkf_resource_v2.a")),
     )
     .unwrap();
 }

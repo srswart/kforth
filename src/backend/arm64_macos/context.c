@@ -53,9 +53,9 @@ int32_t kf_emit(struct context *ctx, uint32_t scalar, uint32_t site) {
 }
 
 #ifdef __linux__
-#define KF_RUNTIME_ABI kf_linux_runtime_abi_v1
+#define KF_RUNTIME_ABI kf_linux_runtime_abi_v2
 #else
-#define KF_RUNTIME_ABI kf_arm64_runtime_abi_v1
+#define KF_RUNTIME_ABI kf_arm64_runtime_abi_v2
 #endif
 extern void KF_RUNTIME_ABI(void);
 

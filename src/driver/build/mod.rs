@@ -10,7 +10,7 @@ pub(super) fn arm64_runtime_info() -> Result<(), String> {
 }
 
 use kforth::{
-    backend::{Contracts, Package, Target, emit_checked, emit_wasm_checked},
+    backend::{CommandSteps, Contracts, Package, Target, emit_wasm_checked, emit_with_steps},
     checker::CheckedModule,
 };
 use serde_json::Value;
@@ -75,35 +75,52 @@ pub(super) fn run(
     module: &CheckedModule<'_>,
     backend: Backend,
     contracts: Contracts,
+    override_steps: Option<CommandSteps>,
 ) -> Result<PathBuf, String> {
+    if override_steps.is_some()
+        && matches!(backend, Backend::DirectWasm | Backend::Rust(Target::Wasm))
+    {
+        return Err("--steps requires a standalone command target".into());
+    }
+    let steps = override_steps.unwrap_or_default();
+    let dir = output_dir(input, backend.name())?;
+    let dir = match steps {
+        CommandSteps::Unlimited => dir,
+        CommandSteps::Finite(n) => dir.join(format!("steps-{n}")),
+    };
     let diagnostic = |e: String| format!("{}: {e}", input.display());
     match backend {
         Backend::Linux(machine) => {
             linux_direct::check_host(machine)?;
             let assembly =
-                kforth::backend::emit_native(module, contracts, machine).map_err(diagnostic)?;
+                kforth::backend::emit_native_with_steps(module, contracts, machine, steps)
+                    .map_err(diagnostic)?;
             linux_direct::link(
-                &output_dir(input, machine.name())?,
+                &dir,
                 &assembly,
                 include_str!("../../backend/arm64_macos/command.c"),
             )
         }
         Backend::DirectArm64Macos => {
-            let assembly =
-                kforth::backend::emit_arm64_macos(module, contracts).map_err(diagnostic)?;
+            let assembly = kforth::backend::emit_native_with_steps(
+                module,
+                contracts,
+                NativeMachine::MacArm64,
+                steps,
+            )
+            .map_err(diagnostic)?;
             arm64_macos::link(
-                &output_dir(input, backend.name())?,
+                &dir,
                 &assembly,
                 include_str!("../../backend/arm64_macos/command.c"),
             )
         }
         Backend::Rust(target) => {
-            let package = emit_checked(module, target, contracts).map_err(diagnostic)?;
-            build(&output_dir(input, target.name())?, &package, target)
+            let package = emit_with_steps(module, target, contracts, steps).map_err(diagnostic)?;
+            build(&dir, &package, target)
         }
         Backend::DirectWasm => {
             let bytes = emit_wasm_checked(module, contracts).map_err(diagnostic)?;
-            let dir = output_dir(input, "wasm-direct")?;
             write_module(&dir, &bytes).map_err(|e| format!("{}: {e}", dir.display()))
         }
     }

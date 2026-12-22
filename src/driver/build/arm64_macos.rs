@@ -12,7 +12,7 @@ pub(super) fn runtime_info() -> Result<(), String> {
         println!(
             "{}",
             serde_json::json!({
-                "abi": "kf_arm64_runtime_abi_v1",
+                "abi": "kf_arm64_runtime_abi_v2",
                 "target": "aarch64-apple-darwin",
                 "deployment_target": "13.0",
                 "archive_bytes": ARCHIVE.len(),
@@ -85,7 +85,7 @@ fn link_with(
                 "words.s",
                 "entry.c",
                 "context.c",
-                "libkf_resource_v1.a",
+                "libkf_resource_v2.a",
                 "-Wl,-dead_strip",
                 "-o",
             ])

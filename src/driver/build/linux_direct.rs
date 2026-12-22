@@ -25,7 +25,7 @@ pub(in crate::driver) fn runtime_info(machine: NativeMachine) -> Result<(), Stri
         let archive = super::native_publication::ARCHIVE;
         println!(
             "{}",
-            serde_json::json!({"abi":"kf_linux_runtime_abi_v1","target":env!("KF_NATIVE_TRIPLE"),"archive_sha256":format!("{:x}",Sha256::digest(archive)),"archive_bytes":archive.len()})
+            serde_json::json!({"abi":"kf_linux_runtime_abi_v2","target":env!("KF_NATIVE_TRIPLE"),"archive_sha256":format!("{:x}",Sha256::digest(archive)),"archive_bytes":archive.len()})
         );
     }
     Ok(())
@@ -66,7 +66,7 @@ fn link_with(
                 "words.s",
                 "entry.c",
                 "context.c",
-                "libkf_resource_v1.a",
+                "libkf_resource_v2.a",
                 "-pthread",
                 "-ldl",
                 "-lm",

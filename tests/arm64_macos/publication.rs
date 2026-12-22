@@ -34,9 +34,9 @@ fn link_fixture() {
         // Same length, same architecture and all the actual resource functions.
         // Only the advertised ABI symbol differs in the object and archive index.
         let marker = if cfg!(target_os = "macos") {
-            b"kf_arm64_runtime_abi_v1"
+            b"kf_arm64_runtime_abi_v2"
         } else {
-            b"kf_linux_runtime_abi_v1"
+            b"kf_linux_runtime_abi_v2"
         };
         let mut matches = 0;
         while let Some(at) = archive.windows(marker.len()).position(|s| s == marker) {

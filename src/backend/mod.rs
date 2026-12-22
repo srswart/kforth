@@ -5,6 +5,7 @@ mod arm64_macos;
 mod component;
 pub use arm64_macos::{
     NativeMachine, emit_arm64_macos, emit_arm64_tests, emit_native, emit_native_tests,
+    emit_native_with_steps,
 };
 mod dependencies;
 mod direct;
@@ -21,6 +22,23 @@ pub enum Target {
     Native,
     Wasm,
     Wasi,
+}
+
+/// Step allowance embedded in a standalone command. Hosted entries keep their own policy.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CommandSteps {
+    #[default]
+    Unlimited,
+    Finite(u64),
+}
+
+impl CommandSteps {
+    fn limit(self) -> Option<u64> {
+        match self {
+            Self::Unlimited => None,
+            Self::Finite(limit) => Some(limit),
+        }
+    }
 }
 
 impl Target {
@@ -160,25 +178,37 @@ pub fn emit_checked(
     target: Target,
     contracts: Contracts,
 ) -> Result<Package, String> {
+    emit_with_steps(module, target, contracts, CommandSteps::Unlimited)
+}
+
+pub fn emit_with_steps(
+    module: &CheckedModule<'_>,
+    target: Target,
+    contracts: Contracts,
+    steps: CommandSteps,
+) -> Result<Package, String> {
+    if target == Target::Wasm && steps != CommandSteps::Unlimited {
+        return Err("step overrides require a command target".into());
+    }
     emit_package(
         contracts.select(module).compiled_words(),
         target,
         None,
-        true,
+        steps,
     )
 }
 
 /// Build the private, per-expression harness. Tests do not need a main or exports.
 pub fn emit_tests(module: &CheckedModule<'_>, target: Target) -> Result<Package, String> {
     let tests = harness::Harness::new(module)?;
-    emit_package(&tests.words, target, Some(&tests), true)
+    emit_package(&tests.words, target, Some(&tests), CommandSteps::Unlimited)
 }
 
 fn emit_package(
     words: &[Word<'_>],
     target: Target,
     tests: Option<&harness::Harness<'_>>,
-    count_steps: bool,
+    steps: CommandSteps,
 ) -> Result<Package, String> {
     if words
         .iter()
@@ -215,7 +245,12 @@ fn emit_package(
         component::runtime(&mut source);
     }
     let concurrent = owned_exports || tests.is_some() || uses_tasks(words) || has_contracts(words);
-    if concurrent {
+    let command = tests.is_none() && target != Target::Wasm;
+    let checks = TaskChecks::for_program(
+        concurrent || (command && steps.limit().is_some()),
+        !command || steps.limit().is_some(),
+    );
+    if checks != TaskChecks::None {
         source.push_str(include_str!("contracts.rs"));
         if target == Target::Wasm && has_contracts(words) {
             source.push_str(
@@ -239,7 +274,7 @@ pub extern "C" fn failed_call()->usize{__kf_call()}
             .iter()
             .any(|i| matches!(i.op, Op::Utf8Prefix | Op::Utf8Byte))
     });
-    let managed = concurrent
+    let managed = checks != TaskChecks::None
         || !cells.is_empty()
         || !lengths.is_empty()
         || uses_buffers(words)
@@ -304,7 +339,8 @@ pub extern "C" fn failed_call()->usize{__kf_call()}
                 word,
                 words,
                 managed,
-                TaskChecks::for_program(concurrent, count_steps),
+                checks,
+                concurrent,
                 tests.and_then(|h| h.results(index)),
             );
         }
@@ -324,8 +360,13 @@ pub extern "C" fn failed_call()->usize{__kf_call()}
                 let base = if words[main].needs_depth { "0" } else { "" };
                 let base = if managed {
                     source.push_str("fn run() -> Result<i32, &'static str> {\n    let initial = initial();\n    let mut state = initial.clone();\n");
-                    if concurrent {
-                        source.push_str("    tasks::begin(); clear_failure();\n");
+                    if checks != TaskChecks::None {
+                        writeln!(
+                            source,
+                            "    tasks::begin_command({:?}); clear_failure();",
+                            steps.limit()
+                        )
+                        .unwrap();
                     }
                     format!("&mut state, {base}")
                 } else {
@@ -590,9 +631,9 @@ fn emit_word(
     words: &[Word<'_>],
     managed: bool,
     checks: TaskChecks,
+    concurrent: bool,
     results: Option<&[Value]>,
 ) {
-    let concurrent = checks != TaskChecks::None;
     let mutable = word
         .instructions
         .iter()

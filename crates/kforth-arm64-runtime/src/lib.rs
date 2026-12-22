@@ -212,6 +212,11 @@ unsafe extern "C" fn kf_state_delete_v1(s: *mut State) {
 }
 
 #[unsafe(no_mangle)]
+extern "C" fn kf_command_begin_v2(finite: bool, steps: u64) {
+    tasks::begin_command(finite.then_some(steps));
+}
+
+#[unsafe(no_mangle)]
 extern "C" fn kf_begin_v1(s: &mut State, snapshot: bool, task_submission: bool) {
     s.last_location = None;
     s.store.begin();
@@ -439,11 +444,11 @@ helper!(kf_put_v1, put_buffer, id, slot);
 
 // Every new command and probe requires this link-time compatibility marker.
 #[unsafe(no_mangle)]
-pub extern "C" fn kf_arm64_runtime_abi_v1() {}
+pub extern "C" fn kf_arm64_runtime_abi_v2() {}
 
 #[cfg(target_os = "linux")]
 #[unsafe(no_mangle)]
-pub extern "C" fn kf_linux_runtime_abi_v1() {}
+pub extern "C" fn kf_linux_runtime_abi_v2() {}
 
 #[cfg(test)]
 mod tests {

@@ -60,7 +60,7 @@ def qualify(cli, work):
     failures = {}
     controls = [
         ("missing_tool", {"KF_TEST_XCRUN": str(work / "absent")}, b"cannot start"),
-        ("incompatible_archive", {"KF_TEST_OLD_ABI": "1"}, b"kf_linux_runtime_abi_v1" if LINUX else b"_kf_arm64_runtime_abi_v1")]
+        ("incompatible_archive", {"KF_TEST_OLD_ABI": "1"}, b"kf_linux_runtime_abi_v2" if LINUX else b"_kf_arm64_runtime_abi_v2")]
     if LINUX:
         foreign=work/"foreign.a"
         if os.getenv("KF_FOREIGN_ARCHIVE"):
@@ -68,7 +68,7 @@ def qualify(cli, work):
         else:
             triple="x86_64" if ARM.startswith("arm64") else "aarch64"
             subprocess.run(["clang","-target",triple+"-linux-gnu","-x","c","-c","-","-o",work/"foreign.o"],
-                           input=b"void kf_linux_runtime_abi_v1(void){}",check=True)
+                           input=b"void kf_linux_runtime_abi_v2(void){}",check=True)
             subprocess.run(["ar","rcs",foreign,work/"foreign.o"],check=True)
         controls.append(("wrong_machine",{"KF_TEST_ARCHIVE":str(foreign)},b"link failed"))
     for name, options, needle in controls:

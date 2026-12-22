@@ -2,7 +2,7 @@
 // belong in this module.
 use std::sync::{
     Arc,
-    atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed},
+    atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::Relaxed},
 };
 
 type ResultOf<T> = Result<T, &'static str>;
@@ -15,7 +15,9 @@ pub const LIVE_LIMIT: usize = 8;
 
 #[derive(Default)]
 struct Budget {
-    instructions: AtomicUsize,
+    instructions: AtomicU64,
+    command: bool,
+    step_limit: Option<u64>,
     text: AtomicUsize,
     transfers: AtomicUsize,
     started: AtomicUsize,
@@ -30,6 +32,15 @@ thread_local! {
 }
 
 pub fn begin() {
+    begin_policy(false, Some(STEP_LIMIT as u64));
+}
+
+#[allow(dead_code)]
+pub fn begin_command(steps: Option<u64>) {
+    begin_policy(true, steps);
+}
+
+fn begin_policy(command: bool, step_limit: Option<u64>) {
     #[cfg(target_arch = "wasm32")]
     let limit = 0;
     #[cfg(not(target_arch = "wasm32"))]
@@ -40,6 +51,8 @@ pub fn begin() {
         .min(2);
     CURRENT.set(Arc::new(Budget {
         limit,
+        command,
+        step_limit,
         ..Budget::default()
     }));
 }
@@ -57,7 +70,7 @@ fn charge(counter: &AtomicUsize, n: usize, limit: usize, message: &'static str) 
 pub fn usage() -> [usize; 3] {
     CURRENT.with_borrow(|b| {
         [
-            b.instructions.load(Relaxed),
+            b.instructions.load(Relaxed) as usize,
             b.text.load(Relaxed),
             b.transfers.load(Relaxed),
         ]
@@ -66,20 +79,13 @@ pub fn usage() -> [usize; 3] {
 
 #[cfg(target_arch = "wasm32")]
 pub fn absorb([steps, bytes, moved]: [usize; 3]) -> ResultOf<()> {
-    CURRENT.with_borrow(|b| {
-        charge(
-            &b.instructions,
-            steps,
-            STEP_LIMIT,
-            "instruction budget exceeded",
-        )
-    })?;
+    spend(steps as u64)?;
     text(bytes)?;
     transfer(moved)
 }
 
 pub fn remaining() -> usize {
-    CURRENT.with_borrow(|b| STEP_LIMIT.saturating_sub(b.instructions.load(Relaxed)))
+    CURRENT.with_borrow(|b| STEP_LIMIT.saturating_sub(b.instructions.load(Relaxed) as usize))
 }
 
 // A host inspecting one session may run another session on the same thread.
@@ -108,14 +114,25 @@ pub fn poll_cancelled() -> ResultOf<()> {
 }
 
 pub fn tick() -> ResultOf<()> {
+    spend(1)
+}
+
+fn spend(n: u64) -> ResultOf<()> {
     CURRENT.with_borrow(|b| {
         check_cancelled(b)?;
-        charge(
-            &b.instructions,
-            1,
-            STEP_LIMIT,
-            "instruction budget exceeded",
-        )
+        let limit = if b.command {
+            b.step_limit
+        } else {
+            Some(STEP_LIMIT as u64)
+        };
+        if let Some(limit) = limit {
+            b.instructions
+                .try_update(Relaxed, Relaxed, |used| {
+                    used.checked_add(n).filter(|&v| v <= limit)
+                })
+                .map_err(|_| "instruction budget exceeded")?;
+        }
+        Ok(())
     })
 }
 
@@ -144,12 +161,14 @@ impl Drop for Ticket {
 
 pub fn reserve() -> ResultOf<Ticket> {
     let budget = CURRENT.with_borrow(Arc::clone);
-    charge(
-        &budget.started,
-        1,
-        START_LIMIT,
-        "submission task limit exceeded",
-    )?;
+    if !budget.command {
+        charge(
+            &budget.started,
+            1,
+            START_LIMIT,
+            "submission task limit exceeded",
+        )?;
+    }
     charge(&budget.live, 1, LIVE_LIMIT, "live task limit exceeded")?;
     Ok(Ticket(budget))
 }

@@ -2,7 +2,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
-pub(super) const ARCHIVE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/libkf_resource_v1.a"));
+pub(super) const ARCHIVE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/libkf_resource_v2.a"));
 pub(super) fn publish(
     dir: &Path,
     assembly: &str,
@@ -30,7 +30,7 @@ pub(super) fn publish(
     ] {
         fs::write(stage.0.join(name), contents).map_err(|e| e.to_string())?;
     }
-    fs::write(stage.0.join("libkf_resource_v1.a"), archive).map_err(|e| e.to_string())?;
+    fs::write(stage.0.join("libkf_resource_v2.a"), archive).map_err(|e| e.to_string())?;
     link(&stage.0, &pending)?;
     let path = dir.join("program");
     fs::rename(pending, &path).map_err(|e| e.to_string())?;

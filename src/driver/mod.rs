@@ -23,7 +23,7 @@ const HELP: &str = "Usage:
   kforth model inspect PROFILE [--check-access]   (from the configuration directory)
   kforth test <file.kf> [--seed U64] [--target native|wasm|wasi|wasm-direct|arm64-macos-direct|arm64-linux-direct|x86_64-linux-direct] [--lib module.kf | --stdlib NAME]...
   kforth check <file.kf> [--lib module.kf | --stdlib NAME]...
-  kforth build <file.kf> [--contracts=off|trap] [--target native|wasm|wasi|wasm-direct|arm64-macos-direct|arm64-linux-direct|x86_64-linux-direct] [--lib module.kf | --stdlib NAME]...
+  kforth build <file.kf> [--contracts=off|trap] [--steps=N|unlimited] [--target native|wasm|wasi|wasm-direct|arm64-macos-direct|arm64-linux-direct|x86_64-linux-direct] [--lib module.kf | --stdlib NAME]...
   kforth init [DIR [CALLER]]
   kforth project init [DIR [CALLER]]
   kforth project add DIR [--dependency] MANIFEST...
@@ -52,6 +52,7 @@ Import each in your program, e.g. use: Text. The default build target is native.
 struct Options {
     target: Option<Backend>,
     seed: Option<u64>,
+    steps: Option<kforth::backend::CommandSteps>,
     contracts: Option<kforth::backend::Contracts>,
 }
 
@@ -163,6 +164,22 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
     let mut opts = Options::default();
     let mut options = options.iter();
     while let Some(flag) = options.next() {
+        if let Some(raw) = flag.to_str().and_then(|s| s.strip_prefix("--steps=")) {
+            use kforth::backend::CommandSteps;
+            if verb != "build" || opts.steps.is_some() {
+                return Err("--steps applies once per command build".into());
+            }
+            opts.steps = Some(if raw == "unlimited" {
+                CommandSteps::Unlimited
+            } else {
+                let invalid = "--steps requires unlimited or an unsigned decimal 64-bit integer";
+                if !raw.bytes().all(|c| c.is_ascii_digit()) {
+                    return Err(invalid.into());
+                }
+                CommandSteps::Finite(raw.parse().map_err(|_| invalid)?)
+            });
+            continue;
+        }
         if let Some(mode) = flag.to_str().and_then(|s| s.strip_prefix("--contracts=")) {
             if verb != "build" || opts.contracts.is_some() {
                 return Err(HELP.into());
@@ -282,6 +299,7 @@ fn finish(
             &module,
             opts.target.unwrap_or(Backend::Rust(Target::Native)),
             opts.contracts.unwrap_or_default(),
+            opts.steps,
         )?;
         println!("{}", artifact.display());
     }

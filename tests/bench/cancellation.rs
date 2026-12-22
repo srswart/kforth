@@ -9,7 +9,7 @@ fn write_poll_only_commands() {
     let source = include_str!("cancellation.kf");
     let module = crate::check(source).unwrap();
     let words = module.erased().compiled_words();
-    let rust = emit_package(words, Target::Native, None, false).unwrap();
+    let rust = emit_package(words, Target::Native, None, CommandSteps::Unlimited).unwrap();
     assert!(!rust.source.contains("tasks::tick()?"));
     // Only remove the back-edge poll inside the spinning word for the negative control.
     let spin = words.iter().position(|w| w.path == "spin").unwrap();
@@ -29,7 +29,13 @@ fn write_poll_only_commands() {
         NativeMachine::LinuxArm64,
         NativeMachine::LinuxX86_64,
     ] {
-        let asm = arm64_macos::command_with_steps(&module, Contracts::Off, machine, false).unwrap();
+        let asm = arm64_macos::emit_native_with_steps(
+            &module,
+            Contracts::Off,
+            machine,
+            CommandSteps::Unlimited,
+        )
+        .unwrap();
         assert!(!asm.contains("kf_tick_v1"));
         let call = match machine {
             NativeMachine::MacArm64 => " bl _kf_poll_cancelled_v1\n",
@@ -56,7 +62,7 @@ fn write_poll_only_commands() {
     }
     fs::write(
         dir.join("runtime.a"),
-        include_bytes!(concat!(env!("OUT_DIR"), "/libkf_resource_v1.a")),
+        include_bytes!(concat!(env!("OUT_DIR"), "/libkf_resource_v2.a")),
     )
     .unwrap();
 }
@@ -66,14 +72,20 @@ fn poll_only_emission_keeps_direct_and_indirect_call_sites() {
     let source = ": add ( i32 -- i32 ) 1+ ; : work ( i32 -- i32 ) add ' add execute ; : main ( -- i32 ) 0 ' work spawn join ;";
     let module = crate::check(source).unwrap();
     let words = module.erased().compiled_words();
-    let rust = emit_package(words, Target::Native, None, false).unwrap();
+    let rust = emit_package(words, Target::Native, None, CommandSteps::Unlimited).unwrap();
     assert_eq!(rust.source.matches("tasks::poll_cancelled()?;").count(), 3);
     for machine in [
         NativeMachine::MacArm64,
         NativeMachine::LinuxArm64,
         NativeMachine::LinuxX86_64,
     ] {
-        let asm = arm64_macos::command_with_steps(&module, Contracts::Off, machine, false).unwrap();
+        let asm = arm64_macos::emit_native_with_steps(
+            &module,
+            Contracts::Off,
+            machine,
+            CommandSteps::Unlimited,
+        )
+        .unwrap();
         assert_eq!(asm.matches("kf_poll_cancelled_v1").count(), 3);
     }
 }
