@@ -662,3 +662,7 @@ Run the [Linux word exercise](linux-native-direct.md) and compare the ABI sentin
 ## T76 and D76 · Command charge sites and worker credit
 
 Run the [command budget exercise](budget-policy.md). At step three, division sees a zero divisor. At a limit of two, the charge for division fails first. In D76 the blocked parent still owns its credit. Waiting for it could deadlock. The [worked answers](budget-policy-answers.md) trace the shared pool and the unwind control.
+
+## T77 and D77 · Shared direct optimization
+
+Trace all nine charges in [the exercise](shared-optimization.md). The subtraction yields 4, the inlined constant costs two steps and the final addition produces 42. For D77 give the original shift error and explain the failed assumption about a loop-carried count. Run the compiled exercise at both levels and check the [answers](shared-optimization-answers.md).

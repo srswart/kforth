@@ -24,16 +24,22 @@ fn write_poll_only_commands() {
     .unwrap();
     fs::write(dir.join("good.rs"), rust.source).unwrap();
 
+    let level = if env::var("KF_TEST_OPT").as_deref() == Ok("1") {
+        crate::optimizer::Level::One
+    } else {
+        crate::optimizer::Level::Zero
+    };
     for machine in [
         NativeMachine::MacArm64,
         NativeMachine::LinuxArm64,
         NativeMachine::LinuxX86_64,
     ] {
-        let asm = arm64_macos::emit_native_with_steps(
+        let asm = arm64_macos::emit_native_optimized(
             &module,
             Contracts::Off,
             machine,
             CommandSteps::Unlimited,
+            level,
         )
         .unwrap();
         assert!(!asm.contains("kf_tick_v1"));
@@ -79,13 +85,16 @@ fn poll_only_emission_keeps_direct_and_indirect_call_sites() {
         NativeMachine::LinuxArm64,
         NativeMachine::LinuxX86_64,
     ] {
-        let asm = arm64_macos::emit_native_with_steps(
-            &module,
-            Contracts::Off,
-            machine,
-            CommandSteps::Unlimited,
-        )
-        .unwrap();
-        assert_eq!(asm.matches("kf_poll_cancelled_v1").count(), 3);
+        for level in [crate::optimizer::Level::Zero, crate::optimizer::Level::One] {
+            let asm = arm64_macos::emit_native_optimized(
+                &module,
+                Contracts::Off,
+                machine,
+                CommandSteps::Unlimited,
+                level,
+            )
+            .unwrap();
+            assert_eq!(asm.matches("kf_poll_cancelled_v1").count(), 3);
+        }
     }
 }

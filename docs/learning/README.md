@@ -22,6 +22,8 @@ For the first Wasm component interface, [trace an owned byte or text export](was
 
 Predict [which instruction fails first](budget-policy.md) before changing command budgets or optimizing a checked loop.
 
+Trace [nine logical steps in a folded word](shared-optimization.md) and compare the two emitted commands.
+
 ## 1. From source text to a checked word
 
 ```forth

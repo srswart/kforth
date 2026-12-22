@@ -358,7 +358,7 @@ Signed decimal conversion, UTF-8 byte access and raw literals support a handwrit
 
 ## Execution budgets and shared optimization
 
-Planned. The [technical direction](tech-direction/budgets-and-optimization.md) supplies the workloads. The [review](tech-direction/budgets-and-optimization-review.md) records the current behavior, policy recommendations and performance gates. Start with the [budget exercise](learning/budget-policy.md).
+The [technical direction](tech-direction/budgets-and-optimization.md) supplies the workloads. The [review](tech-direction/budgets-and-optimization-review.md) records the current behavior, policy recommendations and performance gates. Start with the [budget exercise](learning/budget-policy.md).
 
 **Benchmark and cancellation controls**
 
@@ -377,6 +377,8 @@ Implemented. [Command behavior, bounded-host results and performance decisions](
 - [ADV-HOSTS-023 · Qualify command budgets and native worker scaling](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-023.md)
 
 **Shared transformations and intermediate performance gate**
+
+Implemented at opt-in level one. [Per-target gate, exact charge controls and measured ratios](evaluations/shared-optimization.md) · [Worked exercise](learning/shared-optimization.md)
 
 - [ADV-BACKEND-022 · Introduce an identity optimization level and differential validator](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-022.md)
 - [ADV-BACKEND-023 · Fold safe integer constants and select native immediates](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-023.md)

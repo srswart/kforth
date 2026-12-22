@@ -1,0 +1,11 @@
+[
+  {
+    "file": "tests/arm64_macos/dictionaries.rs",
+    "quote": "sites.insert(format!(\"/* checked {id} {pc} */\"), index);",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "The first optimized dictionary passed the exported value and output oracles, then reported a stale vocabulary table. Its instrumentation attached hits to old physical instruction indices. Mapping the same trace to checked word and instruction positions reproduced all 91 published witnesses on Apple Silicon.",
+    "evidence": "tests/arm64_macos/parity.py at KF_TEST_OPT=1, checked against docs/evaluations/arm64-vocabulary.md",
+    "advance": "ADV-BACKEND-022"
+  }
+]

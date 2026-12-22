@@ -1759,35 +1759,35 @@ passes:
           - id: "ADV-BACKEND-022"
             advance_id: "ADV-BACKEND-022"
             title: "Introduce an identity optimization level and differential validator"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-HOSTS-023"]
             notes: "Both optimization levels can be compared through public build and compiled-test paths before any transformation ships."
           - id: "ADV-BACKEND-023"
             advance_id: "ADV-BACKEND-023"
             title: "Fold safe integer constants and select native immediates"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-BACKEND-022"]
             notes: "Constant words and proven integer inputs produce simpler direct code with identical runtime diagnostics."
           - id: "ADV-BACKEND-024"
             advance_id: "ADV-BACKEND-024"
             title: "Remove scalar shuffles and unused total operations"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-BACKEND-023"]
             notes: "Direct emitters can omit redundant i32 copies while preserving path costs, traps and ownership."
           - id: "ADV-BACKEND-025"
             advance_id: "ADV-BACKEND-025"
             title: "Inline bounded words with depth and call-site provenance"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-BACKEND-024"]
             notes: "Small direct calls can be inlined without changing hidden stack depth, diagnostics or indirect targets."
           - id: "ADV-HOSTS-024"
             advance_id: "ADV-HOSTS-024"
             title: "Measure the shared transforms and immediates on each route"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-BACKEND-025"]
             notes: "The shared optimization stage receives an independent correctness and performance verdict for each target."

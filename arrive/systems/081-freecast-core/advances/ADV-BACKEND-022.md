@@ -6,21 +6,21 @@ advance:
   primary_component: "backend"
   components: ["backend", "checker", "core", "hosts"]
   started_at: "2026-12-22T05:31:06.222617+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: "2026-12-22T06:52:56.571518+00:00"
   review_time_estimate_minutes: 45
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: implementation
   facets: [software]
   work_products: [production_code]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -29,13 +29,13 @@ Both optimization levels can be compared through public build and compiled-test 
 
 Depends on [ADV-HOSTS-023](ADV-HOSTS-023.md). [Design review and policy decisions](../../../../docs/tech-direction/budgets-and-optimization-review.md)
 
-## Planned outcome
+## Implementation
 
-Construct a checked lowering copy in src/optimizer with stable roots, logical charge sites and source provenance. Add proposed --opt=0|1 to direct builds and compiled tests, including file/project/bundle selection. Specify flag handling on interpreter and Rust routes. Keep the source checker, REPL/debugger and generated Rust as references. Isolate cached artifacts by level, limits, target and contracts.
+Direct builds and compiled probes now accept `--opt=0|1` for files, projects and trusted bundles. Explicit levels require a direct target. The identity lowering copies a checked word and records the original word ID, instruction index, span, poll kind and grouped charge. The direct Wasm and native emitters use that copy. Output directories distinguish levels, finite limits and trapping contracts.
 
 ## Acceptance and evidence
 
-Compare both levels on command/probe/export entry points, laws, contracts and persistent state. Check status, output bytes, committed state, trap kind, available source/call locations and path-specific steps and resource work. Run the validator in debug builds and tests after each transform. Corrupt a branch target, value definition/dominance, owner flow or charge site and require validation failure.
+The public boundary runner compares status, output and exact diagnostic bytes. The portable inventory exercises persistent exports, law replay and rollback. The debug validator compares operands and effects against the original definitions. Mutating a branch, substituting a later ID, reusing an owner or changing a charge is rejected by the optimizer tests. [Measurements and commands](../../../../docs/evaluations/shared-optimization.md) · [Exercise and worked trace](../../../../docs/learning/shared-optimization.md)
 
 ## Risk and rollback
 
@@ -43,7 +43,7 @@ Level zero remains the default. Fail closed on an invalid lowering copy.
 
 ## Check for Understanding
 
-1. Which words should an interactive debugger show?
-2. How could an identical cached artifact give a false A/B pass?
-3. Why can valid branch indices still point to an undefined value?
-4. How does a trap followed by a good probe expose stale state?
+1. Trace the two artifacts produced by building one file with `--opt=0` and `--opt=1 --steps=8` in `src/driver/build/mod.rs`. Which paths can share a lock?
+2. In `src/optimizer/inline.rs`, how is a relocated branch tied back to its original target?
+3. Why is the true arm’s later scalar a bad substitute for the conditional input in the corruption test even though both are integers?
+4. Walk from a failing export to a subsequent good call on the same store. Which status, output and committed values should the comparison inspect?

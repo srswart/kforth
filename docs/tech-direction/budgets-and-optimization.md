@@ -214,3 +214,7 @@ Check these by running the existing parity suite at `--opt=0` and `--opt=1` and 
 - Whether `START_LIMIT` should also lift for commands. Without that, a command cannot start more than 64 tasks over its lifetime.
 - Whether reporting exhaustion at the start of a block is acceptable, or whether a failing block should be replayed with exact ticks to recover the precise position.
 - The inlining threshold, which trades speed against code size. Size may matter more than speed on small targets.
+
+## Shared stage implementation
+
+Direct builds and compiled tests now accept `--opt=0|1` on all four direct targets. Level zero is the default. Each lowered logical instruction retains its original charge and source location, including calls and scalar instructions whose physical work disappears. Join and loop-carried values conservatively lose constant facts. The shared pass inlines bounded scalar subtrees and keeps public and indirect entries callable. Two-result division retains its ordinary lowering. The [intermediate gate](../evaluations/shared-optimization.md) records the per-kernel verdicts and the [worked trace](../learning/shared-optimization.md) compares source and physical execution.

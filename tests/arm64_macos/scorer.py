@@ -1,6 +1,8 @@
 """Qualify the checked bowling handler against both Wasm targets on the same byte corpus."""
 import argparse
 import hashlib
+import json
+import time
 import os
 from pathlib import Path
 import struct
@@ -48,7 +50,7 @@ def verify(target, data):
         raise ValueError(f"{target}: extra reply bytes")
 
 
-def main(project):
+def main(project, timings=None):
     for name, directory in [("compiler", ROOT), ("consumer", project)]:
         revision = run("git", "rev-parse", "HEAD", cwd=directory).decode().strip()
         print(f"{name} revision {revision}")
@@ -71,7 +73,7 @@ def main(project):
         adapter = d / "scorer"
         run(*lib_test("backend::arm64_macos::adapter::build_checked_scorer"), cwd=ROOT,
             env={**os.environ, "KF_SCORER_PROJECT": str(project), "KF_SCORER_OUTPUT": str(adapter)})
-        observations = {ARM: run(adapter, *paths)}
+        commands = {ARM: [adapter, *paths]}
         oversize = d / "oversize"
         oversize.write_bytes(bytes((1 << 20) + 1))
         refused = subprocess.run([adapter, oversize], capture_output=True, timeout=10)
@@ -79,10 +81,23 @@ def main(project):
             raise ValueError("adapter did not refuse oversized input before publishing")
         for target in (() if LINUX else ("wasm", "wasm-direct")):
             core = run(CLI, "build", "--project", project, "--contracts=off", "--target", target, cwd=d).decode().strip()
-            observations[target] = run("node", ROOT / "tests/components/bowling.cjs", core, "--files", *paths)
-        for target, data in observations.items():
-            verify(target, data)
-            print(f"{target}: {len(CASES)} exact frames, sha256 {hashlib.sha256(data).hexdigest()}")
+            commands[target] = ["node", ROOT / "tests/components/bowling.cjs", core, "--files", *paths]
+        observations = {}
+        samples = []
+        for trial in range(3 if timings else 1):
+            for target, command in commands.items():
+                start = time.perf_counter_ns()
+                data = run(*command)
+                elapsed = time.perf_counter_ns() - start
+                verify(target, data)
+                observations[target] = data
+                digest = hashlib.sha256(data).hexdigest()
+                samples.append(dict(target=target, trial=trial, elapsed_ns=elapsed, frames=len(CASES), sha256=digest))
+                if not trial:
+                    print(f"{target}: {len(CASES)} exact frames, sha256 {digest}")
+        if timings:
+            timings.write_text(json.dumps(dict(source_sha256=source_id, level=os.getenv("KF_TEST_OPT", "0"),
+                                               samples=samples), indent=2) + "\n")
         # Keep status fixed and flip one byte of a correct reply.
         wrong = bytearray(observations[ARM])
         wrong[8] ^= 1
@@ -97,4 +112,6 @@ def main(project):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
-    main(parser.parse_args().project.resolve())
+    parser.add_argument("--timings", type=Path)
+    args = parser.parse_args()
+    main(args.project.resolve(), args.timings)

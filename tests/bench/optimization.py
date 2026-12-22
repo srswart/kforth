@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = Path(os.getenv("KFORTH", ROOT / "target/release/kforth")).resolve()
@@ -72,7 +73,38 @@ def qualify(target, work):
         assert bool(guard)==(name=="dynamic"),(name,guard[:3])
         if name=="xorshift": assert len(shifts)>=3, shifts
         snippets[name]=dict(shift=shifts[:6],guard=guard[:2])
-    return dict(target=target,commands=rows,disassembly=snippets)
+    selections = []
+    subprocess.run([CLI, "init", "app"], cwd=work, capture_output=True, check=True)
+    subprocess.run([CLI, "project", "bundle", "app", "app.kfb"], cwd=work, capture_output=True, check=True)
+    for selection in (["--project", "app"], ["--bundle", "app.kfb", "--lock", "app/kforth.lock"]):
+        reports = []
+        for level in (0, 1):
+            reports.append(subprocess.check_output([CLI, "test", *selection, "--target", target,
+                                                    f"--opt={level}"], cwd=work, text=True))
+        assert reports[0] == reports[1] and "0 failed" in reports[0], reports
+        selections.append(dict(input=selection[0], report=reports[0].strip()))
+    for args in (["test", src, "--opt=0"], ["build", src, "--target", "native", "--opt=1"],
+                 ["build", src, "--target", "wasm", "--opt=0"], ["build", src, "--target", target, "--opt=2"],
+                 ["build", src, "--target", target, "--opt=0", "--opt=1"]):
+        bad = subprocess.run([CLI, *args], cwd=work, capture_output=True, text=True)
+        assert bad.returncode and not bad.stdout and "--opt" in bad.stderr, bad
+    supplemental = []
+    for fixture, answer, permits in [("buffer", 42, [0]), ("direct-records", 73, [0]),
+                                      ("direct-tasks", 500, [0, 2])]:
+        src.write_bytes((ROOT / "tests/fixtures" / (fixture + ".kf")).read_bytes())
+        artifacts = [build(level, []) for level in (0, 1)]
+        for trial in range(3):
+            for level in (range(2) if trial % 2 == 0 else reversed(range(2))):
+                for workers in permits:
+                    start = time.perf_counter_ns()
+                    out = subprocess.check_output([artifacts[level]], text=True, timeout=20,
+                                                  env=dict(os.environ, KFORTH_WORKERS=str(workers)))
+                    elapsed = time.perf_counter_ns() - start
+                    assert out == f"{answer}\n", (fixture, out)
+                    supplemental.append(dict(fixture=fixture, level=level, trial=trial, workers=workers,
+                                             elapsed_ns=elapsed, checksum=answer))
+    return dict(target=target, commands=rows, disassembly=snippets,
+                compiled_tests=selections, supplemental=supplemental)
 
 
 if __name__=="__main__":

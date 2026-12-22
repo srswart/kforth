@@ -1,0 +1,12 @@
+[
+  {
+    "file": "bench/shared_optimization.py",
+    "quote": "reference = \"wasm\" if args.direct == \"wasm-direct\" else \"native\"",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "In the amd64 Bookworm container the x86 Rust compiler segfaulted even for -Vv. The same-version ARM Rust compiler could cross-build kforth’s generated Rust package for x86-64. The file utility identified the result as x86-64 ELF before it ran beside both direct artifacts under emulation.",
+    "evidence": "docs/evaluations/shared-optimization.md, x86 reference setup",
+    "advance": "ADV-HOSTS-024",
+    "serves": {"advance": "ADV-HOSTS-024", "question": 5}
+  }
+]
