@@ -69,7 +69,7 @@ def qualify(target, work):
         segment=re.split(r"(?m)^.*(?:<_?kf_entry_v1>:|^_kf_entry_v1:)$",listing,maxsplit=1)[1]
         segment=re.split(r"(?m)^(?:[a-f0-9]+ <|_)(?:main|kf_context_init|kf_bad_shift)[^\n]*:$",segment,maxsplit=1)[0]
         guard=[line for line in segment.splitlines() if re.search(r"\b(?:bl|callq?)\s.*kf_bad_shift",line)]
-        shifts=[line for line in segment.splitlines() if re.search(r"\b(?:lsl|lsr)\s+w9,\s*w9,\s*#|\b(?:shl|shr)\s+\$0x",line)]
+        shifts=[line for line in segment.splitlines() if re.search(r"\b(?:lsl|lsr)\s+w\d+,\s*w\d+,\s*#|\b(?:shl|shr)\s+\$0x",line)]
         assert bool(guard)==(name=="dynamic"),(name,guard[:3])
         if name=="xorshift": assert len(shifts)>=3, shifts
         snippets[name]=dict(shift=shifts[:6],guard=guard[:2])

@@ -28,6 +28,15 @@ def measure(args, work, report):
                 row["artifact_bytes"] = Path(command[-1]).stat().st_size
             if command:
                 cases[label] = command
+        if args.release_gate:
+            for label, command in cases.items():
+                rss_file = work / "rss-bytes"
+                rss = run.sample([sys.executable, run.HERE / "peak_rss.py", rss_file, *command],
+                                 expected, None, args.timeout)
+                if rss["status"] == "ok":
+                    rss["peak_bytes"] = int(rss_file.read_text())
+                rss.update(workload=name, level=label)
+                report["rss"].append(rss)
         hashes = {r["level"]: r["artifact_sha256"] for r in report["builds"]
                   if r["workload"] == name and r["status"] == "ok"}
         times = {label: [] for label in cases}
@@ -48,11 +57,11 @@ def measure(args, work, report):
     negative = run.sample([sys.executable, "-c", "print(0)"], 1, None, args.timeout)
     report["negative"] = negative
     correct = negative["status"] == "wrong_checksum" and all(
-        row["status"] == "ok" for row in report["builds"] + report["samples"])
+        row["status"] == "ok" for row in report["builds"] + report["samples"] + report.get("rss", []))
     report["correct"] = correct and len(report["samples"]) == len(run.EXPECTED) * 3 * args.rounds
     report["gate"] = ("unqualified-emulation" if args.emulated else
                       "observational" if reference == "wasm" else
-                      "pass" if report["correct"] and all(k["ratio"] <= 5 for k in report["kernels"].values())
+                      "pass" if report["correct"] and all(k["ratio"] <= report["threshold"] for k in report["kernels"].values())
                       else "miss")
 
 
@@ -61,6 +70,7 @@ def main():
     p.add_argument("direct", choices=["wasm-direct","arm64-macos-direct","arm64-linux-direct","x86_64-linux-direct"])
     p.add_argument("--json", required=True, type=Path)
     p.add_argument("--rounds", type=int, default=3)
+    p.add_argument("--release-gate", action="store_true", help="apply the 2.5x native ceiling and collect per-artifact peak RSS")
     p.add_argument("--emulated", action="store_true")
     args = p.parse_args()
     if args.rounds < 1:
@@ -73,6 +83,9 @@ def main():
                   rustc=run.invoke([run.tool("RUSTC","rustc"),"-Vv"],timeout=10)["stdout"],
                   node=run.invoke(["node","--version"],timeout=10)["stdout"].strip() if args.direct=="wasm-direct" else None,
                   workers=os.environ.get("KFORTH_WORKERS"), builds=[], samples=[], kernels={})
+    report["threshold"] = 2.5 if args.release_gate else 5
+    if args.release_gate:
+        report["rss"] = []
     with tempfile.TemporaryDirectory(prefix="kforth-opt-") as tmp:
         measure(args, Path(tmp), report)
     args.json.write_text(json.dumps(report,indent=2)+"\n")

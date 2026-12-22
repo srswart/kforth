@@ -98,8 +98,7 @@ impl Frame {
             let sources: std::collections::HashSet<_> = moves.iter().map(|(a, _)| a.id).collect();
             if moves.iter().all(|(_, b)| !sources.contains(&b.id)) {
                 for (a, b) in moves {
-                    load(out, 9, a.id);
-                    store(out, 9, b.id);
+                    super::registers::copy(out, a.id, b.id);
                 }
                 return;
             }
@@ -206,6 +205,6 @@ pub(super) fn store(out: &mut Assembly, reg: u8, slot: usize) {
     }
 }
 
-fn saved32(reg: u8) -> &'static str {
+pub(super) fn saved32(reg: u8) -> &'static str {
     ["ebx", "r12d", "r13d", "r14d", "r15d"][reg as usize]
 }

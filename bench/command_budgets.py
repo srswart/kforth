@@ -15,6 +15,7 @@ import run as bench
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--targets", required=True, help="comma-separated command targets")
+    parser.add_argument("--opt", choices=["0", "1"], help="direct command optimization level")
     parser.add_argument("--rounds", default=3, type=int)
     parser.add_argument("--timeout", default=180, type=float)
     parser.add_argument("--json", required=True, type=Path)
@@ -25,7 +26,7 @@ def main():
     report = dict(revision=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=bench.HERE, text=True).strip(),
                   platform=platform.platform(), cpu_count=os.cpu_count(), compiler_sha256=bench.digest(cli),
                   rustc=subprocess.check_output(["rustc", "-V"], text=True).strip(),
-                  warmup_rounds=1, rounds=args.rounds, timeout=args.timeout, builds=[], samples=[])
+                  optimization=args.opt, warmup_rounds=1, rounds=args.rounds, timeout=args.timeout, builds=[], samples=[])
     passed = True
     with tempfile.TemporaryDirectory() as tmp:
         for target in args.targets.split(","):
@@ -34,7 +35,7 @@ def main():
                                     ("mandelbrot-par", "10000000000")]:
                 work = Path(tmp) / target / program / policy
                 work.mkdir(parents=True)
-                cmd = bench.build(program, target, work, Namespace(extra=["--steps="+policy], build_timeout=600), report)
+                cmd = bench.build(program, target, work, Namespace(extra=["--steps="+policy] + (["--opt="+args.opt] if args.opt else []), build_timeout=600), report)
                 build = report["builds"][-1]
                 build["policy"] = policy
                 if not cmd:

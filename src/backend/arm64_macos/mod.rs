@@ -5,6 +5,9 @@ mod adapter;
 mod aggregate;
 mod allocation;
 mod assembly;
+#[cfg(all(test, kf_direct_host))]
+#[path = "../../../tests/bench/native_registers.rs"]
+mod register_controls;
 #[path = "../linux_direct/x86_integer.rs"]
 mod x86_integer;
 use assembly::Assembly;
@@ -16,6 +19,7 @@ mod calls;
 mod dictionaries;
 mod frame;
 mod integer;
+mod registers;
 mod resources;
 mod workers;
 use super::{CommandSteps, Contracts, TaskChecks};
@@ -292,6 +296,10 @@ fn emit_word<'a>(
                 load(out, 9, inputs[0].id)
             }
             Op::ReadSlot { borrow: false, .. } | Op::Dup | Op::PeekReturn => {
+                if inputs[0].ty == crate::syntax::Type::I32 && out.allocation.used != 0 {
+                    registers::copy(out, inputs[0].id, outputs.last().unwrap().id);
+                    continue;
+                }
                 aggregate::copy(out, inputs[0], inst.span.start, id);
             }
             Op::Stack(rule) => {
@@ -377,6 +385,9 @@ fn emit_word<'a>(
             | Op::Unary(_)
             | Op::Within
             | Op::Divide { .. } => {
+                if registers::arithmetic(out, inst, plan.sites[pc].immediate) {
+                    continue;
+                }
                 if out.x86() {
                     x86_integer::lower(out, inst, id, plan.sites[pc].immediate);
                 } else {
