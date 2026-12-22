@@ -1,6 +1,6 @@
 # Execution budgets and shared optimization
 
-**Benchmark and cancellation controls implemented. Command budget policy and shared optimization remain proposed.** This design covers two pieces of work in order: make the step budget a policy that long-running commands can lift, then add one optimization layer that every direct backend shares. The [benchmark suite](../../bench/README.md) supplies the evidence and the acceptance gates.
+**Command budget policy implemented and measured. Shared optimization remains proposed.** This design covers two pieces of work in order: make the step budget a policy that long-running commands can lift, then add one optimization layer that every direct backend shares. The [benchmark suite](../../bench/README.md) supplies the evidence and the acceptance gates.
 
 The [implementation review](budgets-and-optimization-review.md) records the counterexamples, recommended policy decisions and qualification gates for the [planned advances](../roadmap.md#execution-budgets-and-shared-optimization).
 
@@ -15,7 +15,7 @@ Medians of seven runs of the four `bench/` programs, in seconds. Every checksum 
 | `xorshift` | 0.135 | 1.364 | 0.217 | 0.826 |
 | `sieve` | 0.147 | 0.674 | 0.326 | 1.741 |
 
-`bench/kf/mandelbrot-par.kf` runs the same kernel as two tasks. It passes `kforth check` and fails with `instruction budget exceeded` on `native` and on all three native-direct targets. With `STEP_LIMIT` raised in a private copy of the compiler, single runs on a two-core x86-64 Linux VM gave:
+`bench/kf/mandelbrot-par.kf` runs the same kernel as two tasks. In the original baseline it passed `kforth check` and failed with `instruction budget exceeded` on `native` and on all three native-direct targets. With `STEP_LIMIT` raised in a private copy of the compiler, single runs on a two-core x86-64 Linux VM gave:
 
 | Run | Time |
 | --- | ---: |
@@ -59,7 +59,7 @@ Each gate in this document reads from that output:
 
 Limits of the suite as it stands:
 
-- The frozen reports contain one private high-limit observation per setting. The strict runner now alternates paired worker settings over repeated rounds. The public build still exhausts its budget on this program.
+- The frozen reports contain one private high-limit observation per setting. The strict runner now alternates paired worker settings over repeated rounds. The command now completes by default. See the [policy and measured ratios](../evaluations/command-budgets.md).
 - All workloads are `i32` loops and one byte buffer. Strings, records, sequences, maps and channels are not measured.
 - The cloud VM numbers vary by 10 to 30 percent between runs. Judge a gate by the ratio within one run on one machine, never across result files.
 - Timings include process startup, which is a few milliseconds against runs of 0.1 seconds or more.
@@ -84,6 +84,8 @@ The limit exists for sessions where a runaway program holds something the user n
 4. Two workers on independent work approach twice the throughput of one.
 
 ### Design
+
+The following B1–B4 text preserves the proposal. The [implemented policy](../evaluations/command-budgets.md) records command-only overrides, exact fault sites and the worker-credit bound.
 
 **B1 · Budget as policy.** Replace the constants with a `Limits` value chosen by the driver and written into the artifact.
 

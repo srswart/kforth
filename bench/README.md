@@ -24,7 +24,7 @@ KFORTH="$PWD/target/release/kforth" python3 bench/run.py --strict --json /tmp/be
 
 The default exploratory mode prints failures and exits successfully after completing the suite. Strict mode exits 1 if any required observation fails and writes `bench-results.json` in the current directory unless you supply `--json PATH`. Rust is a required reference. Python runs once per workload unless you pass `--no-python`. JSON records the compiler digest, source digests, host, tool versions, arguments, trial order, elapsed nanoseconds, outputs and verdicts. Sample times include process startup. Build times are recorded separately.
 
-`--par` adds paired zero- and two-permit runs of the same compiled task program. The runner reverses the order on alternate rounds. Set `--par-runs N` to override the default of `--runs` rounds. A failed case keeps its first failure and ends sampling for that setting. Other cases continue. The shipped task budget currently exhausts on this workload, so a strict run with `--par` should exit 1. Use `--timeout` and `--build-timeout` to bound each operation in seconds.
+`--par` adds paired zero- and two-permit runs of the same compiled task program. The runner reverses the order on alternate rounds. Set `--par-runs N` to override the default of `--runs` rounds. A failed case keeps its first failure and ends sampling for that setting. Other cases continue. With default command settings both bands complete. Pass `--kforth-args=--steps=100000` to reproduce the bounded failure. Use `--timeout` and `--build-timeout` to bound each operation in seconds.
 
 For `--targets wasi,wasm,wasm-direct`, install Wasmtime and Node. The WASI command runs through Wasmtime. The module targets expose a temporary export that calls the same `main` and use the V8 loader shared with `tests/perf`. The supplied sources and three original host reports are preserved at `b8a81d3`. [Control results and reproduction commands](../docs/evaluations/budget-controls.md)
 
@@ -52,7 +52,7 @@ The three integer workloads match hand-written Rust because the native target ge
 
 ## Concurrency
 
-`kf/mandelbrot-par.kf` runs the same `band` word as two tasks. It passes `kforth check` and fails at run time with `instruction budget exceeded`. Any program that uses tasks is metered: each kforth instruction calls `tasks::tick()` and the whole execution shares 100,000 steps and 64 task starts. This workload needs about 4.8 billion steps.
+`kf/mandelbrot-par.kf` runs the same `band` word as two tasks. The frozen pre-policy build passed checking and exhausted its shared 100,000-step allowance. The command now defaults to unlimited steps and starts. This workload needs about 4.8 billion steps.
 
 With `STEP_LIMIT` raised in a private copy of the compiler (not in this repository), the same program gave these single-run times on the same VM:
 
@@ -67,3 +67,5 @@ With `STEP_LIMIT` raised in a private copy of the compiler (not in this reposito
 The private inline task sample took about 170 times the sequential time. Dispatch, task ownership and instruction charging all changed between these runs. The two-permit sample also added scheduling and contention. Measuring the cost of charging alone requires running the same task program, at the same worker count, with the counter enabled and disabled.
 
 Workers cannot spawn tasks or use channels, so message-passing benchmarks such as a thread ring are not expressible today.
+
+Use `python3 bench/command_budgets.py --targets native,arm64-macos-direct --rounds 3 --json /tmp/policy.json` for the paired finite, unlimited and sequential control. [Measured distributions and decisions](../docs/evaluations/command-budgets.md)

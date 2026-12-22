@@ -369,6 +369,8 @@ Completed. [Results, cancellation counterexample and reproduction commands](eval
 
 **Command policy and bounded-host qualification**
 
+Implemented. [Command behavior, bounded-host results and performance decisions](evaluations/command-budgets.md). Finite overhead exceeds the 1.30× goal on the measured targets.
+
 - [ADV-RUNTIME-014 · Select budget policy at the command or host entry](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-014.md)
 - [ADV-BACKEND-021 · Charge straight-line paths while preserving the first failure](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-021.md)
 - [ADV-RUNTIME-015 · Account for worker-local step allowances across task exits](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-015.md)

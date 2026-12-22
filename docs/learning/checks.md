@@ -658,3 +658,7 @@ Run the [offline kit exercise](arm64-delivery.md) and compare the old, failed an
 ## T75 and D75 · Linux status, results and shift bounds
 
 Run the [Linux word exercise](linux-native-direct.md) and compare the ABI sentinel, trap and valid shift with the [worked answers](linux-native-direct-answers.md).
+
+## T76 and D76 · Command charge sites and worker credit
+
+Run the [command budget exercise](budget-policy.md). At step three, division sees a zero divisor. At a limit of two, the charge for division fails first. In D76 the blocked parent still owns its credit. Waiting for it could deadlock. The [worked answers](budget-policy-answers.md) trace the shared pool and the unwind control.
