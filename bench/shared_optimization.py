@@ -14,13 +14,19 @@ import run
 
 def measure(args, work, report):
     reference = "wasm" if args.direct == "wasm-direct" else "native"
+    variants = [("zero", args.direct, ["--opt=0"], None),
+                ("one", args.direct, ["--opt=1"], None),
+                ("reference", reference, [], None)]
+    variants.extend((label, args.direct, ["--opt=1"], cli) for label, cli in args.stage)
     for name, expected in run.EXPECTED.items():
         cases = {}
-        for label, target, flags in [("zero", args.direct, ["--opt=0"]), ("one", args.direct, ["--opt=1"]),
-                                     ("reference", reference, [])]:
+        for index, (label, target, flags, cli) in enumerate(variants):
+            # Different compiler revisions can publish under the same cache key.
+            build_dir = work / str(index)
+            build_dir.mkdir(exist_ok=True)
             args.extra = flags
             for build_kind in ("clean", "warm"):
-                command = run.build(name, target, work, args, report)
+                command = run.build(name, target, build_dir, args, report, compiler=cli)
                 row = report["builds"][-1]
                 row.update(level=label, build_kind=build_kind)
                 if command is None:
@@ -39,6 +45,11 @@ def measure(args, work, report):
                 report["rss"].append(rss)
         hashes = {r["level"]: r["artifact_sha256"] for r in report["builds"]
                   if r["workload"] == name and r["status"] == "ok"}
+        if args.stage:
+            for label, command in cases.items():
+                row = run.sample(command, expected, None, args.timeout)
+                row.update(workload=name, level=label, artifact_sha256=hashes[label])
+                report["warmups"].append(row)
         times = {label: [] for label in cases}
         for trial in range(args.rounds):
             order = list(cases)
@@ -57,8 +68,8 @@ def measure(args, work, report):
     negative = run.sample([sys.executable, "-c", "print(0)"], 1, None, args.timeout)
     report["negative"] = negative
     correct = negative["status"] == "wrong_checksum" and all(
-        row["status"] == "ok" for row in report["builds"] + report["samples"] + report.get("rss", []))
-    report["correct"] = correct and len(report["samples"]) == len(run.EXPECTED) * 3 * args.rounds
+        row["status"] == "ok" for row in report["builds"] + report["samples"] + report.get("rss", []) + report.get("warmups", []))
+    report["correct"] = correct and len(report["samples"]) == len(run.EXPECTED) * len(variants) * args.rounds
     report["gate"] = ("unqualified-emulation" if args.emulated else
                       "observational" if reference == "wasm" else
                       "pass" if report["correct"] and all(k["ratio"] <= report["threshold"] for k in report["kernels"].values())
@@ -72,6 +83,8 @@ def main():
     p.add_argument("--rounds", type=int, default=3)
     p.add_argument("--release-gate", action="store_true", help="apply the 2.5x native ceiling and collect per-artifact peak RSS")
     p.add_argument("--emulated", action="store_true")
+    p.add_argument("--stage", action="append", nargs=2, default=[], metavar=("LABEL","COMPILER"),
+                   help="interleave an earlier level-one compiler; include one verified warmup per artifact")
     args = p.parse_args()
     if args.rounds < 1:
         p.error("rounds must be positive")
@@ -83,6 +96,15 @@ def main():
                   rustc=run.invoke([run.tool("RUSTC","rustc"),"-Vv"],timeout=10)["stdout"],
                   node=run.invoke(["node","--version"],timeout=10)["stdout"].strip() if args.direct=="wasm-direct" else None,
                   workers=os.environ.get("KFORTH_WORKERS"), builds=[], samples=[], kernels={})
+    if args.stage:
+        report["stages"] = {}
+        report["warmups"] = []
+        for label, path in args.stage:
+            if label in {"one", "zero", "reference"} or label in report["stages"]:
+                p.error(f"duplicate or reserved stage label: {label}")
+            if not Path(path).is_absolute() or not os.access(path, os.X_OK) or not Path(path).is_file():
+                p.error(f"stage compiler must be an absolute executable path: {path}")
+            report["stages"][label] = run.digest(path)
     report["threshold"] = 2.5 if args.release_gate else 5
     if args.release_gate:
         report["rss"] = []

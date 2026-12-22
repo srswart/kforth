@@ -47,7 +47,7 @@ def tool(variable, default):
     return os.path.abspath(found) if found else value
 
 
-def build(name, target, work, args, report):
+def build(name, target, work, args, report, *, compiler=None):
     source = HERE / "kf" / (name + ".kf")
     if target == "python":
         return [sys.executable, HERE / "python" / (name + ".py")]
@@ -60,7 +60,7 @@ def build(name, target, work, args, report):
             wrapper = work / (name + "-export.kf")
             wrapper.write_bytes(source.read_bytes() + b"\nexport : bench-run ( -- i32 ) main ;\n")
             source = wrapper
-        command = [tool("KFORTH", "kforth"), "build", source, "--target", target, *args.extra]
+        command = [compiler or tool("KFORTH", "kforth"), "build", source, "--target", target, *args.extra]
     record = invoke(command, timeout=args.build_timeout, cwd=work)
     record.update(workload=name, target=target, source_sha256=digest(source))
     report["builds"].append(record)
