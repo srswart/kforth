@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -155,8 +156,15 @@ def main():
     parser.add_argument("only", nargs="*", metavar="workload")
     args = parser.parse_args()
     args.targets = args.targets.split(",")
-    args.extra = shlex.split(args.kforth_args)
+    try:
+        args.extra = shlex.split(args.kforth_args)
+    except ValueError as e:
+        parser.error(str(e))
+    if any(flag == "--target" or flag.startswith("--target=") for flag in args.extra):
+        parser.error("select build targets with --targets")
     args.par_runs = args.runs if args.par_runs is None else args.par_runs
+    if not all(map(math.isfinite, (args.timeout, args.build_timeout))):
+        parser.error("timeouts must be finite")
     if min(args.runs, args.par_runs, args.timeout, args.build_timeout) <= 0:
         parser.error("run counts and timeouts must be positive")
     if set(args.only) - EXPECTED.keys() or any(t in ("", "rust", "python") for t in args.targets):

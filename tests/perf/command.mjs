@@ -2,5 +2,5 @@
 import { readFileSync } from 'node:fs';
 import { instantiate } from './measure.mjs';
 
-const instance = instantiate(readFileSync(process.argv[2]));
+const instance = instantiate(new WebAssembly.Module(readFileSync(process.argv[2])));
 console.log(instance.exports['bench-run']());

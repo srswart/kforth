@@ -33,8 +33,8 @@ export function verify(results, pairs, expected) {
     }
 }
 
-export function instantiate(bytes) {
-    return new WebAssembly.Instance(bytes instanceof WebAssembly.Module ? bytes : new WebAssembly.Module(bytes));
+export function instantiate(module) {
+    return new WebAssembly.Instance(module);
 }
 
 export function measure(bytes, name) {
@@ -42,7 +42,7 @@ export function measure(bytes, name) {
     const a = Int32Array.from(pairs, pair => pair[0]);
     const b = Int32Array.from(pairs, pair => pair[1]);
     const [module, compile] = timed(() => new WebAssembly.Module(bytes));
-    const [instance, instantiate] = timed(() => new WebAssembly.Instance(module));
+    const [instance, instantiate] = timed(() => instantiate(module));
     const fn = instance.exports[workloads[name]];
     const [first, firstCall] = timed(() => fn(a[0], b[0]));
     assert.equal(first, expected[0]);
