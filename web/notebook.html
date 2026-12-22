@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>How many pins are left? · kforth notebook</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./notebook.css" />
+    <script type="module" src="./notebook.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="top">
+        <a href="#start" class="brand" aria-label="kforth notebook"
+          ><span class="brandmark" aria-hidden="true">≋</span>kforth</a
+        ><span class="section-name">Learning notebook</span
+        ><span id="engine" role="status">Loading engine…</span>
+      </div>
+    </header>
+    <main id="start">
+      <div class="cover">
+        <div class="cover-text">
+          <span class="overline">Bowling · One rack</span>
+          <h1>How many pins<br /> are <em>left?</em></h1>
+          <p>
+            Seven pins fall. Turn that small problem into a word, test a
+            proposed change, and run your word as WebAssembly.
+          </p>
+        </div>
+        <figure
+          class="lane"
+          aria-label="Opening roll, ten pins to start and seven knocked down"
+        >
+          <div class="lane-lines"></div>
+          <div class="pin p1"></div>
+          <div class="pin p2"></div>
+          <div class="pin p3"></div>
+          <div class="ball"><i></i></div>
+          <figcaption>
+            <span>Opening roll</span><b>7 <small>/ 10</small></b>
+          </figcaption>
+        </figure>
+      </div>
+      <div class="layout">
+        <aside>
+          <nav aria-label="Notebook contents">
+            <h2>In this notebook</h2>
+            <a href="#order">Stack order</a><a href="#word">Your first word</a
+            ><a href="#tests">Test an edge</a
+            ><a href="#review">Review a proposal</a
+            ><a href="#loans">Borrow a buffer</a
+            ><a href="#wasm">Export to Wasm</a>
+          </nav>
+          <button id="run-all" disabled>↻ &nbsp; Run from start</button>
+          <p id="progress" role="status">0 of 6 cells run</p>
+        </aside>
+        <article>
+          <section id="order">
+            <h2>Which number comes first?</h2>
+            <p>
+              Each run starts with an empty stack. The rightmost item is on top. Predict what <code>-</code> will
+              leave, run the cell, then reverse the two numbers to calculate the
+              standing pins.
+            </p>
+            <div class="cell">
+              <label for="expr">Stack expression</label
+              ><textarea id="expr" rows="1" spellcheck="false">7 10 -</textarea
+              ><button class="run" disabled>Run cell</button
+              ><output aria-live="polite"></output>
+            </div>
+            <details>
+              <summary>Read the stack</summary>
+              <p>
+                Each number goes on top. Subtraction takes the upper two numbers
+                and subtracts the top from the one below. The first expression
+                leaves −3. Reversing the numbers leaves 3.
+              </p>
+            </details>
+          </section>
+          <section id="word">
+            <h2>Give the idea a name</h2>
+            <p>
+              A Forth word gives a calculation a name you can reuse. The stack
+              effect <code>( i32 -- i32 )</code> says this word consumes one
+              integer and returns one. Try the definition with seven fallen
+              pins, then with ten.
+            </p>
+            <div class="cell">
+              <label for="definition">Word definition</label
+              ><textarea id="definition" rows="2" spellcheck="false">
+: pins-left ( i32 -- i32 ) 10 swap - ;</textarea
+              ><label for="example">Try the word</label
+              ><textarea id="example" rows="1" spellcheck="false">
+7 pins-left</textarea
+              ><button class="run" disabled>Run cell</button
+              ><output aria-live="polite"></output>
+            </div>
+            <details>
+              <summary>Walk through the word</summary>
+              <p>
+                Starting with 7, pushing 10 gives [7, 10].
+                <code>swap</code> gives [10, 7]. Subtraction leaves [3]. This
+                definition supplies the word used in the later cells.
+              </p>
+            </details>
+          </section>
+          <section id="tests">
+            <h2>Test the edge of the rack</h2>
+            <p>
+              Inside an assertion, the left side runs and the right side names
+              the stack you expect. Add a case for a strike. Then change its
+              expected answer to see a failure.
+            </p>
+            <div class="cell">
+              <label for="assertions">Executable assertions</label
+              ><textarea id="assertions" rows="4" spellcheck="false">
+test: rack
+  T{ 7 pins-left -> 3 }T
+  T{ 0 pins-left -> 10 }T ;</textarea
+              ><button class="run" disabled>Run tests</button
+              ><output aria-live="polite"></output>
+            </div>
+            <details>
+              <summary>Try a boundary case</summary>
+              <p>
+                Insert <code>T{ 10 pins-left -> 0 }T</code> before the
+                semicolon. Changing 0 to 1 should produce a failure with the
+                actual stack.
+              </p>
+            </details>
+          </section>
+          <section id="review">
+            <h2>Can a passing proposal be wrong?</h2>
+            <p>
+              Seven pins are already down. An impossible roll should return −2
+              and leave the rack untouched. Review this prepared candidate as
+              you would an AI suggestion. Run its status check, then also check
+              the stored pin count.
+            </p>
+            <div class="cell">
+              <label for="candidate">Example proposal · editable</label
+              ><textarea id="candidate" rows="6" spellcheck="false">
+: roll ( i32 -- i32 )
+  dup 0< over down @ pins-left > or IF
+    down @ + down ! -2
+  ELSE
+    down @ + down ! 0
+  THEN ;</textarea
+              >
+              <label class="toggle"
+                ><input id="observe" type="checkbox" /> Also check the stored
+                pins</label
+              >
+              <details>
+                <summary>Show setup and assertion</summary>
+                <pre id="review-spec"></pre>
+              </details>
+              <button class="run" disabled>Test proposal</button
+              ><output aria-live="polite"></output>
+            </div>
+            <details>
+              <summary>Explain the failure and repair</summary>
+              <p>
+                The status is −2, but the rejected roll writes 11 into
+                <code>down</code>. In the first branch, replace
+                <code>down @ + down ! -2</code> with <code>drop -2</code>, then
+                rerun both checks. The accepted branch should still update the
+                rack.
+              </p>
+            </details>
+          </section>
+          <section id="loans">
+            <h2>Who still holds the buffer?</h2>
+            <p>
+              A buffer has an owner. <code>&amp;</code> creates a shared loan,
+              and <code>&gt;R</code> moves that loan to the return stack.
+              Predict what happens when <code>drop</code> tries to discard the
+              owner. The checker can answer before the program runs.
+            </p>
+            <div class="cell">
+              <label for="loan">Ownership experiment</label
+              ><textarea id="loan" rows="1" spellcheck="false">
+4 buffer &amp; &gt;R drop</textarea
+              ><button class="run" disabled>Check and run</button
+              ><output aria-live="polite"></output>
+            </div>
+            <details>
+              <summary>Trace and repair the loan</summary>
+              <p>
+                Immediately before the final token the data stack holds the
+                owner and the return stack holds its loan. Replace the final
+                <code>drop</code> with <code>R&gt; len nip</code>. Reading the
+                length consumes the loan. Now the owner can be discarded and 4
+                remains.
+              </p>
+            </details>
+          </section>
+          <section id="wasm">
+            <h2>Take your word to WebAssembly</h2>
+            <p>
+              Compile your current word and call its exported wrapper in a fresh
+              Wasm instance. Change the argument and call it again. The module
+              can be downloaded and used outside this notebook.
+            </p>
+            <div class="cell">
+              <label>Export wrapper</label>
+              <pre>export : remaining ( i32 -- i32 ) pins-left ;</pre>
+              <label for="arg">Fallen pins · i32</label
+              ><input
+                id="arg"
+                type="number"
+                value="7"
+                step="1"
+                min="-2147483648"
+                max="2147483647"
+                required
+              />
+              <div class="actions">
+                <button class="run" disabled>Compile and call</button
+                ><a id="download" download="bowling.wasm" hidden
+                  >Download Wasm</a
+                >
+              </div>
+              <output aria-live="polite"></output>
+            </div>
+            <details>
+              <summary>Continue in the terminal cockpit</summary>
+              <p>
+                Run <code>kforth init bowling</code>. Download
+                <a id="source" download="main.kf">your project source</a> and
+                use it as <code>bowling/main.kf</code>. From that directory run
+                <code>kforth test --project .</code>, then
+                <code>kforth cockpit --project .</code>. The project includes
+                your current word, assertions and proposal with the stored-pin
+                check.
+              </p>
+            </details>
+          </section>
+        </article>
+      </div>
+    </main>
+  </body>
+</html>

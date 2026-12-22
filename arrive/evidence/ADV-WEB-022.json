@@ -1,0 +1,15 @@
+[
+  {
+    "file": "web/notebook.js",
+    "quote": "function checked(reply) {",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "After a successful run of 123, the browser engine rejected the buffer loan and still included [123] in the error reply. Rendering that stack as the result of the rejected cell would show a value from a different experiment.",
+    "evidence": "Offline notebook replay and the browser engine observation recorded in the lesson.",
+    "advance": "ADV-WEB-022",
+    "serves": {
+      "advance": "ADV-WEB-022",
+      "question": 3
+    }
+  }
+]

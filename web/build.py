@@ -1,4 +1,4 @@
-"""Build the self-contained playground under target/playground."""
+"""Build the static playground and notebook, plus their single-file editions."""
 from base64 import b64encode
 import json
 from pathlib import Path
@@ -10,26 +10,26 @@ WEB = Path(__file__).resolve().parent
 OUT = WEB.parent / "target" / "playground"
 
 
-def standalone(module):
+def standalone(module, page="index", entry="app", stylesheet="style", output="kforth"):
     """Keep the normal ES modules, resolving each dependency to an embedded URL."""
     def url(mime, data):
         return f"data:{mime};base64,{b64encode(data).decode('ascii')}"
 
-    html = (OUT / "index.html").read_text(encoding="utf-8")
+    html = (OUT / f"{page}.html").read_text(encoding="utf-8")
     for image in WEB.glob("*.svg"):
         html = html.replace(f"./{image.name}", url("image/svg+xml", image.read_bytes()))
-    html = html.replace("./style.css", url("text/css", (WEB / "style.css").read_bytes()))
-    app = (WEB / "app.js").read_text(encoding="utf-8")
+    html = html.replace(f"./{stylesheet}.css", url("text/css", (WEB / f"{stylesheet}.css").read_bytes()))
+    app = (WEB / f"{entry}.js").read_text(encoding="utf-8")
     for file in WEB.glob("*.js"):
-        if file.name == "app.js":
+        if f"./{file.name}" not in app:
             continue
         js = file.read_text(encoding="utf-8")
         if file.name == "engine.js":
             js = js.replace("./kforth.wasm", url("application/wasm", module.read_bytes()))
         app = app.replace(f"./{file.name}", url("text/javascript", js.encode()))
-    html = html.replace('<script type="module" src="./app.js"></script>',
+    html = html.replace(f'<script type="module" src="./{entry}.js"></script>',
                         f'<script type="module">{app}</script>')
-    (OUT.parent / "kforth.html").write_text(html, encoding="utf-8")
+    (OUT.parent / f"{output}.html").write_text(html, encoding="utf-8")
 
 
 def build():
@@ -72,9 +72,11 @@ def build():
     index.write_text(index.read_text(encoding="utf-8").replace("<!--library-demo-->", payload),
                      encoding="utf-8")
     notice = (WEB.parent / "src/bindings/NOTICE").read_text(encoding="utf-8")
-    with (OUT / "index.html").open("a", encoding="utf-8") as html:
-        html.write(f"\n<!--\n{notice}\n-->\n")
+    for page in ("index.html", "notebook.html"):
+        with (OUT / page).open("a", encoding="utf-8") as html:
+            html.write(f"\n<!--\n{notice}\n-->\n")
     standalone(module)
+    standalone(module, "notebook", "notebook", "notebook", "kforth-notebook")
     print(f"Built {OUT} ({module.stat().st_size:,} bytes of Wasm)")
 
 

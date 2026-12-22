@@ -411,3 +411,7 @@ The [technical direction](tech-direction/native-loop-efficiency.md) records the 
 - [ADV-HOSTS-027 · Isolate Buffer costs in the sieve workload](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-027.md)
 - [ADV-RUNTIME-016 · Specialize the measured Buffer path or record deferral](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-016.md)
 - [ADV-HOSTS-028 · Requalify native loop performance and per-target defaults](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-028.md)
+
+## Browser learning notebook pilot
+
+The [one-rack lesson](learning/bowling-notebook.md) runs locally or from a static site. [ADV-WEB-022](../arrive/systems/081-freecast-core/advances/ADV-WEB-022.md) records the pilot and its offline replay.

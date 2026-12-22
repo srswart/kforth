@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-22T09:47:03.941392+00:00'
+  updated_at: '2026-12-22T13:17:31.334158+00:00'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -1880,3 +1880,14 @@ passes:
             owner: 081-freecast
             dependencies: ["ADV-RUNTIME-016", "ADV-HOSTS-026"]
             notes: "Each direct target receives a release decision supported by production measurements, correctness evidence and documented hardware limits."
+      - id: phase-learning-notebook-pilot
+        title: Browser learning notebook pilot
+        order: 53
+        items:
+          - id: ADV-WEB-022
+            advance_id: ADV-WEB-022
+            title: Deliver the live one-rack bowling notebook
+            status: done
+            owner: 081-freecast
+            dependencies: [ADV-WEB-021]
+            notes: "One offline lesson exercises the real browser engine, proposal review and compiled Wasm export."
