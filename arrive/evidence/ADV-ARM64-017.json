@@ -1,0 +1,15 @@
+[
+  {
+    "file": "tests/bench/optimization.py",
+    "quote": "    compare(\"signed power quotient\",body,-5,range(7))",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I first counted the five written words and expected five steps to succeed. Both levels exhausted at byte 40 with five steps. The variable name calls its address-producing word. Six steps return -5.",
+    "evidence": "arrive/evidence/native-loop-efficiency/macos-boundaries.json, signed power quotient",
+    "advance": "ADV-ARM64-017",
+    "serves": {
+      "advance": "ADV-ARM64-017",
+      "question": 4
+    }
+  }
+]

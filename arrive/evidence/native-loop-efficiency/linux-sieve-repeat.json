@@ -1,0 +1,93 @@
+{
+  "target": "arm64-linux-direct",
+  "sha256": {
+    "baseline": "a99247c06591a38a76b2095fe1c14b633b511539952048d5ddcf63856f181f05",
+    "one": "6dcbeb920ac0ebae43acbe2e787adc0d39d98eee1652999f16afb5f18bc87830"
+  },
+  "samples": [
+    {
+      "trial": -1,
+      "level": "one",
+      "checksum": 2354940,
+      "elapsed_ns": 438852292
+    },
+    {
+      "trial": -1,
+      "level": "baseline",
+      "checksum": 2354940,
+      "elapsed_ns": 435531292
+    },
+    {
+      "trial": 0,
+      "level": "baseline",
+      "checksum": 2354940,
+      "elapsed_ns": 443301250
+    },
+    {
+      "trial": 0,
+      "level": "one",
+      "checksum": 2354940,
+      "elapsed_ns": 432678917
+    },
+    {
+      "trial": 1,
+      "level": "one",
+      "checksum": 2354940,
+      "elapsed_ns": 438765125
+    },
+    {
+      "trial": 1,
+      "level": "baseline",
+      "checksum": 2354940,
+      "elapsed_ns": 440842959
+    },
+    {
+      "trial": 2,
+      "level": "baseline",
+      "checksum": 2354940,
+      "elapsed_ns": 447863084
+    },
+    {
+      "trial": 2,
+      "level": "one",
+      "checksum": 2354940,
+      "elapsed_ns": 473021792
+    },
+    {
+      "trial": 3,
+      "level": "one",
+      "checksum": 2354940,
+      "elapsed_ns": 449685667
+    },
+    {
+      "trial": 3,
+      "level": "baseline",
+      "checksum": 2354940,
+      "elapsed_ns": 441314334
+    },
+    {
+      "trial": 4,
+      "level": "baseline",
+      "checksum": 2354940,
+      "elapsed_ns": 439384958
+    },
+    {
+      "trial": 4,
+      "level": "one",
+      "checksum": 2354940,
+      "elapsed_ns": 446376583
+    },
+    {
+      "trial": 5,
+      "level": "one",
+      "checksum": 2354940,
+      "elapsed_ns": 445988333
+    },
+    {
+      "trial": 5,
+      "level": "baseline",
+      "checksum": 2354940,
+      "elapsed_ns": 442892875
+    }
+  ]
+}

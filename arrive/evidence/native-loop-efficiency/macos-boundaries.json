@@ -1,0 +1,517 @@
+{
+  "target": "arm64-macos-direct",
+  "commands": [
+    {
+      "case": "shift -1",
+      "steps": null,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 23: shift count must be in 0..31\n"
+    },
+    {
+      "case": "shift 0",
+      "steps": null,
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "case": "shift 13",
+      "steps": null,
+      "exit": 0,
+      "stdout": "8192\n",
+      "stderr": ""
+    },
+    {
+      "case": "shift 31",
+      "steps": null,
+      "exit": 0,
+      "stdout": "-2147483648\n",
+      "stderr": ""
+    },
+    {
+      "case": "shift 32",
+      "steps": null,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 23: shift count must be in 0..31\n"
+    },
+    {
+      "case": "-2147483648 -1 /",
+      "steps": null,
+      "exit": 0,
+      "stdout": "-2147483648\n",
+      "stderr": ""
+    },
+    {
+      "case": "-7 4 3 */",
+      "steps": null,
+      "exit": 0,
+      "stdout": "-9\n",
+      "stderr": ""
+    },
+    {
+      "case": "2147483647 1 +",
+      "steps": null,
+      "exit": 0,
+      "stdout": "-2147483648\n",
+      "stderr": ""
+    },
+    {
+      "case": "3 7 swap -",
+      "steps": null,
+      "exit": 0,
+      "stdout": "4\n",
+      "stderr": ""
+    },
+    {
+      "case": "3 >r 7 r> -",
+      "steps": null,
+      "exit": 0,
+      "stdout": "4\n",
+      "stderr": ""
+    },
+    {
+      "case": "3 7 swap - drop 42",
+      "steps": null,
+      "exit": 0,
+      "stdout": "42\n",
+      "stderr": ""
+    },
+    {
+      "case": "discarded trap",
+      "steps": null,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 22: division by zero\n"
+    },
+    {
+      "case": "branch 0",
+      "steps": 0,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 84: instruction budget exceeded\n"
+    },
+    {
+      "case": "branch 0",
+      "steps": 1,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 86: instruction budget exceeded\n"
+    },
+    {
+      "case": "branch 0",
+      "steps": 2,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 45: instruction budget exceeded\n"
+    },
+    {
+      "case": "branch 0",
+      "steps": 3,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 57: instruction budget exceeded\n"
+    },
+    {
+      "case": "branch 0",
+      "steps": 4,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 59: instruction budget exceeded\n"
+    },
+    {
+      "case": "branch 0",
+      "steps": 5,
+      "exit": 0,
+      "stdout": "9\n",
+      "stderr": ""
+    },
+    {
+      "case": "branch 1",
+      "steps": 0,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 84: instruction budget exceeded\n"
+    },
+    {
+      "case": "branch 1",
+      "steps": 1,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 86: instruction budget exceeded\n"
+    },
+    {
+      "case": "branch 1",
+      "steps": 2,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 45: instruction budget exceeded\n"
+    },
+    {
+      "case": "branch 1",
+      "steps": 3,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 48: instruction budget exceeded\n"
+    },
+    {
+      "case": "branch 1",
+      "steps": 4,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 17: instruction budget exceeded\n"
+    },
+    {
+      "case": "branch 1",
+      "steps": 5,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 52: instruction budget exceeded\n"
+    },
+    {
+      "case": "branch 1",
+      "steps": 6,
+      "exit": 0,
+      "stdout": "2\n",
+      "stderr": ""
+    },
+    {
+      "case": "nested hidden depth",
+      "steps": null,
+      "exit": 0,
+      "stdout": "12\n",
+      "stderr": ""
+    },
+    {
+      "case": "contract through two calls",
+      "steps": null,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 27: precondition failed\ncalled at byte 70\n"
+    },
+    {
+      "case": "signed power quotient",
+      "steps": 0,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 32: instruction budget exceeded\n"
+    },
+    {
+      "case": "signed power quotient",
+      "steps": 1,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 0: instruction budget exceeded\n"
+    },
+    {
+      "case": "signed power quotient",
+      "steps": 2,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 34: instruction budget exceeded\n"
+    },
+    {
+      "case": "signed power quotient",
+      "steps": 3,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 36: instruction budget exceeded\n"
+    },
+    {
+      "case": "signed power quotient",
+      "steps": 4,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 38: instruction budget exceeded\n"
+    },
+    {
+      "case": "signed power quotient",
+      "steps": 5,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 40: instruction budget exceeded\n"
+    },
+    {
+      "case": "signed power quotient",
+      "steps": 6,
+      "exit": 0,
+      "stdout": "-5\n",
+      "stderr": ""
+    },
+    {
+      "case": "dynamic zero divisor",
+      "steps": 0,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 31: instruction budget exceeded\n"
+    },
+    {
+      "case": "dynamic zero divisor",
+      "steps": 1,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 33: instruction budget exceeded\n"
+    },
+    {
+      "case": "dynamic zero divisor",
+      "steps": 2,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 0: instruction budget exceeded\n"
+    },
+    {
+      "case": "dynamic zero divisor",
+      "steps": 3,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 35: instruction budget exceeded\n"
+    },
+    {
+      "case": "dynamic zero divisor",
+      "steps": 4,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 37: instruction budget exceeded\n"
+    },
+    {
+      "case": "dynamic zero divisor",
+      "steps": 5,
+      "exit": 101,
+      "stdout": "",
+      "stderr": "byte 37: division by zero\n"
+    }
+  ],
+  "disassembly": {
+    "xorshift": {
+      "shift": [
+        "00000001000007fc\tlsl\tw23, w20, #13",
+        "0000000100000804\tlsr\tw23, w20, #17",
+        "000000010000080c\tlsl\tw23, w20, #5",
+        "00000001000008a8\tlsl\tw21, w19, #13",
+        "00000001000008b0\tlsr\tw21, w20, #17",
+        "00000001000008b8\tlsl\tw21, w19, #5"
+      ],
+      "guard": []
+    },
+    "dynamic": {
+      "shift": [],
+      "guard": [
+        "0000000100000824\tbl\t_kf_bad_shift"
+      ]
+    },
+    "power divisor": [
+      "0000000100000818\tsmull\tx9, w9, w10",
+      "000000010000081c\tasr\tx10, x9, #63",
+      "0000000100000824\tasr\tx9, x9, #2"
+    ],
+    "dynamic divisor": [
+      "0000000100000880\tsmull\tx9, w9, w10",
+      "000000010000089c\tsdiv\tx11, x9, x10"
+    ]
+  },
+  "compiled_tests": [
+    {
+      "input": "--project",
+      "report": "1 passed, 0 failed"
+    },
+    {
+      "input": "--bundle",
+      "report": "1 passed, 0 failed"
+    }
+  ],
+  "supplemental": [
+    {
+      "fixture": "buffer",
+      "level": 0,
+      "trial": 0,
+      "workers": 0,
+      "elapsed_ns": 3158625,
+      "checksum": 42
+    },
+    {
+      "fixture": "buffer",
+      "level": 1,
+      "trial": 0,
+      "workers": 0,
+      "elapsed_ns": 2495042,
+      "checksum": 42
+    },
+    {
+      "fixture": "buffer",
+      "level": 1,
+      "trial": 1,
+      "workers": 0,
+      "elapsed_ns": 2200042,
+      "checksum": 42
+    },
+    {
+      "fixture": "buffer",
+      "level": 0,
+      "trial": 1,
+      "workers": 0,
+      "elapsed_ns": 1974875,
+      "checksum": 42
+    },
+    {
+      "fixture": "buffer",
+      "level": 0,
+      "trial": 2,
+      "workers": 0,
+      "elapsed_ns": 2563958,
+      "checksum": 42
+    },
+    {
+      "fixture": "buffer",
+      "level": 1,
+      "trial": 2,
+      "workers": 0,
+      "elapsed_ns": 2316250,
+      "checksum": 42
+    },
+    {
+      "fixture": "direct-records",
+      "level": 0,
+      "trial": 0,
+      "workers": 0,
+      "elapsed_ns": 3093958,
+      "checksum": 73
+    },
+    {
+      "fixture": "direct-records",
+      "level": 1,
+      "trial": 0,
+      "workers": 0,
+      "elapsed_ns": 2587042,
+      "checksum": 73
+    },
+    {
+      "fixture": "direct-records",
+      "level": 1,
+      "trial": 1,
+      "workers": 0,
+      "elapsed_ns": 2217833,
+      "checksum": 73
+    },
+    {
+      "fixture": "direct-records",
+      "level": 0,
+      "trial": 1,
+      "workers": 0,
+      "elapsed_ns": 2102208,
+      "checksum": 73
+    },
+    {
+      "fixture": "direct-records",
+      "level": 0,
+      "trial": 2,
+      "workers": 0,
+      "elapsed_ns": 2257209,
+      "checksum": 73
+    },
+    {
+      "fixture": "direct-records",
+      "level": 1,
+      "trial": 2,
+      "workers": 0,
+      "elapsed_ns": 2487458,
+      "checksum": 73
+    },
+    {
+      "fixture": "direct-tasks",
+      "level": 0,
+      "trial": 0,
+      "workers": 0,
+      "elapsed_ns": 2989000,
+      "checksum": 500
+    },
+    {
+      "fixture": "direct-tasks",
+      "level": 0,
+      "trial": 0,
+      "workers": 2,
+      "elapsed_ns": 2650958,
+      "checksum": 500
+    },
+    {
+      "fixture": "direct-tasks",
+      "level": 1,
+      "trial": 0,
+      "workers": 0,
+      "elapsed_ns": 2562167,
+      "checksum": 500
+    },
+    {
+      "fixture": "direct-tasks",
+      "level": 1,
+      "trial": 0,
+      "workers": 2,
+      "elapsed_ns": 2639166,
+      "checksum": 500
+    },
+    {
+      "fixture": "direct-tasks",
+      "level": 1,
+      "trial": 1,
+      "workers": 0,
+      "elapsed_ns": 2659417,
+      "checksum": 500
+    },
+    {
+      "fixture": "direct-tasks",
+      "level": 1,
+      "trial": 1,
+      "workers": 2,
+      "elapsed_ns": 2441084,
+      "checksum": 500
+    },
+    {
+      "fixture": "direct-tasks",
+      "level": 0,
+      "trial": 1,
+      "workers": 0,
+      "elapsed_ns": 2377750,
+      "checksum": 500
+    },
+    {
+      "fixture": "direct-tasks",
+      "level": 0,
+      "trial": 1,
+      "workers": 2,
+      "elapsed_ns": 2524917,
+      "checksum": 500
+    },
+    {
+      "fixture": "direct-tasks",
+      "level": 0,
+      "trial": 2,
+      "workers": 0,
+      "elapsed_ns": 2513500,
+      "checksum": 500
+    },
+    {
+      "fixture": "direct-tasks",
+      "level": 0,
+      "trial": 2,
+      "workers": 2,
+      "elapsed_ns": 2763625,
+      "checksum": 500
+    },
+    {
+      "fixture": "direct-tasks",
+      "level": 1,
+      "trial": 2,
+      "workers": 0,
+      "elapsed_ns": 2108542,
+      "checksum": 500
+    },
+    {
+      "fixture": "direct-tasks",
+      "level": 1,
+      "trial": 2,
+      "workers": 2,
+      "elapsed_ns": 2655083,
+      "checksum": 500
+    }
+  ]
+}

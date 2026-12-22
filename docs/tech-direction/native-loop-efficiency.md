@@ -1,6 +1,6 @@
 # Closing the native loop performance gaps
 
-Start with signed division in Mandelbrot. Next remove scratch-memory transfers in GCD, then address the register changes that xorshift pays for on every iteration. Sieve needs a separate experiment to choose a Buffer optimization. These are proposed level-one compiler changes. The baseline is master at `5b924b3`. [Previous release decisions](../evaluations/native-optimization.md)
+The level-one compiler now specializes signed division in Mandelbrot, removes scratch-memory transfers in GCD and reuses compatible loop registers in xorshift. All three kernels meet the ARM64 threshold against Rust. The next phase investigates Buffer costs in sieve. The baseline is master at `5b924b3`. [Measured phase results](../evaluations/native-loop-efficiency.md) · [Previous release decisions](../evaluations/native-optimization.md)
 
 ## What the diagnosis established
 
@@ -48,7 +48,7 @@ test: signed-products
 
 Build the baseline and candidate release compilers separately. Use the same host, sources, toolchain, command policy and worker settings. Warm up each artifact, rotate baseline, candidate and Rust order, and collect at least five measured samples per variant. Archive hashes, per-run timings and checksums, medians and spread. Repeat ambiguous measurements. Inspect the executed loop in the emitted code. Compare each isolated change before combining them.
 
-The production goal is the existing **≤2.50 direct/Rust time on each native kernel**. Mandelbrot and sieve currently miss it on both ARM64 hosts. GCD and xorshift already pass, so their advances also need a repeatable improvement over the previous level-one compiler on their named workload. For Buffer specialization require both a repeatable sieve improvement and exact behavioral parity. A missed target stays visible even when an individual improvement ships. Prototype milliseconds are evidence for prioritization.
+The production goal is the existing **≤2.50 direct/Rust time on each native kernel**. At baseline Mandelbrot and sieve missed it on both ARM64 hosts. After the loop phase sieve still misses it on both. GCD and xorshift already pass, so their advances also need a repeatable improvement over the previous level-one compiler on their named workload. For Buffer specialization require both a repeatable sieve improvement and exact behavioral parity. A missed target stays visible even when an individual improvement ships. Prototype milliseconds are evidence for prioritization.
 
 Run the existing public controls from a matching native host. Substitute the Linux target on GNU/Linux. The kernel command writes its evidence and exits nonzero on a missed release threshold.
 

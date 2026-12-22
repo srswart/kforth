@@ -1,0 +1,93 @@
+{
+  "target": "arm64-macos-direct",
+  "sha256": {
+    "baseline": "be414ac32dafcf6ff283d3a1db7c1270ce0ccfcc0d90f68d156284459458e4d4",
+    "one": "cc70aff37b160c424237c4eb0f2355d2a16fc3b13c209b19b7ca0ad753c6dcf2"
+  },
+  "samples": [
+    {
+      "trial": -1,
+      "level": "one",
+      "checksum": 2354940,
+      "elapsed_ns": 475599833
+    },
+    {
+      "trial": -1,
+      "level": "baseline",
+      "checksum": 2354940,
+      "elapsed_ns": 467025416
+    },
+    {
+      "trial": 0,
+      "level": "baseline",
+      "checksum": 2354940,
+      "elapsed_ns": 482302417
+    },
+    {
+      "trial": 0,
+      "level": "one",
+      "checksum": 2354940,
+      "elapsed_ns": 461452875
+    },
+    {
+      "trial": 1,
+      "level": "one",
+      "checksum": 2354940,
+      "elapsed_ns": 463729084
+    },
+    {
+      "trial": 1,
+      "level": "baseline",
+      "checksum": 2354940,
+      "elapsed_ns": 481313792
+    },
+    {
+      "trial": 2,
+      "level": "baseline",
+      "checksum": 2354940,
+      "elapsed_ns": 475168041
+    },
+    {
+      "trial": 2,
+      "level": "one",
+      "checksum": 2354940,
+      "elapsed_ns": 460400583
+    },
+    {
+      "trial": 3,
+      "level": "one",
+      "checksum": 2354940,
+      "elapsed_ns": 454488750
+    },
+    {
+      "trial": 3,
+      "level": "baseline",
+      "checksum": 2354940,
+      "elapsed_ns": 457607584
+    },
+    {
+      "trial": 4,
+      "level": "baseline",
+      "checksum": 2354940,
+      "elapsed_ns": 455106625
+    },
+    {
+      "trial": 4,
+      "level": "one",
+      "checksum": 2354940,
+      "elapsed_ns": 451191042
+    },
+    {
+      "trial": 5,
+      "level": "one",
+      "checksum": 2354940,
+      "elapsed_ns": 469442542
+    },
+    {
+      "trial": 5,
+      "level": "baseline",
+      "checksum": 2354940,
+      "elapsed_ns": 455793500
+    }
+  ]
+}

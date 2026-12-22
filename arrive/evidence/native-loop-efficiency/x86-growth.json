@@ -1,0 +1,47 @@
+{
+  "target": "x86_64-linux-direct",
+  "samples": [
+    {
+      "depth": 12,
+      "level": 0,
+      "bytes": 1874696,
+      "build_ns": 961740417,
+      "result": 4096
+    },
+    {
+      "depth": 12,
+      "level": 1,
+      "bytes": 1877328,
+      "build_ns": 953895500,
+      "result": 4096
+    },
+    {
+      "depth": 16,
+      "level": 0,
+      "bytes": 1875320,
+      "build_ns": 956157709,
+      "result": 65536
+    },
+    {
+      "depth": 16,
+      "level": 1,
+      "bytes": 1878088,
+      "build_ns": 983093750,
+      "result": 65536
+    },
+    {
+      "depth": 20,
+      "level": 0,
+      "bytes": 1875944,
+      "build_ns": 982169959,
+      "result": 1048576
+    },
+    {
+      "depth": 20,
+      "level": 1,
+      "bytes": 1878848,
+      "build_ns": 1343265625,
+      "result": 1048576
+    }
+  ]
+}

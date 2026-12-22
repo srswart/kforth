@@ -1,0 +1,47 @@
+{
+  "target": "arm64-linux-direct",
+  "samples": [
+    {
+      "depth": 12,
+      "level": 0,
+      "bytes": 1933216,
+      "build_ns": 53535250,
+      "result": 4096
+    },
+    {
+      "depth": 12,
+      "level": 1,
+      "bytes": 1935848,
+      "build_ns": 54828292,
+      "result": 4096
+    },
+    {
+      "depth": 16,
+      "level": 0,
+      "bytes": 1933840,
+      "build_ns": 51886459,
+      "result": 65536
+    },
+    {
+      "depth": 16,
+      "level": 1,
+      "bytes": 1936608,
+      "build_ns": 51685875,
+      "result": 65536
+    },
+    {
+      "depth": 20,
+      "level": 0,
+      "bytes": 1934464,
+      "build_ns": 51781792,
+      "result": 1048576
+    },
+    {
+      "depth": 20,
+      "level": 1,
+      "bytes": 1937368,
+      "build_ns": 52523167,
+      "result": 1048576
+    }
+  ]
+}

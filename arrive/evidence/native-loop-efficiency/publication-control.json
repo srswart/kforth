@@ -1,0 +1,12 @@
+[
+  {
+    "path": "target/kforth/a757864adbbb48a7/arm64-macos-direct/opt-1/program",
+    "sha256": "31c245bc69081b3df7eb84a6fb60c712916da9332bcf6ea54ace789f28fe2d4b",
+    "checksum": -10284706
+  },
+  {
+    "path": "target/kforth/a757864adbbb48a7/arm64-macos-direct/opt-1/program",
+    "sha256": "71805ef5c95a8a88124ae0b088ee7d0d29a6dfc3a4b34c2aff3cdcec70f71373",
+    "checksum": -10284706
+  }
+]

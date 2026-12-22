@@ -142,3 +142,5 @@ Trace a record through a runtime-selected native word and force two worker compl
 [Trace a native word's status and result](linux-native-direct.md) using the reference backend before implementing the Linux ports.
 
 [Follow a live native value](native-optimization.md) through registers, spills and calls, then corrupt a restore and observe the caller.
+
+[Predict a native loop's next trip](native-loops.md). Trace signed rounding and a three-register exchange, then use spill pressure and a return-stack invariant to test where reuse is safe.

@@ -397,7 +397,7 @@ Implemented on all three native targets at level one. Level zero remains the def
 
 ## Native loop performance follow-up
 
-The [technical direction](tech-direction/native-loop-efficiency.md) records the measured gaps, candidate changes and release criteria. All seven advances are planned.
+The [technical direction](tech-direction/native-loop-efficiency.md) records the measured gaps, candidate changes and release criteria. The four arithmetic and loop advances are complete. The three Buffer and release advances are planned. [Phase measurements](evaluations/native-loop-efficiency.md)
 
 **Native arithmetic and loop transfers**
 

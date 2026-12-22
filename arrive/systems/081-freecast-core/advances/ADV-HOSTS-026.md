@@ -6,21 +6,21 @@ advance:
   primary_component: "hosts"
   components: ["hosts", "arm64", "linux", "backend"]
   started_at: "2026-12-22T09:18:05.417806+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: "2026-12-22T09:47:03.941392+00:00"
   review_time_estimate_minutes: 35
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: evaluation
   facets: ["performance", "quality"]
   work_products: ["performance_harness"]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -29,13 +29,13 @@ Each targeted scalar kernel has a production-code timing and instruction compari
 
 Depends on [ADV-BACKEND-028](ADV-BACKEND-028.md). [Design and acceptance protocol](../../../../docs/tech-direction/native-loop-efficiency.md)
 
-## Planned outcome
+## Implementation
 
-Use the frozen sources in bench/kf and the paired protocol in the technical direction. Preserve a baseline compiler at 5b924b3 and stage artifacts independently. Capture baseline, individual changes and cumulative results for the four kernels, including sieve as a regression control.
+The native gate builds each compiler in its own directory, records its digest, verifies warmups and interleaves baseline, intermediate stages, final, level zero and Rust. The evaluation records per-host decisions, controls, instruction evidence and outstanding qualifications.
 
 ## Acceptance and evidence
 
-Run tests/bench/optimization.py, native_registers.py, native_growth.py and bench/shared_optimization.py. Verify exact outputs, trap sites, independent C status/result, pressure and bounded growth. Record five or more measurements, paired spread, artifact bytes, peak RSS and build latency. Separate ARM hardware, ARM VM and x86 emulation or hardware.
+Both ARM hosts passed the three scalar thresholds. Sieve exceeded 2.50× on both. A six-pair repeat found no consistent sieve improvement. Both worker ratios passed, while finite charging missed 1.30×. Emulated x86-64 passed functional controls. Level one remains opt-in. [Measurements and reproduction](../../../../docs/evaluations/native-loop-efficiency.md) · [Runnable lesson](../../../../docs/learning/native-loops.md)
 
 ## Risk and rollback
 
@@ -43,7 +43,7 @@ Noise or checksum failure can hide regressions. Keep the raw observations, rerun
 
 ## Check for Understanding
 
-1. Which denominator measures progress since the baseline, and which determines the 2.50 release threshold?
-2. Why must all four checksums match before comparing medians?
-3. How can the executed Mandelbrot loop be distinguished from unused emitted word bodies?
-4. What can an emulated x86 run establish about GCD registers and what timing claim still needs hardware?
+1. For macOS Mandelbrot, calculate progress since baseline from 568 and 304 ms, then calculate its release ratio using 188 ms. Why are both comparisons needed?
+2. The two xorshift stages print the same checksum after publishing different bytes. How could one build directory invalidate a timing series, and which regression detects it?
+3. Starting at the linked Mandelbrot entry, which call chain identifies the measured pixel loop, and why does counting division instructions across the executable give a different answer?
+4. What do the emulated x86 register sentinel and damaged restore establish? Which timing decision still requires native x86-64 hardware?

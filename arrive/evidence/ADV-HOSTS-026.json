@@ -1,0 +1,15 @@
+[
+  {
+    "file": "bench/shared_optimization.py",
+    "quote": "            build_dir = work / str(index)",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I published baseline and candidate xorshift in one working directory. Both printed -10284706 and returned exactly the same path, but the second publication changed its SHA-256. A checksum-only warmup would accept the wrong revision throughout a series.",
+    "evidence": "arrive/evidence/native-loop-efficiency/publication-control.json",
+    "advance": "ADV-HOSTS-026",
+    "serves": {
+      "advance": "ADV-HOSTS-026",
+      "question": 2
+    }
+  }
+]

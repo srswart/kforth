@@ -1,0 +1,82 @@
+{
+  "fixture": "tests/bench/native-loops.kf",
+  "fixture_sha256": "5f3d214fc23e4589655ad723fb0901a023c84e5df444a047940721ba8b84f06b",
+  "fixture_runs": [
+    {
+      "host": "arm64-macos-direct",
+      "level": "interpreter",
+      "output": "14 passed, 0 failed"
+    },
+    {
+      "host": "arm64-macos-direct",
+      "level": 0,
+      "output": "14 passed, 0 failed"
+    },
+    {
+      "host": "arm64-macos-direct",
+      "level": 1,
+      "output": "14 passed, 0 failed"
+    },
+    {
+      "host": "arm64-linux-direct",
+      "level": "interpreter",
+      "output": "14 passed, 0 failed"
+    },
+    {
+      "host": "arm64-linux-direct",
+      "level": 0,
+      "output": "14 passed, 0 failed"
+    },
+    {
+      "host": "arm64-linux-direct",
+      "level": 1,
+      "output": "14 passed, 0 failed"
+    },
+    {
+      "host": "x86_64-linux-direct",
+      "level": "interpreter",
+      "output": "14 passed, 0 failed"
+    },
+    {
+      "host": "x86_64-linux-direct",
+      "level": 0,
+      "output": "14 passed, 0 failed"
+    },
+    {
+      "host": "x86_64-linux-direct",
+      "level": 1,
+      "output": "14 passed, 0 failed"
+    }
+  ],
+  "wrong_rounding": [
+    "wrong.kf:23:5: error at `T{ -7 quarters -> -6 }T`: test `native-loop-edges`: expected [-6], actual [-5]",
+    "13 passed, 1 failed"
+  ],
+  "x86_emulated": {
+    "mandelbrot": {
+      "baseline": 96849353,
+      "candidate": 96849353
+    },
+    "gcdsum": {
+      "baseline": 84622840,
+      "candidate": 84622840
+    },
+    "xorshift": {
+      "baseline": -10284706,
+      "candidate": -10284706
+    },
+    "sieve": {
+      "baseline": 2354940,
+      "candidate": 2354940
+    }
+  },
+  "macos_workspace": {
+    "passed": 435,
+    "failed": 0,
+    "ignored": 7
+  },
+  "arm64_portable_inventory": [
+    "PASS 91 executed portable spellings",
+    "PASS 91 executed portable spellings"
+  ]
+}
