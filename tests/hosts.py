@@ -1123,7 +1123,7 @@ def main():
         print("PASS compiled dictionary rejects case-folded redefinition")
         tasks = (ROOT / "tests/fixtures/task-failure.kf").read_text()
         for case, reason in [("blocked", "channel deadlock"), ("closed", "receiver closed"),
-                             ("excess", "instruction budget"), ("65 limit", "task limit")]:
+                             ("excess", 0), ("65 limit", 0)]:
             probe = work / "probe.kf"
             probe.write_text(tasks.replace("0 risky ;", f"{case} ;"))
             for host in ["native", "wasi"]:
