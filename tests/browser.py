@@ -215,7 +215,10 @@ def check_parity(page):
                                       capture_output=True, check=True, timeout=10)
             assert not terminal.stderr, terminal.stderr
             actual = [s for s in terminal.stdout.splitlines() if s not in ("ok", "[ ]")]
-            assert actual == expected, (name, actual, expected)
+            # Loading source into the terminal also executes each inline test definition.
+            test_counts = {"tests/fixtures/byte-span.kf": [11], "examples/ranges.kf": [5, 7, 8]}
+            reports = [f"{n} passed, 0 failed" for n in test_counts.get(name, [])]
+            assert actual == reports + expected, (name, actual, reports + expected)
             results = page.evaluate("""async ([source, calls, libraries]) => {
                 const engine = await (await import("./engine.js")).connect();
                 const out = [engine.run(source, libraries)];

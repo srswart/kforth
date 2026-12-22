@@ -138,11 +138,9 @@ class Workflow:
         if self.touch:
             select.select_option(name)
         else:
-            self.page.keyboard.press("Home")
-            for _ in range(select.locator("option").count()):
-                if select.input_value() == name:
-                    break
-                self.page.keyboard.press("ArrowDown")
+            # Native select menus differ across platforms. Type the option's
+            # name while focused to select it using the keyboard on each host.
+            self.page.keyboard.type(name)
         assert select.input_value() == name
         assert self.page.locator("#arguments input").count() == len(args)
         for i, arg in enumerate(args, 1):
