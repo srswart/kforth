@@ -221,7 +221,7 @@ fn rust_test_package_is_private_and_needs_no_main() {
     let module = check(file).unwrap();
     for target in [Target::Native, Target::Wasi, Target::Wasm] {
         let h = emit_tests(&module, target).unwrap();
-        assert!(h.source.contains("tasks::tick()?"));
+        assert!(h.source.contains("tasks::charge_steps("));
         assert!(h.source.contains("vec![v1, v0]"));
         assert!(emit(&module, target).is_err());
     }

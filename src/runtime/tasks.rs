@@ -16,6 +16,8 @@ pub const LIVE_LIMIT: usize = 8;
 #[derive(Default)]
 struct Budget {
     instructions: AtomicU64,
+    #[cfg(test)]
+    refills: AtomicUsize,
     command: bool,
     step_limit: Option<u64>,
     text: AtomicUsize,
@@ -27,8 +29,39 @@ struct Budget {
     cancelled: AtomicBool,
 }
 
+const REFILL: u64 = 4096;
+
+// A physical execution thread owns its credit. Nested inline work shares the
+// same account. A suspended host callback can install a different submission.
+#[derive(Default)]
+struct Account {
+    budget: Arc<Budget>,
+    credit: std::cell::Cell<u64>,
+}
+impl std::ops::Deref for Account {
+    type Target = Budget;
+    fn deref(&self) -> &Budget {
+        &self.budget
+    }
+}
+impl Drop for Account {
+    fn drop(&mut self) {
+        let unused = self.credit.get();
+        if unused != 0 {
+            self.instructions.fetch_sub(unused, Relaxed);
+        }
+    }
+}
+use std::rc::Rc;
 thread_local! {
-    static CURRENT: std::cell::RefCell<Arc<Budget>> = Default::default();
+    static CURRENT: std::cell::RefCell<Rc<Account>> = Default::default();
+}
+
+fn install(budget: Arc<Budget>) {
+    CURRENT.set(Rc::new(Account {
+        budget,
+        credit: Default::default(),
+    }));
 }
 
 pub fn begin() {
@@ -49,7 +82,7 @@ fn begin_policy(command: bool, step_limit: Option<u64>) {
         .and_then(|s| s.parse::<usize>().ok())
         .unwrap_or(2)
         .min(2);
-    CURRENT.set(Arc::new(Budget {
+    install(Arc::new(Budget {
         limit,
         command,
         step_limit,
@@ -90,13 +123,13 @@ pub fn remaining() -> usize {
 
 // A host inspecting one session may run another session on the same thread.
 pub fn with_budget_saved<T>(callback: impl FnOnce() -> T) -> T {
-    struct Restore(Arc<Budget>);
+    struct Restore(Rc<Account>);
     impl Drop for Restore {
         fn drop(&mut self) {
-            CURRENT.set(Arc::clone(&self.0));
+            CURRENT.set(Rc::clone(&self.0));
         }
     }
-    let _restore = Restore(CURRENT.with_borrow(Arc::clone));
+    let _restore = Restore(CURRENT.with_borrow(Rc::clone));
     callback()
 }
 
@@ -141,13 +174,32 @@ pub fn spend(n: u64) -> ResultOf<()> {
         } else {
             Some(STEP_LIMIT as u64)
         };
-        if let Some(limit) = limit {
-            b.instructions
-                .try_update(Relaxed, Relaxed, |used| {
-                    used.checked_add(n).filter(|&v| v <= limit)
-                })
-                .map_err(|_| "instruction budget exceeded")?;
+        let Some(limit) = limit else {
+            return Ok(());
+        };
+        let credit = b.credit.get();
+        if credit >= n {
+            b.credit.set(credit - n);
+            return Ok(());
         }
+        let need = n - credit;
+        let wanted = if limit > STEP_LIMIT as u64 {
+            REFILL.max(need)
+        } else {
+            need
+        };
+        // The unused part of a refill belongs to this thread until it exits.
+        // Never wait for a parent that may be blocked joining this worker.
+        let old = b
+            .instructions
+            .try_update(Relaxed, Relaxed, |used| {
+                let available = limit - used;
+                (available >= need).then(|| used + wanted.min(available))
+            })
+            .map_err(|_| "instruction budget exceeded")?;
+        b.credit.set(wanted.min(limit - old) - need);
+        #[cfg(test)]
+        b.refills.fetch_add(1, Relaxed);
         Ok(())
     })
 }
@@ -176,7 +228,7 @@ impl Drop for Ticket {
 }
 
 pub fn reserve() -> ResultOf<Ticket> {
-    let budget = CURRENT.with_borrow(Arc::clone);
+    let budget = CURRENT.with_borrow(|a| a.budget.clone());
     if !budget.command {
         charge(
             &budget.started,
@@ -231,7 +283,7 @@ fn dispatch<'s, T: Send + 's>(
     job.wait = Some(if charge(&b.workers, 1, b.limit, "busy").is_ok() {
         let permit = Permit(b.clone());
         launch(Box::new(move || {
-            CURRENT.set(permit.0.clone());
+            install(permit.0.clone());
             let answer = work();
             drop(permit);
             answer
@@ -281,7 +333,7 @@ mod tests {
     #[test]
     fn poll_only_worker_releases_owner_on_sibling_error() {
         use std::sync::Weak;
-        CURRENT.set(Arc::new(Budget {
+        install(Arc::new(Budget {
             limit: 2,
             ..Budget::default()
         }));
@@ -323,7 +375,7 @@ mod tests {
 
     #[test]
     fn inline_child_restores_submission_on_return_and_unwind() {
-        CURRENT.set(Arc::new(Budget::default()));
+        install(Arc::new(Budget::default()));
         tick().unwrap();
         let thread = std::thread::current().id();
         let job = start(move || {
@@ -351,7 +403,7 @@ mod tests {
     #[test]
     fn overlap_and_select_by_handle_in_both_orders() {
         for order in [[0, 1], [1, 0]] {
-            CURRENT.set(Arc::new(Budget {
+            install(Arc::new(Budget {
                 limit: 2,
                 ..Budget::default()
             }));
