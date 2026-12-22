@@ -58,6 +58,39 @@ pub(super) fn lower(
         writeln!(out, " {mnemonic} w9, w9, #{count}").unwrap();
         return;
     }
+    if let Op::Divide {
+        scaled,
+        result: Division::Quotient,
+    } = inst.op
+        && let Some(divisor) = immediate
+        && divisor > 0
+        && (divisor as u32).is_power_of_two()
+    {
+        load(out, 9, inst.inputs[0].id);
+        let square = scaled && inst.inputs[0].id == inst.inputs[1].id;
+        if square {
+            out.push_str(" smull x9, w9, w9\n");
+        } else if scaled {
+            load(out, 10, inst.inputs[1].id);
+            out.push_str(" smull x9, w9, w10\n");
+        } else {
+            out.push_str(" sxtw x9, w9\n");
+        }
+        let shift = divisor.trailing_zeros();
+        if shift != 0 {
+            // For a negative dividend, bias by divisor - 1 before rounding down.
+            if !square {
+                writeln!(
+                    out,
+                    " asr x10, x9, #63\n add x9, x9, x10, lsr #{}",
+                    64 - shift
+                )
+                .unwrap();
+            }
+            writeln!(out, " asr x9, x9, #{shift}").unwrap();
+        }
+        return;
+    }
     for (i, value) in inst.inputs.iter().enumerate() {
         if i + 1 == inst.inputs.len()
             && let Some(n) = immediate
@@ -119,5 +152,36 @@ pub(super) fn lower(
             }
         }
         _ => unreachable!("integer instruction"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::*;
+    #[test]
+    fn positive_power_quotients_use_shifts_on_both_arm_targets() {
+        for (body, shift) in [
+            ("n @ 4 /", true),
+            ("n @ dup 4096 */", true),
+            ("n @ n @ 2048 */", true),
+            ("n @ 4 mod", false),
+            ("n @ -4 /", false),
+            ("n @ n @ /", false),
+            ("n @ 4 /mod nip", false),
+        ] {
+            let source = format!("3 variable n\n: main ( -- i32 ) {body} ;");
+            let module = crate::check(&source).unwrap();
+            for machine in [NativeMachine::MacArm64, NativeMachine::LinuxArm64] {
+                let text = emit_native_optimized(
+                    &module,
+                    Contracts::Off,
+                    machine,
+                    CommandSteps::Unlimited,
+                    Level::One,
+                )
+                .unwrap();
+                assert_eq!(!text.contains(" sdiv "), shift, "{body}");
+            }
+        }
     }
 }
