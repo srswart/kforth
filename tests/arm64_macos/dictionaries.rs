@@ -111,7 +111,7 @@ fn instrument(assembly: &str, words: &[Word<'_>], source: &str, vocabulary: &[&s
                 }),
             };
             if let Some(index) = spelling.and_then(|s| vocabulary.iter().position(|&v| v == s)) {
-                sites.insert(format!("L{id}_{pc}:"), index);
+                sites.insert(format!("/* checked {id} {pc} */"), index);
             }
         }
     }

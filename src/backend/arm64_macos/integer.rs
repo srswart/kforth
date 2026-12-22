@@ -40,9 +40,32 @@ fn failure(out: &mut Assembly, helper: &str, byte: usize, word: usize) {
     writeln!(out, " b Lreturn{word}\n1:").unwrap();
 }
 
-pub(super) fn lower(out: &mut Assembly, inst: &Instruction<'_>, word: usize) {
+pub(super) fn lower(
+    out: &mut Assembly,
+    inst: &Instruction<'_>,
+    word: usize,
+    immediate: Option<i32>,
+) {
+    if let Op::Binary(op @ (Binary::LeftShift | Binary::RightShift)) = inst.op
+        && let Some(count) = immediate
+    {
+        load(out, 9, inst.inputs[0].id);
+        let mnemonic = if op == Binary::LeftShift {
+            "lsl"
+        } else {
+            "lsr"
+        };
+        writeln!(out, " {mnemonic} w9, w9, #{count}").unwrap();
+        return;
+    }
     for (i, value) in inst.inputs.iter().enumerate() {
-        load(out, 9 + i as u8, value.id);
+        if i + 1 == inst.inputs.len()
+            && let Some(n) = immediate
+        {
+            constant(out, 9 + i as u8, n as u32);
+        } else {
+            load(out, 9 + i as u8, value.id);
+        }
     }
     match inst.op {
         Op::Unary(op) => unary(out, op),
@@ -80,8 +103,10 @@ pub(super) fn lower(out: &mut Assembly, inst: &Instruction<'_>, word: usize) {
             } else {
                 out.push_str(" sxtw x9, w9\n sxtw x10, w10\n");
             }
-            out.push_str(" cbnz x10, 1f\n");
-            failure(out, "zero_divisor", inst.span.start, word);
+            if immediate.is_none() {
+                out.push_str(" cbnz x10, 1f\n");
+                failure(out, "zero_divisor", inst.span.start, word);
+            }
             out.push_str(" sdiv x11, x9, x10\n");
             if result != Division::Quotient {
                 out.push_str(" msub x9, x11, x10, x9\n");

@@ -2,7 +2,7 @@
 pub mod assertions;
 mod channel;
 pub mod debug;
-mod division;
+pub(crate) mod division;
 mod laws;
 pub(crate) mod output;
 #[cfg(target_arch = "wasm32")]
@@ -889,7 +889,7 @@ fn compare(cmp: Comparison, a: i32, b: i32) -> i32 {
     })
 }
 
-fn unary(op: Unary, a: i32) -> i32 {
+pub(crate) fn unary(op: Unary, a: i32) -> i32 {
     match op {
         Unary::Offset(n) => a.wrapping_add(n),
         Unary::Negate => a.wrapping_neg(),
@@ -901,7 +901,7 @@ fn unary(op: Unary, a: i32) -> i32 {
     }
 }
 
-fn binary(op: Binary, a: i32, b: i32) -> Result<i32, &'static str> {
+pub(crate) fn binary(op: Binary, a: i32, b: i32) -> Result<i32, &'static str> {
     const BAD_SHIFT: &str = "shift count must be in 0..31";
     Ok(match op {
         Binary::Subtract => a.wrapping_sub(b),

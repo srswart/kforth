@@ -13,7 +13,10 @@ use super::{
     Binary, CheckedModule, Comparison, Division, Op, Type, Unary, Value, Word, check_export_name,
     quoted_targets, uses_output,
 };
-use crate::syntax::Resource;
+use crate::{
+    optimizer::{Level, Lowered},
+    syntax::Resource,
+};
 use wasm_encoder::{
     BlockType, CodeSection, ConstExpr, DataSection, ExportKind, ExportSection, Function,
     FunctionSection, GlobalSection, GlobalType, InstructionSink, MemorySection, MemoryType, Module,
@@ -36,19 +39,33 @@ pub fn emit_wasm_checked(
     module: &CheckedModule<'_>,
     contracts: super::Contracts,
 ) -> Result<Vec<u8>, String> {
-    emit_module(contracts.select(module).compiled_words(), None)
+    emit_wasm_optimized(module, contracts, Level::Zero)
+}
+pub fn emit_wasm_optimized(
+    module: &CheckedModule<'_>,
+    contracts: super::Contracts,
+    level: Level,
+) -> Result<Vec<u8>, String> {
+    emit_module(contracts.select(module).compiled_words(), None, level)
 }
 
 /// Emit a single harness. Each probe runs in a fresh instance and publishes
 /// its ordered integers through bounded globals only after successful execution.
 pub fn emit_wasm_tests(module: &CheckedModule<'_>) -> Result<Vec<u8>, String> {
+    emit_wasm_tests_optimized(module, Level::Zero)
+}
+pub fn emit_wasm_tests_optimized(
+    module: &CheckedModule<'_>,
+    level: Level,
+) -> Result<Vec<u8>, String> {
     let tests = super::harness::Harness::new(module)?;
-    emit_module(&tests.words, Some(&tests))
+    emit_module(&tests.words, Some(&tests), level)
 }
 
 fn emit_module(
     words: &[Word<'_>],
     tests: Option<&super::harness::Harness<'_>>,
+    level: Level,
 ) -> Result<Vec<u8>, String> {
     let owned = tests.is_none() && words.iter().any(super::component::owned);
     if owned {
@@ -130,6 +147,7 @@ fn emit_module(
         }
     }
     let scratch = globals.len();
+    let mut growth = crate::optimizer::MODULE_GROWTH;
     for (index, (word, callee)) in words.iter().zip(&callees).enumerate() {
         let Some(callee) = callee else { continue };
         let error = |reason: &str| format!("wasm-direct: unsupported {reason} in `{}`", word.path);
@@ -173,6 +191,11 @@ fn emit_module(
             }
             public.push((callee.function, word, writers[index]));
         }
+        let roots = tests
+            .and_then(|h| h.results(index))
+            .unwrap_or(word.output.as_slice());
+        let plan = Lowered::new(words, index, level, roots, &mut growth)?;
+        let word = &plan.word;
         let frame = records.frame(word, &mut globals, scratch);
         let temps = store
             .as_ref()
@@ -186,7 +209,7 @@ fn emit_module(
             caller: frame.end + temps + u32::from(word.needs_depth),
         };
         lower(
-            word,
+            &plan,
             &callees,
             output,
             store.as_ref(),
@@ -427,7 +450,7 @@ struct Instrumentation<'a> {
 }
 
 fn lower(
-    word: &Word<'_>,
+    plan: &Lowered<'_>,
     callees: &[Option<Callee>],
     output: Option<output::Helpers>,
     store: Option<&storage::Storage>,
@@ -435,6 +458,7 @@ fn lower(
     frame: &records::Frame<'_>,
     out: &mut InstructionSink<'_>,
 ) -> Result<(), String> {
+    let word = &plan.word;
     let Instrumentation {
         scheduler,
         sites,
@@ -464,7 +488,8 @@ fn lower(
             .and_then(|s| s.strings.as_ref())
             .expect("checked string operation")
     };
-    for (inst, weight) in word.instructions.iter().zip(super::charge_groups(word)) {
+    for (inst, site) in word.instructions.iter().zip(&plan.sites) {
+        let weight = site.weight;
         // Match the generated Rust program, including stack moves and control
         // instructions. BEGIN costs one tick before entering the loop.
         if let Some(tasks) = scheduler
@@ -690,6 +715,16 @@ fn lower(
                 }
             }
             Op::Unary(op) => unary(out, op, arg(0)),
+            Op::Binary(op @ (Binary::LeftShift | Binary::RightShift))
+                if site.immediate.is_some() =>
+            {
+                out.local_get(arg(0)).i32_const(site.immediate.unwrap());
+                if op == Binary::LeftShift {
+                    out.i32_shl();
+                } else {
+                    out.i32_shr_u();
+                }
+            }
             Op::Binary(op) => binary(out, op, arg(0), arg(1)),
             Op::Within => {
                 out.local_get(arg(0)).local_get(arg(1)).i32_sub();
@@ -704,8 +739,12 @@ fn lower(
                     if scaled {
                         out.local_get(arg(1)).i64_extend_i32_s().i64_mul();
                     }
-                    out.local_get(arg(if scaled { 2 } else { 1 }))
-                        .i64_extend_i32_s();
+                    if let Some(n) = site.immediate {
+                        out.i32_const(n);
+                    } else {
+                        out.local_get(arg(if scaled { 2 } else { 1 }));
+                    }
+                    out.i64_extend_i32_s();
                     if result == Division::Remainder || (result == Division::Both && i == 0) {
                         out.i64_rem_s();
                     } else {

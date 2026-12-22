@@ -29,9 +29,32 @@ fn failure(out: &mut Assembly, name: &str, site: usize, word: usize) {
     out.push_str("1:\n");
 }
 
-pub(super) fn lower(out: &mut Assembly, inst: &Instruction<'_>, word: usize) {
+pub(super) fn lower(
+    out: &mut Assembly,
+    inst: &Instruction<'_>,
+    word: usize,
+    immediate: Option<i32>,
+) {
+    if let Op::Binary(op @ (Binary::LeftShift | Binary::RightShift)) = inst.op
+        && let Some(count) = immediate
+    {
+        load(out, 9, inst.inputs[0].id);
+        let mnemonic = if op == Binary::LeftShift {
+            "shl"
+        } else {
+            "shr"
+        };
+        writeln!(out, " {mnemonic} eax,{count}").unwrap();
+        return;
+    }
     for (i, value) in inst.inputs.iter().enumerate() {
-        load(out, 9 + i as u8, value.id);
+        if i + 1 == inst.inputs.len()
+            && let Some(n) = immediate
+        {
+            constant(out, 9 + i as u8, n as u32);
+        } else {
+            load(out, 9 + i as u8, value.id);
+        }
     }
     match inst.op {
         Op::Add => out.push_str(" add eax,r10d\n"),
@@ -84,8 +107,10 @@ pub(super) fn lower(out: &mut Assembly, inst: &Instruction<'_>, word: usize) {
             if scaled {
                 out.push_str(" imul rax,r10\n movsxd r10,r11d\n");
             }
-            out.push_str(" test r10,r10\n jne 1f\n");
-            failure(out, "kf_zero_divisor", inst.span.start, word);
+            if immediate.is_none() {
+                out.push_str(" test r10,r10\n jne 1f\n");
+                failure(out, "kf_zero_divisor", inst.span.start, word);
+            }
             out.push_str(" cqo\n idiv r10\n");
             if result == Division::Both {
                 store(out, 2, inst.outputs[0].id);

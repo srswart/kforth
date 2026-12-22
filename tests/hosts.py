@@ -256,6 +256,8 @@ def run(args, cwd, stage, timeout=30, env=None):
 
 
 def build_compiler():
+    if compiler := os.environ.get("KFORTH_BIN"):
+        return Path(compiler).resolve()
     messages = run(
         ["cargo", "build", "--release", "--locked", "--message-format=json-render-diagnostics"],
         ROOT, "compiler build", timeout=180,
@@ -509,6 +511,8 @@ def check_host(compiler, host, work, source, answer, calls, *, caller=None, proj
     parts = path.resolve().relative_to(work / "target" / "kforth").parts
     expected = ("program.wasm",) if host == "wasm-direct" else (
         "target", "wasm32-unknown-unknown", "release", "program.wasm")
+    if host == "wasm-direct" and os.environ.get("KF_TEST_OPT") == "1":
+        expected = ("opt-1", *expected)
     if parts[1:] != (host, *expected) or not path.read_bytes().startswith(b"\0asm"):
         raise RuntimeError(f"wrong {host} artifact {path}")
     if host == "wasm-direct" and any(work.rglob("Cargo.toml")):

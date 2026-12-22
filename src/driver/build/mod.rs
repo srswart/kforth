@@ -2,7 +2,7 @@ mod arm64_macos;
 mod linux_direct;
 #[cfg(kf_direct_host)]
 mod native_publication;
-use kforth::backend::NativeMachine;
+use kforth::{backend::NativeMachine, optimizer::Level};
 pub(super) use linux_direct::runtime_info as linux_runtime_info;
 
 pub(super) fn arm64_runtime_info() -> Result<(), String> {
@@ -10,7 +10,7 @@ pub(super) fn arm64_runtime_info() -> Result<(), String> {
 }
 
 use kforth::{
-    backend::{CommandSteps, Contracts, Package, Target, emit_wasm_checked, emit_with_steps},
+    backend::{CommandSteps, Contracts, Package, Target, emit_wasm_optimized, emit_with_steps},
     checker::CheckedModule,
 };
 use serde_json::Value;
@@ -45,8 +45,10 @@ pub(super) fn harness(
     input: &Path,
     module: &CheckedModule<'_>,
     backend: &Backend,
+    level: Level,
 ) -> Result<(fs::File, PathBuf), String> {
     let parent = output_dir(input, &format!("test-{}", backend.name()))?;
+    let parent = level_dir(parent, level);
     let lock = lock_output(&parent).map_err(|e| e.to_string())?;
     let dir = parent.join("harness");
     let file = match backend {
@@ -54,20 +56,31 @@ pub(super) fn harness(
             linux_direct::check_host(*machine)?;
             linux_direct::link(
                 &dir,
-                &kforth::backend::emit_native_tests(module, *machine)?,
+                &kforth::backend::emit_native_tests_optimized(module, *machine, level)?,
                 include_str!("../../backend/arm64_macos/probe.c"),
             )?
         }
         Backend::DirectArm64Macos => arm64_macos::link(
             &dir,
-            &kforth::backend::emit_arm64_tests(module)?,
+            &kforth::backend::emit_native_tests_optimized(module, NativeMachine::MacArm64, level)?,
             include_str!("../../backend/arm64_macos/probe.c"),
         )?,
         Backend::Rust(t) => build(&dir, &kforth::backend::emit_tests(module, *t)?, *t)?,
-        Backend::DirectWasm => write_module(&dir, &kforth::backend::emit_wasm_tests(module)?)
-            .map_err(|e| e.to_string())?,
+        Backend::DirectWasm => write_module(
+            &dir,
+            &kforth::backend::emit_wasm_tests_optimized(module, level)?,
+        )
+        .map_err(|e| e.to_string())?,
     };
     Ok((lock, file))
+}
+
+fn level_dir(dir: PathBuf, level: Level) -> PathBuf {
+    if level == Level::One {
+        dir.join("opt-1")
+    } else {
+        dir
+    }
 }
 
 pub(super) fn run(
@@ -76,6 +89,7 @@ pub(super) fn run(
     backend: Backend,
     contracts: Contracts,
     override_steps: Option<CommandSteps>,
+    level: Level,
 ) -> Result<PathBuf, String> {
     if override_steps.is_some()
         && matches!(backend, Backend::DirectWasm | Backend::Rust(Target::Wasm))
@@ -83,7 +97,12 @@ pub(super) fn run(
         return Err("--steps requires a standalone command target".into());
     }
     let steps = override_steps.unwrap_or_default();
-    let dir = output_dir(input, backend.name())?;
+    let dir = level_dir(output_dir(input, backend.name())?, level);
+    let dir = if contracts == Contracts::Trap {
+        dir.join("contracts-trap")
+    } else {
+        dir
+    };
     let dir = match steps {
         CommandSteps::Unlimited => dir,
         CommandSteps::Finite(n) => dir.join(format!("steps-{n}")),
@@ -93,7 +112,7 @@ pub(super) fn run(
         Backend::Linux(machine) => {
             linux_direct::check_host(machine)?;
             let assembly =
-                kforth::backend::emit_native_with_steps(module, contracts, machine, steps)
+                kforth::backend::emit_native_optimized(module, contracts, machine, steps, level)
                     .map_err(diagnostic)?;
             linux_direct::link(
                 &dir,
@@ -102,11 +121,12 @@ pub(super) fn run(
             )
         }
         Backend::DirectArm64Macos => {
-            let assembly = kforth::backend::emit_native_with_steps(
+            let assembly = kforth::backend::emit_native_optimized(
                 module,
                 contracts,
                 NativeMachine::MacArm64,
                 steps,
+                level,
             )
             .map_err(diagnostic)?;
             arm64_macos::link(
@@ -120,7 +140,7 @@ pub(super) fn run(
             build(&dir, &package, target)
         }
         Backend::DirectWasm => {
-            let bytes = emit_wasm_checked(module, contracts).map_err(diagnostic)?;
+            let bytes = emit_wasm_optimized(module, contracts, level).map_err(diagnostic)?;
             write_module(&dir, &bytes).map_err(|e| format!("{}: {e}", dir.display()))
         }
     }

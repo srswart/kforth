@@ -23,7 +23,7 @@ const HELP: &str = "Usage:
   kforth model inspect PROFILE [--check-access]   (from the configuration directory)
   kforth test <file.kf> [--seed U64] [--target native|wasm|wasi|wasm-direct|arm64-macos-direct|arm64-linux-direct|x86_64-linux-direct] [--lib module.kf | --stdlib NAME]...
   kforth check <file.kf> [--lib module.kf | --stdlib NAME]...
-  kforth build <file.kf> [--contracts=off|trap] [--steps=N|unlimited] [--target native|wasm|wasi|wasm-direct|arm64-macos-direct|arm64-linux-direct|x86_64-linux-direct] [--lib module.kf | --stdlib NAME]...
+  kforth build <file.kf> [--contracts=off|trap] [--steps=N|unlimited] [--opt=0|1] [--target native|wasm|wasi|wasm-direct|arm64-macos-direct|arm64-linux-direct|x86_64-linux-direct] [--lib module.kf | --stdlib NAME]...
   kforth init [DIR [CALLER]]
   kforth project init [DIR [CALLER]]
   kforth project add DIR [--dependency] MANIFEST...
@@ -50,6 +50,7 @@ Import each in your program, e.g. use: Text. The default build target is native.
 
 #[derive(Default)]
 struct Options {
+    level: Option<kforth::optimizer::Level>,
     target: Option<Backend>,
     seed: Option<u64>,
     steps: Option<kforth::backend::CommandSteps>,
@@ -164,6 +165,17 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
     let mut opts = Options::default();
     let mut options = options.iter();
     while let Some(flag) = options.next() {
+        if let Some(raw) = flag.to_str().and_then(|s| s.strip_prefix("--opt=")) {
+            if !matches!(verb, "build" | "test") || opts.level.is_some() {
+                return Err("--opt applies once per direct build or compiled test".into());
+            }
+            opts.level = Some(match raw {
+                "0" => kforth::optimizer::Level::Zero,
+                "1" => kforth::optimizer::Level::One,
+                _ => return Err("--opt requires 0 or 1".into()),
+            });
+            continue;
+        }
         if let Some(raw) = flag.to_str().and_then(|s| s.strip_prefix("--steps=")) {
             use kforth::backend::CommandSteps;
             if verb != "build" || opts.steps.is_some() {
@@ -235,6 +247,9 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
             _ => return Err(HELP.into()),
         }
     }
+    if opts.level.is_some() && matches!(opts.target, None | Some(Backend::Rust(_))) {
+        return Err("--opt requires an explicit direct target".into());
+    }
     if let Some(input) = selection {
         return input.run(verb, opts);
     }
@@ -287,6 +302,7 @@ fn finish(
             build_key,
             opts.target,
             opts.seed.unwrap_or(kforth::DEFAULT_SEED),
+            opts.level.unwrap_or_default(),
         );
     }
     if verb == "check" {
@@ -300,6 +316,7 @@ fn finish(
             opts.target.unwrap_or(Backend::Rust(Target::Native)),
             opts.contracts.unwrap_or_default(),
             opts.steps,
+            opts.level.unwrap_or_default(),
         )?;
         println!("{}", artifact.display());
     }

@@ -17,6 +17,7 @@ mod resources;
 mod workers;
 use super::{CommandSteps, Contracts, TaskChecks};
 use crate::checker::{CheckedModule, Op, Word};
+use crate::optimizer::{Level, Lowered};
 use frame::{Frame, address, constant, load, store};
 use resources::Literals;
 use std::fmt::Write;
@@ -42,6 +43,16 @@ pub fn emit_native_with_steps(
     machine: NativeMachine,
     steps: CommandSteps,
 ) -> Result<String, String> {
+    emit_native_optimized(module, contracts, machine, steps, Level::Zero)
+}
+
+pub fn emit_native_optimized(
+    module: &CheckedModule<'_>,
+    contracts: Contracts,
+    machine: NativeMachine,
+    steps: CommandSteps,
+    level: Level,
+) -> Result<String, String> {
     let words = contracts.select(module).linked_words();
     let main = words
         .iter()
@@ -49,7 +60,8 @@ pub fn emit_native_with_steps(
         .ok_or_else(|| format!("{} requires a private main ( -- i32 )", machine.name()))?;
     let mut assembly = Assembly::new(machine);
     assembly.global("kf_entry_v1");
-    emit_reachable(
+    emit_level(
+        level,
         &mut assembly,
         words,
         vec![main],
@@ -87,10 +99,18 @@ pub fn emit_native_tests(
     module: &CheckedModule<'_>,
     machine: NativeMachine,
 ) -> Result<String, String> {
+    emit_native_tests_optimized(module, machine, Level::Zero)
+}
+pub fn emit_native_tests_optimized(
+    module: &CheckedModule<'_>,
+    machine: NativeMachine,
+    level: Level,
+) -> Result<String, String> {
     let harness = super::harness::Harness::new(module)?;
     let probes = harness.first..harness.words.len();
     let mut assembly = Assembly::new(machine);
-    emit_reachable(
+    emit_level(
+        level,
         &mut assembly,
         &harness.words,
         probes.clone().collect(),
@@ -116,13 +136,31 @@ pub fn emit_native_tests(
     Ok(assembly.finish())
 }
 
+#[cfg(all(test, kf_direct_host))]
 fn emit_reachable<'a>(
+    assembly: &mut Assembly,
+    words: &[Word<'a>],
+    pending: Vec<usize>,
+    harness: Option<&super::harness::Harness<'a>>,
+    checks: TaskChecks,
+) -> Result<(), String> {
+    let level = match std::env::var("KF_TEST_OPT").as_deref() {
+        Ok("1") => Level::One,
+        Ok("0") | Err(_) => Level::Zero,
+        _ => return Err("invalid KF_TEST_OPT".into()),
+    };
+    emit_level(level, assembly, words, pending, harness, checks)
+}
+
+fn emit_level<'a>(
+    level: Level,
     assembly: &mut Assembly,
     words: &[Word<'a>],
     mut pending: Vec<usize>,
     harness: Option<&super::harness::Harness<'a>>,
     checks: TaskChecks,
 ) -> Result<(), String> {
+    let mut growth = crate::optimizer::MODULE_GROWTH;
     let mut literals = Literals::default();
     let mut emitted = vec![false; words.len()];
     while let Some(id) = pending.pop() {
@@ -133,7 +171,8 @@ fn emit_reachable<'a>(
         let results = harness
             .and_then(|h| h.results(id))
             .unwrap_or(word.output.as_slice());
-        emit_word(assembly, id, word, &mut literals, results, checks)?;
+        let plan = Lowered::new(words, id, level, results, &mut growth)?;
+        emit_word(assembly, id, &plan, &mut literals, results, checks)?;
         pending.extend(word.instructions.iter().filter_map(|i| match i.op {
             Op::Call(target) | Op::Quote(target) => Some(target),
             _ => None,
@@ -148,21 +187,26 @@ fn emit_reachable<'a>(
 fn emit_word<'a>(
     out: &mut Assembly,
     id: usize,
-    word: &Word<'a>,
+    plan: &Lowered<'a>,
     literals: &mut Literals<'a>,
     results: &[crate::checker::Value],
     checks: TaskChecks,
 ) -> Result<(), String> {
+    let word = &plan.word;
     writeln!(out, "Lword{id}:").unwrap();
     let frame = Frame::new(word);
     frame.enter(out, &word.inputs);
-    let groups = super::charge_groups(word);
+
     for (pc, inst) in word.instructions.iter().enumerate() {
         writeln!(out, "L{id}_{pc}:").unwrap();
-        if checks == TaskChecks::Counted && groups[pc] != 1 {
-            let width = groups[pc] as usize;
+        #[cfg(test)]
+        if let Some((origin, index)) = plan.sites[pc].source {
+            writeln!(out, "/* checked {origin} {index} */").unwrap();
+        }
+        if checks == TaskChecks::Counted && plan.sites[pc].weight != 1 {
+            let width = plan.sites[pc].weight as usize;
             if width > 1 {
-                constant(out, 0, groups[pc]);
+                constant(out, 0, plan.sites[pc].weight);
                 out.call("kf_try_steps_v2");
                 out.isa(" cbnz w0, 2f\n", " test eax,eax\n jnz 2f\n");
                 for site in &word.instructions[pc..pc + width] {
@@ -170,7 +214,7 @@ fn emit_word<'a>(
                 }
                 out.push_str("2:\n");
             }
-        } else if let Some(helper) = checks.helper(inst.op) {
+        } else if let Some(helper) = plan.sites[pc].original.and_then(|op| checks.helper(op)) {
             resources::helper(out, helper, inst.span.start, id);
         }
         let inputs = &inst.inputs;
@@ -312,9 +356,9 @@ fn emit_word<'a>(
             | Op::Within
             | Op::Divide { .. } => {
                 if out.x86() {
-                    x86_integer::lower(out, inst, id);
+                    x86_integer::lower(out, inst, id, plan.sites[pc].immediate);
                 } else {
-                    integer::lower(out, inst, id);
+                    integer::lower(out, inst, id, plan.sites[pc].immediate);
                 }
             }
             _ if workers::lower(out, inst, word, id) => {}

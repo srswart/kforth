@@ -15,12 +15,13 @@ pub(super) fn run(
     key: &Path,
     target: Option<Backend>,
     seed: u64,
+    level: kforth::optimizer::Level,
 ) -> Result<(), String> {
     if !module.has_tests() {
         return Err(format!("{}: no tests found", path.display()));
     }
     let report = if let Some(target) = target {
-        let (_lock, artifact) = build::harness(key, module, &target)?;
+        let (_lock, artifact) = build::harness(key, module, &target, level)?;
         let widths = module.probe_arities().collect::<Vec<_>>();
         module.compare_seeded(seed, |id, tuples| {
             // Stay below the command-line size limit even for wide records.

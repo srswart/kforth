@@ -4,8 +4,8 @@ mod arm64_macos;
 #[path = "../component/mod.rs"]
 mod component;
 pub use arm64_macos::{
-    NativeMachine, emit_arm64_macos, emit_arm64_tests, emit_native, emit_native_tests,
-    emit_native_with_steps,
+    NativeMachine, emit_arm64_macos, emit_arm64_tests, emit_native, emit_native_optimized,
+    emit_native_tests, emit_native_tests_optimized, emit_native_with_steps,
 };
 mod dependencies;
 mod direct;
@@ -13,7 +13,9 @@ mod harness;
 use crate::bindings::{ImageOp, Operation};
 use crate::checker::{Binary, CheckedModule, Comparison, Division, Op, Unary, Value, Word};
 use crate::syntax::{Declaration, Resource, Type};
-pub use direct::{emit_wasm, emit_wasm_checked, emit_wasm_tests};
+pub use direct::{
+    emit_wasm, emit_wasm_checked, emit_wasm_optimized, emit_wasm_tests, emit_wasm_tests_optimized,
+};
 use std::collections::HashSet;
 use std::fmt::Write;
 
@@ -111,7 +113,7 @@ impl TaskChecks {
 /// Each positive entry pays for that many original instructions on this path.
 /// Only pure scalar prefixes may move ahead of their individual charge sites.
 /// Control markers stand alone since another edge can enter or leave there.
-fn charge_groups(word: &Word<'_>) -> Vec<u32> {
+pub(crate) fn charge_groups(word: &Word<'_>) -> Vec<u32> {
     let mut groups = vec![0; word.instructions.len()];
     let mut start = 0;
     while start < groups.len() {
