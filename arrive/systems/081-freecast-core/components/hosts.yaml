@@ -12,6 +12,7 @@ selectors:
     - "tests/**"
     - "dist/package.py"
     - ".github/workflows/**"
+    - "bench/**"
   build_modules: []
   tags: []
   contracts: []

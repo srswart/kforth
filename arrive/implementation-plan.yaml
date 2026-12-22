@@ -2,7 +2,7 @@
 schema_version: 1
 metadata:
   created_at: '2026-12-17T10:22:06Z'
-  updated_at: '2026-12-21T19:14:26Z'
+  updated_at: '2026-12-22T05:31:06+00:00'
   generated_by: arrive template render --kind implementation-plan
 passes:
   - id: pass-001
@@ -1698,3 +1698,128 @@ passes:
             owner: 081-freecast
             dependencies: ["ADV-LINUX-013"]
             notes: "Make an independent opt-in release or deferral decision for each GNU/Linux target from behavioral, compatibility and same-host performance evidence."
+  - id: pass-budget-optimization
+    title: Execution budgets and shared optimization
+    order: 24
+    phases:
+      - id: phase-budget-controls
+        title: Benchmark and cancellation controls
+        order: 47
+        items:
+          - id: "ADV-HOSTS-022"
+            advance_id: "ADV-HOSTS-022"
+            title: "Freeze the benchmark inputs and make failures visible"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-HOSTS-007", "ADV-LINUX-014"]
+            notes: "A benchmark verdict can be reproduced and a bad build or answer fails the automated run."
+          - id: "ADV-RUNTIME-013"
+            advance_id: "ADV-RUNTIME-013"
+            title: "Preserve worker cancellation independently of step charging"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-HOSTS-022"]
+            notes: "A worker can stop and release its owners when instruction counting is disabled."
+      - id: phase-command-budgets
+        title: Command policy and bounded-host qualification
+        order: 48
+        items:
+          - id: "ADV-RUNTIME-014"
+            advance_id: "ADV-RUNTIME-014"
+            title: "Select budget policy at the command or host entry"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-RUNTIME-013"]
+            notes: "Standalone commands can run beyond the interactive limit and can be built with an explicit finite limit."
+          - id: "ADV-BACKEND-021"
+            advance_id: "ADV-BACKEND-021"
+            title: "Charge straight-line paths while preserving the first failure"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-RUNTIME-014"]
+            notes: "Compiled finite execution pays one common-path charge for a run of checked instructions and preserves its logical steps."
+          - id: "ADV-RUNTIME-015"
+            advance_id: "ADV-RUNTIME-015"
+            title: "Account for worker-local step allowances across task exits"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-BACKEND-021"]
+            notes: "Large finite jobs use worker-local allowance while one submission owns the total and cancellation state."
+          - id: "ADV-HOSTS-023"
+            advance_id: "ADV-HOSTS-023"
+            title: "Qualify command budgets and native worker scaling"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-RUNTIME-015"]
+            notes: "The budget phase ends with bounded-host parity, command completion and a measured worker decision per host."
+      - id: phase-shared-optimization
+        title: Shared transformations and intermediate performance gate
+        order: 49
+        items:
+          - id: "ADV-BACKEND-022"
+            advance_id: "ADV-BACKEND-022"
+            title: "Introduce an identity optimization level and differential validator"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-HOSTS-023"]
+            notes: "Both optimization levels can be compared through public build and compiled-test paths before any transformation ships."
+          - id: "ADV-BACKEND-023"
+            advance_id: "ADV-BACKEND-023"
+            title: "Fold safe integer constants and select native immediates"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-BACKEND-022"]
+            notes: "Constant words and proven integer inputs produce simpler direct code with identical runtime diagnostics."
+          - id: "ADV-BACKEND-024"
+            advance_id: "ADV-BACKEND-024"
+            title: "Remove scalar shuffles and unused total operations"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-BACKEND-023"]
+            notes: "Direct emitters can omit redundant i32 copies while preserving path costs, traps and ownership."
+          - id: "ADV-BACKEND-025"
+            advance_id: "ADV-BACKEND-025"
+            title: "Inline bounded words with depth and call-site provenance"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-BACKEND-024"]
+            notes: "Small direct calls can be inlined without changing hidden stack depth, diagnostics or indirect targets."
+          - id: "ADV-HOSTS-024"
+            advance_id: "ADV-HOSTS-024"
+            title: "Measure the shared transforms and immediates on each route"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-BACKEND-025"]
+            notes: "The shared optimization stage receives an independent correctness and performance verdict for each target."
+      - id: phase-native-optimization
+        title: Native code generation and release decisions
+        order: 50
+        items:
+          - id: "ADV-ARM64-016"
+            advance_id: "ADV-ARM64-016"
+            title: "Allocate live scalar values on AArch64"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-HOSTS-024"]
+            notes: "Mach-O and ELF AArch64 functions retain eligible live i32 values in registers and spill safely."
+          - id: "ADV-LINUX-015"
+            advance_id: "ADV-LINUX-015"
+            title: "Allocate live scalar values under System V x86-64"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-ARM64-016"]
+            notes: "The shared allocator emits x86-64 ELF commands that preserve System V state across helpers and calls."
+          - id: "ADV-BACKEND-026"
+            advance_id: "ADV-BACKEND-026"
+            title: "Specialize direct calls and fuse single-use branches"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-ARM64-016", "ADV-LINUX-015"]
+            notes: "Eligible direct native calls avoid argument shuffling and eligible branches consume comparisons directly."
+          - id: "ADV-HOSTS-025"
+            advance_id: "ADV-HOSTS-025"
+            title: "Qualify optimizer defaults per target"
+            status: planned
+            owner: 081-freecast
+            dependencies: ["ADV-BACKEND-026"]
+            notes: "Each direct target has a documented default-level decision, behavioral evidence, defensive checks and a same-host performance report."

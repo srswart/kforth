@@ -355,3 +355,34 @@ The [design review and runnable baseline](tech-direction/wasm-components.md) tra
 ## Application fixtures and the first developer cockpit
 
 Signed decimal conversion, UTF-8 byte access and raw literals support a handwritten bowling fixture. The [metered byte-scan exercise](learning/byte-span.md) follows the bowling parser across both Wasm targets. The native terminal cockpit browses local projects and reviews checked word proposals. [Run the walkthrough](learning/cockpit.md) · [Executed cases and remaining questions](learning/cockpit-answers.md).
+
+## Execution budgets and shared optimization
+
+Planned. The [technical direction](tech-direction/budgets-and-optimization.md) supplies the workloads. The [review](tech-direction/budgets-and-optimization-review.md) records the current behavior, policy recommendations and performance gates. Start with the [budget exercise](learning/budget-policy.md).
+
+**Benchmark and cancellation controls**
+
+- [ADV-HOSTS-022 · Freeze the benchmark inputs and make failures visible](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-022.md)
+- [ADV-RUNTIME-013 · Preserve worker cancellation independently of step charging](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-013.md)
+
+**Command policy and bounded-host qualification**
+
+- [ADV-RUNTIME-014 · Select budget policy at the command or host entry](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-014.md)
+- [ADV-BACKEND-021 · Charge straight-line paths while preserving the first failure](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-021.md)
+- [ADV-RUNTIME-015 · Account for worker-local step allowances across task exits](../arrive/systems/081-freecast-core/advances/ADV-RUNTIME-015.md)
+- [ADV-HOSTS-023 · Qualify command budgets and native worker scaling](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-023.md)
+
+**Shared transformations and intermediate performance gate**
+
+- [ADV-BACKEND-022 · Introduce an identity optimization level and differential validator](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-022.md)
+- [ADV-BACKEND-023 · Fold safe integer constants and select native immediates](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-023.md)
+- [ADV-BACKEND-024 · Remove scalar shuffles and unused total operations](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-024.md)
+- [ADV-BACKEND-025 · Inline bounded words with depth and call-site provenance](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-025.md)
+- [ADV-HOSTS-024 · Measure the shared transforms and immediates on each route](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-024.md)
+
+**Native code generation and release decisions**
+
+- [ADV-ARM64-016 · Allocate live scalar values on AArch64](../arrive/systems/081-freecast-core/advances/ADV-ARM64-016.md)
+- [ADV-LINUX-015 · Allocate live scalar values under System V x86-64](../arrive/systems/081-freecast-core/advances/ADV-LINUX-015.md)
+- [ADV-BACKEND-026 · Specialize direct calls and fuse single-use branches](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-026.md)
+- [ADV-HOSTS-025 · Qualify optimizer defaults per target](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-025.md)

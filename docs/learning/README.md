@@ -20,6 +20,8 @@ Try [five experiments before Phase 21](roadmap-20a-20e.md) to see how a checked 
 
 For the first Wasm component interface, [trace an owned byte or text export](wasm-exports.md) across a real host call.
 
+Predict [which instruction fails first](budget-policy.md) before changing command budgets or optimizing a checked loop.
+
 ## 1. From source text to a checked word
 
 ```forth

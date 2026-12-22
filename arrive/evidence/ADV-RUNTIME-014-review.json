@@ -1,0 +1,14 @@
+[
+  {
+    "file": "crates/kforth-arm64-runtime/src/lib.rs",
+    "quote": "fn charge_text(&mut self, n: usize) -> ResultOf<()> {",
+    "kind": "coupled",
+    "basis": "read",
+    "topic": "change-safety",
+    "body": "The Rust code generator also makes its text-work checks conditional on concurrent emission. Changing the meaning of the native meter flag requires a matching decision for generated Rust or the same unlimited-step program can receive different text allowances.",
+    "also": ["src/backend/mod.rs"],
+    "evidence": "docs/tech-direction/budgets-and-optimization-review.md, decision 2",
+    "advance": "ADV-RUNTIME-014",
+    "serves": {"advance": "ADV-RUNTIME-014", "question": 3}
+  }
+]

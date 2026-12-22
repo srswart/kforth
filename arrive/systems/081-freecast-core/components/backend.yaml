@@ -9,6 +9,7 @@ component:
 selectors:
   paths:
     - "src/backend/**"
+    - "src/optimizer/**"
   build_modules: []
   tags: []
   contracts: []
