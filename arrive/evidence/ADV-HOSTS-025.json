@@ -1,0 +1,15 @@
+[
+  {
+    "file": "tests/arm64_macos/publication.py",
+    "quote": "    assert paths[\"off\"] != paths[\"trap\"] and identities[\"off\"] != identities[\"trap\"]",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "The first release replay stopped on the assumption that trap and off published to the same path. Checking only the previous default path after a deliberately failed off build could also report success without ever examining the artifact being replaced.",
+    "evidence": "Initial publication replay and the corrected observations in arrive/evidence/native-optimization/macos-publication.json",
+    "advance": "ADV-HOSTS-025",
+    "serves": {
+      "advance": "ADV-HOSTS-025",
+      "question": 3
+    }
+  }
+]

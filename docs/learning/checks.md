@@ -666,3 +666,7 @@ Run the [command budget exercise](budget-policy.md). At step three, division see
 ## T77 and D77 · Shared direct optimization
 
 Trace all nine charges in [the exercise](shared-optimization.md). The subtraction yields 4, the inlined constant costs two steps and the final addition produces 42. For D77 give the original shift error and explain the failed assumption about a loop-carried count. Run the compiled exercise at both levels and check the [answers](shared-optimization-answers.md).
+
+## T78 and D78 · Native register lifetimes and caller depth
+
+Trace the public and private calls in [the native exercise](native-optimization.md) and predict 21 and 31. For D78 identify the register state an ordinary command result cannot check. The C control must detect the missing restore on both instruction sets. [Verified answers](native-optimization-answers.md)

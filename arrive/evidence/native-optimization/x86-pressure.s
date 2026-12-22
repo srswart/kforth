@@ -1,0 +1,37 @@
+Lword0:
+ push rbp
+ mov rbp,rsp
+ sub rsp,176
+ mov [rbp-16],rdi
+ mov [rbp-8],rdx
+ mov [rbp-20],ecx
+ mov [rbp-32],rbx
+ mov [rbp-40],r12
+ mov [rbp-48],r13
+ mov [rbp-56],r14
+ mov [rbp-64],r15
+ mov eax,[rsi+0]
+ mov [rsp+0],eax
+ mov eax,[rsi+4]
+ mov [rsp+4],eax
+ mov eax,[rsi+8]
+ mov [rsp+8],eax
+ mov eax,[rsi+12]
+ mov [rsp+12],eax
+ mov eax,[rsi+16]
+ mov [rsp+16],eax
+ mov eax,[rsi+20]
+ mov [rsp+20],eax
+ mov eax,[rsi+24]
+ mov [rsp+24],eax
+ mov eax,[rsi+28]
+ mov [rsp+28],eax
+ mov eax,[rsi+32]
+ mov r14d,eax
+ mov eax,[rsi+36]
+ mov r15d,eax
+ mov eax,[rsi+40]
+ mov ebx,eax
+ mov eax,[rsi+44]
+ mov r12d,eax
+L0_0:

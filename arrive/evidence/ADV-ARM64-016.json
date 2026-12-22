@@ -1,0 +1,15 @@
+[
+  {
+    "file": "src/backend/arm64_macos/registers.rs",
+    "quote": "pub fn arithmetic(out: &mut Assembly, inst: &Instruction<'_>, immediate: Option<i32>) -> bool {",
+    "kind": "tried",
+    "basis": "measured",
+    "body": "The first register allocator still routed xorshift operands through scratch registers between operations. Its Apple median was 535 ms. After emitting arithmetic directly in allocated registers the repeat measured 203 ms. These were separate runs on a shared host.",
+    "evidence": "arrive/evidence/native-optimization/before-register-operands.txt and macos.json, xorshift",
+    "advance": "ADV-ARM64-016",
+    "serves": {
+      "advance": "ADV-ARM64-016",
+      "question": 4
+    }
+  }
+]

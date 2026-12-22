@@ -1,0 +1,69 @@
+{
+  "source_sha256": "e45185341fbb107d408d515c489f8270d8f2a70aafbe4e58e0767dd51baf4daf",
+  "level": "0",
+  "samples": [
+    {
+      "target": "arm64-macos-direct",
+      "trial": 0,
+      "elapsed_ns": 4329958,
+      "frames": 11,
+      "sha256": "fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5"
+    },
+    {
+      "target": "wasm",
+      "trial": 0,
+      "elapsed_ns": 65314750,
+      "frames": 11,
+      "sha256": "fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5"
+    },
+    {
+      "target": "wasm-direct",
+      "trial": 0,
+      "elapsed_ns": 70385959,
+      "frames": 11,
+      "sha256": "fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5"
+    },
+    {
+      "target": "arm64-macos-direct",
+      "trial": 1,
+      "elapsed_ns": 5382166,
+      "frames": 11,
+      "sha256": "fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5"
+    },
+    {
+      "target": "wasm",
+      "trial": 1,
+      "elapsed_ns": 70474000,
+      "frames": 11,
+      "sha256": "fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5"
+    },
+    {
+      "target": "wasm-direct",
+      "trial": 1,
+      "elapsed_ns": 76697209,
+      "frames": 11,
+      "sha256": "fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5"
+    },
+    {
+      "target": "arm64-macos-direct",
+      "trial": 2,
+      "elapsed_ns": 4374084,
+      "frames": 11,
+      "sha256": "fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5"
+    },
+    {
+      "target": "wasm",
+      "trial": 2,
+      "elapsed_ns": 71792791,
+      "frames": 11,
+      "sha256": "fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5"
+    },
+    {
+      "target": "wasm-direct",
+      "trial": 2,
+      "elapsed_ns": 75188708,
+      "frames": 11,
+      "sha256": "fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5"
+    }
+  ]
+}

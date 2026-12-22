@@ -1,0 +1,73 @@
+{
+  "previous_sha256": "e402e4d2ca56382e3c721ae0419ccba09d27d18197e039df1e26290201f1c226",
+  "failures": {
+    "missing_tool": {
+      "harness_exit": 101,
+      "expected_diagnostic": "cannot start",
+      "returned_path": false,
+      "after_sha256": "e402e4d2ca56382e3c721ae0419ccba09d27d18197e039df1e26290201f1c226"
+    },
+    "incompatible_archive": {
+      "harness_exit": 101,
+      "expected_diagnostic": "kf_linux_runtime_abi_v2",
+      "returned_path": false,
+      "after_sha256": "e402e4d2ca56382e3c721ae0419ccba09d27d18197e039df1e26290201f1c226"
+    },
+    "wrong_machine": {
+      "harness_exit": 101,
+      "expected_diagnostic": "link failed",
+      "returned_path": false,
+      "after_sha256": "e402e4d2ca56382e3c721ae0419ccba09d27d18197e039df1e26290201f1c226"
+    }
+  },
+  "killed_compiler_status": -9,
+  "abandoned_linker_status": 0,
+  "abandoned_result": 33,
+  "installed_result": 22,
+  "replacement_sha256": "3f2282c2cc79497013701d6848b6f4ee733fc74219fbfa5cbf91a3ee29633767",
+  "after_orphan_sha256": "3f2282c2cc79497013701d6848b6f4ee733fc74219fbfa5cbf91a3ee29633767",
+  "public_missing_toolchain": {
+    "exit": 1,
+    "stdout": "",
+    "stderr_present": true,
+    "before_and_after": "e097ed94b430080ce9906486c2c9a7733793219ad847ccbf9a2c429fd06d659b"
+  },
+  "concurrent_builds": 8,
+  "complete_identities": {
+    "off": "e097ed94b430080ce9906486c2c9a7733793219ad847ccbf9a2c429fd06d659b",
+    "trap": "75b3e466db125d7fa2f7b42cde7f9be47ba6780161168aa37b08b959dd3e4a4a"
+  },
+  "observed": {
+    "e097ed94b430080ce9906486c2c9a7733793219ad847ccbf9a2c429fd06d659b": "off",
+    "2443a8d3e6c633476522f4410c6c0f77d946c027fc9b15e0d7c0ca06fdffcb88": "off",
+    "c510d4bad17dd5cb22cd0db33ce3fa9a5bb05e98bedbdc85ab1de81f45b52d69": "off",
+    "2e71a423d218edc34ef86b8f60313389934488988ee963f0bbcb5ebdc0ea0dec": "off",
+    "cbd135186f4fdcb77ebad15e09730e4715367024553b426f93d406d674468f9a": "off",
+    "75b3e466db125d7fa2f7b42cde7f9be47ba6780161168aa37b08b959dd3e4a4a": "trap",
+    "ff9b24b007f3a5bd518e0eff3d651957874a22acbf17897091d3ab85049ccba2": "trap",
+    "d21f7aae7b88475b3689e873fa7ce7d70f2c514a5d72dee00bfcdaf935ec2d7a": "trap",
+    "a42e0e758de0c97f6ae6f8dd4459a0743e8a90a19cec7b8c15dbcaa62be25fc1": "trap",
+    "0b72f9ef6bb07b1ad0307cb5906b0a97d368bc18dc9c7f35df808338bb058e40": "trap"
+  },
+  "inspection": {
+    "machine": "Advanced Micro Devices X86-64",
+    "loader": "/lib64/ld-linux-x86-64.so.2",
+    "dependencies": [
+      "libgcc_s.so.1",
+      "libc.so.6",
+      "ld-linux-x86-64.so.2"
+    ],
+    "stack": "RW",
+    "required_glibc": [
+      "2.2.5",
+      "2.3",
+      "2.3.4",
+      "2.14",
+      "2.18",
+      "2.28",
+      "2.30",
+      "2.33",
+      "2.34"
+    ]
+  }
+}

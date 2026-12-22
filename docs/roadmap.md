@@ -388,6 +388,8 @@ Implemented at opt-in level one. [Per-target gate, exact charge controls and mea
 
 **Native code generation and release decisions**
 
+Implemented on all three native targets at level one. Level zero remains the default on every direct target. [Per-target decisions and measurements](evaluations/native-optimization.md) · [Native stack exercise](learning/native-optimization.md)
+
 - [ADV-ARM64-016 · Allocate live scalar values on AArch64](../arrive/systems/081-freecast-core/advances/ADV-ARM64-016.md)
 - [ADV-LINUX-015 · Allocate live scalar values under System V x86-64](../arrive/systems/081-freecast-core/advances/ADV-LINUX-015.md)
 - [ADV-BACKEND-026 · Specialize direct calls and fuse single-use branches](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-026.md)

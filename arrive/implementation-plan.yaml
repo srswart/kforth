@@ -1798,28 +1798,28 @@ passes:
           - id: "ADV-ARM64-016"
             advance_id: "ADV-ARM64-016"
             title: "Allocate live scalar values on AArch64"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-HOSTS-024"]
             notes: "Mach-O and ELF AArch64 functions retain eligible live i32 values in registers and spill safely."
           - id: "ADV-LINUX-015"
             advance_id: "ADV-LINUX-015"
             title: "Allocate live scalar values under System V x86-64"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-ARM64-016"]
             notes: "The shared allocator emits x86-64 ELF commands that preserve System V state across helpers and calls."
           - id: "ADV-BACKEND-026"
             advance_id: "ADV-BACKEND-026"
             title: "Specialize direct calls and fuse single-use branches"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-ARM64-016", "ADV-LINUX-015"]
             notes: "Eligible direct native calls avoid argument shuffling and eligible branches consume comparisons directly."
           - id: "ADV-HOSTS-025"
             advance_id: "ADV-HOSTS-025"
             title: "Qualify optimizer defaults per target"
-            status: planned
+            status: done
             owner: 081-freecast
             dependencies: ["ADV-BACKEND-026"]
             notes: "Each direct target has a documented default-level decision, behavioral evidence, defensive checks and a same-host performance report."

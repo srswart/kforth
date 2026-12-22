@@ -1,0 +1,112 @@
+{
+  "arm64-macos-direct": [
+    {
+      "level": 0,
+      "command_cases": 42,
+      "portable_spellings": 91,
+      "scorer_checks": 129,
+      "scorer_frames": 11,
+      "scorer_status": [
+        "arm64-macos-direct: 11 exact frames, sha256 fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5",
+        "wasm: 11 exact frames, sha256 fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5",
+        "wasm-direct: 11 exact frames, sha256 fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5"
+      ]
+    },
+    {
+      "level": 1,
+      "command_cases": 42,
+      "portable_spellings": 91,
+      "scorer_checks": 129,
+      "scorer_frames": 11,
+      "scorer_status": [
+        "arm64-macos-direct: 11 exact frames, sha256 fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5",
+        "wasm: 11 exact frames, sha256 fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5",
+        "wasm-direct: 11 exact frames, sha256 fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5"
+      ]
+    }
+  ],
+  "arm64-linux-direct": [
+    {
+      "level": 0,
+      "command_cases": 42,
+      "portable_spellings": 91,
+      "scorer_checks": 129,
+      "scorer_frames": 11,
+      "scorer_status": [
+        "arm64-linux-direct: 11 exact frames, sha256 fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5"
+      ]
+    },
+    {
+      "level": 1,
+      "command_cases": 42,
+      "portable_spellings": 91,
+      "scorer_checks": 129,
+      "scorer_frames": 11,
+      "scorer_status": [
+        "arm64-linux-direct: 11 exact frames, sha256 fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5"
+      ]
+    }
+  ],
+  "x86_64-linux-direct": [
+    {
+      "level": 0,
+      "command_cases": 42,
+      "portable_spellings": 91,
+      "scorer_checks": 129,
+      "scorer_frames": 11,
+      "scorer_status": [
+        "x86_64-linux-direct: 11 exact frames, sha256 fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5"
+      ]
+    },
+    {
+      "level": 1,
+      "command_cases": 42,
+      "portable_spellings": 91,
+      "scorer_checks": 129,
+      "scorer_frames": 11,
+      "scorer_status": [
+        "x86_64-linux-direct: 11 exact frames, sha256 fd18dbda88f546f6b6a4a858ae01344933e0f9cf9daf51f03312d803a8ea9bc5"
+      ]
+    }
+  ],
+  "browser": [
+    {
+      "level": 0,
+      "runs": 184,
+      "programs": 71,
+      "checker_rejections": 20,
+      "ui_exclusions": 1,
+      "allowed_target_differences": [
+        "LIMIT tests/fixtures/binding-work.kf call 9: wasm ('filters', [64], 255, 'A') vs wasm-direct ('filters', [64], 'trap', '')",
+        "LIMIT tests/fixtures/binding-work.kf call 10: wasm ('current', [], 64, '') vs wasm-direct ('current', [], 63, '')",
+        "LIMIT tests/fixtures/binding-work.kf call 13: wasm ('copies', [64], 255, 'A') vs wasm-direct ('copies', [64], 'trap', '')",
+        "LIMIT tests/fixtures/binding-work.kf call 14: wasm ('current', [], 64, '') vs wasm-direct ('current', [], 63, '')",
+        "LIMIT tests/fixtures/binding-work.kf call 17: wasm ('reads', [131071], 32, 'A') vs wasm-direct ('reads', [131071], 'trap', '')",
+        "LIMIT tests/fixtures/binding-work.kf call 18: wasm ('current', [], 131071, '') vs wasm-direct ('current', [], 131070, '')",
+        "LIMIT tests/fixtures/text-work.kf call 4: wasm ('grow', [65537], 2097184, 'A') vs wasm-direct ('grow', [65537], 'trap', '')",
+        "LIMIT tests/fixtures/text-work.kf call 5: wasm ('current', [], 65537, '') vs wasm-direct ('current', [], 65536, '')",
+        "LIMIT tests/fixtures/text-work.kf call 6: wasm ('copy-size', [43691], 1398112, '') vs wasm-direct ('copy-size', [43691], 'trap', '')"
+      ]
+    },
+    {
+      "level": 1,
+      "runs": 184,
+      "programs": 71,
+      "checker_rejections": 20,
+      "ui_exclusions": 1,
+      "allowed_target_differences": [
+        "LIMIT tests/fixtures/binding-work.kf call 9: wasm ('filters', [64], 255, 'A') vs wasm-direct ('filters', [64], 'trap', '')",
+        "LIMIT tests/fixtures/binding-work.kf call 10: wasm ('current', [], 64, '') vs wasm-direct ('current', [], 63, '')",
+        "LIMIT tests/fixtures/binding-work.kf call 13: wasm ('copies', [64], 255, 'A') vs wasm-direct ('copies', [64], 'trap', '')",
+        "LIMIT tests/fixtures/binding-work.kf call 14: wasm ('current', [], 64, '') vs wasm-direct ('current', [], 63, '')",
+        "LIMIT tests/fixtures/binding-work.kf call 17: wasm ('reads', [131071], 32, 'A') vs wasm-direct ('reads', [131071], 'trap', '')",
+        "LIMIT tests/fixtures/binding-work.kf call 18: wasm ('current', [], 131071, '') vs wasm-direct ('current', [], 131070, '')",
+        "LIMIT tests/fixtures/text-work.kf call 4: wasm ('grow', [65537], 2097184, 'A') vs wasm-direct ('grow', [65537], 'trap', '')",
+        "LIMIT tests/fixtures/text-work.kf call 5: wasm ('current', [], 65537, '') vs wasm-direct ('current', [], 65536, '')",
+        "LIMIT tests/fixtures/text-work.kf call 6: wasm ('copy-size', [43691], 1398112, '') vs wasm-direct ('copy-size', [43691], 'trap', '')"
+      ]
+    }
+  ],
+  "workspace_tests": 431,
+  "workspace_ignored": 7
+}

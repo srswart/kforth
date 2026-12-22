@@ -1,0 +1,137 @@
+{
+  "compiler": {
+    "machine": "Advanced Micro Devices X86-64",
+    "loader": "/lib64/ld-linux-x86-64.so.2",
+    "dependencies": [
+      "libgcc_s.so.1",
+      "libc.so.6",
+      "ld-linux-x86-64.so.2"
+    ],
+    "stack": "RW",
+    "required_glibc": [
+      "2.2.5",
+      "2.3",
+      "2.3.2",
+      "2.3.4",
+      "2.4",
+      "2.7",
+      "2.9",
+      "2.14",
+      "2.15",
+      "2.16",
+      "2.17",
+      "2.18",
+      "2.25",
+      "2.28",
+      "2.29",
+      "2.30",
+      "2.32",
+      "2.33",
+      "2.34"
+    ]
+  },
+  "os": "Debian GNU/Linux 12 (bookworm)",
+  "architecture": "x86_64",
+  "kit": {
+    "runtime": {
+      "abi": "kf_linux_runtime_abi_v2",
+      "archive_bytes": 8350532,
+      "archive_sha256": "9a493962565028988ad5888d1b962c2b5b593b0f9dd370c4b2f4e8a2e7861cd4",
+      "target": "x86_64-unknown-linux-gnu"
+    },
+    "compiler_sha256": "228b994f79f76fda9a3deb9fe884bdcf2f8be1436947fe211f6a440864223251",
+    "build_os": "Debian GNU/Linux 12 (bookworm)",
+    "notices": [
+      "THIRD-PARTY.txt",
+      "COPYRIGHT-library.html",
+      "licenses/Apache-2.0.txt",
+      "licenses/BSD-2-Clause.txt",
+      "licenses/CC-BY-SA-4.0.txt",
+      "licenses/GCC-exception-3.1.txt",
+      "licenses/GPL-2.0-only.txt",
+      "licenses/GPL-3.0-or-later.txt",
+      "licenses/ISC.txt",
+      "licenses/LLVM-exception.txt",
+      "licenses/MIT.txt",
+      "licenses/NCSA.txt",
+      "licenses/OFL-1.1.txt",
+      "licenses/Unicode-3.0.txt"
+    ],
+    "libc": [
+      "glibc",
+      "2.36"
+    ],
+    "kernel": "6.12.76-linuxkit",
+    "cc": "cc (Debian 12.2.0-14+deb12u1) 12.2.0"
+  },
+  "previous_receipt": "5e370148c1bf4f358a75c6417150886243340f46bbbb25274f741910372f544a",
+  "failed_upgrade_status": 1,
+  "programs": {
+    "math": {
+      "sha256": "b77e15715cee3e86abfa6d6e2c6fadd28108af561eadd2299d8208659c683c48",
+      "machine": "Advanced Micro Devices X86-64",
+      "loader": "/lib64/ld-linux-x86-64.so.2",
+      "dependencies": [
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "stack": "RW",
+      "required_glibc": [
+        "2.2.5",
+        "2.3",
+        "2.3.4",
+        "2.14",
+        "2.18",
+        "2.28",
+        "2.30",
+        "2.33",
+        "2.34"
+      ]
+    },
+    "buffer": {
+      "sha256": "63bd2f51f2a3fce5ca328e4fb31ff6054052a807d72202faa183f65401bf88db",
+      "machine": "Advanced Micro Devices X86-64",
+      "loader": "/lib64/ld-linux-x86-64.so.2",
+      "dependencies": [
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "stack": "RW",
+      "required_glibc": [
+        "2.2.5",
+        "2.3",
+        "2.3.4",
+        "2.14",
+        "2.18",
+        "2.28",
+        "2.30",
+        "2.33",
+        "2.34"
+      ]
+    },
+    "project": {
+      "sha256": "3feb49a94f0bf8cdd33bab72d71081c1769f2a83e7675e8f3046e9d8f124b088",
+      "machine": "Advanced Micro Devices X86-64",
+      "loader": "/lib64/ld-linux-x86-64.so.2",
+      "dependencies": [
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "stack": "RW",
+      "required_glibc": [
+        "2.2.5",
+        "2.3",
+        "2.3.4",
+        "2.14",
+        "2.18",
+        "2.28",
+        "2.30",
+        "2.33",
+        "2.34"
+      ]
+    }
+  }
+}

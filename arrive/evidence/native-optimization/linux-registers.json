@@ -1,0 +1,26 @@
+{
+  "machine": "aarch64",
+  "os": "Linux",
+  "outcomes": [
+    {
+      "variant": "00",
+      "exit": 0
+    },
+    {
+      "variant": "10",
+      "exit": 0
+    },
+    {
+      "variant": "01",
+      "exit": 0
+    },
+    {
+      "variant": "11",
+      "exit": 0
+    },
+    {
+      "variant": "missing-restore",
+      "exit": 2
+    }
+  ]
+}

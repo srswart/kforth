@@ -218,3 +218,7 @@ Check these by running the existing parity suite at `--opt=0` and `--opt=1` and 
 ## Shared stage implementation
 
 Direct builds and compiled tests now accept `--opt=0|1` on all four direct targets. Level zero is the default. Each lowered logical instruction retains its original charge and source location, including calls and scalar instructions whose physical work disappears. Join and loop-carried values conservatively lose constant facts. The shared pass inlines bounded scalar subtrees and keeps public and indirect entries callable. Two-result division retains its ordinary lowering. The [intermediate gate](../evaluations/shared-optimization.md) records the per-kernel verdicts and the [worked trace](../learning/shared-optimization.md) compares source and physical execution.
+
+## Native stage implementation
+
+At level one the native emitters allocate live i32 values, specialize eligible scalar calls and fuse single-use comparison branches. All four direct targets retain level zero by default. The [release evaluation](../evaluations/native-optimization.md) records the per-kernel ceiling, metering, worker scaling, compatibility controls and outstanding hardware qualification.

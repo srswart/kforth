@@ -1,0 +1,47 @@
+{
+  "target": "arm64-macos-direct",
+  "samples": [
+    {
+      "depth": 12,
+      "level": 0,
+      "bytes": 395648,
+      "build_ns": 101076458,
+      "result": 4096
+    },
+    {
+      "depth": 12,
+      "level": 1,
+      "bytes": 395648,
+      "build_ns": 82735625,
+      "result": 4096
+    },
+    {
+      "depth": 16,
+      "level": 0,
+      "bytes": 395648,
+      "build_ns": 79882667,
+      "result": 65536
+    },
+    {
+      "depth": 16,
+      "level": 1,
+      "bytes": 395648,
+      "build_ns": 82480209,
+      "result": 65536
+    },
+    {
+      "depth": 20,
+      "level": 0,
+      "bytes": 395648,
+      "build_ns": 86331875,
+      "result": 1048576
+    },
+    {
+      "depth": 20,
+      "level": 1,
+      "bytes": 395648,
+      "build_ns": 86652959,
+      "result": 1048576
+    }
+  ]
+}

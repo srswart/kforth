@@ -140,3 +140,5 @@ Trace a record through a runtime-selected native word and force two worker compl
 [Build, copy and replace an Apple Silicon command](arm64-delivery.md). Use the build status, stdout and old executable to diagnose a failed rebuild.
 
 [Trace a native word's status and result](linux-native-direct.md) using the reference backend before implementing the Linux ports.
+
+[Follow a live native value](native-optimization.md) through registers, spills and calls, then corrupt a restore and observe the caller.

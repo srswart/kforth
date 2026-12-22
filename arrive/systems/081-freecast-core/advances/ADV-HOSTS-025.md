@@ -6,21 +6,21 @@ advance:
   primary_component: "hosts"
   components: ["hosts", "runtime", "backend", "arm64", "linux", "web"]
   started_at: "2026-12-22T05:31:06.286092+00:00"
-  implementation_completed_at: ~
+  implementation_completed_at: "2026-12-22T08:04:36.707135+00:00"
   review_time_estimate_minutes: 45
   review_time_actual_minutes: ~
   pr_links: []
   external_refs: []
   reviewability_score: 0
   risk_flags: []
-  evidence: []
+  evidence: ["automation:controls", "tests:e2e", "docs:updated"]
   # Populated by `arrive usage import` / the LiteLLM callback — leave empty when authoring.
   model_usage: []
   schema_version: 2
   mode: evaluation
   facets: [performance, security, quality]
   work_products: [performance_harness]
-  status: planned
+  status: complete
 ---
 
 ## Objective
@@ -29,13 +29,13 @@ Each direct target has a documented default-level decision, behavioral evidence,
 
 Depends on [ADV-BACKEND-026](ADV-BACKEND-026.md). [Design review and policy decisions](../../../../docs/tech-direction/budgets-and-optimization-review.md)
 
-## Planned outcome
+## Implementation
 
-Replay contracts, loans, tasks, resource exhaustion, rollback, source/ABI integrity, install/replace and the downstream scorer. Exercise malformed flags, oversized finite counts and bounded compile-time growth. Compare both levels to a same-host reference on every applicable target. Keep source stepping, Rust-backed references and opt=0 available.
+Qualified level one as an opt-in setting, with a separate release decision for Apple ARM64, GNU/Linux ARM64, GNU/Linux x86-64 and direct Wasm. The release harness captures matched checksums, timings, binary sizes and process peak RSS. Independent C controls check ABI state, while public command, installation, replacement, browser and consumer tests verify observable behavior.
 
 ## Acceptance and evidence
 
-Require exact four-kernel sums and direct/Rust-native ≤2.5 separately per kernel and native target. Retain the ≤1.30 metering and ≤0.65 native worker gates and previous host floors. Report build latency, artifact size, RSS, wall time, variability and bounded code growth. Run the existing direct Wasm/browser gates for its separate promotion decision. Document evidence or deferral per target before changing its default.
+Both ARM64 targets miss the 2.5× ceiling on Mandelbrot and sieve and exceed 1.30× for finite metering. Two-worker scaling passes on both. x86-64 hardware timing and physical macOS 13 execution remain open. Direct Wasm shows a GCD regression at level one. [Release report and reproduction](../../../../docs/evaluations/native-optimization.md) · [Qualification summary](../../../evidence/native-optimization/qualification.json) · [Publication observation](../../../evidence/ADV-HOSTS-025.json)
 
 ## Risk and rollback
 
@@ -43,7 +43,10 @@ Leave an unqualified target at level zero and preserve --opt=0 for diagnosis or 
 
 ## Check for Understanding
 
-1. Which measurements would justify promoting one CPU and deferring another?
-2. What checks protect loans after a faster machine-level path is selected?
-3. Which missing comparison makes a 2.5× result inconclusive?
-4. How would you restore the old lowering and replay the same failing program?
+1. Given the four Mac ratios, which kernels block promotion despite the xorshift gain?
+2. Use the public scorer and caller controls to distinguish a wrong result, a changed trap and a damaged register.
+3. Why must the publication race watch both contract-specific paths? Which incorrect failure conclusion did the original control allow?
+4. Use the finite and unlimited zero-permit rows to compute the metering ratio. How would the interpretation change if two permits were used for only one row?
+5. An emulated x86 run passes all checksum tests. What still needs measurement on hardware, and how can a user select the prior lowering today?
+
+[Runnable exercise and worked trace](../../../../docs/learning/native-optimization.md)
