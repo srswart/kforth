@@ -178,9 +178,11 @@ impl Client {
             cfg.model,
             cfg.key_env
         );
-        if std::env::var("KFORTH_MODEL_TRUST").as_deref() != Ok(trust.as_str()) {
+        if !std::env::var("KFORTH_MODEL_TRUST")
+            .is_ok_and(|pins| pins.lines().any(|pin| pin == trust))
+        {
             return Err(
-                "model trust mismatch, check KFORTH_MODEL_TRUST outside the project".into(),
+                "model trust mismatch: KFORTH_MODEL_TRUST needs an exact matching line for this provider, URL, model ID and key variable".into(),
             );
         }
         Ok(())

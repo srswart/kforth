@@ -130,7 +130,7 @@ impl Profile {
             service.key()
         ))
     }
-    fn guidance(&self, port: u16) -> String {
+    fn guidance(&self) -> String {
         let s = self.service;
         let hint = match (s, s.has_key()) {
             (_, true) => "The key variable is present in this process.",
@@ -144,10 +144,13 @@ impl Profile {
                 "Create or retrieve an API key in the Claude Console and set ANTHROPIC_API_KEY privately."
             }
         };
+        format!("{} · {}\n{hint}", self.name, s.key_status())
+    }
+
+    fn pin(&self, port: u16) -> String {
+        let s = self.service;
         format!(
-            "{} · {}\n{hint}\nChoose one profile, verify its four fields, and launch kforth from the shell where you set its pin:\nexport KFORTH_MODEL_TRUST='{} {} {} {}'",
-            self.name,
-            s.key_status(),
+            "{} {} {} {}",
             s.wire(),
             s.endpoint(port),
             self.model,
@@ -215,7 +218,7 @@ pub(super) fn save(
     };
     let mut added = vec![];
     let mut kept = vec![];
-    let mut guidance = Vec::new();
+    let mut reviewed = Vec::new();
     for p in profiles {
         let table = p.table(port)?;
         if let Some(cfg) = existing.get(&p.name) {
@@ -231,14 +234,14 @@ pub(super) fn save(
                 && cfg.model == p.model
                 && cfg.endpoint == p.service.endpoint(port)
             {
-                guidance.push(p.guidance(port));
+                reviewed.push(p);
             }
             continue;
         }
         if added.contains(&p.name) {
             return Err("Two detected models have the same suggested profile name. Add them individually under distinct names.".into());
         }
-        guidance.push(p.guidance(port));
+        reviewed.push(p);
         if !text.is_empty() {
             text.push_str("\n\n")
         }
@@ -267,8 +270,17 @@ pub(super) fn save(
             format!(". Kept existing {}", kept.join(", "))
         }
     );
-    Ok(std::iter::once(summary)
-        .chain(guidance)
-        .collect::<Vec<_>>()
-        .join("\n\n"))
+    let mut sections = vec![summary];
+    if !reviewed.is_empty() {
+        sections.extend(reviewed.iter().map(|p| p.guidance()));
+        let pins = reviewed
+            .iter()
+            .map(|p| p.pin(port))
+            .collect::<Vec<_>>()
+            .join("\n");
+        sections.push(format!(
+            "Review each line and keep the models you trust. This export replaces the shell’s list. Include any earlier entries you want to keep, then launch kforth from this shell.\nexport KFORTH_MODEL_TRUST='{pins}'"
+        ));
+    }
+    Ok(sections.join("\n\n"))
 }

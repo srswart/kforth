@@ -47,11 +47,25 @@ From the project directory, run `kforth model setup`, or press **F2** in the coc
 | OpenAI | Official Chat Completions endpoint, GPT-5.5 preset, and `OPENAI_API_KEY` status | Set the key privately in the shell. Enter `list openai` for the model IDs visible to that key, or enter `openai` and supply another chat model ID. [OpenAI API keys](https://platform.openai.com/api-keys) |
 | Anthropic | Official Messages endpoint, Claude Sonnet 4.6 preset, and `ANTHROPIC_API_KEY` status | Set the key privately in the shell. Enter `list anthropic` for the returned catalog page, or enter `anthropic` and supply a Messages model ID. [Claude Console](https://platform.claude.com/) |
 
-Pick a row or type its number. Accept or edit the model ID, then choose a project profile name such as `local-qwen`. The profile name is what you select in the cockpit. The provider receives the model ID. When you save, setup prints the credential variable name and the four-field generation trust pin. Verify the provider, URL, model ID and key variable, then launch kforth from the shell where you set that pin. Choose one pin for the model you intend to use. For an unauthenticated LM Studio server, the kforth client accepts `export LM_STUDIO_KEY=local-demo`. An authenticated server needs its actual token in that variable.
+Pick a row or type its number. Accept or edit the model ID, then choose a project profile name such as `local-qwen`. The profile name is what you select in the cockpit. The provider receives the model ID. Setup prints one shell export with a line for each reviewed model. Verify the provider, URL, model ID and key variable on each line. Include the entries you want to keep, then launch kforth from that shell. For an unauthenticated LM Studio server, the kforth client accepts `export LM_STUDIO_KEY=local-demo`. An authenticated server needs its actual token in that variable.
 
 To populate an existing project in one command, run `kforth model setup --project . --defaults`. This adds detected local language models and hosted presets whose key variables are present. Existing named entries and their comments survive. A legacy flat file stays intact. To migrate it deliberately, place `[models.original]` above its fields and select `original` in callers that previously relied on implicit flat configuration.
 
 **Try it.** In a disposable project, start setup, select OpenAI, accept the proposed model ID, name the profile `practice`, and inspect the preview. Predict what is on disk before typing `yes`. Save and run `kforth model inspect practice` inside the project. Repeat under the same name with another ID. What must happen to the first entry? Compare with the [worked answer](cockpit-answers.md#add-a-model-without-generating-a-word).
+
+### Trust two models in one session
+
+For example, a project with the `gpt-5.5` and `qwen/qwen4-35b-a3b` profiles can use the following shell setting. Substitute the actual model IDs and endpoints you reviewed. Keep the line break inside the quotes.
+
+```sh
+export KFORTH_MODEL_TRUST='openai https://api.openai.com/v1/chat/completions gpt-5.5 OPENAI_API_KEY
+openai http://127.0.0.1:1234/v1/chat/completions qwen/qwen4-35b-a3b LM_STUDIO_KEY'
+kforth cockpit --project .
+```
+
+Use **g** on a pending word and choose either model. Each generation checks for a complete matching line. A later export replaces the list for subsequently launched processes. To revoke a model, remove its line and relaunch.
+
+**Predict and check.** Would the second entry still match if you changed just its key variable to `OPENAI_API_KEY`? No. The model and endpoint match the second line, but the key variable belongs to the first. The client rejects the request before dispatch. To try switching models using only recorded responses, build the native CLI and run `python3 tests/cockpit_terminal.py target/debug/kforth`.
 
 ## Generate the same word with your selected LLM
 

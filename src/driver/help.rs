@@ -42,7 +42,7 @@ pub(super) fn show(path: &[OsString]) -> Result<(), String> {
         }
         ["repl"] => {
             println!(
-                "kforth repl [--lib FILE | --stdlib NAME]...\nkforth repl --project DIR\nkforth repl --bundle FILE --lock TRUSTED\nEnter expressions or define words. Type help in the session, or exit to leave.\n{AI}\nDefine PROFILE in kforth.solve.toml in the project root (otherwise the current directory). Set KFORTH_MODEL_TRUST in the shell to the provider, endpoint, model ID and key variable separated by spaces. Set the named key variable. With KFORTH_MODEL set, .ai WORD uses that profile."
+                "kforth repl [--lib FILE | --stdlib NAME]...\nkforth repl --project DIR\nkforth repl --bundle FILE --lock TRUSTED\nEnter expressions or define words. Type help in the session, or exit to leave.\n{AI}\nDefine PROFILE in kforth.solve.toml in the project root (otherwise the current directory). Set KFORTH_MODEL_TRUST in the shell, one approved model per line. Each line contains the provider, endpoint, model ID and key variable separated by spaces. Set the named key variable. With KFORTH_MODEL set, .ai WORD uses that profile."
             );
             return Ok(());
         }

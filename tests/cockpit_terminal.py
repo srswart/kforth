@@ -21,7 +21,8 @@ DEMO = Path(__file__).resolve().parents[1] / "docs/learning/cockpit-bowling"
 class RecordedModel(BaseHTTPRequestHandler):
     def do_POST(self):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        assert request["model"] == "fixture" and "twice" in str(request["messages"])
+        assert "twice" in str(request["messages"])
+        self.server.models_requested.append(request["model"])
         reply = b'{"choices":[{"message":{"content":"dup +"},"finish_reason":"stop"}]}'
         self.send_response(200)
         self.send_header("Content-Length", str(len(reply)))
@@ -34,6 +35,7 @@ class RecordedModel(BaseHTTPRequestHandler):
 
 def exercise(binary, project, server):
     endpoint = f"http://127.0.0.1:{server.server_port}/chat"
+    server.models_requested = []
     models = [("alternative", "different-model"), ("demo", "fixture")]
     models.extend((f"b{i}", f"other-{i}") for i in range(5))
     (project / "kforth.solve.toml").write_text("".join(
@@ -42,7 +44,9 @@ def exercise(binary, project, server):
     ))
     pid, fd = pty.fork()
     if pid == 0:
-        os.environ["KFORTH_MODEL_TRUST"] = f"openai {endpoint} fixture FIXTURE_KEY"
+        os.environ["KFORTH_MODEL_TRUST"] = "\n".join(
+            f"openai {endpoint} {model} FIXTURE_KEY" for model in ("fixture", "different-model")
+        )
         os.environ["FIXTURE_KEY"] = "local-fixture"
         os.environ["TERM"] = "xterm-256color"
         os.execv(binary, [binary, "cockpit", "--project", str(project)])
@@ -214,6 +218,19 @@ def exercise(binary, project, server):
         expect("Proposed   [ 6 ]  PASS")
         send("e\x153 twice => [ 9 ]\r")
         expect("Proposed   [ 6 ]  FAIL")
+        send("d")
+        expect("Proposal discarded")
+        send("g")
+        expect("Choose a model")
+        send("\x1b[B")
+        expect("▸ alternative   different-model")
+        send("\r")
+        expect("Public goal fields")
+        send("\r")
+        expect("Generating twice · d cancels")
+        server.handle_request()
+        expect("Model proposal ready for review")
+        assert server.models_requested == ["fixture", "different-model"]
         send("a:5\rtwice\r")
         expect("[ 10 ]")
         send("0 /\r")
@@ -224,7 +241,7 @@ def exercise(binary, project, server):
         expect("n plan")
         send("s\r")
         expect("Saved and reopened")
-        assert '"model":"fixture"' in (project / "kforth.solve.lock").read_text()
+        assert '"model":"different-model"' in (project / "kforth.solve.lock").read_text()
         send(":4 twice\r")
         expect("[ 8 ]")
         send("\x1b")

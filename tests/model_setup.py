@@ -61,13 +61,17 @@ def exercise(binary, project, server):
     assert "OPENAI_API_KEY set" in output and "ANTHROPIC_API_KEY missing" in output
     assert "downloaded" in output and "· loaded" in output and "embed" not in output
     assert config.read_text() == initial
-    run([*setup, "--defaults"])
+    guidance = run([*setup, "--defaults"])
     saved = config.read_text()
     profiles = tomllib.loads(saved)["models"]
     assert saved.startswith(initial)
     assert "local-chat-a" in profiles and "local-vendor-b" in profiles
     assert profiles["local-chat-a"]["endpoint"].endswith(f":{server.server_port}/v1/chat/completions")
     assert "anthropic" not in profiles
+    expected = {f"{p['provider']} {p['endpoint']} {p['model']} {p['key_env']}" for p in profiles.values()}
+    marker = "export KFORTH_MODEL_TRUST='"
+    assert guidance.count(marker) == 1
+    assert set(guidance.split(marker)[1].split("'")[0].splitlines()) == expected
     run([*setup, "--defaults"])
     assert config.read_text() == saved
     run(setup, "anthropic\nmy-custom-model\nwork\ncancel\n")
