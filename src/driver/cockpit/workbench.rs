@@ -107,14 +107,11 @@ impl Console {
         let mut lines = vec!["Live stack · top first".into()];
         if let Some(s) = &self.session {
             let stack = s.stack().collect::<Vec<_>>();
-            for (ty, value) in stack.iter().rev().take(8) {
+            for (ty, value) in stack.iter().rev() {
                 lines.push(format!(
                     "{ty}   {}",
                     value.chars().take(120).collect::<String>()
                 ));
-            }
-            if stack.len() > 8 {
-                lines.push(format!("+ {} below", stack.len() - 8));
             }
             if stack.is_empty() {
                 lines.push("(empty)".into());

@@ -11,6 +11,12 @@ In the two request bodies the differing character is at byte 12, with actual byt
 
 `Text::decimal` retains a nonpositive magnitude, so formatting −2147483648 never requires the unrepresentable positive value 2147483648. For a fixed spelling test, convert both the result and the literal `"-2147483648"` to buffers and compare them. The parser accepts an optional ASCII sign followed by one or more ASCII digits, including leading zeroes. It rejects whitespace, trailing junk and overflow. Unpacking `ParsedDecimal` gives `0 -1` for zero and `0 0` for invalid input.
 
+## Scroll a word list during review
+
+Wheel movement over Words changes the first visible row. The inspector still describes the selected word, even when its row has scrolled off screen. Wheeling over Inspector moves only its text. Clicking a word selects the row at the current list offset and opens its declaration at the top. Resizing the divider rewraps the declaration. Console stack values keep their order throughout.
+
+The [terminal replay](../../tests/cockpit_terminal.py) uses a ten-row viewport. One downward wheel event changes the visible Words range from 1–10 to 4–13. Page Down moves it to 14–23. The replay then scrolls Inspector and checks that Words retained its own offset.
+
 ## Plan and try twice
 
 Planning writes the promise. At generation the verifier checks the candidate against the declared vocabulary, types, examples and applicable laws. The console starts executing the proposed body only after activation. With the recorded body `dup +`, entering `5` leaves `[ 5 ]` and entering `twice` leaves `[ 10 ]`. Another `dup` gives `[ 10, 10 ]`. The next submission, `0 /`, traps and rolls back as a whole. Both tens survive. An isolated example on −2 computes −4 on fresh state and leaves the console stack alone. On saving, the word survives in the solution lock. Both tens belonged to the earlier live revision.

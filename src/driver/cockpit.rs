@@ -1,16 +1,20 @@
-//! Native keyboard frontend for the project review session.
+//! Native terminal frontend for the project review session.
+mod panels;
 mod workbench;
 use crossterm::{
+    SynchronizedUpdate,
     cursor::{Hide, MoveTo, Show},
     event::{
-        self, DisableBracketedPaste, EnableBracketedPaste, Event, KeyCode, KeyEvent, KeyEventKind,
-        KeyModifiers,
+        self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture,
+        Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent,
+        MouseEventKind,
     },
     execute, queue,
-    style::{Color, Print, ResetColor, SetForegroundColor},
+    style::{Color, Print, ResetColor, SetBackgroundColor, SetForegroundColor},
     terminal::{self, Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen},
 };
 use kforth::repl::cockpit::{self, Entry, Example, GoalPlan, Review};
+use panels::{Divider, Pane, Panels, page_rows};
 use std::{
     ffi::OsString,
     io::{self, IsTerminal, Write},
@@ -25,6 +29,7 @@ impl Drop for Screen {
         let _ = execute!(
             io::stdout(),
             ResetColor,
+            DisableMouseCapture,
             DisableBracketedPaste,
             Show,
             LeaveAlternateScreen
@@ -35,7 +40,7 @@ impl Drop for Screen {
 
 const KEYS: &str =
     "n plan   g generate   : console   e compare   / find   Tab filter   ? keys   q quit";
-const HELP: &str = "Browse words\nn           Plan a word: name, effect, intent, vocabulary and examples\n:           Live project REPL (Enter runs, ↑ recalls, Esc browses)\n            Stack and storage persist between submissions. reset restores the active project.\n↑ / ↓       Select a word\n/           Search qualified names (empty clears)\nTab         Project → pending goals → all vocabulary\nc / b       Inspect direct callees / callers\nBackspace   Return from related words\nPgUp/PgDn   Scroll source, evidence or keys\n\nReview a body\ne           Run an expression on fresh saved and proposed states\n            Optional expected stack: 7 3 + => [ 10 ]\n            Compare a Buffer: expression => utf8 expected text\n[ / ]       Previous / next pre-instruction stop\ng           Generate for a pending goal (enter trusted profile to send)\np           Enter a replacement body for a project word\na           Try the checked proposal in this session\nd           Discard the proposal and return to saved\ns           Review save, then press Enter to publish\nr           Reopen the project (discard a draft first)\nEsc         Cancel input or close this help\nq           Leave the cockpit";
+const HELP: &str = "Browse words\nn           Plan a word: name, effect, intent, vocabulary and examples\n:           Live project REPL (Enter runs, ↑ recalls, Esc browses)\n            Stack and storage persist between submissions. reset restores the active project.\n↑ / ↓       Select a word\n/           Search qualified names (empty clears)\nTab         Project → pending goals → all vocabulary\nc / b       Inspect direct callees / callers\nBackspace   Return from related words\nF6 / click  Focus a panel; Enter inspects a selected word\nMouse wheel  Scroll the panel under the pointer\nPgUp/PgDn   Page the focused panel (also while editing)\nAlt+← / →   Move a divider; or drag it with the mouse\n\nReview a body\ne           Run an expression on fresh saved and proposed states\n            Optional expected stack: 7 3 + => [ 10 ]\n            Compare a Buffer: expression => utf8 expected text\n[ / ]       Previous / next pre-instruction stop\ng           Generate for a pending goal (enter trusted profile to send)\np           Enter a replacement body for a project word\na           Try the checked proposal in this session\nd           Discard the proposal and return to saved\ns           Review save, then press Enter to publish\nr           Reopen the project (discard a draft first)\nEsc         Cancel input or close this help\nq           Leave the cockpit";
 
 #[derive(Clone, Copy, PartialEq)]
 enum Input {
@@ -75,7 +80,8 @@ struct Ui {
     filter: usize,
     query: String,
     selected: usize,
-    scroll: usize,
+    panels: Panels,
+    size: (usize, usize),
     related: Option<Vec<String>>,
     history: Vec<(usize, String, usize, Option<Vec<String>>)>,
     message: String,
@@ -97,7 +103,8 @@ impl Ui {
             filter: 0,
             query: String::new(),
             selected: 0,
-            scroll: 0,
+            panels: Panels::default(),
+            size: (0, 0),
             related: None,
             history: vec![],
             message: String::new(),
@@ -126,7 +133,7 @@ impl Ui {
             Err(e) => e,
         };
         self.runs.clear();
-        self.scroll = 0;
+        self.panels.offsets[Pane::Inspector as usize] = 0;
     }
     fn entries(&self) -> Vec<&Entry> {
         let revision = self.review.active();
@@ -150,6 +157,11 @@ impl Ui {
     }
 
     fn edit(&mut self, mode: Input, text: String) {
+        self.panels.focus = if mode == Input::Console {
+            Pane::Console
+        } else {
+            Pane::Inspector
+        };
         self.editor = Some(Editor {
             mode,
             caret: text.len(),
@@ -179,7 +191,10 @@ impl Ui {
     }
     fn select(&mut self, index: usize) {
         self.selected = index;
-        self.scroll = 0;
+        let top = &mut self.panels.offsets[Pane::Words as usize];
+        let page = page_rows(self.size.1).max(1);
+        *top = (*top).clamp(index.saturating_sub(page - 1), index);
+        self.panels.offsets[Pane::Inspector as usize] = 0;
         self.runs.clear();
         self.step = 0;
         self.message.clear();
@@ -191,7 +206,7 @@ impl Ui {
             self.runs.push(("Proposed", cockpit::run(rev, source)));
         }
         self.step = 0;
-        self.scroll = 0;
+        self.panels.offsets[Pane::Inspector as usize] = 0;
     }
     fn paste(&mut self, text: &str) {
         let Some(ed) = &mut self.editor else { return };
@@ -210,10 +225,31 @@ impl Ui {
         if k.modifiers.contains(KeyModifiers::CONTROL) && k.code == Char('c') {
             return Ok(false);
         }
+        let focus = self.panels.focus;
+        match k.code {
+            PageDown | PageUp => {
+                let page = page_rows(self.size.1).max(1) as isize;
+                self.panels
+                    .scroll(focus, if k.code == PageDown { page } else { -page });
+                return Ok(true);
+            }
+            Left | Right if k.modifiers.contains(KeyModifiers::ALT) => {
+                self.panels
+                    .nudge(self.size.0, if k.code == Left { -3 } else { 3 });
+                return Ok(true);
+            }
+            F(6) if self.editor.is_none() => {
+                self.help = false;
+                self.panels.focus = Pane::ALL[(focus as usize + 1) % Pane::ALL.len()];
+                return Ok(true);
+            }
+            _ => {}
+        }
         if let Some(ed) = &mut self.editor {
             match k.code {
                 Esc => {
                     self.editor = None;
+                    self.panels.focus = Pane::Inspector;
                 }
                 BackTab if matches!(ed.mode, Input::Plan(step) if step > 0) => {
                     let Input::Plan(step) = ed.mode else {
@@ -261,6 +297,7 @@ impl Ui {
                         Input::Console => {
                             self.edit(Input::Console, String::new());
                             self.console.submit(self.review.active(), &ed.text)?;
+                            self.panels.offsets[Pane::Console as usize] = 0;
                             self.message.clear();
                         }
                         Input::Search => {
@@ -283,7 +320,7 @@ impl Ui {
                             if was_trial {
                                 self.console = Console::default();
                             }
-                            self.scroll = 0;
+                            self.panels.offsets[Pane::Inspector as usize] = 0;
                             if !self.example.is_empty() {
                                 self.run_example();
                             }
@@ -325,7 +362,7 @@ impl Ui {
                                 name,
                             });
                             self.runs.clear();
-                            self.scroll = 0;
+                            self.panels.offsets[Pane::Inspector as usize] = 0;
                         }
                         Input::Save => {
                             let name = self
@@ -343,8 +380,6 @@ impl Ui {
                         }
                     }
                 }
-                PageDown => self.scroll = self.scroll.saturating_add(5),
-                PageUp => self.scroll = self.scroll.saturating_sub(5),
                 _ if matches!(ed.mode, Input::Save | Input::Plan(5)) => {}
                 Char('u') if k.modifiers.contains(KeyModifiers::CONTROL) => {
                     ed.text.clear();
@@ -375,17 +410,22 @@ impl Ui {
             }
             return Ok(true);
         }
-        if self.help && !matches!(k.code, PageDown | PageUp) {
+        if self.help && !matches!(k.code, Up | Down) {
             self.help = false;
-            self.scroll = 0;
+            self.panels.offsets[Pane::Inspector as usize] = 0;
             return Ok(true);
         }
         let count = self.entries().len();
         match k.code {
             Char('q') | Esc => return Ok(false),
+            Up | Down if focus != Pane::Words => {
+                self.panels.scroll(focus, if k.code == Up { -1 } else { 1 })
+            }
+            Enter if focus == Pane::Words => self.panels.focus = Pane::Inspector,
             Up | Char('k') => self.select(self.selected.saturating_sub(1)),
             Down | Char('j') => self.select((self.selected + 1).min(count.saturating_sub(1))),
             Tab => {
+                self.panels.focus = Pane::Words;
                 self.filter = (self.filter + 1) % 3;
                 self.related = None;
                 self.history.clear();
@@ -397,21 +437,19 @@ impl Ui {
                 }
                 self.plan = GoalPlan::default();
                 self.message.clear();
-                self.scroll = 0;
+                self.panels.offsets[Pane::Inspector as usize] = 0;
                 self.edit(Input::Plan(0), String::new());
             }
             Char(':') => {
-                self.scroll = 0;
                 self.message.clear();
                 self.edit(Input::Console, String::new());
             }
             Char('/') => self.edit(Input::Search, self.query.clone()),
             Char('?') => {
+                self.panels.focus = Pane::Inspector;
                 self.help = true;
-                self.scroll = 0;
+                self.panels.offsets[Pane::Inspector as usize] = 0;
             }
-            PageDown => self.scroll = self.scroll.saturating_add(5),
-            PageUp => self.scroll = self.scroll.saturating_sub(5),
             Char('c') => self.related(false),
             Char('b') => self.related(true),
             Backspace => {
@@ -455,7 +493,7 @@ impl Ui {
                 let profiles = super::provider::named_profiles(dir)
                     .unwrap_or_else(|e| format!("{e} · configure a named profile in the project"));
                 self.public_fields = format!("Project profiles\n{profiles}\n\n{fields}");
-                self.scroll = 0;
+                self.panels.offsets[Pane::Inspector as usize] = 0;
                 self.edit(Input::Profile, String::new());
             }
             Char('p') => {
@@ -515,7 +553,11 @@ impl Ui {
                 if self.review.draft.is_some() {
                     return Err("discard or save the proposal before reopening".into());
                 }
+                let panels = self.panels;
                 *self = Self::new(Review::open(dir)?);
+                self.panels = panels;
+                self.panels.offsets = [0; 3];
+                self.panels.drag = None;
             }
             _ => {}
         }
@@ -602,11 +644,64 @@ impl Ui {
         ]);
         lines.join("\n")
     }
+    fn mouse(&mut self, mouse: MouseEvent) {
+        use MouseEventKind::*;
+        let (width, height) = self.size;
+        let (x, y) = (mouse.column as usize, mouse.row as usize);
+        match mouse.kind {
+            Up(MouseButton::Left) => {
+                self.panels.drag = None;
+                return;
+            }
+            Drag(MouseButton::Left) => {
+                if let Some(divider) = self.panels.drag {
+                    self.panels.resize(width, divider, x);
+                }
+                return;
+            }
+            _ => {}
+        }
+        if y < 1 || y > height.saturating_sub(4) {
+            return;
+        }
+        let columns = self.panels.columns(width);
+        if mouse.kind == Down(MouseButton::Left) {
+            self.panels.drag = None;
+            for (i, col) in columns.iter().enumerate().skip(1) {
+                if x == col.left {
+                    self.panels.drag = Some(if i == 1 {
+                        Divider::Left
+                    } else {
+                        Divider::Right
+                    });
+                    return;
+                }
+            }
+        }
+        let Some(col) = columns.iter().find(|col| col.left < x && x < col.right) else {
+            return;
+        };
+        match mouse.kind {
+            ScrollUp => self.panels.scroll(col.pane, -3),
+            ScrollDown => self.panels.scroll(col.pane, 3),
+            Down(MouseButton::Left) if self.editor.is_none() && !self.help => {
+                self.panels.focus = col.pane;
+                if col.pane == Pane::Words && (2..2 + page_rows(height)).contains(&y) {
+                    let i = self.panels.offsets[Pane::Words as usize] + y - 2;
+                    if i < self.entries().len() {
+                        self.select(i);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
     fn draw(&mut self, out: &mut impl Write) -> io::Result<()> {
         let (width, height) = terminal::size()?;
-        let width = width as usize;
-        let height = height as usize;
-        queue!(out, Hide, Clear(ClearType::All))?;
+        let (width, height) = (usize::from(width), usize::from(height));
+        self.size = (width, height);
+        queue!(out, Hide, ResetColor, Clear(ClearType::All))?;
         let mut row =
             |x: usize, y: usize, limit: usize, text: &str, color: Color| -> io::Result<()> {
                 if y < height && x < width {
@@ -619,6 +714,10 @@ impl Ui {
                 }
                 Ok(())
             };
+        if height < 7 || width < 12 {
+            row(0, 0, width, "Enlarge terminal", Color::Yellow)?;
+            return Ok(());
+        }
         let cyan = Color::Cyan;
         let white = Color::White;
         let dim = Color::Grey;
@@ -629,89 +728,106 @@ impl Ui {
         } else {
             "SAVED ACTIVE"
         };
-        row(
-            0,
-            0,
-            width,
-            &format!(" kforth  /  {}    {mode}", self.review.path.display()),
-            cyan,
-        )?;
         let filter = if self.related.is_some() {
             "related"
         } else {
             ["project", "pending goals", "all words"][self.filter]
         };
+        let generating = self
+            .pending
+            .as_ref()
+            .map(|p| format!("Generating {} · d cancels", p.name))
+            .unwrap_or_default();
         row(
             0,
-            1,
+            0,
             width,
             &format!(
-                " {filter} · {} words    {}  {}",
+                " kforth  {generating}  {filter} · {} words  {}  {}",
                 rows.len(),
                 self.query,
-                self.pending
-                    .as_ref()
-                    .map(|p| format!("Generating {} · d cancels", p.name))
-                    .unwrap_or_default()
+                self.review.path.display()
             ),
-            dim,
+            cyan,
         )?;
-        let split = if width >= 72 { (width / 3).min(38) } else { 0 };
-        let page = height.saturating_sub(5);
-        if split > 0 {
-            let start = self
-                .selected
-                .saturating_sub(page / 2)
-                .min(rows.len().saturating_sub(page));
-            for (n, e) in rows.iter().skip(start).take(page).enumerate() {
-                let chosen = start + n == self.selected;
-                let marker = if chosen { "▸" } else { " " };
-                row(
-                    0,
-                    2 + n,
-                    split - 1,
-                    &format!("{marker} {}  {}", e.name, e.state),
-                    if chosen { cyan } else { dim },
-                )?;
-            }
-        }
-        let console_width = if width >= 100 { (width / 4).min(46) } else { 0 };
-        let available = width.saturating_sub(split + console_width + 1).max(1);
-        let console_focused = self
-            .editor
-            .as_ref()
-            .is_some_and(|e| e.mode == Input::Console);
-        let details = if console_width == 0 && console_focused {
-            self.console.panel()
-        } else {
-            self.details(selection)
-        };
-        if console_width > 0 {
-            let panel = self.console.panel();
-            for (i, line) in wrap(&panel, console_width - 1)
-                .iter()
-                .take(page)
-                .enumerate()
-            {
-                row(
-                    width - console_width,
-                    2 + i,
-                    console_width,
-                    line,
-                    if i == 0 { cyan } else { dim },
-                )?;
-            }
-        }
-        let lines = wrap(&details, available);
-        let scroll = self.scroll.min(lines.len().saturating_sub(page));
-        for (i, line) in lines.iter().skip(scroll).take(page).enumerate() {
+        let page = page_rows(height);
+        let mut offsets = self.panels.offsets;
+        let mut position = String::new();
+        for col in self.panels.columns(width) {
+            let pane = col.pane;
+            let active = pane == self.panels.focus;
+            let border = if active { cyan } else { Color::DarkGrey };
+            let inner = col.inner();
+            let title = clip(
+                &format!(" {}{} ", if active { "▸ " } else { "" }, pane.name()),
+                inner,
+            );
+            let line = "─".repeat(
+                inner.saturating_sub(unicode_width::UnicodeWidthStr::width(title.as_str())),
+            );
+            let head = if col.left == 0 { "╭" } else { "┬" };
+            let foot = if col.left == 0 { "╰" } else { "┴" };
             row(
-                split,
-                2 + i,
-                available,
-                line,
-                if i == 0 && scroll == 0 { cyan } else { white },
+                col.left,
+                1,
+                inner + 2,
+                &format!("{head}{title}{line}╮"),
+                border,
             )?;
+            row(
+                col.left,
+                height.saturating_sub(4),
+                inner + 2,
+                &format!("{foot}{}╯", "─".repeat(inner)),
+                border,
+            )?;
+            let lines = match pane {
+                Pane::Inspector => wrap(&self.details(selection), inner.max(1)),
+                Pane::Console => wrap(&self.console.panel(), inner.max(1)),
+                Pane::Words => vec![],
+            };
+            let total = if pane == Pane::Words {
+                rows.len()
+            } else {
+                lines.len()
+            };
+            let first = offsets[pane as usize].min(total.saturating_sub(page));
+            offsets[pane as usize] = first;
+            if active {
+                position = format!(
+                    "{} {}–{}/{}",
+                    pane.name(),
+                    (first + 1).min(total),
+                    (first + page).min(total),
+                    total
+                );
+            }
+            for n in 0..page {
+                let index = first + n;
+                row(col.left, 2 + n, 1, "│", border)?;
+                row(col.right, 2 + n, 1, "│", border)?;
+                if pane == Pane::Words {
+                    if let Some(e) = rows.get(index) {
+                        let chosen = index == self.selected;
+                        let marker = if chosen { "▸" } else { " " };
+                        row(
+                            col.left + 1,
+                            2 + n,
+                            inner,
+                            &format!("{marker} {}  {}", e.name, e.state),
+                            if chosen { cyan } else { dim },
+                        )?;
+                    }
+                } else if let Some(text) = lines.get(index) {
+                    row(
+                        col.left + 1,
+                        2 + n,
+                        inner,
+                        text,
+                        if index == 0 { cyan } else { white },
+                    )?;
+                }
+            }
         }
         row(
             0,
@@ -748,17 +864,6 @@ impl Ui {
                 &format!("{prompt}  {}", &view[start..]),
                 cyan,
             )?;
-            row(
-                0,
-                height.saturating_sub(1),
-                width,
-                match ed.mode {
-                    Input::Console => "Enter runs   ↑ previous   Esc browse",
-                    Input::Plan(_) => "Enter next/save   Shift-Tab back   Esc cancel",
-                    _ => "Enter accepts   Esc cancels",
-                },
-                dim,
-            )?;
         } else {
             row(
                 0,
@@ -771,17 +876,28 @@ impl Ui {
                 },
                 cyan,
             )?;
-            row(
-                0,
-                height.saturating_sub(1),
-                width,
-                "[ ] trace   c/b connections   a trial   d discard   s save   PgDn more",
-                dim,
+        }
+        self.panels.offsets = offsets;
+        let hint = match self.editor.as_ref().map(|ed| ed.mode) {
+            Some(Input::Console) => "Enter runs · ↑ recalls · PgUp/PgDn scroll · Esc browse",
+            Some(Input::Plan(_)) => "Enter next/save · Shift-Tab back · Esc cancel",
+            Some(_) => "Enter accepts · Esc cancels",
+            None => "F6 focus · PgUp/PgDn scroll · drag or Alt←/→ resize",
+        };
+        let status = clip(&format!(" {mode} │ {position} │ {hint}"), width);
+        let padding = width.saturating_sub(unicode_width::UnicodeWidthStr::width(status.as_str()));
+        if height > 0 && width > 0 {
+            queue!(
+                out,
+                MoveTo(0, (height - 1) as u16),
+                SetBackgroundColor(Color::DarkBlue),
+                SetForegroundColor(Color::White),
+                Print(status),
+                Print(" ".repeat(padding)),
+                ResetColor
             )?;
         }
-        drop(rows);
-        self.scroll = scroll;
-        out.flush()
+        Ok(())
     }
 }
 
@@ -828,17 +944,41 @@ pub(super) fn run(args: &[OsString]) -> Result<(), String> {
     let io_error = |e: io::Error| e.to_string();
     terminal::enable_raw_mode().map_err(io_error)?;
     let _screen = Screen;
-    let mut out = io::stdout();
-    execute!(out, EnterAlternateScreen, EnableBracketedPaste, Hide).map_err(io_error)?;
+    let mut out = io::BufWriter::new(io::stdout());
+    execute!(
+        out,
+        EnterAlternateScreen,
+        EnableBracketedPaste,
+        EnableMouseCapture,
+        Hide
+    )
+    .map_err(io_error)?;
     loop {
         ui.collect_reply();
-        ui.draw(&mut out).map_err(io_error)?;
+        out.sync_update(|out| ui.draw(out))
+            .and_then(|draw| draw)
+            .map_err(io_error)?;
         if ui.pending.is_some()
             && !event::poll(std::time::Duration::from_millis(150)).map_err(io_error)?
         {
             continue;
         }
-        match event::read().map_err(io_error)? {
+        let input = loop {
+            let input = event::read().map_err(io_error)?;
+            if !matches!(
+                input,
+                Event::Mouse(MouseEvent {
+                    kind: MouseEventKind::Moved,
+                    ..
+                })
+            ) || ui.pending.is_some()
+            {
+                break input;
+            }
+        };
+        match input {
+            Event::Mouse(mouse) => ui.mouse(mouse),
+            Event::Resize(_, _) => ui.panels.drag = None,
             Event::Paste(text) => ui.paste(&text),
             Event::Key(k) if k.kind != KeyEventKind::Release => match ui.key(k, dir) {
                 Ok(false) => break,

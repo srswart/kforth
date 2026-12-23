@@ -8,6 +8,20 @@ cp -R docs/learning/cockpit-bowling "$work/game"
 kforth cockpit --project "$work/game"
 ```
 
+## Arrange and scroll the cockpit
+
+The bottom status bar identifies the active revision, the focused panel and its visible row range. A ▸ in a panel title marks keyboard focus. Click a panel or press **F6** to move focus while browsing.
+
+| To … | Mouse | Keyboard |
+| --- | --- | --- |
+| Scroll a panel | Roll the wheel over its contents. The other panels keep their places. | **PgUp / PgDn** page the focused panel. In browse mode **↑ / ↓** select a word in Words or scroll one line in Inspector and Console. |
+| Inspect a word | Click its row in Words. | Select it in Words. **Enter** focuses Inspector. |
+| Resize two neighbors | Drag their vertical divider left or right. | **Alt+Left / Right** moves the left divider from Words or Inspector. Focus Console to move its divider. |
+
+Widths follow the current terminal proportions during this visit. At 72–99 columns Words shares the screen with Inspector or Console. Below 72 columns the focused panel fills the workspace. **:** opens the console prompt, where **↑** recalls the previous command and **PgUp / PgDn** still scroll. Press **Esc** to return to browsing.
+
+**Try it.** In a wide terminal, press Tab twice to include the bundled vocabulary. Select a word. Wheel down over Words, then down over Inspector. Predict which word remains selected. Now click a different visible word. Drag the divider to give its source more room. Compare the scroll positions with the [worked observation](cockpit-answers.md#scroll-a-word-list-during-review).
+
 ## Plan and implement your first word
 
 Press **n** to add a word to the bowling project. Try these five fields in order.

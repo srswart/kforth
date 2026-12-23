@@ -32,7 +32,7 @@ pub(super) fn show(path: &[OsString]) -> Result<(), String> {
             "kforth model inspect PROFILE [--check-access]\nShow a named profile from kforth.solve.toml in the current directory. --check-access probes its separately trusted model-list endpoint."
         }
         ["cockpit"] => {
-            "kforth cockpit [--project DIR]\nOpen a locked local project in the terminal (default current directory). Press n to plan a word, g to review its AI request and : for a persistent project REPL. Arrow keys browse, / searches, Tab filters, e compares isolated examples and p previews a replacement body. Press ? for all keys, q to quit."
+            "kforth cockpit [--project DIR]\nOpen a locked local project in the terminal (default current directory). Press n to plan a word, g to review its AI request and : for a persistent project REPL. Click or F6 to focus a panel. Use the wheel or PgUp/PgDn to scroll, and drag a divider or use Alt+Left/Right to resize. Tab filters words, e compares examples and p previews a replacement body. Press ? for all keys, q to quit."
         }
         ["repl"] => {
             println!(

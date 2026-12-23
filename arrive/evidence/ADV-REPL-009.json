@@ -1,0 +1,11 @@
+[
+  {
+    "file": "src/driver/cockpit.rs",
+    "quote": "                \" kforth  {generating}  {filter} · {} words  {}  {}\",",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I initially drew the project path before the generation indicator. The macOS temporary project path pushed the indicator past column 120, and the loopback replay timed out waiting for the request status. Putting generation first made the same replay pass.",
+    "advance": "ADV-REPL-009",
+    "serves": {"advance": "ADV-REPL-009", "question": 5}
+  }
+]

@@ -44,8 +44,8 @@ def exercise(binary, project, server):
         os.execv(binary, [binary, "cockpit", "--project", str(project)])
     pending = bytearray()
 
-    def resize(columns):
-        fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 35, columns, 0, 0))
+    def resize(columns, lines=35):
+        fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", lines, columns, 0, 0))
 
     def expect(text):
         needle = text.encode()
@@ -59,9 +59,66 @@ def exercise(binary, project, server):
     def send(keys):
         os.write(fd, keys.encode())
 
+    def mouse(button, column, line, released=False):
+        # Xterm SGR positions start at one.
+        send(f"\x1b[<{button};{column};{line}{'m' if released else 'M'}")
+
+    def words_border(divider):
+        title = " ▸ Words "
+        expect("╭" + title + "─" * (divider - 1 - len(title)) + "╮")
+
     try:
         resize(120)
         expect("SAVED ACTIVE")
+        # Give the vocabulary and help more lines than the viewport.
+        resize(120, 16)
+        send("\t\t")
+        expect("all words")
+        mouse(65, 5, 6)
+        expect("Words 4–13/")
+        send("\x1b[6~")
+        expect("Words 14–23/")
+        mouse(0, 33, 7)
+        mouse(32, 45, 7)
+        mouse(0, 45, 7, released=True)
+        words_border(44)
+        send("\x1b[1;3D")
+        words_border(41)
+        send("?")
+        expect("Inspector 1–10/")
+        mouse(65, 54, 6)
+        expect("Inspector 4–13/")
+        mouse(65, 5, 6)
+        send("?\x1b[17~\x1b[17~")  # close help, F6 twice to Words
+        expect("Words 17–26/")
+        # Click a visible word, then display its declaration in the inspector.
+        mouse(0, 7, 3)
+        send("\r")
+        expect("Inspector 1–")
+        send(":1 2 3 4 5 6 7 8 9 10 11 12\r")
+        expect("Console 1–10/")
+        mouse(0, 87, 7)
+        mouse(32, 93, 7)
+        mouse(0, 93, 7, released=True)
+        expect("┬ ▸ Console " + "─" * 15 + "╮")
+        send("\x1b[1;3C")
+        expect("┬ ▸ Console " + "─" * 12 + "╮")
+        mouse(0, 96, 7)
+        mouse(32, 87, 7)
+        mouse(0, 87, 7, released=True)
+        mouse(65, 112, 6)
+        expect("Console 4–13/")
+        send("\x1b[5~")
+        expect("Console 1–10/")
+        send("reset\r\x1b")
+        expect("n plan")
+        # Return to project filter and use the original wide layout.
+        send("\t")
+        mouse(0, 42, 7)
+        mouse(32, 33, 7)
+        mouse(0, 33, 7, released=True)
+        words_border(32)
+        resize(120)
         send("\t")
         expect("pending goal")
         send("\t\t/roll\r")
@@ -124,6 +181,7 @@ def exercise(binary, project, server):
         send("?")
         expect("Active declaration")
         send("q")
+        expect("\x1b[?1000l")
         expect("\x1b[?1049l")
         _, status = os.waitpid(pid, 0)
         pid = None
@@ -144,4 +202,4 @@ if __name__ == "__main__":
         with HTTPServer(("127.0.0.1", 0), RecordedModel) as server:
             server.timeout = 6
             exercise(str(parser.parse_args().binary.resolve()), project, server)
-    print("PASS terminal search, planning, recorded model, live stack, isolated comparison, stepping, trial, save, resize and exit")
+    print("PASS panel borders, focus, wheel and keyboard scrolling, divider drags, model review, compact console and terminal restoration")

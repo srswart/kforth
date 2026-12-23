@@ -431,3 +431,5 @@ The [Foundations course](learning/foundations.md) introduces the stack, factorin
 ## Guided AI development in the cockpit
 
 [ADV-REPL-008](../arrive/systems/081-freecast-core/advances/ADV-REPL-008.md) connects a word plan, trusted-profile generation, review and a live project stack. Try the [guided terminal exercise](learning/cockpit.md#plan-and-implement-your-first-word).
+
+[ADV-REPL-009](../arrive/systems/081-freecast-core/advances/ADV-REPL-009.md) adds [panel borders, resizing and independent scrolling](learning/cockpit.md#arrange-and-scroll-the-cockpit).
