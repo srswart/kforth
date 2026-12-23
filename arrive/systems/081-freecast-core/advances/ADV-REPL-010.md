@@ -41,12 +41,12 @@ cargo build --locked --bin kforth
 python3 tests/cockpit_terminal.py target/debug/kforth
 ```
 
-The terminal replay uses two configured profile names and one loopback test server. It revisits form fields, corrects an example, selects the second profile, checks the saved goal and exercises comparison and live trial. It also plans a word offline in a compact terminal. The captured terminal styles exercise foreground/background inheritance.
+The terminal replay uses seven configured profile names and one loopback test server. It revisits form fields, corrects an example, selects the second profile, checks the saved goal and exercises comparison and live trial. It also plans a word offline in a compact terminal. A 44×12 viewport exercises a click after scrolling the choices, changing model after paging the request, and reloading profiles after creating the configuration file. The captured terminal styles exercise foreground/background inheritance.
 
 ## Check for Understanding
 
-1. Trace `3 -> 6` from the Examples field through `planner.rs` to the saved assertion and the comparison editor. Which part inserts the call to the new word?
-2. With `i32 -- i32` and `dup +`, predict the stacks after each instruction on input 3. Why does expecting 9 fail even though the effect matches?
-3. What does leaving Allowed words blank permit? How would you constrain the words that a candidate for a two-input sum can call?
-4. Follow `Ui::key` from saving the plan to cancelling the request review. Which file changed? What terminal evidence distinguishes reopening the request from sending it?
-5. Use Shift-Tab to change the word name. Predict what happens to the next short-example preview. How would renaming affect an explicitly written assertion?
+1. Trace `3 -> 6` through the planner to the saved assertion and comparison. Predict the stack after each instruction of `dup +`. How would expecting 9 change the verdict?
+2. In a 44×12 terminal the picker shows four profiles at a time. Which profile does clicking the fourth row select after scrolling down three rows? Trace the offset through `Ui::mouse`.
+3. After Page Down on a long public request, how can you select another model? Which part of `Ui::draw` keeps the control visible?
+4. Starting with a saved goal, follow `g`, a click, Enter and Esc through `Ui::key`. Which screen is visible? What terminal evidence distinguishes reopening the request from sending it?
+5. A learner sees **Plan only** and no models. Where can they add a profile, how can they reload it, and what happens to the pending goal?

@@ -33,11 +33,13 @@ Press **n**. The planner takes over the workspace. **Tab** or **Enter** advances
 | Intent | Double the input, including zero. | Tell the model how the word should behave. |
 | Allowed words | `dup +` | Optional. These are the words the body may call. Here `dup` copies a number and `+` adds two. Leave blank to use the checker’s default vocabulary. |
 | Examples | `3 -> 6 \| 0 -> 0` | The values before the arrow are inputs. The values after it are the expected stack. The vertical bar starts a second case. |
-| Model profile | Use **↑/↓** to choose a project profile and see its model ID, or leave **Plan only** selected. | The selection determines where a later generation request will go. Planning works offline. |
+| Model profile | Click a row or use **↑/↓** to choose a project profile and see its model ID, or leave **Plan only** selected. | The selection determines where a later generation request will go. Planning works offline. |
 
 Look at the live preview on **Examples**. The first case becomes `T{ 3 twice -> 6 }T`. The braces enclose an assertion. Its left side pushes 3 and calls your word. Its right side requires exactly one result, 6. Use full `T{ … }T` assertions when an example needs setup words or other types. Try changing 6 to 9, move back and forward, and check the preview. Restore 6 before saving.
 
-At **Save planned word?**, inspect the declaration. **Enter** writes the pending goal into the project. If you chose a model, the cockpit opens **Review model request**. Read the public fields before pressing **Enter** to send. **Esc** here leaves the saved goal pending. You can return with **g**, choose another profile, or cancel a running request with **d**. Profiles use the normal project endpoint trust settings. [Configure a local LM Studio profile](terminal-projects.md#generate-the-same-word-with-your-selected-llm).
+At **Save planned word?**, inspect the declaration. **Enter** writes the pending goal into the project. If you chose a model, the cockpit opens **Review model request**. The top of the screen shows the selected profile. Click **Change model** or press **Tab** to open the list, even after scrolling the request. Select a row and press **Enter** to return to the preview. **Enter** on the preview sends the request. To leave the goal pending, press **Esc** back to the list and **Esc** again to browse. **g** on a pending word opens the picker directly. During generation **d** cancels the request.
+
+The bowling exercise starts with zero profiles. If the picker shows **No model profiles**, add a named profile to `kforth.solve.toml` next to your project’s `kforth.project`, then press **Ctrl-R** in the picker to reload it. **Plan only** lets you finish the plan offline. [Configure a local LM Studio profile](terminal-projects.md#generate-the-same-word-with-your-selected-llm).
 
 Once the proposal arrives, inspect the body, model ID, request time and verification counts. Then try the word:
 
@@ -55,7 +57,7 @@ The [worked trace](cockpit-answers.md#plan-and-try-twice) covers the stack error
 3. Press `e`, enter `4 after-seven down @ => [ -2, 7 ]` and press Enter. Press `]` to step forward or `[` to step back. Each stop precedes the displayed instruction. The top of each stack is at the right. The last result includes the input expression’s final stack. PgDn scrolls long bodies and diagnostics.
 4. Press `e`, Ctrl-U, then try `3 after-seven down @ => [ 0, 10 ]`. Repeat the four-pin case. Each run starts with an empty stack and the initial project storage. The proposal is attached to the word until you discard or save it.
 5. Press `d` to discard. Preview a corrected body using `standing` in place of `10`. Try it with `a`; the header shows the active session revision. To verify persistence with a visible edit, prefix the corrected body with `0 +`, then use `s` and Enter. Reopen with `r`. To leave the source untouched, discard instead.
-6. Clear the search and use Tab to inspect the pending goal. Press `g` to inspect the public goal fields. Choose a configured trusted profile with the arrow keys and press Enter to send the request. The result is a proposal. You can browse while waiting and discard with `d`. Saving a generated goal publishes its checked solution lock. The walkthrough and automated checks run without a provider.
+6. Clear the search and use Tab to inspect the pending goal. Press `g` to choose a profile. Press Enter to inspect the public goal fields and Enter again to send. The result is a proposal. You can browse while waiting and discard with `d`. Saving a generated goal publishes its checked solution lock. The walkthrough and automated checks run without a provider.
 
 **Replacement body for step 2**
 

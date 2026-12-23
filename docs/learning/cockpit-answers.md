@@ -25,6 +25,8 @@ Planning writes the promise. At generation the verifier checks the candidate aga
 
 A body of `dup *` gives zero on the zero case too. Even if multiplication were permitted, the three case would return nine. For a new word, choose an example that distinguishes the intended operation from a plausible alternative.
 
+In the 44-column, 12-row replay, four profile rows fit on screen. Scrolling three rows down puts the seventh profile on the fourth visible row. Clicking it selects `demo`. Enter opens its public request. The profile is pinned above the request even after Page Down, so clicking **Change model** returns to the highlighted row. The fixture receives its request when Enter is pressed on the preview.
+
 ## Reproduce the local checks
 
 ```sh

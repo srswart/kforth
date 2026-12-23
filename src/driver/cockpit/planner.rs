@@ -21,7 +21,7 @@ pub(super) struct Planner {
     samples: String,
     pub profile: String,
     profiles: Vec<(String, String)>,
-    config_hint: String,
+    pub config_hint: String,
     pub comparison: String,
 }
 
@@ -34,8 +34,10 @@ impl Planner {
             Err(e) => self.config_hint = e,
         }
         if self.profiles.is_empty() {
-            self.config_hint
-                .push_str("  Add a [models.NAME] profile in kforth.solve.toml to generate.");
+            self.config_hint = format!(
+                "No model profiles. Add a [models.NAME] entry to this project’s kforth.solve.toml, then press Ctrl-R to reload.\n{}",
+                self.config_hint
+            );
         }
     }
 
@@ -51,39 +53,48 @@ impl Planner {
         }
     }
 
-    pub fn choose(&self, step: usize, current: &str, down: bool) -> String {
-        let options = if step == MODEL {
-            std::iter::once("")
-                .chain(self.profiles.iter().map(|(name, _)| name.as_str()))
-                .collect()
-        } else {
-            EFFECTS.to_vec()
-        };
-        let len = options.len();
-        let index = match options.iter().position(|v| *v == current) {
-            Some(i) if down => (i + 1) % len,
-            Some(i) => (i + len - 1) % len,
-            None if down => 0,
-            None => len - 1,
-        };
-        options[index].into()
+    pub fn choices(&self, offline: bool) -> impl Iterator<Item = (&str, &str)> {
+        offline.then_some(("", "Plan only")).into_iter().chain(
+            self.profiles
+                .iter()
+                .map(|(name, model)| (name.as_str(), model.as_str())),
+        )
     }
 
-    pub fn model_help(&self, current: &str) -> String {
-        let mut lines = vec!["Choose with ↑/↓ or enter a project profile name.".into()];
-        for (name, id) in &self.profiles {
-            let mark = if name == current { "▸" } else { " " };
-            lines.push(format!("{mark} {name}   {id}"));
+    pub fn model_id(&self, profile: &str) -> Option<&str> {
+        self.profiles
+            .iter()
+            .find(|(name, _)| name == profile)
+            .map(|(_, model)| model.as_str())
+    }
+
+    pub fn selection(&self, current: &str, offline: bool) -> String {
+        if self.model_id(current).is_some() {
+            return current.to_owned();
         }
-        if !self.config_hint.is_empty() {
-            lines.push(self.config_hint.clone());
-        }
-        lines.join("\n")
+        self.choices(offline)
+            .next()
+            .map(|(name, _)| name.to_owned())
+            .unwrap_or_default()
+    }
+
+    pub fn next_effect(&self, current: &str, down: bool) -> String {
+        next_choice(EFFECTS.to_vec(), current, down)
+    }
+
+    pub fn next_profile(&self, current: &str, down: bool, offline: bool) -> String {
+        next_choice(
+            self.choices(offline).map(|(name, _)| name).collect(),
+            current,
+            down,
+        )
     }
 
     pub fn check_profile(&self, value: &str) -> Result<(), String> {
-        if self.profiles.iter().any(|(name, _)| name == value) {
+        if self.model_id(value).is_some() {
             Ok(())
+        } else if self.profiles.is_empty() {
+            Err("No model profiles · Ctrl-R reloads kforth.solve.toml".into())
         } else {
             Err("Choose a configured model profile with ↑/↓.".into())
         }
@@ -127,11 +138,24 @@ impl Planner {
                 }
                 hint
             }
-            MODEL => format!("Leave blank to plan offline. Choosing a model opens a separate request review after saving.\n\n{}", self.model_help(value)),
             REVIEW => format!("{}\n\n{}", self.goal.declaration().unwrap_or_else(|e| e), if self.profile.is_empty() { "Enter saves this pending word. Press g when you are ready to generate.".into() } else { format!("Enter saves the plan and opens the request for {}. You can inspect it before sending.", self.profile) }),
             _ => unreachable!(),
         }
     }
+}
+
+fn next_choice(options: Vec<&str>, current: &str, down: bool) -> String {
+    let len = options.len();
+    if len == 0 {
+        return String::new();
+    }
+    let index = match options.iter().position(|v| *v == current) {
+        Some(i) if down => (i + 1) % len,
+        Some(i) => (i + len - 1) % len,
+        None if down => 0,
+        None => len - 1,
+    };
+    options[index].into()
 }
 
 fn examples(name: &str, text: &str) -> Result<(String, String), String> {

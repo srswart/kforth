@@ -34,10 +34,12 @@ class RecordedModel(BaseHTTPRequestHandler):
 
 def exercise(binary, project, server):
     endpoint = f"http://127.0.0.1:{server.server_port}/chat"
-    (project / "kforth.solve.toml").write_text(
-        f'[models.alternative]\nprovider="openai"\nendpoint="{endpoint}"\nmodel="different-model"\nkey_env="FIXTURE_KEY"\n'
-        f'[models.demo]\nprovider="openai"\nendpoint="{endpoint}"\nmodel="fixture"\nkey_env="FIXTURE_KEY"\n'
-    )
+    models = [("alternative", "different-model"), ("demo", "fixture")]
+    models.extend((f"b{i}", f"other-{i}") for i in range(5))
+    (project / "kforth.solve.toml").write_text("".join(
+        f'[models.{name}]\nprovider="openai"\nendpoint="{endpoint}"\n'
+        f'model="{model}"\nkey_env="FIXTURE_KEY"\n' for name, model in models
+    ))
     pid, fd = pty.fork()
     if pid == 0:
         os.environ["KFORTH_MODEL_TRUST"] = f"openai {endpoint} fixture FIXTURE_KEY"
@@ -162,7 +164,7 @@ def exercise(binary, project, server):
         send("\t")
         expect("Plan only")
         expect("different-model")
-        send("\x1b[B\x1b[B")
+        send("\x1b[A")  # wrap from Plan only to the last profile
         expect("▸ demo   fixture")
         send("\t")
         expect("Save planned word?")
@@ -177,9 +179,28 @@ def exercise(binary, project, server):
         assert "T{ 3 twice -> 6 }T T{ 0 twice -> 0 }T" in (project / "main.kf").read_text()
         assert not select.select([server], [], [], 0)[0]
         send("\x1b")
+        expect("Choose a model")
+        send("\x1b")
         expect("n plan   g generate")
+        resize(44, 12)
         send("g")
+        expect("Choose a model")
+        send("\x1b[B")  # wrap from demo to first profile
+        expect("▸ alternative   different-model")
+        mouse(65, 10, 6)
+        expect("  demo   fixture")
+        mouse(0, 10, 8)  # fourth visible profile, after scrolling three rows
+        expect("▸ demo   fixture")
+        assert not select.select([server], [], [], 0)[0]
+        send("\r")
         expect("Public goal fields")
+        send("\x1b[6~")
+        mouse(0, 8, 3)  # pinned Change model control survives scrolling the request
+        expect("Choose a model")
+        expect("▸ demo   fixture")
+        send("\r")
+        expect("Public goal fields")
+        resize(120)
         send("\r")
         expect("Generating twice")
         server.handle_request()
@@ -220,6 +241,7 @@ def exercise(binary, project, server):
         send("?")
         expect("Active declaration")
         # Planning stays available in a small terminal without a model configuration.
+        profiles = (project / "kforth.solve.toml").read_text()
         (project / "kforth.solve.toml").unlink()
         send("nthree\t-- i32\tPush three.\t\tT{ three -> 3 }T\t")
         expect("kforth.solve.toml")
@@ -228,6 +250,20 @@ def exercise(binary, project, server):
         send("\r")
         expect("Planned three")
         assert "T{ three -> 3 }T" in (project / "main.kf").read_text()
+        send("g")
+        expect("No model profiles")
+        expect("kforth.solve.toml")
+        send("\r")
+        expect("No model profiles")
+        (project / "kforth.solve.toml").write_text(profiles)
+        send("\x12")
+        expect("▸ alternative   different-model")
+        send("\r")
+        expect("Public goal fields")
+        send("\t")
+        expect("Choose a model")
+        send("\x1b")
+        expect("n plan")
         assert not select.select([server], [], [], 0)[0]
         send("q")
         expect("\x1b[?1000l")

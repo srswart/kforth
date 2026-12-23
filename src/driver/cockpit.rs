@@ -52,8 +52,18 @@ enum Input {
     Example,
     Body,
     Profile,
+    Request,
     Save,
 }
+impl Input {
+    fn profile_list(self) -> bool {
+        matches!(self, Self::Plan(MODEL) | Self::Profile)
+    }
+}
+
+// Form labels and the editable value occupy the first two rows inside the panel.
+const FORM_ROWS_START: usize = 4;
+
 struct Editor {
     mode: Input,
     text: String,
@@ -192,7 +202,7 @@ impl Ui {
     fn form(&self) -> bool {
         matches!(
             self.editor.as_ref().map(|ed| ed.mode),
-            Some(Input::Plan(_) | Input::Profile)
+            Some(Input::Plan(_) | Input::Profile | Input::Request)
         )
     }
 
@@ -218,16 +228,37 @@ impl Ui {
         } else {
             self.plan.field(step).clone()
         };
-        self.edit(Input::Plan(step), text);
+        self.open_form(Input::Plan(step), text);
+    }
+
+    fn open_form(&mut self, mode: Input, text: String) {
+        self.edit(mode, text);
         self.panels.offsets[Pane::Inspector as usize] = 0;
+        if mode.profile_list() {
+            self.reveal_profile();
+        }
         self.message.clear();
     }
 
-    fn request_view(&mut self, name: &str) -> Result<(), String> {
+    fn request_view(&mut self, name: &str, mode: Input) -> Result<(), String> {
         self.public_fields = self.review.request(name)?.public_fields()?;
-        self.panels.offsets[Pane::Inspector as usize] = 0;
-        self.edit(Input::Profile, self.plan.profile.clone());
+        let profile = self.plan.selection(&self.plan.profile, false);
+        self.open_form(mode, profile);
         Ok(())
+    }
+
+    fn reveal_profile(&mut self) {
+        let Some(ed) = &self.editor else { return };
+        let offline = ed.mode == Input::Plan(MODEL);
+        if let Some(i) = self
+            .plan
+            .choices(offline)
+            .position(|(name, _)| name == ed.text)
+        {
+            let page = self.page(self.size.1).max(1);
+            let top = &mut self.panels.offsets[Pane::Inspector as usize];
+            *top = (*top).clamp(i.saturating_sub(page - 1), i);
+        }
     }
 
     fn related(&mut self, callers: bool) {
@@ -271,7 +302,7 @@ impl Ui {
     }
     fn paste(&mut self, text: &str) {
         let Some(ed) = &mut self.editor else { return };
-        if matches!(ed.mode, Input::Save | Input::Plan(REVIEW)) {
+        if matches!(ed.mode, Input::Save | Input::Request | Input::Plan(REVIEW)) {
             return;
         }
         if text.chars().any(char::is_control) || text.len() + ed.text.len() > 2048 {
@@ -308,6 +339,18 @@ impl Ui {
         }
         if let Some(ed) = &mut self.editor {
             match k.code {
+                Esc | BackTab | Tab if ed.mode == Input::Request => {
+                    let profile = ed.text.clone();
+                    self.open_form(Input::Profile, profile);
+                }
+                Char('r')
+                    if ed.mode.profile_list() && k.modifiers.contains(KeyModifiers::CONTROL) =>
+                {
+                    self.plan.load_profiles(dir);
+                    let mode = ed.mode;
+                    let selection = self.plan.selection(&ed.text, mode == Input::Plan(MODEL));
+                    self.open_form(mode, selection);
+                }
                 Esc => {
                     self.editor = None;
                     self.panels.focus = Pane::Inspector;
@@ -335,15 +378,25 @@ impl Ui {
                             self.message =
                                 format!("Planned {name} · g generates · n plans another");
                         } else {
-                            self.request_view(&name)?;
+                            self.request_view(&name, Input::Request)?;
                             self.message = format!("Planned {name} · request ready for review");
                         }
                     }
                 }
                 Up | Down if matches!(ed.mode, Input::Plan(1 | MODEL) | Input::Profile) => {
-                    let step = if ed.mode == Input::Plan(1) { 1 } else { MODEL };
-                    ed.text = self.plan.choose(step, &ed.text, k.code == Down);
+                    ed.text = if ed.mode == Input::Plan(1) {
+                        self.plan.next_effect(&ed.text, k.code == Down)
+                    } else {
+                        self.plan.next_profile(
+                            &ed.text,
+                            k.code == Down,
+                            ed.mode == Input::Plan(MODEL),
+                        )
+                    };
                     ed.caret = ed.text.len();
+                    if ed.mode.profile_list() {
+                        self.reveal_profile();
+                    }
                     self.message.clear();
                 }
                 Up if ed.mode == Input::Console => {
@@ -353,10 +406,15 @@ impl Ui {
                 Enter => {
                     if ed.mode == Input::Profile {
                         self.plan.check_profile(ed.text.trim())?;
+                        let profile = ed.text.trim().to_string();
+                        self.open_form(Input::Request, profile);
+                        return Ok(true);
                     }
                     let ed = self.editor.take().unwrap();
                     match ed.mode {
-                        Input::Plan(_) => unreachable!("handled by planner navigation"),
+                        Input::Plan(_) | Input::Profile => {
+                            unreachable!("handled by form navigation")
+                        }
                         Input::Console => {
                             self.edit(Input::Console, String::new());
                             self.console.submit(self.review.active(), &ed.text)?;
@@ -388,7 +446,7 @@ impl Ui {
                                 self.run_example();
                             }
                         }
-                        Input::Profile => {
+                        Input::Request => {
                             let name = self
                                 .entries()
                                 .get(self.selected)
@@ -441,7 +499,7 @@ impl Ui {
                         }
                     }
                 }
-                _ if matches!(ed.mode, Input::Save | Input::Plan(REVIEW)) => {}
+                _ if matches!(ed.mode, Input::Save | Input::Request | Input::Plan(REVIEW)) => {}
                 Char('u') if k.modifiers.contains(KeyModifiers::CONTROL) => {
                     ed.text.clear();
                     ed.caret = 0;
@@ -551,7 +609,7 @@ impl Ui {
                 }
                 let name = self.entries()[self.selected].name.clone();
                 self.plan.load_profiles(dir);
-                self.request_view(&name)?;
+                self.request_view(&name, Input::Profile)?;
             }
             Char('p') => {
                 if self.pending.is_some() {
@@ -623,14 +681,9 @@ impl Ui {
     fn details(&self, word: Option<&&Entry>) -> String {
         if let Some(ed) = &self.editor {
             match ed.mode {
+                Input::Plan(MODEL) | Input::Profile => return self.plan.config_hint.clone(),
                 Input::Plan(step) => return self.plan.guide(step, &ed.text),
-                Input::Profile => {
-                    return format!(
-                        "{}\n\nPublic goal fields · PgDn to inspect\n{}",
-                        self.plan.model_help(&ed.text),
-                        self.public_fields
-                    );
-                }
+                Input::Request => return format!("Public goal fields\n{}", self.public_fields),
                 _ => {}
             }
         }
@@ -738,6 +791,25 @@ impl Ui {
         let Some(col) = columns.iter().find(|col| col.left < x && x < col.right) else {
             return;
         };
+        if mouse.kind == Down(MouseButton::Left)
+            && let Some(ed) = &mut self.editor
+        {
+            if ed.mode == Input::Request && (2..FORM_ROWS_START).contains(&y) {
+                let profile = ed.text.clone();
+                self.open_form(Input::Profile, profile);
+                return;
+            }
+            if ed.mode.profile_list() && (FORM_ROWS_START..height.saturating_sub(4)).contains(&y) {
+                let index = self.panels.offsets[Pane::Inspector as usize] + y - FORM_ROWS_START;
+                if let Some((name, _)) = self.plan.choices(ed.mode == Input::Plan(MODEL)).nth(index)
+                {
+                    ed.text = name.to_string();
+                    ed.caret = ed.text.len();
+                    self.message.clear();
+                }
+                return;
+            }
+        }
         match mouse.kind {
             ScrollUp => self.panels.scroll(col.pane, -3),
             ScrollDown => self.panels.scroll(col.pane, 3),
@@ -820,7 +892,8 @@ impl Ui {
                 Some(Input::Plan(step)) => {
                     format!("Plan a word · {} of {}", step + 1, FIELDS.len())
                 }
-                Some(Input::Profile) => "Review model request".into(),
+                Some(Input::Profile) => "Choose a model".into(),
+                Some(Input::Request) => "Review model request".into(),
                 _ => pane.name().into(),
             };
             let title = clip(
@@ -850,7 +923,8 @@ impl Ui {
             if let Some(ed) = form {
                 let (label, show_input) = match ed.mode {
                     Input::Plan(step) => (FIELDS[step], step != REVIEW),
-                    _ => ("Send to profile", true),
+                    Input::Request => ("Change model · click or Tab", false),
+                    _ => ("Choose a project profile", true),
                 };
                 for y in 2..4.min(height - 3) {
                     row(col.left, y, 1, "│", border)?;
@@ -872,7 +946,17 @@ impl Ui {
                         Attribute::Reverse,
                     )?;
                 }
-                first_row += 2;
+                if ed.mode == Input::Request {
+                    let model = self.plan.model_id(&ed.text).unwrap_or_default();
+                    row(
+                        2,
+                        3,
+                        inner.saturating_sub(1),
+                        &format!("{}   {model}", ed.text),
+                        Attribute::Reverse,
+                    )?;
+                }
+                first_row = FORM_ROWS_START;
             }
             let inset = usize::from(form.is_some());
             let text_width = inner.saturating_sub(2 * inset).max(1);
@@ -881,10 +965,15 @@ impl Ui {
                 Pane::Console => wrap(&self.console.panel(), text_width, false),
                 Pane::Words => vec![],
             };
+            let choices: Vec<_> = form
+                .filter(|e| e.mode.profile_list())
+                .into_iter()
+                .flat_map(|e| self.plan.choices(e.mode == Input::Plan(MODEL)))
+                .collect();
             let total = if pane == Pane::Words {
                 rows.len()
             } else {
-                lines.len()
+                choices.len() + lines.len()
             };
             let first = offsets[pane as usize].min(total.saturating_sub(page));
             offsets[pane as usize] = first;
@@ -913,7 +1002,22 @@ impl Ui {
                             if chosen { Attribute::Reverse } else { normal },
                         )?;
                     }
-                } else if let Some(text) = lines.get(index) {
+                } else if let Some(&(name, model)) = choices.get(index) {
+                    let chosen = form.is_some_and(|e| e.text == name);
+                    let mark = if chosen { "▸" } else { " " };
+                    let label = if name.is_empty() {
+                        format!("{mark} Plan only")
+                    } else {
+                        format!("{mark} {name}   {model}")
+                    };
+                    row(
+                        col.left + 2,
+                        first_row + n,
+                        text_width,
+                        &label,
+                        if chosen { Attribute::Reverse } else { normal },
+                    )?;
+                } else if let Some(text) = lines.get(index - choices.len()) {
                     row(
                         col.left + 1 + inset,
                         first_row + n,
@@ -933,7 +1037,10 @@ impl Ui {
         )?;
         if let Some(ed) = form {
             let hint = match ed.mode {
-                Input::Profile => "Enter sends · ↑/↓ model · Esc cancels",
+                Input::Profile if !self.plan.config_hint.is_empty() => "Ctrl-R reload · Esc back",
+                Input::Profile => "↑/↓ or click · Enter reviews · Esc back",
+                Input::Request => "Enter sends · Tab changes model · Esc back",
+                Input::Plan(MODEL) => "↑/↓ or click · Tab next · Shift-Tab back",
                 Input::Plan(REVIEW) => "Enter saves · Shift-Tab back · Esc cancels",
                 _ => "Tab/Enter next · Shift-Tab back · Esc cancels",
             };
@@ -943,7 +1050,7 @@ impl Ui {
                 Input::Console if self.console.continuing() => "…",
                 Input::Console => "kforth ›",
                 Input::Plan(step) => FIELDS[step],
-                Input::Profile => "Send goal to profile",
+                Input::Profile | Input::Request => "Model",
                 Input::Body => "New body",
                 Input::Example => "Example",
                 Input::Search => "Search",
@@ -975,7 +1082,7 @@ impl Ui {
         self.panels.offsets = offsets;
         let hint = match self.editor.as_ref().map(|ed| ed.mode) {
             Some(Input::Console) => "Enter runs · ↑ recalls · PgUp/PgDn scroll · Esc browse",
-            Some(Input::Plan(_) | Input::Profile) => "PgUp/PgDn scroll",
+            Some(Input::Plan(_) | Input::Profile | Input::Request) => "PgUp/PgDn scroll",
             Some(_) => "Enter accepts · Esc cancels",
             None => "F6 focus · PgUp/PgDn scroll · drag or Alt←/→ resize",
         };
@@ -1084,7 +1191,13 @@ pub(super) fn run(args: &[OsString]) -> Result<(), String> {
         };
         match input {
             Event::Mouse(mouse) => ui.mouse(mouse),
-            Event::Resize(_, _) => ui.panels.drag = None,
+            Event::Resize(w, h) => {
+                ui.size = (usize::from(w), usize::from(h));
+                ui.panels.drag = None;
+                if ui.editor.as_ref().is_some_and(|ed| ed.mode.profile_list()) {
+                    ui.reveal_profile();
+                }
+            }
             Event::Paste(text) => ui.paste(&text),
             Event::Key(k) if k.kind != KeyEventKind::Release => match ui.key(k, dir) {
                 Ok(false) => break,
