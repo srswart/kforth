@@ -4,7 +4,7 @@ advance:
   title: "Distinguish missing values in generic words and map tallies"
   system: "081-freecast-core"
   primary_component: "checker"
-  components: ["checker", "syntax", "runtime", "repl", "backend", "arm64", "linux", "stdlib"]
+  components: ["checker", "syntax", "runtime", "repl", "backend", "arm64", "linux", "stdlib", "web"]
   started_at: "2026-12-22T19:50:36.169261+00:00"
   implementation_completed_at: "2026-12-22T20:04:33Z"
   review_time_estimate_minutes: 45
@@ -47,7 +47,7 @@ cargo run --locked -- test tests/options/aggregates.kf --target wasm-direct --op
 
 The full Rust suite passed 446 tests with seven ignored. All ten teaching assertions and seven aggregate assertions passed in the interpreter, native, WASI, wasm, wasm-direct and arm64-macos-direct. The direct targets passed at both optimization levels. Linux ARM64 passed the same tests in Docker. For Linux x86-64 the local frontend emitted probe assembly, the ARM64 Linux toolchain cross-built the runtime, and the x86-64 linker built executables. Under emulation all 17 actual/expected pairs agreed at both levels. Physical x86-64 execution and its matching-host CLI were outside this check.
 
-The existing word-frequency, map-demo and algorithm-work fixtures passed the four portable host checks. The static playground rebuilt, and the five-notebook browser path passed over HTTP and offline. [Regression tests](../../../../tests/options.rs) also cover generic mismatches, copy errors, failed REPL rollback and retained collection limits.
+The existing word-frequency, map-demo and algorithm-work fixtures passed the four portable host checks. The static playground rebuilt, and the six-notebook browser path passed over HTTP and offline. The sixth notebook exercises a real map lookup, an owned optional label, and a generic fallback repair. [Regression tests](../../../../tests/options.rs) also cover generic mismatches, copy errors, failed REPL rollback and retained collection limits.
 
 ## Risk and rollback
 
@@ -55,8 +55,8 @@ The source type carries no public host ABI. Keep the checker, emitters, runtime 
 
 ## Check for Understanding
 
-1. Trace the data and return stacks in `stdlib/maps.kf` for a key holding zero. When does the result first differ from the missing-key case?
-2. In `src/checker/generic.rs`, what binds T in `value-or ( T ?T -- T )`? Which call in `tests/options.rs` would succeed incorrectly if the checker ignored the repeated binding?
-3. Explain why both arms of the faulty `value-or` can type-check. Which assertion first detects its wrong answer? Why does `dup` on an empty optional String fail earlier?
+1. In the first options cell in `web/lessons.js`, predict both results after inserting a red tally. Trace the key and count through `stdlib/maps.kf`. Where do the present and absent cases diverge?
+2. What binds T in the notebook’s integer and String fallback checks? Follow a mismatched call from `tests/options.rs` into `src/checker/generic.rs` and identify the repeated binding.
+3. In the fallback challenge, which of the three checks passes before the repair? Trace the two owners on entry to the Some arm in the String case. Which survives after the repair?
 4. Follow the native map operation into `crates/kforth-arm64-runtime/src/aggregates.rs`. What would happen to a present key if a new caller sent a previously unused mode to the old read entry point?
-5. A map stores optional counts. Predict the match payload and final integer for each of its three presence states in `tests/options/aggregates.kf`. What would change if the payload were a String?
+5. A map stores optional counts. Predict the match payload and final integer for each of its three presence states in `tests/options/aggregates.kf`. How does the ownership rule from the label cell affect a shared lookup of optional Strings?

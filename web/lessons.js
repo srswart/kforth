@@ -183,4 +183,34 @@ export const lessons = [
       },
     ],
   },
+  {
+    id: "options",
+    title: "Tell a missing score from zero",
+    outcome: "Look up a score and choose when to use a fallback.",
+    intro: "Red has joined the scoreboard with zero points. Blue has yet to join. What should each player see when they ask for their score?",
+    inside: "IntMap.find returns one ?i32. MATCH consumes it. Only the Some arm receives a payload. For ?String that arm receives the owner, so an attempt to duplicate it fails during checking. Maps::tally uses the same match to increment a present count or start a missing count at one.",
+    cells: [
+      {
+        title: "Look up two players",
+        prompt: 'Predict both results. Then insert `"red" string tally` just after `one-entry` and run again. Which result changes?',
+        libraries: ["maps"],
+        source: 'use: Maps\n: score ( IntMap String -- ?i32 ) >r & r> IntMap.find nip ;\n: board ( -- IntMap ) "red" string 0 one-entry ;\nboard "red" string score\nboard "blue" string score',
+        answer: "Red gives Some(0). Blue gives None. A tally for Red changes its stored count to one. Lookups use a shared loan and leave the scoreboard intact until score discards it with nip.",
+      },
+      {
+        title: "Match an empty label",
+        prompt: 'Predict the two lengths. Replace `""` with `"red"` and check again. What would happen if you inserted `dup` immediately before MATCH?',
+        source: ': label-size ( ?String -- i32 )\n  MATCH WHEN Some & len nip WHEN None -1 ENDMATCH ;\n"" string some label-size\n?String.None label-size',
+        answer: "An empty label has a String owner and length zero. An absent label enters the None arm and yields −1. Red gives 3. The checker rejects dup because copying a ?String could duplicate an owner.",
+      },
+      {
+        title: "Keep the player's own value",
+        prompt: "The input stack holds a fallback and an option. The word should use the fallback only when the option is empty. Predict which checks pass, then repair the Some arm. The same word must work for scores and labels.",
+        wrapper: ["generic: value-or ( T ?T -- T )", ";"],
+        source: "MATCH WHEN Some drop WHEN None ENDMATCH",
+        checks: 'test: fallbacks\n  T{ 99 0 some value-or -> 0 }T\n  T{ 99 ?i32.None value-or -> 99 }T\n  T{ "guest" string "" string some value-or & len nip -> 0 }T ;',
+        answer: "In the first check the Some arm starts with [99, 0]. Change drop to nip to discard 99 and keep 0. The None arm already has just the fallback. With strings, nip drops the guest label and leaves the present empty label.",
+      },
+    ],
+  },
 ];

@@ -1,6 +1,6 @@
 # Learn how kforth works
 
-**Start with the [live Foundations learning path](foundations.md).** Five short notebooks take you from reading a stack to building a word, testing a decision, borrowing an owner and handling a [typed result](tagged-enums.md). The bowling lab brings those skills together in a project you can compile and download.
+**Start with the [live Foundations learning path](foundations.md).** Six short notebooks take you from reading a stack to building a word, testing a decision, borrowing an owner, handling a [typed result](tagged-enums.md) and distinguishing a [missing score from zero](options.md). The bowling lab brings those skills together in a project you can compile and download.
 
 - **Build something** with the [terminal project lesson](terminal-projects.md) or [review a proposal in the cockpit](cockpit.md).
 - **Handle missing data** with [typed options and a scoreboard lookup](options.md).

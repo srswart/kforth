@@ -73,7 +73,7 @@ def build():
                      encoding="utf-8")
     notice = (WEB.parent / "src/bindings/NOTICE").read_text(encoding="utf-8")
     notebook = OUT / "notebook.html"
-    lesson_libs = json.dumps({"text": files["text.kf"]}).replace("<", r"\u003c")
+    lesson_libs = json.dumps({name: files[f"{name}.kf"] for name in ("text", "maps")}).replace("<", r"\u003c")
     notebook.write_text(notebook.read_text(encoding="utf-8").replace("<!--lesson-libraries-->", lesson_libs),
                         encoding="utf-8")
     for page in ("index.html", "notebook.html"):
