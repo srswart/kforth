@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import pty
+import re
 import select
 import shutil
 import signal
@@ -34,6 +35,7 @@ class RecordedModel(BaseHTTPRequestHandler):
 def exercise(binary, project, server):
     endpoint = f"http://127.0.0.1:{server.server_port}/chat"
     (project / "kforth.solve.toml").write_text(
+        f'[models.alternative]\nprovider="openai"\nendpoint="{endpoint}"\nmodel="different-model"\nkey_env="FIXTURE_KEY"\n'
         f'[models.demo]\nprovider="openai"\nendpoint="{endpoint}"\nmodel="fixture"\nkey_env="FIXTURE_KEY"\n'
     )
     pid, fd = pty.fork()
@@ -43,6 +45,7 @@ def exercise(binary, project, server):
         os.environ["TERM"] = "xterm-256color"
         os.execv(binary, [binary, "cockpit", "--project", str(project)])
     pending = bytearray()
+    transcript = bytearray()
 
     def resize(columns, lines=35):
         fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", lines, columns, 0, 0))
@@ -53,7 +56,9 @@ def exercise(binary, project, server):
         while needle not in pending:
             if not select.select([fd], [], [], max(0, deadline - time.monotonic()))[0]:
                 raise AssertionError(f"missing {text!r}; screen ended {pending[-1400:]!r}")
-            pending.extend(os.read(fd, 65536))
+            chunk = os.read(fd, 65536)
+            pending.extend(chunk)
+            transcript.extend(chunk)
         del pending[:pending.index(needle) + len(needle)]
 
     def send(keys):
@@ -138,20 +143,54 @@ def exercise(binary, project, server):
         assert "0 + dup" in (project / "main.kf").read_text()
         send("n")
         expect("Plan a word")
-        send("twice\ri32 -- i32\rDouble the count.\rdup +\rT{ 3 twice -> 6 }T\r")
+        send("twice\t")
+        expect("Before -- after")
+        send("\x1b[B\t")
+        expect("Intent")
+        send("Double the count.\t")
+        expect("Optional. Leave blank")
+        send("dup +\t")
+        expect("inputs -> expected stack")
+        send("3 -> six\t")
+        expect("Use whole numbers")
+        send("\x153 -> 6 | 0 -> 0")
+        expect("T{ 3 twice -> 6 }T T{ 0 twice -> 0 }T")
+        send("\x1b[Z")
+        expect("dup +▏")
+        send("\t")
+        expect("3 -> 6 | 0 -> 0▏")
+        send("\t")
+        expect("Plan only")
+        expect("different-model")
+        send("\x1b[B\x1b[B")
+        expect("▸ demo   fixture")
+        send("\t")
+        expect("Save planned word?")
+        expect("goal: twice ( i32 -- i32 )")
+        send("\x1b[Z")
+        expect("demo▏")
+        send("\r")
         expect("Save planned word?")
         assert "goal: twice " not in (project / "main.kf").read_text()
         send("\r")
-        expect("Planned twice")
+        expect("Public goal fields")
+        assert "T{ 3 twice -> 6 }T T{ 0 twice -> 0 }T" in (project / "main.kf").read_text()
+        assert not select.select([server], [], [], 0)[0]
+        send("\x1b")
+        expect("n plan   g generate")
         send("g")
         expect("Public goal fields")
-        send("demo\r")
+        send("\r")
         expect("Generating twice")
         server.handle_request()
         expect("Model proposal ready for review")
         assert not (project / "kforth.solve.lock").exists()
-        send("e3 twice => [ 6 ]\r")
+        send("e")
+        expect("3 twice => [ 6 ]▏")
+        send("\r")
         expect("Proposed   [ 6 ]  PASS")
+        send("e\x153 twice => [ 9 ]\r")
+        expect("Proposed   [ 6 ]  FAIL")
         send("a:5\rtwice\r")
         expect("[ 10 ]")
         send("0 /\r")
@@ -180,12 +219,26 @@ def exercise(binary, project, server):
         expect("Browse words")
         send("?")
         expect("Active declaration")
+        # Planning stays available in a small terminal without a model configuration.
+        (project / "kforth.solve.toml").unlink()
+        send("nthree\t-- i32\tPush three.\t\tT{ three -> 3 }T\t")
+        expect("kforth.solve.toml")
+        send("\t")
+        expect("Save planned word?")
+        send("\r")
+        expect("Planned three")
+        assert "T{ three -> 3 }T" in (project / "main.kf").read_text()
+        assert not select.select([server], [], [], 0)[0]
         send("q")
         expect("\x1b[?1000l")
         expect("\x1b[?1049l")
         _, status = os.waitpid(pid, 0)
         pid = None
         assert os.waitstatus_to_exitcode(status) == 0
+        # Text, borders and focus use the terminal's own foreground/background pair.
+        styles = set(re.findall(rb"\x1b\[([0-9;]*)m", transcript))
+        assert b"7" in styles and b"1" in styles
+        assert styles <= {b"", b"0", b"1", b"7", b"39", b"49"}, styles
     finally:
         if pid is not None:
             os.kill(pid, signal.SIGKILL)
@@ -202,4 +255,4 @@ if __name__ == "__main__":
         with HTTPServer(("127.0.0.1", 0), RecordedModel) as server:
             server.timeout = 6
             exercise(str(parser.parse_args().binary.resolve()), project, server)
-    print("PASS panel borders, focus, wheel and keyboard scrolling, divider drags, model review, compact console and terminal restoration")
+    print("PASS theme-native styles, panel navigation, guided planning, profile selection, example comparison, live stack and offline planning")

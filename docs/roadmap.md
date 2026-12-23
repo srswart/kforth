@@ -433,3 +433,4 @@ The [Foundations course](learning/foundations.md) introduces the stack, factorin
 [ADV-REPL-008](../arrive/systems/081-freecast-core/advances/ADV-REPL-008.md) connects a word plan, trusted-profile generation, review and a live project stack. Try the [guided terminal exercise](learning/cockpit.md#plan-and-implement-your-first-word).
 
 [ADV-REPL-009](../arrive/systems/081-freecast-core/advances/ADV-REPL-009.md) adds [panel borders, resizing and independent scrolling](learning/cockpit.md#arrange-and-scroll-the-cockpit).
+[ADV-REPL-010](../arrive/systems/081-freecast-core/advances/ADV-REPL-010.md) guides a learner through [planning and running a first word](learning/cockpit.md#plan-and-implement-your-first-word).

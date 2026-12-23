@@ -66,15 +66,14 @@ fn read_config(dir: &Path) -> Result<Config, String> {
     toml::from_str(&text).map_err(|_| "invalid kforth.solve.toml".into())
 }
 
-pub(super) fn named_profiles(dir: &Path) -> Result<String, String> {
+pub(super) fn named_profiles(dir: &Path) -> Result<Vec<(String, String)>, String> {
     let Config::Named { models } = read_config(dir)? else {
         return Err("use named [models.NAME] entries in kforth.solve.toml".into());
     };
     Ok(models
         .into_iter()
-        .map(|(name, m)| format!("{name} · {}", m.model))
-        .collect::<Vec<_>>()
-        .join("\n"))
+        .map(|(name, m)| (name, m.model))
+        .collect())
 }
 
 impl Client {

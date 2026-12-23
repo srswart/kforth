@@ -1471,6 +1471,12 @@ passes:
             status: done
             owner: 081-freecast
             dependencies: [ADV-REPL-008]
+          - id: ADV-REPL-010
+            advance_id: ADV-REPL-010
+            title: Guide a first word from stack effect to live example
+            status: done
+            owner: 081-freecast
+            dependencies: [ADV-REPL-009]
   - id: pass-arm64-macos-direct
     title: Direct ARM64 Mach-O commands for Apple Silicon
     order: 22

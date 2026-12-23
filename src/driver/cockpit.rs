@@ -1,5 +1,6 @@
 //! Native terminal frontend for the project review session.
 mod panels;
+mod planner;
 mod workbench;
 use crossterm::{
     SynchronizedUpdate,
@@ -10,18 +11,19 @@ use crossterm::{
         MouseEventKind,
     },
     execute, queue,
-    style::{Color, Print, ResetColor, SetBackgroundColor, SetForegroundColor},
+    style::{Attribute, Print, ResetColor, SetAttribute},
     terminal::{self, Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen},
 };
-use kforth::repl::cockpit::{self, Entry, Example, GoalPlan, Review};
+use kforth::repl::cockpit::{self, Entry, Example, Review};
 use panels::{Divider, Pane, Panels, page_rows};
+use planner::{FIELDS, MODEL, Planner, REVIEW};
 use std::{
     ffi::OsString,
     io::{self, IsTerminal, Write},
     path::Path,
 };
 use unicode_width::UnicodeWidthChar;
-use workbench::{Console, FIELDS};
+use workbench::Console;
 
 struct Screen;
 impl Drop for Screen {
@@ -40,7 +42,7 @@ impl Drop for Screen {
 
 const KEYS: &str =
     "n plan   g generate   : console   e compare   / find   Tab filter   ? keys   q quit";
-const HELP: &str = "Browse words\nn           Plan a word: name, effect, intent, vocabulary and examples\n:           Live project REPL (Enter runs, ↑ recalls, Esc browses)\n            Stack and storage persist between submissions. reset restores the active project.\n↑ / ↓       Select a word\n/           Search qualified names (empty clears)\nTab         Project → pending goals → all vocabulary\nc / b       Inspect direct callees / callers\nBackspace   Return from related words\nF6 / click  Focus a panel; Enter inspects a selected word\nMouse wheel  Scroll the panel under the pointer\nPgUp/PgDn   Page the focused panel (also while editing)\nAlt+← / →   Move a divider; or drag it with the mouse\n\nReview a body\ne           Run an expression on fresh saved and proposed states\n            Optional expected stack: 7 3 + => [ 10 ]\n            Compare a Buffer: expression => utf8 expected text\n[ / ]       Previous / next pre-instruction stop\ng           Generate for a pending goal (enter trusted profile to send)\np           Enter a replacement body for a project word\na           Try the checked proposal in this session\nd           Discard the proposal and return to saved\ns           Review save, then press Enter to publish\nr           Reopen the project (discard a draft first)\nEsc         Cancel input or close this help\nq           Leave the cockpit";
+const HELP: &str = "Browse words\nn           Plan a word: name, effect, intent, vocabulary and examples\n:           Live project REPL (Enter runs, ↑ recalls, Esc browses)\n            Stack and storage persist between submissions. reset restores the active project.\n↑ / ↓       Select a word\n/           Search qualified names (empty clears)\nTab         Project → pending goals → all vocabulary\nc / b       Inspect direct callees / callers\nBackspace   Return from related words\nF6 / click  Focus a panel; Enter inspects a selected word\nMouse wheel  Scroll the panel under the pointer\nPgUp/PgDn   Page the focused panel (also while editing)\nAlt+← / →   Move a divider; or drag it with the mouse\n\nReview a body\ne           Run an expression on fresh saved and proposed states\n            Optional expected stack: 7 3 + => [ 10 ]\n            Compare a Buffer: expression => utf8 expected text\n[ / ]       Previous / next pre-instruction stop\ng           Choose a project model and review the public request\np           Enter a replacement body for a project word\na           Try the checked proposal in this session\nd           Discard the proposal and return to saved\ns           Review save, then press Enter to publish\nr           Reopen the project (discard a draft first)\nEsc         Cancel input or close this help\nq           Leave the cockpit";
 
 #[derive(Clone, Copy, PartialEq)]
 enum Input {
@@ -56,6 +58,24 @@ struct Editor {
     mode: Input,
     text: String,
     caret: usize,
+}
+impl Editor {
+    fn visible(&self, width: usize) -> String {
+        let mut used = 1;
+        let mut start = self.caret;
+        for (i, ch) in self.text[..self.caret].char_indices().rev() {
+            used += ch.width().unwrap_or(0);
+            if used > width {
+                break;
+            }
+            start = i;
+        }
+        format!(
+            "{}▏{}",
+            &self.text[start..self.caret],
+            &self.text[self.caret..]
+        )
+    }
 }
 use std::sync::{
     Arc,
@@ -74,7 +94,7 @@ impl Drop for Pending {
 }
 struct Ui {
     review: Review,
-    plan: GoalPlan,
+    plan: Planner,
     console: Console,
     pending: Option<Pending>,
     filter: usize,
@@ -97,7 +117,7 @@ impl Ui {
     fn new(review: Review) -> Self {
         Self {
             review,
-            plan: GoalPlan::default(),
+            plan: Planner::default(),
             console: Console::default(),
             pending: None,
             filter: 0,
@@ -169,6 +189,47 @@ impl Ui {
         });
         self.help = false;
     }
+    fn form(&self) -> bool {
+        matches!(
+            self.editor.as_ref().map(|ed| ed.mode),
+            Some(Input::Plan(_) | Input::Profile)
+        )
+    }
+
+    fn page(&self, height: usize) -> usize {
+        page_rows(height).saturating_sub(if self.form() { 2 } else { 0 })
+    }
+
+    fn columns(&self, width: usize) -> Vec<panels::Column> {
+        if self.form() {
+            vec![panels::Column {
+                pane: Pane::Inspector,
+                left: 0,
+                right: width.saturating_sub(1),
+            }]
+        } else {
+            self.panels.columns(width)
+        }
+    }
+
+    fn plan_step(&mut self, step: usize) {
+        let text = if step == REVIEW {
+            String::new()
+        } else {
+            self.plan.field(step).clone()
+        };
+        self.edit(Input::Plan(step), text);
+        self.panels.offsets[Pane::Inspector as usize] = 0;
+        self.message.clear();
+    }
+
+    fn request_view(&mut self, name: &str) -> Result<(), String> {
+        self.public_fields = self.review.request(name)?.public_fields()?;
+        self.panels.offsets[Pane::Inspector as usize] = 0;
+        self.edit(Input::Profile, self.plan.profile.clone());
+        Ok(())
+    }
+
     fn related(&mut self, callers: bool) {
         let rows = self.entries();
         let Some(word) = rows.get(self.selected) else {
@@ -210,7 +271,7 @@ impl Ui {
     }
     fn paste(&mut self, text: &str) {
         let Some(ed) = &mut self.editor else { return };
-        if matches!(ed.mode, Input::Save | Input::Plan(5)) {
+        if matches!(ed.mode, Input::Save | Input::Plan(REVIEW)) {
             return;
         }
         if text.chars().any(char::is_control) || text.len() + ed.text.len() > 2048 {
@@ -228,12 +289,12 @@ impl Ui {
         let focus = self.panels.focus;
         match k.code {
             PageDown | PageUp => {
-                let page = page_rows(self.size.1).max(1) as isize;
+                let page = self.page(self.size.1).max(1) as isize;
                 self.panels
                     .scroll(focus, if k.code == PageDown { page } else { -page });
                 return Ok(true);
             }
-            Left | Right if k.modifiers.contains(KeyModifiers::ALT) => {
+            Left | Right if !self.form() && k.modifiers.contains(KeyModifiers::ALT) => {
                 self.panels
                     .nudge(self.size.0, if k.code == Left { -3 } else { 3 });
                 return Ok(true);
@@ -251,15 +312,38 @@ impl Ui {
                     self.editor = None;
                     self.panels.focus = Pane::Inspector;
                 }
-                BackTab if matches!(ed.mode, Input::Plan(step) if step > 0) => {
+                Enter | Tab | BackTab if matches!(ed.mode, Input::Plan(_)) => {
                     let Input::Plan(step) = ed.mode else {
                         unreachable!()
                     };
-                    if step < 5 {
-                        *workbench::field(&mut self.plan, step) = ed.text.clone();
+                    if step < REVIEW {
+                        *self.plan.field(step) = ed.text.clone();
                     }
-                    let text = workbench::field(&mut self.plan, step - 1).clone();
-                    self.edit(Input::Plan(step - 1), text);
+                    if k.code == BackTab {
+                        self.plan_step(step.saturating_sub(1));
+                    } else if step < REVIEW {
+                        self.plan.finish_field(step)?;
+                        self.plan_step(step + 1);
+                    } else if k.code == Enter {
+                        self.review.plan(&self.plan.goal)?;
+                        let name = self.plan.goal.name.clone();
+                        self.editor = None;
+                        self.focus_word(&name, 1);
+                        self.example.clone_from(&self.plan.comparison);
+                        self.console = Console::default();
+                        if self.plan.profile.is_empty() {
+                            self.message =
+                                format!("Planned {name} · g generates · n plans another");
+                        } else {
+                            self.request_view(&name)?;
+                            self.message = format!("Planned {name} · request ready for review");
+                        }
+                    }
+                }
+                Up | Down if matches!(ed.mode, Input::Plan(1 | MODEL) | Input::Profile) => {
+                    let step = if ed.mode == Input::Plan(1) { 1 } else { MODEL };
+                    ed.text = self.plan.choose(step, &ed.text, k.code == Down);
+                    ed.caret = ed.text.len();
                     self.message.clear();
                 }
                 Up if ed.mode == Input::Console => {
@@ -267,33 +351,12 @@ impl Ui {
                     ed.caret = ed.text.len();
                 }
                 Enter => {
+                    if ed.mode == Input::Profile {
+                        self.plan.check_profile(ed.text.trim())?;
+                    }
                     let ed = self.editor.take().unwrap();
                     match ed.mode {
-                        Input::Plan(step) => {
-                            if step < 5 {
-                                *workbench::field(&mut self.plan, step) = ed.text;
-                                let next = if step == 4 {
-                                    String::new()
-                                } else {
-                                    workbench::field(&mut self.plan, step + 1).clone()
-                                };
-                                self.edit(Input::Plan(step + 1), next);
-                                self.message.clear();
-                                if step == 4 {
-                                    self.plan.declaration()?;
-                                }
-                            } else {
-                                self.edit(Input::Plan(5), String::new());
-                                self.review.plan(&self.plan)?;
-                                let name = self.plan.name.clone();
-                                self.editor = None;
-                                self.focus_word(&name, 1);
-                                self.example.clear();
-                                self.console = Console::default();
-                                self.message =
-                                    format!("Planned {name} · g generates · n plans another");
-                            }
-                        }
+                        Input::Plan(_) => unreachable!("handled by planner navigation"),
                         Input::Console => {
                             self.edit(Input::Console, String::new());
                             self.console.submit(self.review.active(), &ed.text)?;
@@ -333,9 +396,7 @@ impl Ui {
                                 .name
                                 .clone();
                             let started = std::time::Instant::now();
-                            if ed.text.trim().is_empty() {
-                                return Err("enter a named trusted profile".into());
-                            }
+                            self.plan.profile = ed.text.trim().to_owned();
                             let request = self.review.request(&name)?;
                             let dir = dir.to_owned();
                             let (sender, replies) = mpsc::channel();
@@ -380,7 +441,7 @@ impl Ui {
                         }
                     }
                 }
-                _ if matches!(ed.mode, Input::Save | Input::Plan(5)) => {}
+                _ if matches!(ed.mode, Input::Save | Input::Plan(REVIEW)) => {}
                 Char('u') if k.modifiers.contains(KeyModifiers::CONTROL) => {
                     ed.text.clear();
                     ed.caret = 0;
@@ -435,10 +496,12 @@ impl Ui {
                 if self.pending.is_some() || self.review.draft.is_some() {
                     return Err("finish or discard the current proposal before planning".into());
                 }
-                self.plan = GoalPlan::default();
+                self.plan = Planner::default();
+                self.plan.load_profiles(dir);
                 self.message.clear();
                 self.panels.offsets[Pane::Inspector as usize] = 0;
-                self.edit(Input::Plan(0), String::new());
+                self.panels.drag = None;
+                self.plan_step(0);
             }
             Char(':') => {
                 self.message.clear();
@@ -486,15 +549,9 @@ impl Ui {
                 {
                     return Err("select a pending goal to generate".into());
                 }
-                let fields = self
-                    .review
-                    .request(&self.entries()[self.selected].name)?
-                    .public_fields()?;
-                let profiles = super::provider::named_profiles(dir)
-                    .unwrap_or_else(|e| format!("{e} · configure a named profile in the project"));
-                self.public_fields = format!("Project profiles\n{profiles}\n\n{fields}");
-                self.panels.offsets[Pane::Inspector as usize] = 0;
-                self.edit(Input::Profile, String::new());
+                let name = self.entries()[self.selected].name.clone();
+                self.plan.load_profiles(dir);
+                self.request_view(&name)?;
             }
             Char('p') => {
                 if self.pending.is_some() {
@@ -564,18 +621,18 @@ impl Ui {
         Ok(true)
     }
     fn details(&self, word: Option<&&Entry>) -> String {
-        if let Some(Input::Plan(step)) = self.editor.as_ref().map(|e| e.mode) {
-            return workbench::plan_view(&self.plan, step);
-        }
-        if self
-            .editor
-            .as_ref()
-            .is_some_and(|ed| ed.mode == Input::Profile)
-        {
-            return format!(
-                "Public goal fields · PgDn to inspect\n{}",
-                self.public_fields
-            );
+        if let Some(ed) = &self.editor {
+            match ed.mode {
+                Input::Plan(step) => return self.plan.guide(step, &ed.text),
+                Input::Profile => {
+                    return format!(
+                        "{}\n\nPublic goal fields · PgDn to inspect\n{}",
+                        self.plan.model_help(&ed.text),
+                        self.public_fields
+                    );
+                }
+                _ => {}
+            }
         }
         if self.help {
             return HELP.into();
@@ -664,7 +721,7 @@ impl Ui {
         if y < 1 || y > height.saturating_sub(4) {
             return;
         }
-        let columns = self.panels.columns(width);
+        let columns = self.columns(width);
         if mouse.kind == Down(MouseButton::Left) {
             self.panels.drag = None;
             for (i, col) in columns.iter().enumerate().skip(1) {
@@ -703,24 +760,24 @@ impl Ui {
         self.size = (width, height);
         queue!(out, Hide, ResetColor, Clear(ClearType::All))?;
         let mut row =
-            |x: usize, y: usize, limit: usize, text: &str, color: Color| -> io::Result<()> {
+            |x: usize, y: usize, limit: usize, text: &str, style: Attribute| -> io::Result<()> {
                 if y < height && x < width {
                     queue!(
                         out,
                         MoveTo(x as u16, y as u16),
-                        SetForegroundColor(color),
-                        Print(clip(text, limit.min(width - x)))
+                        SetAttribute(style),
+                        Print(clip(text, limit.min(width - x))),
+                        SetAttribute(Attribute::Reset)
                     )?;
                 }
                 Ok(())
             };
-        if height < 7 || width < 12 {
-            row(0, 0, width, "Enlarge terminal", Color::Yellow)?;
+        if height < (if self.form() { 9 } else { 7 }) || width < 12 {
+            row(0, 0, width, "Enlarge terminal", Attribute::Bold)?;
             return Ok(());
         }
-        let cyan = Color::Cyan;
-        let white = Color::White;
-        let dim = Color::Grey;
+        let heading = Attribute::Bold;
+        let normal = Attribute::Reset;
         let rows = self.entries();
         let selection = rows.get(self.selected);
         let mode = if self.review.trial {
@@ -748,18 +805,26 @@ impl Ui {
                 self.query,
                 self.review.path.display()
             ),
-            cyan,
+            heading,
         )?;
-        let page = page_rows(height);
+        let form = self.editor.as_ref().filter(|_| self.form());
+        let page = self.page(height);
         let mut offsets = self.panels.offsets;
         let mut position = String::new();
-        for col in self.panels.columns(width) {
+        for col in self.columns(width) {
             let pane = col.pane;
             let active = pane == self.panels.focus;
-            let border = if active { cyan } else { Color::DarkGrey };
+            let border = if active { heading } else { normal };
             let inner = col.inner();
+            let pane_title = match form.map(|e| e.mode) {
+                Some(Input::Plan(step)) => {
+                    format!("Plan a word · {} of {}", step + 1, FIELDS.len())
+                }
+                Some(Input::Profile) => "Review model request".into(),
+                _ => pane.name().into(),
+            };
             let title = clip(
-                &format!(" {}{} ", if active { "▸ " } else { "" }, pane.name()),
+                &format!(" {}{} ", if active { "▸ " } else { "" }, pane_title),
                 inner,
             );
             let line = "─".repeat(
@@ -781,9 +846,39 @@ impl Ui {
                 &format!("{foot}{}╯", "─".repeat(inner)),
                 border,
             )?;
+            let mut first_row = 2;
+            if let Some(ed) = form {
+                let (label, show_input) = match ed.mode {
+                    Input::Plan(step) => (FIELDS[step], step != REVIEW),
+                    _ => ("Send to profile", true),
+                };
+                for y in 2..4.min(height - 3) {
+                    row(col.left, y, 1, "│", border)?;
+                    row(col.right, y, 1, "│", border)?;
+                }
+                row(2, 2, inner.saturating_sub(1), label, heading)?;
+                if show_input && height > 7 {
+                    let placeholder = if matches!(ed.mode, Input::Plan(MODEL)) && ed.text.is_empty()
+                    {
+                        "  Plan only"
+                    } else {
+                        ""
+                    };
+                    row(
+                        2,
+                        3,
+                        inner.saturating_sub(1),
+                        &format!("› {}{placeholder}", ed.visible(inner.saturating_sub(4))),
+                        Attribute::Reverse,
+                    )?;
+                }
+                first_row += 2;
+            }
+            let inset = usize::from(form.is_some());
+            let text_width = inner.saturating_sub(2 * inset).max(1);
             let lines = match pane {
-                Pane::Inspector => wrap(&self.details(selection), inner.max(1)),
-                Pane::Console => wrap(&self.console.panel(), inner.max(1)),
+                Pane::Inspector => wrap(&self.details(selection), text_width, form.is_some()),
+                Pane::Console => wrap(&self.console.panel(), text_width, false),
                 Pane::Words => vec![],
             };
             let total = if pane == Pane::Words {
@@ -804,27 +899,27 @@ impl Ui {
             }
             for n in 0..page {
                 let index = first + n;
-                row(col.left, 2 + n, 1, "│", border)?;
-                row(col.right, 2 + n, 1, "│", border)?;
+                row(col.left, first_row + n, 1, "│", border)?;
+                row(col.right, first_row + n, 1, "│", border)?;
                 if pane == Pane::Words {
                     if let Some(e) = rows.get(index) {
                         let chosen = index == self.selected;
                         let marker = if chosen { "▸" } else { " " };
                         row(
                             col.left + 1,
-                            2 + n,
+                            first_row + n,
                             inner,
                             &format!("{marker} {}  {}", e.name, e.state),
-                            if chosen { cyan } else { dim },
+                            if chosen { Attribute::Reverse } else { normal },
                         )?;
                     }
                 } else if let Some(text) = lines.get(index) {
                     row(
-                        col.left + 1,
-                        2 + n,
-                        inner,
+                        col.left + 1 + inset,
+                        first_row + n,
+                        text_width,
                         text,
-                        if index == 0 { cyan } else { white },
+                        if index == 0 { heading } else { normal },
                     )?;
                 }
             }
@@ -834,9 +929,16 @@ impl Ui {
             height.saturating_sub(3),
             width,
             &self.message,
-            Color::Yellow,
+            Attribute::Bold,
         )?;
-        if let Some(ed) = &self.editor {
+        if let Some(ed) = form {
+            let hint = match ed.mode {
+                Input::Profile => "Enter sends · ↑/↓ model · Esc cancels",
+                Input::Plan(REVIEW) => "Enter saves · Shift-Tab back · Esc cancels",
+                _ => "Tab/Enter next · Shift-Tab back · Esc cancels",
+            };
+            row(0, height - 2, width, hint, heading)?;
+        } else if let Some(ed) = &self.editor {
             let prompt = match ed.mode {
                 Input::Console if self.console.continuing() => "…",
                 Input::Console => "kforth ›",
@@ -847,22 +949,15 @@ impl Ui {
                 Input::Search => "Search",
                 Input::Save => "Publish reviewed body? Enter saves, Esc cancels",
             };
-            let mut view = ed.text.clone();
-            view.insert(ed.caret, '▏');
-            let mut start = 0;
-            while !view.is_empty()
-                && start < ed.caret
-                && unicode_width::UnicodeWidthStr::width(&view[start..ed.caret])
-                    > width.saturating_sub(prompt.len() + 6)
-            {
-                start += view[start..].chars().next().unwrap().len_utf8();
-            }
             row(
                 0,
                 height.saturating_sub(2),
                 width,
-                &format!("{prompt}  {}", &view[start..]),
-                cyan,
+                &format!(
+                    "{prompt}  {}",
+                    ed.visible(width.saturating_sub(prompt.len() + 3))
+                ),
+                heading,
             )?;
         } else {
             row(
@@ -874,13 +969,13 @@ impl Ui {
                 } else {
                     KEYS
                 },
-                cyan,
+                heading,
             )?;
         }
         self.panels.offsets = offsets;
         let hint = match self.editor.as_ref().map(|ed| ed.mode) {
             Some(Input::Console) => "Enter runs · ↑ recalls · PgUp/PgDn scroll · Esc browse",
-            Some(Input::Plan(_)) => "Enter next/save · Shift-Tab back · Esc cancel",
+            Some(Input::Plan(_) | Input::Profile) => "PgUp/PgDn scroll",
             Some(_) => "Enter accepts · Esc cancels",
             None => "F6 focus · PgUp/PgDn scroll · drag or Alt←/→ resize",
         };
@@ -890,11 +985,10 @@ impl Ui {
             queue!(
                 out,
                 MoveTo(0, (height - 1) as u16),
-                SetBackgroundColor(Color::DarkBlue),
-                SetForegroundColor(Color::White),
+                SetAttribute(Attribute::Reverse),
                 Print(status),
                 Print(" ".repeat(padding)),
-                ResetColor
+                SetAttribute(Attribute::Reset)
             )?;
         }
         Ok(())
@@ -912,7 +1006,7 @@ fn clip(text: &str, width: usize) -> String {
         })
         .collect()
 }
-fn wrap(text: &str, width: usize) -> Vec<String> {
+fn wrap(text: &str, width: usize, word_breaks: bool) -> Vec<String> {
     let mut lines = vec![];
     for line in text.lines() {
         let mut part = String::new();
@@ -920,8 +1014,20 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
         for c in line.chars().map(|c| if c.is_control() { ' ' } else { c }) {
             let n = c.width().unwrap_or(0);
             if used + n > width && !part.is_empty() {
-                lines.push(std::mem::take(&mut part));
-                used = 0;
+                // Keep prose words together. Long identifiers still wrap by columns.
+                let tail = if word_breaks && !c.is_whitespace() {
+                    part.rfind(' ')
+                        .filter(|i| !part[..*i].trim().is_empty())
+                        .map(|i| part.split_off(i + 1))
+                        .unwrap_or_default()
+                } else {
+                    String::new()
+                };
+                lines.push(std::mem::replace(&mut part, tail));
+                used = unicode_width::UnicodeWidthStr::width(part.as_str());
+                if word_breaks && c == ' ' {
+                    continue;
+                }
             }
             part.push(c);
             used += n;

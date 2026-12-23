@@ -1,64 +1,6 @@
 //! Editable plan fields and the scratch console belong to this cockpit visit.
-use kforth::repl::{
-    Session,
-    cockpit::{GoalPlan, Revision},
-};
+use kforth::repl::{Session, cockpit::Revision};
 use std::collections::VecDeque;
-
-pub(super) const FIELDS: [&str; 6] = [
-    "Word name",
-    "Stack effect",
-    "Intent",
-    "Allowed words",
-    "Examples",
-    "Save planned word?",
-];
-const HINTS: [&str; 5] = [
-    "Give the word a root name, for example twice.",
-    "List inputs and the result around --, for example i32 -- i32.",
-    "What should this word do? Include a boundary that matters to the caller.",
-    "Enter permitted words, for example dup +. Leave blank for the verifier's default vocabulary.",
-    "Write calls and expected stacks, for example T{ 3 twice -> 6 }T T{ 0 twice -> 0 }T.",
-];
-
-pub(super) fn field(plan: &mut GoalPlan, step: usize) -> &mut String {
-    match step {
-        0 => &mut plan.name,
-        1 => &mut plan.effect,
-        2 => &mut plan.intent,
-        3 => &mut plan.using,
-        4 => &mut plan.examples,
-        _ => unreachable!("confirmation has no field"),
-    }
-}
-
-pub(super) fn plan_view(plan: &GoalPlan, step: usize) -> String {
-    if step == 5 {
-        return format!(
-            "Review planned word\n\n{}\n\nEnter writes this declaration to the project. Use g on the pending word to request its implementation.",
-            plan.declaration().unwrap_or_else(|e| e)
-        );
-    }
-    let mut lines = vec![
-        format!("Plan a word · {} of 5", step + 1),
-        HINTS[step].into(),
-        String::new(),
-    ];
-    for (label, value) in FIELDS
-        .iter()
-        .zip([
-            &plan.name,
-            &plan.effect,
-            &plan.intent,
-            &plan.using,
-            &plan.examples,
-        ])
-        .take(step)
-    {
-        lines.push(format!("{label}   {value}"));
-    }
-    lines.join("\n")
-}
 
 #[derive(Default)]
 pub(super) struct Console {
