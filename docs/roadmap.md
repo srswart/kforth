@@ -434,3 +434,4 @@ The [Foundations course](learning/foundations.md) introduces the stack, factorin
 
 [ADV-REPL-009](../arrive/systems/081-freecast-core/advances/ADV-REPL-009.md) adds [panel borders, resizing and independent scrolling](learning/cockpit.md#arrange-and-scroll-the-cockpit).
 [ADV-REPL-010](../arrive/systems/081-freecast-core/advances/ADV-REPL-010.md) guides a learner through [planning and running a first word](learning/cockpit.md#plan-and-implement-your-first-word).
+[ADV-REPL-011](../arrive/systems/081-freecast-core/advances/ADV-REPL-011.md) adds shared [CLI and cockpit model setup](learning/terminal-projects.md#set-up-project-models).

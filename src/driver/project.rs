@@ -69,6 +69,15 @@ impl<'a> Selection<'a> {
     }
 }
 
+fn setup_starter_models(_dir: &Path) {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Err(e) = super::provider::setup::starter(_dir) {
+        eprintln!(
+            "Project created. Model setup needs attention: {e}. Run kforth model setup from the project."
+        );
+    }
+}
+
 pub(super) fn manage(args: &[OsString]) -> Result<(), String> {
     let starter_dir = match args {
         [action] if action == "init" => Some(Path::new(".")),
@@ -77,8 +86,9 @@ pub(super) fn manage(args: &[OsString]) -> Result<(), String> {
     };
     if let Some(dir) = starter_dir {
         project::starter(dir)?;
+        setup_starter_models(dir);
         println!(
-            "Created {}. From the project directory, run kforth test --project .",
+            "Created {}. From the project directory, run kforth test --project . or kforth model setup",
             dir.join("kforth.project").display()
         );
         return Ok(());
@@ -98,7 +108,9 @@ pub(super) fn manage(args: &[OsString]) -> Result<(), String> {
     let dir = Path::new(dir);
     match (action.to_str(), rest) {
         (Some("init"), [caller]) if valid(caller) => {
-            project::init(dir, caller.to_str().ok_or(HELP)?)
+            project::init(dir, caller.to_str().ok_or(HELP)?)?;
+            setup_starter_models(dir);
+            Ok(())
         }
         (Some("add"), args) => {
             let (files, direct) = match args {

@@ -2,6 +2,7 @@
 mod panels;
 mod planner;
 mod workbench;
+use super::provider::setup::Wizard;
 use crossterm::{
     SynchronizedUpdate,
     cursor::{Hide, MoveTo, Show},
@@ -40,9 +41,8 @@ impl Drop for Screen {
     }
 }
 
-const KEYS: &str =
-    "n plan   g generate   : console   e compare   / find   Tab filter   ? keys   q quit";
-const HELP: &str = "Browse words\nn           Plan a word: name, effect, intent, vocabulary and examples\n:           Live project REPL (Enter runs, ↑ recalls, Esc browses)\n            Stack and storage persist between submissions. reset restores the active project.\n↑ / ↓       Select a word\n/           Search qualified names (empty clears)\nTab         Project → pending goals → all vocabulary\nc / b       Inspect direct callees / callers\nBackspace   Return from related words\nF6 / click  Focus a panel; Enter inspects a selected word\nMouse wheel  Scroll the panel under the pointer\nPgUp/PgDn   Page the focused panel (also while editing)\nAlt+← / →   Move a divider; or drag it with the mouse\n\nReview a body\ne           Run an expression on fresh saved and proposed states\n            Optional expected stack: 7 3 + => [ 10 ]\n            Compare a Buffer: expression => utf8 expected text\n[ / ]       Previous / next pre-instruction stop\ng           Choose a project model and review the public request\np           Enter a replacement body for a project word\na           Try the checked proposal in this session\nd           Discard the proposal and return to saved\ns           Review save, then press Enter to publish\nr           Reopen the project (discard a draft first)\nEsc         Cancel input or close this help\nq           Leave the cockpit";
+const KEYS: &str = "n plan   g generate   : console   e compare   F2 models   / find   Tab filter   ? keys   q quit";
+const HELP: &str = "Browse words\nF2          Set up project models and check key variables\nn           Plan a word: name, effect, intent, vocabulary and examples\n:           Live project REPL (Enter runs, ↑ recalls, Esc browses)\n            Stack and storage persist between submissions. reset restores the active project.\n↑ / ↓       Select a word\n/           Search qualified names (empty clears)\nTab         Project → pending goals → all vocabulary\nc / b       Inspect direct callees / callers\nBackspace   Return from related words\nF6 / click  Focus a panel; Enter inspects a selected word\nMouse wheel  Scroll the panel under the pointer\nPgUp/PgDn   Page the focused panel (also while editing)\nAlt+← / →   Move a divider; or drag it with the mouse\n\nReview a body\ne           Run an expression on fresh saved and proposed states\n            Optional expected stack: 7 3 + => [ 10 ]\n            Compare a Buffer: expression => utf8 expected text\n[ / ]       Previous / next pre-instruction stop\ng           Choose a project model and review the public request\np           Enter a replacement body for a project word\na           Try the checked proposal in this session\nd           Discard the proposal and return to saved\ns           Review save, then press Enter to publish\nr           Reopen the project (discard a draft first)\nEsc         Cancel input or close this help\nq           Leave the cockpit";
 
 #[derive(Clone, Copy, PartialEq)]
 enum Input {
@@ -53,6 +53,7 @@ enum Input {
     Body,
     Profile,
     Request,
+    Setup,
     Save,
 }
 impl Input {
@@ -121,6 +122,7 @@ struct Ui {
     step: usize,
     help: bool,
     public_fields: String,
+    setup: Option<(Wizard, Option<Editor>)>,
 }
 
 impl Ui {
@@ -144,6 +146,7 @@ impl Ui {
             step: 0,
             help: false,
             public_fields: String::new(),
+            setup: None,
         }
     }
     fn collect_reply(&mut self) {
@@ -202,7 +205,7 @@ impl Ui {
     fn form(&self) -> bool {
         matches!(
             self.editor.as_ref().map(|ed| ed.mode),
-            Some(Input::Plan(_) | Input::Profile | Input::Request)
+            Some(Input::Plan(_) | Input::Profile | Input::Request | Input::Setup)
         )
     }
 
@@ -258,6 +261,24 @@ impl Ui {
             let page = self.page(self.size.1).max(1);
             let top = &mut self.panels.offsets[Pane::Inspector as usize];
             *top = (*top).clamp(i.saturating_sub(page - 1), i);
+        }
+    }
+
+    fn leave_setup(&mut self, dir: &Path) {
+        let Some((wizard, previous)) = self.setup.take() else {
+            return;
+        };
+        self.plan.load_profiles(dir);
+        self.editor = previous;
+        self.panels.offsets[Pane::Inspector as usize] = 0;
+        self.message.clear();
+        if let Some(ed) = &mut self.editor {
+            ed.text = self.plan.selection(
+                wizard.saved_profile().unwrap_or(&ed.text),
+                ed.mode == Input::Plan(MODEL),
+            );
+            ed.caret = ed.text.len();
+            self.reveal_profile();
         }
     }
 
@@ -319,6 +340,11 @@ impl Ui {
         }
         let focus = self.panels.focus;
         match k.code {
+            F(2) if self.editor.as_ref().is_none_or(|e| e.mode.profile_list()) => {
+                self.setup = Some((Wizard::new(1234), self.editor.take()));
+                self.open_form(Input::Setup, String::new());
+                return Ok(true);
+            }
             PageDown | PageUp => {
                 let page = self.page(self.size.1).max(1) as isize;
                 self.panels
@@ -339,6 +365,41 @@ impl Ui {
         }
         if let Some(ed) = &mut self.editor {
             match k.code {
+                Esc if ed.mode == Input::Setup => self.leave_setup(dir),
+                Enter if ed.mode == Input::Setup => {
+                    let wizard = &mut self.setup.as_mut().unwrap().0;
+                    let initial_step = wizard.prompt();
+                    match wizard.enter(dir, &ed.text) {
+                        Ok(true) => self.leave_setup(dir),
+                        Ok(false) => {
+                            let next = wizard.initial();
+                            self.open_form(Input::Setup, next);
+                        }
+                        Err(error) => {
+                            if initial_step != wizard.prompt() {
+                                let next = wizard.initial();
+                                self.open_form(Input::Setup, next);
+                            }
+                            return Err(error);
+                        }
+                    }
+                }
+                Up | Down if ed.mode == Input::Setup => {
+                    let menu = self.setup.as_ref().unwrap().0.menu();
+                    if !menu.is_empty() {
+                        let i = menu.iter().position(|(value, _)| value == &ed.text);
+                        let next = if k.code == Down {
+                            i.map_or(0, |i| (i + 1) % menu.len())
+                        } else {
+                            i.map_or(menu.len() - 1, |i| (i + menu.len() - 1) % menu.len())
+                        };
+                        ed.text = menu[next].0.clone();
+                        ed.caret = ed.text.len();
+                        let rows = self.page(self.size.1).max(1);
+                        let top = &mut self.panels.offsets[Pane::Inspector as usize];
+                        *top = (*top).clamp(next.saturating_sub(rows - 1), next);
+                    }
+                }
                 Esc | BackTab | Tab if ed.mode == Input::Request => {
                     let profile = ed.text.clone();
                     self.open_form(Input::Profile, profile);
@@ -412,7 +473,7 @@ impl Ui {
                     }
                     let ed = self.editor.take().unwrap();
                     match ed.mode {
-                        Input::Plan(_) | Input::Profile => {
+                        Input::Plan(_) | Input::Profile | Input::Setup => {
                             unreachable!("handled by form navigation")
                         }
                         Input::Console => {
@@ -681,6 +742,7 @@ impl Ui {
     fn details(&self, word: Option<&&Entry>) -> String {
         if let Some(ed) = &self.editor {
             match ed.mode {
+                Input::Setup => return self.setup.as_ref().unwrap().0.body(),
                 Input::Plan(MODEL) | Input::Profile => return self.plan.config_hint.clone(),
                 Input::Plan(step) => return self.plan.guide(step, &ed.text),
                 Input::Request => return format!("Public goal fields\n{}", self.public_fields),
@@ -799,6 +861,14 @@ impl Ui {
                 self.open_form(Input::Profile, profile);
                 return;
             }
+            if ed.mode == Input::Setup && (FORM_ROWS_START..height.saturating_sub(4)).contains(&y) {
+                let i = self.panels.offsets[Pane::Inspector as usize] + y - FORM_ROWS_START;
+                if let Some((value, _)) = self.setup.as_ref().unwrap().0.menu().get(i) {
+                    ed.text = value.clone();
+                    ed.caret = ed.text.len();
+                }
+                return;
+            }
             if ed.mode.profile_list() && (FORM_ROWS_START..height.saturating_sub(4)).contains(&y) {
                 let index = self.panels.offsets[Pane::Inspector as usize] + y - FORM_ROWS_START;
                 if let Some((name, _)) = self.plan.choices(ed.mode == Input::Plan(MODEL)).nth(index)
@@ -892,6 +962,7 @@ impl Ui {
                 Some(Input::Plan(step)) => {
                     format!("Plan a word · {} of {}", step + 1, FIELDS.len())
                 }
+                Some(Input::Setup) => "Set up project models".into(),
                 Some(Input::Profile) => "Choose a model".into(),
                 Some(Input::Request) => "Review model request".into(),
                 _ => pane.name().into(),
@@ -922,6 +993,7 @@ impl Ui {
             let mut first_row = 2;
             if let Some(ed) = form {
                 let (label, show_input) = match ed.mode {
+                    Input::Setup => (self.setup.as_ref().unwrap().0.prompt(), true),
                     Input::Plan(step) => (FIELDS[step], step != REVIEW),
                     Input::Request => ("Change model · click or Tab", false),
                     _ => ("Choose a project profile", true),
@@ -965,10 +1037,16 @@ impl Ui {
                 Pane::Console => wrap(&self.console.panel(), text_width, false),
                 Pane::Words => vec![],
             };
+            let setup_choices = self
+                .setup
+                .as_ref()
+                .map(|(w, _)| w.menu())
+                .unwrap_or_default();
             let choices: Vec<_> = form
                 .filter(|e| e.mode.profile_list())
                 .into_iter()
                 .flat_map(|e| self.plan.choices(e.mode == Input::Plan(MODEL)))
+                .chain(setup_choices.iter().map(|(v, l)| (v.as_str(), l.as_str())))
                 .collect();
             let total = if pane == Pane::Words {
                 rows.len()
@@ -1037,10 +1115,13 @@ impl Ui {
         )?;
         if let Some(ed) = form {
             let hint = match ed.mode {
-                Input::Profile if !self.plan.config_hint.is_empty() => "Ctrl-R reload · Esc back",
-                Input::Profile => "↑/↓ or click · Enter reviews · Esc back",
+                Input::Setup => "Enter continues · PgDn scrolls · Esc closes",
+                Input::Profile if !self.plan.config_hint.is_empty() => {
+                    "F2 setup · Ctrl-R reload · Esc back"
+                }
+                Input::Profile => "↑/↓ or click · Enter reviews · F2 setup",
                 Input::Request => "Enter sends · Tab changes model · Esc back",
-                Input::Plan(MODEL) => "↑/↓ or click · Tab next · Shift-Tab back",
+                Input::Plan(MODEL) => "↑/↓ or click · Tab next · F2 setup · Shift-Tab back",
                 Input::Plan(REVIEW) => "Enter saves · Shift-Tab back · Esc cancels",
                 _ => "Tab/Enter next · Shift-Tab back · Esc cancels",
             };
@@ -1050,7 +1131,7 @@ impl Ui {
                 Input::Console if self.console.continuing() => "…",
                 Input::Console => "kforth ›",
                 Input::Plan(step) => FIELDS[step],
-                Input::Profile | Input::Request => "Model",
+                Input::Setup | Input::Profile | Input::Request => "Model",
                 Input::Body => "New body",
                 Input::Example => "Example",
                 Input::Search => "Search",
@@ -1072,7 +1153,7 @@ impl Ui {
                 height.saturating_sub(2),
                 width,
                 if width < 72 {
-                    "n plan   g AI   : REPL   ? keys   q quit"
+                    "n plan   g AI   F2 models   : REPL   ? keys   q quit"
                 } else {
                     KEYS
                 },
@@ -1082,7 +1163,9 @@ impl Ui {
         self.panels.offsets = offsets;
         let hint = match self.editor.as_ref().map(|ed| ed.mode) {
             Some(Input::Console) => "Enter runs · ↑ recalls · PgUp/PgDn scroll · Esc browse",
-            Some(Input::Plan(_) | Input::Profile | Input::Request) => "PgUp/PgDn scroll",
+            Some(Input::Plan(_) | Input::Profile | Input::Request | Input::Setup) => {
+                "PgUp/PgDn scroll"
+            }
             Some(_) => "Enter accepts · Esc cancels",
             None => "F6 focus · PgUp/PgDn scroll · drag or Alt←/→ resize",
         };

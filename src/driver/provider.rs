@@ -1,4 +1,5 @@
-//! No network client is constructed except by an explicitly enabled native solve.
+//! Native model generation, profile inspection and explicit provider setup.
+pub(super) mod setup;
 use kforth::synth::model::{Protocol, Transport, WireOptions};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -55,6 +56,14 @@ pub(super) struct Client {
     calls: u8,
     bytes: usize,
 }
+fn valid_model(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 128
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-._:/".contains(&b))
+}
+
 fn read_config(dir: &Path) -> Result<Config, String> {
     let mut text = String::new();
     File::open(dir.join("kforth.solve.toml"))
@@ -132,12 +141,7 @@ impl Client {
                 .key_env
                 .bytes()
                 .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
-            || cfg.model.is_empty()
-            || cfg.model.len() > 128
-            || !cfg
-                .model
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"-._:/".contains(&b))
+            || !valid_model(&cfg.model)
         {
             return Err(
                 "invalid provider settings, require HTTPS or explicit IPv4 loopback".into(),
@@ -190,17 +194,15 @@ impl Client {
         Ok(key)
     }
 
-    fn agent(&self, timeout: Duration) -> Result<ureq::Agent, String> {
+    fn agent(local: bool, timeout: Duration) -> Result<ureq::Agent, String> {
         let mut agent = ureq::Agent::config_builder()
             .timeout_global(Some(timeout))
             .max_redirects(0)
             .http_status_as_error(false);
-        if self.local {
+        if local {
             agent = agent.proxy(None);
         }
-        if !self.local
-            && let Some(path) = std::env::var_os("SSL_CERT_FILE")
-        {
+        if !local && let Some(path) = std::env::var_os("SSL_CERT_FILE") {
             use ureq::tls::{PemItem, RootCerts, TlsConfig, parse_pem};
             let pem = std::fs::read(path).map_err(|_| "cannot read SSL_CERT_FILE")?;
             let mut certs = Vec::new();
@@ -248,7 +250,7 @@ impl Client {
             let url = format!("{base}/models");
             client.check_pin(&url)?;
             let key = client.credential()?;
-            let req = client.agent(Duration::from_secs(12))?.get(&url);
+            let req = Self::agent(client.local, Duration::from_secs(12))?.get(&url);
             let mut response = client.auth(req, &key).call().map_err(|err| match err {
                 ureq::Error::Io(ref e) => format!("model discovery I/O failure ({:?})", e.kind()),
                 ureq::Error::Tls(_) | ureq::Error::Rustls(_) => {
@@ -316,7 +318,7 @@ impl Transport for Client {
         if contains_key(request) {
             return Err("credential in model request".into());
         }
-        let http = self.agent(remaining.min(self.request_timeout))?;
+        let http = Self::agent(self.local, remaining.min(self.request_timeout))?;
         let post = self.auth(
             http.post(&cfg.endpoint)
                 .header("Content-Type", "application/json"),

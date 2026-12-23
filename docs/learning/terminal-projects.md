@@ -37,6 +37,22 @@ The native host calls `main`, which pushes −3 and squares it, so it prints 9. 
 
 </details>
 
+## Set up project models
+
+From the project directory, run `kforth model setup`, or press **F2** in the cockpit. Both show the configured port, the model IDs they find, and whether the standard key variables are set in the current process. New native projects seed an OpenAI or Anthropic profile when its standard key is present and the project has no existing model configuration.
+
+| Provider | What setup fills in | What you supply |
+| --- | --- | --- |
+| LM Studio | The loopback Chat Completions endpoint, model IDs, and loaded or downloaded status where available | Start the Developer server. Load a downloaded chat model before generating. The default port is 1234. Enter `port 8080` in setup for a different port. If discovery requires authentication, enter `lmstudio` and supply the server’s exact model ID manually. |
+| OpenAI | Official Chat Completions endpoint, GPT-5.5 preset, and `OPENAI_API_KEY` status | Set the key privately in the shell. Enter `list openai` for the model IDs visible to that key, or enter `openai` and supply another chat model ID. [OpenAI API keys](https://platform.openai.com/api-keys) |
+| Anthropic | Official Messages endpoint, Claude Sonnet 4.6 preset, and `ANTHROPIC_API_KEY` status | Set the key privately in the shell. Enter `list anthropic` for the returned catalog page, or enter `anthropic` and supply a Messages model ID. [Claude Console](https://platform.claude.com/) |
+
+Pick a row or type its number. Accept or edit the model ID, then choose a project profile name such as `local-qwen`. The profile name is what you select in the cockpit. The provider receives the model ID. When you save, setup prints the credential variable name and the four-field generation trust pin. Verify the provider, URL, model ID and key variable, then launch kforth from the shell where you set that pin. Choose one pin for the model you intend to use. For an unauthenticated LM Studio server, the kforth client accepts `export LM_STUDIO_KEY=local-demo`. An authenticated server needs its actual token in that variable.
+
+To populate an existing project in one command, run `kforth model setup --project . --defaults`. This adds detected local language models and hosted presets whose key variables are present. Existing named entries and their comments survive. A legacy flat file stays intact. To migrate it deliberately, place `[models.original]` above its fields and select `original` in callers that previously relied on implicit flat configuration.
+
+**Try it.** In a disposable project, start setup, select OpenAI, accept the proposed model ID, name the profile `practice`, and inspect the preview. Predict what is on disk before typing `yes`. Save and run `kforth model inspect practice` inside the project. Repeat under the same name with another ID. What must happen to the first entry? Compare with the [worked answer](cockpit-answers.md#add-a-model-without-generating-a-word).
+
 ## Generate the same word with your selected LLM
 
 For the LM Studio instance used in the live check, place this profile in `hello/kforth.solve.toml`. If that file already contains named profiles, add the table alongside them. Substitute the model ID that your server actually lists.

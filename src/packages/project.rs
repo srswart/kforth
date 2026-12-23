@@ -13,6 +13,38 @@ fn text(path: &Path, limit: u64) -> Result<String, String> {
         .map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// Atomically publish an edit to a regular project text file if its contents
+/// still match the revision the editor read. Preserve existing permissions.
+pub fn publish_text_edit(
+    path: &Path,
+    previous: Option<&str>,
+    replacement: &str,
+) -> std::io::Result<()> {
+    use std::io::{self, Error};
+    let file = previous.map(|_| fs::File::open(path)).transpose()?;
+    if let Some(f) = &file {
+        f.try_lock()
+            .map_err(|_| Error::other("file busy; retry the edit"))?;
+    }
+    let permissions = file
+        .as_ref()
+        .map(|f| f.metadata().map(|m| m.permissions()))
+        .transpose()?;
+    let mode = if previous.is_some() {
+        LockMode::Update
+    } else {
+        LockMode::Create
+    };
+    lockfile::commit_with_permissions(path, mode, replacement.as_bytes(), permissions, || {
+        if let Some(old) = previous
+            && read_bounded(path, old.len() as u64, "project file grew")? != old
+        {
+            return Err(io::Error::other("project file changed; retry the edit"));
+        }
+        Ok(())
+    })
+}
+
 fn relative(s: &str) -> bool {
     !s.is_empty() && s.trim() == s && !s.contains(['\0', '\n', '\r']) && Path::new(s).is_relative()
 }

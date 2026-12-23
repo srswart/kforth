@@ -1477,6 +1477,12 @@ passes:
             status: done
             owner: 081-freecast
             dependencies: [ADV-REPL-009]
+          - id: ADV-REPL-011
+            advance_id: ADV-REPL-011
+            title: Discover and configure project model profiles
+            status: done
+            owner: 081-freecast
+            dependencies: [ADV-REPL-010]
   - id: pass-arm64-macos-direct
     title: Direct ARM64 Mach-O commands for Apple Silicon
     order: 22

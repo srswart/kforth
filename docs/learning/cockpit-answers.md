@@ -27,6 +27,10 @@ A body of `dup *` gives zero on the zero case too. Even if multiplication were p
 
 In the 44-column, 12-row replay, four profile rows fit on screen. Scrolling three rows down puts the seventh profile on the fourth visible row. Clicking it selects `demo`. Enter opens its public request. The profile is pinned above the request even after Page Down, so clicking **Change model** returns to the highlighted row. The fixture receives its request when Enter is pressed on the preview.
 
+## Add a model without generating a word
+
+The preview contains a proposed TOML table. Typing `yes` publishes it. Inspecting `practice` reads the saved model and wire settings. A second individual save under `practice` asks for another name. The first table keeps its model ID. No stack entries or word bodies change in this exercise. In the [setup replay](../../tests/model_setup.py), the loopback server sees only catalog GET requests, and the synthetic API key is absent from the saved file and command output.
+
 ## Reproduce the local checks
 
 ```sh

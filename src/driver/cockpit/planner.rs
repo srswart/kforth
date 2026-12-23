@@ -35,7 +35,7 @@ impl Planner {
         }
         if self.profiles.is_empty() {
             self.config_hint = format!(
-                "No model profiles. Add a [models.NAME] entry to this project’s kforth.solve.toml, then press Ctrl-R to reload.\n{}",
+                "No model profiles. Press F2 to discover models and add a profile to kforth.solve.toml. Ctrl-R reloads external edits.\n{}",
                 self.config_hint
             );
         }

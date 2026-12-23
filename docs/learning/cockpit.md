@@ -39,7 +39,7 @@ Look at the live preview on **Examples**. The first case becomes `T{ 3 twice -> 
 
 At **Save planned word?**, inspect the declaration. **Enter** writes the pending goal into the project. If you chose a model, the cockpit opens **Review model request**. The top of the screen shows the selected profile. Click **Change model** or press **Tab** to open the list, even after scrolling the request. Select a row and press **Enter** to return to the preview. **Enter** on the preview sends the request. To leave the goal pending, press **Esc** back to the list and **Esc** again to browse. **g** on a pending word opens the picker directly. During generation **d** cancels the request.
 
-The bowling exercise starts with zero profiles. If the picker shows **No model profiles**, add a named profile to `kforth.solve.toml` next to your project’s `kforth.project`, then press **Ctrl-R** in the picker to reload it. **Plan only** lets you finish the plan offline. [Configure a local LM Studio profile](terminal-projects.md#generate-the-same-word-with-your-selected-llm).
+The bowling exercise starts with zero profiles. Press **F2** while browsing or choosing a model. Select a detected model with ↑/↓ or a click, then press Enter. Accept or edit its model ID and give the profile a short name. Review the settings and type **yes** to save. Enter returns to the picker with the new profile selected. **Esc** closes setup and keeps your word plan. For the same choices in a shell, use `kforth model setup`. [Set up a model and check its key](terminal-projects.md#set-up-project-models).
 
 Once the proposal arrives, inspect the body, model ID, request time and verification counts. Then try the word:
 
