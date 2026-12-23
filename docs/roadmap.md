@@ -427,3 +427,7 @@ The [Foundations course](learning/foundations.md) introduces the stack, factorin
 ## Typed options and map lookup
 
 [ADV-CHECKER-022](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-022.md) introduces optional values, generic option signatures, and a shared map lookup. Follow a stored zero through [Maps::tally](learning/options.md).
+
+## Guided AI development in the cockpit
+
+[ADV-REPL-008](../arrive/systems/081-freecast-core/advances/ADV-REPL-008.md) connects a word plan, trusted-profile generation, review and a live project stack. Try the [guided terminal exercise](learning/cockpit.md#plan-and-implement-your-first-word).

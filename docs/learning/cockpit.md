@@ -8,6 +8,29 @@ cp -R docs/learning/cockpit-bowling "$work/game"
 kforth cockpit --project "$work/game"
 ```
 
+## Plan and implement your first word
+
+Press **n** to add a word to the bowling project. Try these five fields in order.
+
+| Field | Enter |
+| --- | --- |
+| Word name | `twice` |
+| Stack effect | `i32 -- i32` |
+| Intent | Double the pin count, including zero. |
+| Allowed words | `dup +` |
+| Examples | `T{ 3 twice -> 6 }T T{ 0 twice -> 0 }T` |
+
+Review the generated `goal:` declaration. Shift-Tab returns to an earlier field. Esc cancels planning. Enter on **Save planned word?** writes the declaration to the caller. Add another independent word with **n** or use Tab to browse the pending list. Planning works offline. Calling a pending word in the console produces an unknown-word diagnostic.
+
+Press **g** on `twice`. The inspector lists the project's configured profile names and model IDs, followed by the public fields for this goal. Read them before entering a profile name and pressing Enter to send. To configure a local model, follow the [LM Studio profile example](terminal-projects.md#generate-the-same-word-with-your-selected-llm). The cockpit uses the project's normal endpoint trust settings. During a request **d** cancels. On a returned proposal, inspect the exact body, model ID, UTC request-start time, and verification counts. Zero laws means this goal supplied no law evidence.
+
+1. Press **e** and enter `3 twice => [ 6 ]`. The saved project still has an open goal. The proposed revision can run this example. Try a new input such as −2 to judge behavior beyond the examples you supplied.
+2. Press **a** to activate a passing proposal. Press **:** to enter the live console. Submit `5`, then `twice`, then `dup`. Predict the stack after each Enter. Submit `0 /` and inspect the stack after the error. Use `swap`, `drop`, or `clear` to change it. **↑** recalls the previous command. The side pane shows the top item first, while a printed stack shows the top item on the right.
+3. Press **Esc** to browse. Run an isolated example with **e**, then return to **:** and enter `.s`. Which stack persisted? A wide terminal displays the console alongside the word inspector. At smaller widths **:** opens the console in the detail pane.
+4. Press **Esc**, then **s** and Enter to save a reviewed body. A generated goal's implementation goes into `kforth.solve.lock`. Reopen with **r** and inspect the word to see its recorded origin, body and time. **d** discards an unsaved proposal. Saving, activating, reopening, and adding a plan start a fresh working stack. Within the console, `reset` restores the active project dictionary and initial storage, including after a scratch definition.
+
+The [worked trace](cockpit-answers.md#plan-and-try-twice) covers the stack error and isolates the two execution modes. The [terminal replay](../../tests/cockpit_terminal.py) exercises the full path with a recorded response on loopback.
+
 ## Predict, run, inspect
 
 1. Type `/roll` and press Enter. Inspect `roll ( i32 -- i32 )`. Press `c` to follow a direct call, or `b` for callers. Backspace returns to the list. Clear the search with `/`, Ctrl-U and Enter. Tab cycles project words, pending goals and the full vocabulary. Module-qualified names distinguish words that share a spelling.

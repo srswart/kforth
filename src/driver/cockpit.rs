@@ -1,4 +1,5 @@
 //! Native keyboard frontend for the project review session.
+mod workbench;
 use crossterm::{
     cursor::{Hide, MoveTo, Show},
     event::{
@@ -9,13 +10,14 @@ use crossterm::{
     style::{Color, Print, ResetColor, SetForegroundColor},
     terminal::{self, Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen},
 };
-use kforth::repl::cockpit::{self, Entry, Example, Review};
+use kforth::repl::cockpit::{self, Entry, Example, GoalPlan, Review};
 use std::{
     ffi::OsString,
     io::{self, IsTerminal, Write},
     path::Path,
 };
 use unicode_width::UnicodeWidthChar;
+use workbench::{Console, FIELDS};
 
 struct Screen;
 impl Drop for Screen {
@@ -31,12 +33,15 @@ impl Drop for Screen {
     }
 }
 
-const KEYS: &str = "↑↓ browse   / find   Tab filter   e example   p propose   ? keys   q quit";
-const HELP: &str = "Browse words\n↑ / ↓       Select a word\n/           Search qualified names (empty clears)\nTab         Project → pending goals → all vocabulary\nc / b       Inspect direct callees / callers\nBackspace   Return from related words\nPgUp/PgDn   Scroll source, evidence or keys\n\nReview a body\ne           Run an expression on fresh saved and proposed states\n            Optional expected stack: 7 3 + => [ 10 ]\n            Compare a Buffer: expression => utf8 expected text\n[ / ]       Previous / next pre-instruction stop\ng           Generate for a pending goal (enter trusted profile to send)\np           Enter a replacement body for a project word\na           Try the checked proposal in this session\nd           Discard the proposal and return to saved\ns           Review save, then press Enter to publish\nr           Reopen the project (discard a draft first)\nEsc         Cancel input or close this help\nq           Leave the cockpit";
+const KEYS: &str =
+    "n plan   g generate   : console   e compare   / find   Tab filter   ? keys   q quit";
+const HELP: &str = "Browse words\nn           Plan a word: name, effect, intent, vocabulary and examples\n:           Live project REPL (Enter runs, ↑ recalls, Esc browses)\n            Stack and storage persist between submissions. reset restores the active project.\n↑ / ↓       Select a word\n/           Search qualified names (empty clears)\nTab         Project → pending goals → all vocabulary\nc / b       Inspect direct callees / callers\nBackspace   Return from related words\nPgUp/PgDn   Scroll source, evidence or keys\n\nReview a body\ne           Run an expression on fresh saved and proposed states\n            Optional expected stack: 7 3 + => [ 10 ]\n            Compare a Buffer: expression => utf8 expected text\n[ / ]       Previous / next pre-instruction stop\ng           Generate for a pending goal (enter trusted profile to send)\np           Enter a replacement body for a project word\na           Try the checked proposal in this session\nd           Discard the proposal and return to saved\ns           Review save, then press Enter to publish\nr           Reopen the project (discard a draft first)\nEsc         Cancel input or close this help\nq           Leave the cockpit";
 
 #[derive(Clone, Copy, PartialEq)]
 enum Input {
     Search,
+    Plan(usize),
+    Console,
     Example,
     Body,
     Profile,
@@ -64,6 +69,8 @@ impl Drop for Pending {
 }
 struct Ui {
     review: Review,
+    plan: GoalPlan,
+    console: Console,
     pending: Option<Pending>,
     filter: usize,
     query: String,
@@ -84,6 +91,8 @@ impl Ui {
     fn new(review: Review) -> Self {
         Self {
             review,
+            plan: GoalPlan::default(),
+            console: Console::default(),
             pending: None,
             filter: 0,
             query: String::new(),
@@ -111,28 +120,35 @@ impl Ui {
         };
         self.pending = None;
         self.message = match reply.and_then(|r| self.review.receive(r)) {
-            Ok(()) => "Model proposal ready for review".into(),
+            Ok(()) => {
+                "Model proposal ready for review · e compare · a try · s save · d discard".into()
+            }
             Err(e) => e,
         };
         self.runs.clear();
         self.scroll = 0;
     }
     fn entries(&self) -> Vec<&Entry> {
-        let revision = if self.review.trial {
-            self.review
-                .draft
-                .as_ref()
-                .and_then(|d| d.checked.as_ref().ok())
-                .unwrap_or(&self.review.saved)
-        } else {
-            &self.review.saved
-        };
+        let revision = self.review.active();
         let query = self.query.to_lowercase();
         revision.entries.iter().filter(|e| match &self.related {
             Some(names)=>names.iter().any(|n|n.eq_ignore_ascii_case(&e.name)),
             None=>(self.filter==2 || !e.library) && (self.filter!=1 || e.state=="pending goal")
         } && e.name.to_lowercase().contains(&query)).collect()
     }
+    fn focus_word(&mut self, name: &str, filter: usize) {
+        self.filter = filter;
+        self.related = None;
+        self.history.clear();
+        self.query.clear();
+        let index = self
+            .entries()
+            .iter()
+            .position(|e| e.name.eq_ignore_ascii_case(name))
+            .unwrap_or(0);
+        self.select(index);
+    }
+
     fn edit(&mut self, mode: Input, text: String) {
         self.editor = Some(Editor {
             mode,
@@ -179,7 +195,7 @@ impl Ui {
     }
     fn paste(&mut self, text: &str) {
         let Some(ed) = &mut self.editor else { return };
-        if ed.mode == Input::Save {
+        if matches!(ed.mode, Input::Save | Input::Plan(5)) {
             return;
         }
         if text.chars().any(char::is_control) || text.len() + ed.text.len() > 2048 {
@@ -199,9 +215,54 @@ impl Ui {
                 Esc => {
                     self.editor = None;
                 }
+                BackTab if matches!(ed.mode, Input::Plan(step) if step > 0) => {
+                    let Input::Plan(step) = ed.mode else {
+                        unreachable!()
+                    };
+                    if step < 5 {
+                        *workbench::field(&mut self.plan, step) = ed.text.clone();
+                    }
+                    let text = workbench::field(&mut self.plan, step - 1).clone();
+                    self.edit(Input::Plan(step - 1), text);
+                    self.message.clear();
+                }
+                Up if ed.mode == Input::Console => {
+                    ed.text.clone_from(&self.console.last);
+                    ed.caret = ed.text.len();
+                }
                 Enter => {
                     let ed = self.editor.take().unwrap();
                     match ed.mode {
+                        Input::Plan(step) => {
+                            if step < 5 {
+                                *workbench::field(&mut self.plan, step) = ed.text;
+                                let next = if step == 4 {
+                                    String::new()
+                                } else {
+                                    workbench::field(&mut self.plan, step + 1).clone()
+                                };
+                                self.edit(Input::Plan(step + 1), next);
+                                self.message.clear();
+                                if step == 4 {
+                                    self.plan.declaration()?;
+                                }
+                            } else {
+                                self.edit(Input::Plan(5), String::new());
+                                self.review.plan(&self.plan)?;
+                                let name = self.plan.name.clone();
+                                self.editor = None;
+                                self.focus_word(&name, 1);
+                                self.example.clear();
+                                self.console = Console::default();
+                                self.message =
+                                    format!("Planned {name} · g generates · n plans another");
+                            }
+                        }
+                        Input::Console => {
+                            self.edit(Input::Console, String::new());
+                            self.console.submit(self.review.active(), &ed.text)?;
+                            self.message.clear();
+                        }
                         Input::Search => {
                             self.query = ed.text;
                             self.select(0);
@@ -217,7 +278,11 @@ impl Ui {
                                 .ok_or("select a word")?
                                 .name
                                 .clone();
+                            let was_trial = self.review.trial;
                             self.review.preview(&name, ed.text)?;
+                            if was_trial {
+                                self.console = Console::default();
+                            }
                             self.scroll = 0;
                             if !self.example.is_empty() {
                                 self.run_example();
@@ -263,7 +328,16 @@ impl Ui {
                             self.scroll = 0;
                         }
                         Input::Save => {
+                            let name = self
+                                .review
+                                .draft
+                                .as_ref()
+                                .ok_or("no proposal")?
+                                .name
+                                .clone();
                             self.review.save()?;
+                            self.focus_word(&name, 0);
+                            self.console = Console::default();
                             self.runs.clear();
                             self.message = "Saved and reopened the project".into();
                         }
@@ -271,7 +345,7 @@ impl Ui {
                 }
                 PageDown => self.scroll = self.scroll.saturating_add(5),
                 PageUp => self.scroll = self.scroll.saturating_sub(5),
-                _ if ed.mode == Input::Save => {}
+                _ if matches!(ed.mode, Input::Save | Input::Plan(5)) => {}
                 Char('u') if k.modifiers.contains(KeyModifiers::CONTROL) => {
                     ed.text.clear();
                     ed.caret = 0;
@@ -317,6 +391,20 @@ impl Ui {
                 self.history.clear();
                 self.select(0);
             }
+            Char('n') => {
+                if self.pending.is_some() || self.review.draft.is_some() {
+                    return Err("finish or discard the current proposal before planning".into());
+                }
+                self.plan = GoalPlan::default();
+                self.message.clear();
+                self.scroll = 0;
+                self.edit(Input::Plan(0), String::new());
+            }
+            Char(':') => {
+                self.scroll = 0;
+                self.message.clear();
+                self.edit(Input::Console, String::new());
+            }
             Char('/') => self.edit(Input::Search, self.query.clone()),
             Char('?') => {
                 self.help = true;
@@ -360,10 +448,13 @@ impl Ui {
                 {
                     return Err("select a pending goal to generate".into());
                 }
-                self.public_fields = self
+                let fields = self
                     .review
                     .request(&self.entries()[self.selected].name)?
                     .public_fields()?;
+                let profiles = super::provider::named_profiles(dir)
+                    .unwrap_or_else(|e| format!("{e} · configure a named profile in the project"));
+                self.public_fields = format!("Project profiles\n{profiles}\n\n{fields}");
                 self.scroll = 0;
                 self.edit(Input::Profile, String::new());
             }
@@ -400,10 +491,16 @@ impl Ui {
             }
             Char('a') => {
                 self.review.activate()?;
+                let name = self.review.draft.as_ref().unwrap().name.clone();
+                self.focus_word(&name, 0);
+                self.console = Console::default();
                 self.message = "Proposal active in session · fresh state".into();
             }
             Char('d') => {
                 self.pending = None;
+                if self.review.trial {
+                    self.console = Console::default();
+                }
                 self.review.discard();
                 self.runs.clear();
                 self.message = "Proposal discarded · saved revision active".into();
@@ -425,6 +522,9 @@ impl Ui {
         Ok(true)
     }
     fn details(&self, word: Option<&&Entry>) -> String {
+        if let Some(Input::Plan(step)) = self.editor.as_ref().map(|e| e.mode) {
+            return workbench::plan_view(&self.plan, step);
+        }
         if self
             .editor
             .as_ref()
@@ -439,12 +539,15 @@ impl Ui {
             return HELP.into();
         }
         let Some(w) = word else {
-            return "No matching words. Change the search or filter.".into();
+            return "No matching words. Press n to plan a word, / to search or Tab to change the filter.".into();
         };
         let mut lines = vec![
             format!("{}   ( {} )", w.name, w.effect),
             format!("{} · {} · {} · {}", w.group, w.state, w.scope, w.site),
         ];
+        if w.state == "pending goal" && self.review.draft.is_none() {
+            lines.push("Next: g to review the goal and choose a model profile.".into());
+        }
         if !self.runs.is_empty() {
             lines.push(format!("\nInterpreter example   {}", self.example));
             for (label, r) in &self.runs {
@@ -572,8 +675,33 @@ impl Ui {
                 )?;
             }
         }
-        let available = width.saturating_sub(split + 1).max(1);
-        let details = self.details(selection);
+        let console_width = if width >= 100 { (width / 4).min(46) } else { 0 };
+        let available = width.saturating_sub(split + console_width + 1).max(1);
+        let console_focused = self
+            .editor
+            .as_ref()
+            .is_some_and(|e| e.mode == Input::Console);
+        let details = if console_width == 0 && console_focused {
+            self.console.panel()
+        } else {
+            self.details(selection)
+        };
+        if console_width > 0 {
+            let panel = self.console.panel();
+            for (i, line) in wrap(&panel, console_width - 1)
+                .iter()
+                .take(page)
+                .enumerate()
+            {
+                row(
+                    width - console_width,
+                    2 + i,
+                    console_width,
+                    line,
+                    if i == 0 { cyan } else { dim },
+                )?;
+            }
+        }
         let lines = wrap(&details, available);
         let scroll = self.scroll.min(lines.len().saturating_sub(page));
         for (i, line) in lines.iter().skip(scroll).take(page).enumerate() {
@@ -594,6 +722,9 @@ impl Ui {
         )?;
         if let Some(ed) = &self.editor {
             let prompt = match ed.mode {
+                Input::Console if self.console.continuing() => "…",
+                Input::Console => "kforth ›",
+                Input::Plan(step) => FIELDS[step],
                 Input::Profile => "Send goal to profile",
                 Input::Body => "New body",
                 Input::Example => "Example",
@@ -621,7 +752,11 @@ impl Ui {
                 0,
                 height.saturating_sub(1),
                 width,
-                "Enter accepts   Esc cancels",
+                match ed.mode {
+                    Input::Console => "Enter runs   ↑ previous   Esc browse",
+                    Input::Plan(_) => "Enter next/save   Shift-Tab back   Esc cancel",
+                    _ => "Enter accepts   Esc cancels",
+                },
                 dim,
             )?;
         } else {
@@ -630,7 +765,7 @@ impl Ui {
                 height.saturating_sub(2),
                 width,
                 if width < 72 {
-                    "↑↓ words  / find  e run  p edit  ? keys  q quit"
+                    "n plan   g AI   : REPL   ? keys   q quit"
                 } else {
                     KEYS
                 },

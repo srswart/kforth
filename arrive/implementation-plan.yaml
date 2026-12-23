@@ -1455,6 +1455,16 @@ passes:
             status: done
             owner: 081-freecast
             dependencies: ["ADV-SYNTAX-011", "ADV-STDLIB-006"]
+      - id: phase-guided-cockpit
+        title: Plan pending words and try checked proposals on a live stack
+        order: 57
+        items:
+          - id: ADV-REPL-008
+            advance_id: ADV-REPL-008
+            title: Guide AI word planning and interactive execution in the cockpit
+            status: done
+            owner: 081-freecast
+            dependencies: [ADV-REPL-007]
   - id: pass-arm64-macos-direct
     title: Direct ARM64 Mach-O commands for Apple Silicon
     order: 22

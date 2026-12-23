@@ -55,6 +55,28 @@ pub(super) struct Client {
     calls: u8,
     bytes: usize,
 }
+fn read_config(dir: &Path) -> Result<Config, String> {
+    let mut text = String::new();
+    File::open(dir.join("kforth.solve.toml"))
+        .and_then(|f| f.take(4097).read_to_string(&mut text))
+        .map_err(|_| "cannot read kforth.solve.toml")?;
+    if text.len() > 4096 {
+        return Err("oversized kforth.solve.toml".into());
+    }
+    toml::from_str(&text).map_err(|_| "invalid kforth.solve.toml".into())
+}
+
+pub(super) fn named_profiles(dir: &Path) -> Result<String, String> {
+    let Config::Named { models } = read_config(dir)? else {
+        return Err("use named [models.NAME] entries in kforth.solve.toml".into());
+    };
+    Ok(models
+        .into_iter()
+        .map(|(name, m)| format!("{name} · {}", m.model))
+        .collect::<Vec<_>>()
+        .join("\n"))
+}
+
 impl Client {
     pub fn open(dir: &Path, start: Instant, profile: Option<&str>) -> Result<Self, String> {
         let client = Self::load(dir, start, profile)?;
@@ -77,14 +99,7 @@ impl Client {
     }
 
     fn load(dir: &Path, start: Instant, profile: Option<&str>) -> Result<Self, String> {
-        let mut text = String::new();
-        File::open(dir.join("kforth.solve.toml"))
-            .and_then(|f| f.take(4097).read_to_string(&mut text))
-            .map_err(|_| "cannot read kforth.solve.toml")?;
-        if text.len() > 4096 {
-            return Err("oversized kforth.solve.toml".into());
-        }
-        let config: Config = toml::from_str(&text).map_err(|_| "invalid kforth.solve.toml")?;
+        let config = read_config(dir)?;
         let selected = match profile {
             Some(name) => Some(name.to_owned()),
             None => std::env::var_os("KFORTH_MODEL")

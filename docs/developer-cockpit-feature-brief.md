@@ -1,6 +1,6 @@
 # Feature brief · The kforth developer cockpit
 
-**Status** — Proposed for review. The first milestone is a keyboard-driven terminal interface for understanding and reviewing one word in a real project. [Technical design](tech-direction/developer-cockpit-tech-design.md)
+**Available locally.** In the terminal cockpit a developer can plan a word, generate a proposal with a selected profile, compare the body against examples, and try it at a persistent project prompt. The [guided walkthrough](learning/cockpit.md#plan-and-implement-your-first-word) goes from an empty plan to a saved implementation. [Technical design](tech-direction/developer-cockpit-tech-design.md)
 
 ## The developer’s question
 

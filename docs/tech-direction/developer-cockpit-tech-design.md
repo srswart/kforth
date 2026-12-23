@@ -61,3 +61,12 @@ Use the existing goal-resolution and solve-lock semantics for source-declared go
 4. **Developer walkthrough.** Run the task in the [feature brief](../developer-cockpit-feature-brief.md) with a developer unfamiliar with the fixture. Capture their predictions before revealing results. Treat independent identification of the wrong comparison and the active revision as evidence of comprehension; unit-test success alone cannot answer that question.
 
 Prototype the terminal layout against these cases before choosing a TUI library or committing to a GPUI frontend. The same pre-step state that makes an editable example understandable can later support an optional CFU prediction. The proposal leaves CFU scheduling, storage and assessment policy for that later design.
+
+
+## Guided implementation in the terminal
+
+The planner writes an ordinary root goal into the existing caller. Its five fields produce a declaration the developer can inspect before publishing. The checked project loader validates names, vocabulary and examples together. The atomic caller writer rechecks the source, package pins and solution lock before replacing the file. Multiple independent goals can remain pending while one proposal is under review. The existing verifier determines which words a model may call, including its restrictions on goal-to-goal calls.
+
+The live console owns one scratch REPL session cloned from the active revision. Moving between words preserves this session. Changing the active revision reconstructs it. The saved and proposed example runners each clone their own initial revision, so comparison order is immaterial. The terminal shows up to eight stack entries and the last sixteen console submissions. Accepted AI bodies retain their origin and verification evidence in the per-word solution record. Historical records with a zero timestamp display “time unrecorded.” The console transcript and unsaved trials last for the current visit.
+
+The [terminal replay](../../tests/cockpit_terminal.py) drives the five fields, observes the public request, replies from a loopback fixture, and exercises review, trial and publication through keyboard events. It also exercises wide and compact terminal layouts.

@@ -11,6 +11,12 @@ In the two request bodies the differing character is at byte 12, with actual byt
 
 `Text::decimal` retains a nonpositive magnitude, so formatting −2147483648 never requires the unrepresentable positive value 2147483648. For a fixed spelling test, convert both the result and the literal `"-2147483648"` to buffers and compare them. The parser accepts an optional ASCII sign followed by one or more ASCII digits, including leading zeroes. It rejects whitespace, trailing junk and overflow. Unpacking `ParsedDecimal` gives `0 -1` for zero and `0 0` for invalid input.
 
+## Plan and try twice
+
+Planning writes the promise. At generation the verifier checks the candidate against the declared vocabulary, types, examples and applicable laws. The console starts executing the proposed body only after activation. With the recorded body `dup +`, entering `5` leaves `[ 5 ]` and entering `twice` leaves `[ 10 ]`. Another `dup` gives `[ 10, 10 ]`. The next submission, `0 /`, traps and rolls back as a whole. Both tens survive. An isolated example on −2 computes −4 on fresh state and leaves the console stack alone. On saving, the word survives in the solution lock. Both tens belonged to the earlier live revision.
+
+A body of `dup *` gives zero on the zero case too. Even if multiplication were permitted, the three case would return nine. For a new word, choose an example that distinguishes the intended operation from a plausible alternative.
+
 ## Reproduce the local checks
 
 ```sh
