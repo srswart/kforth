@@ -1,0 +1,27 @@
+
+mandelbrot
+  native: 0.180 s median, 0.179 s min (7 runs)
+  arm64-macos-direct: 2.298 s median, 2.281 s min (7 runs)
+  rust: 0.165 s median, 0.163 s min (7 runs)
+
+gcdsum
+  native: 0.218 s median, 0.217 s min (7 runs)
+  arm64-macos-direct: 0.815 s median, 0.794 s min (7 runs)
+  rust: 0.216 s median, 0.216 s min (7 runs)
+
+xorshift
+  native: 0.136 s median, 0.134 s min (7 runs)
+  arm64-macos-direct: 1.385 s median, 1.338 s min (7 runs)
+  rust: 0.136 s median, 0.135 s min (7 runs)
+
+sieve
+  native: 0.149 s median, 0.146 s min (7 runs)
+  arm64-macos-direct: 0.685 s median, 0.683 s min (7 runs)
+  rust: 0.036 s median, 0.035 s min (7 runs)
+
+mandelbrot, two workers
+  native, KFORTH_WORKERS=0: 0.461 s median, 0.460 s min (7 runs)
+  native, KFORTH_WORKERS=2: 0.238 s median, 0.237 s min (7 runs)
+  arm64-macos-direct, KFORTH_WORKERS=0: 4.060 s median, 4.045 s min (7 runs)
+  arm64-macos-direct, KFORTH_WORKERS=2: 2.063 s median, 2.051 s min (7 runs)
+  rust: 0.087 s median, 0.085 s min (7 runs)

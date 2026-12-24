@@ -1,0 +1,16 @@
+
+mandelbrot
+  wasm-direct: 0.307 s median, 0.304 s min (7 runs)
+  rust: 0.173 s median, 0.171 s min (7 runs)
+
+gcdsum
+  wasm-direct: 0.582 s median, 0.578 s min (7 runs)
+  rust: 0.229 s median, 0.226 s min (7 runs)
+
+xorshift
+  wasm-direct: 0.372 s median, 0.368 s min (7 runs)
+  rust: 0.144 s median, 0.143 s min (7 runs)
+
+sieve
+  wasm-direct: 0.143 s median, 0.142 s min (7 runs)
+  rust: 0.037 s median, 0.037 s min (7 runs)
