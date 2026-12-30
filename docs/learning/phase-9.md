@@ -1,4 +1,4 @@
-# Lessons 33–36 · Calling Rust from kforth v0.7.0
+# Lessons 33–36 · Calling Rust from knotforth v0.7.0
 
 Start a fresh `kforth repl` or reset the browser session before each lesson. The rightmost cell is on top. In the browser the stack panel displays the top first. Try **Examples → Checksums** to see the same owner read twice.
 
@@ -72,7 +72,7 @@ Predict the signed results of `ascii`, `empty`, `accent` and `reuse` in [checksu
 <details>
 <summary>Compute expectations independently</summary>
 
-Run this with Python 3. The reference uses zlib and explicit bytes, independently of the kforth parser and Rust crate.
+Run this with Python 3. The reference uses zlib and explicit bytes, independently of the knotforth parser and Rust crate.
 
 ```python
 import zlib

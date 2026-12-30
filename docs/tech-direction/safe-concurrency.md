@@ -1,4 +1,4 @@
-# Safe concurrency in kforth
+# Safe concurrency in knotforth
 
 **[Phase 12A](../roadmap.md#phase-12a) · Implemented in v0.11.0.** See the [stack effects](prototype-contract.md#phase-12a-tasks-and-channels), [runnable program](../../examples/tasks.kf) and [lessons 49–54](../learning/phase-12a.md).
 

@@ -145,6 +145,27 @@ impl Access<'_> {
         }
 
         self.strings.release(out, key);
+        if method == SequenceOp::Find {
+            let mut result = frame.locals(inst.outputs[0]);
+            let tag = result.next().unwrap();
+            out.local_get(pos)
+                .local_get(end)
+                .i32_ne()
+                .local_tee(tag)
+                .if_(BlockType::Empty);
+            out.i32_const(weight).call(self.pool.charge);
+            for (i, dst) in result.enumerate() {
+                out.local_get(pos)
+                    .i32_load(mem(4 + i as u64 * 4))
+                    .local_set(dst);
+            }
+            out.else_();
+            for dst in frame.locals(inst.outputs[0]).skip(1) {
+                out.i32_const(0).local_set(dst);
+            }
+            out.end();
+            return;
+        }
         if method == SequenceOp::Has {
             out.local_get(pos)
                 .local_get(end)

@@ -7,7 +7,7 @@ use crate::{
 };
 
 pub(super) fn copy(out: &mut Assembly, value: Value, byte: usize, word: usize) {
-    if matches!(value.ty, Type::Record(_)) {
+    if matches!(value.ty, Type::Record(_) | Type::Optional(_)) {
         load(out, 1, value.id);
         helper(out, "copy_record", byte, word);
     } else {
@@ -107,6 +107,7 @@ pub(super) fn lower(
                         constant(out, 4, args[2].ty.resource().is_some() as u32);
                         "put_item"
                     }
+                    SequenceOp::Find => "map_find",
                     SequenceOp::Has | SequenceOp::Get | SequenceOp::Remove => {
                         constant(
                             out,

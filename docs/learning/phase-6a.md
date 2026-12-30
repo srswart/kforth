@@ -1,4 +1,4 @@
-# Lessons 5–8 · Forth words in kforth v0.4
+# Lessons 5–8 · Forth words in knotforth v0.4
 
 [Earlier lessons](README.md) · [Stack effects](../tech-direction/prototype-contract.md#source-and-stack-rules) · [Practice prompts](practice.jsonl)
 

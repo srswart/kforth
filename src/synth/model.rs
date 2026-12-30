@@ -213,11 +213,15 @@ pub(crate) fn word(
         .iter()
         .position(|g| g.path == name)
         .ok_or("unknown open goal")?;
+    let started = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| e.to_string())?
+        .as_secs();
     let found = generate_body(
         &p,
         i,
         client,
-        0,
+        started,
         &cancel,
         &mut super::propose::Audit::default(),
         ReplyFormat::Interactive,

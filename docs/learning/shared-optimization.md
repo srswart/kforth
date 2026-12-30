@@ -7,7 +7,7 @@ Predict the data stack after each word of the [exercise](shared-optimization.kf)
 : main ( -- i32 ) 3 7 swap - drop forty 2 + ;
 ```
 
-Traditional Forth stack notation tells us which item sits on top. The kforth checker also records a type and a local value ID for each operand. A swap changes which ID subtraction reads first. A duplicate of an immutable integer can have two names. A moved Buffer still has a single owner. Branch joins and loop back edges can replace the contents of a local, so an old copy of that local may still be needed after a loop.
+Traditional Forth stack notation tells us which item sits on top. The knotforth checker also records a type and a local value ID for each operand. A swap changes which ID subtraction reads first. A duplicate of an immutable integer can have two names. A moved Buffer still has a single owner. Branch joins and loop back edges can replace the contents of a local, so an old copy of that local may still be needed after a loop.
 
 Direct compilation at level one can use those facts on a copy of the checked word. The compiler records each original charge, source byte and call or loop polling point before it changes the physical work. A quoted word retains a callable entry. At runtime a finite command still pays along the branch it takes. The source debugger and interpreter continue to show each checked instruction.
 

@@ -60,6 +60,6 @@ Open `phase-15.html` in a binary kit. Choose **Signed division**. Predict the st
 
 Truncating towards zero gives a quotient of −3 and a remainder of −2. The stack is `[ -2, -3 ]`. Subtracting yields 1. For the signed limit, `-2147483648 -1 /` should wrap to −2147483648. The raw Wasm `i32.div_s` instruction traps on that pair. The direct compiler widens both operands, divides as signed 64-bit integers and wraps the final quotient. A zero divisor still traps.
 
-Try `1 32 lshift` in a clean REPL. kforth rejects it. A bare Wasm shift would mask the count and produce 1. The direct compiler checks the count as an unsigned integer first, catching negative counts too. [The fixtures](../../tests/fixtures/direct.kf) and [host checks](../../tests/hosts.py) exercise the limit, traps and later calls to the same instance.
+Try `1 32 lshift` in a clean REPL. knotforth rejects it. A bare Wasm shift would mask the count and produce 1. The direct compiler checks the count as an unsigned integer first, catching negative counts too. [The fixtures](../../tests/fixtures/direct.kf) and [host checks](../../tests/hosts.py) exercise the limit, traps and later calls to the same instance.
 
 </details>

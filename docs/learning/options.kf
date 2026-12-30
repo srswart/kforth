@@ -1,0 +1,27 @@
+use: Maps
+
+generic: wrap ( T -- ?T ) some ;
+generic: absent ( T -- ?T ) drop ?T.None ;
+generic: value-or ( T ?T -- T )
+    MATCH WHEN Some nip WHEN None ENDMATCH ;
+
+: text-size ( ?String -- i32 )
+    MATCH WHEN None -1 WHEN Some & len nip ENDMATCH ;
+
+: lookup-or-99 ( IntMap String -- i32 )
+    >r & r> IntMap.find swap drop 99 swap value-or ;
+
+: main ( -- i32 )
+    "red" string 0 one-entry "red" string lookup-or-99 ;
+
+test: optional-values
+    T{ main -> 0 }T
+    T{ 99 ?i32.None value-or -> 99 }T
+    T{ "" string wrap text-size -> 0 }T
+    T{ ?string.None text-size -> -1 }T
+    T{ "abc" string absent text-size -> -1 }T
+    T{ "abc" string some text-size -> 3 }T
+    T{ "red" string 7 one-entry "red" string lookup-or-99 -> 7 }T
+    T{ "red" string 7 one-entry "blue" string lookup-or-99 -> 99 }T
+    T{ "red" string 0 one-entry "red" string tally "red" string lookup-or-99 -> 1 }T
+    T{ 1 IntMap "blue" string tally "blue" string lookup-or-99 -> 1 }T ;

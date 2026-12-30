@@ -16,7 +16,7 @@ selectors:
   contracts: []
 
 interfaces:
-  - "Selected WIT world and checked kforth word signatures"
+  - "Selected WIT world and checked knotforth word signatures"
   - "Canonical core Wasm adapters and validated component artifact"
 
 invariants:

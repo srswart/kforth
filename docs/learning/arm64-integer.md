@@ -1,6 +1,6 @@
 # Trace an integer command on Apple Silicon
 
-Build the checkout with `cargo build --locked`. The compiler assigns each checked integer a numbered value slot, including values saved on the kforth return stack. A generated word receives its caller’s context, arguments, result address and hidden stack depth. Its ARM64 return register carries success or failure. Compare the two paths through this program.
+Build the checkout with `cargo build --locked`. The compiler assigns each checked integer a numbered value slot, including values saved on the knotforth return stack. A generated word receives its caller’s context, arguments, result address and hidden stack depth. Its ARM64 return register carries success or failure. Compare the two paths through this program.
 
 ```forth
 : decide ( i32 -- i32 ) 3 < 42 and ;

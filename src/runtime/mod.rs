@@ -34,6 +34,7 @@ pub(crate) enum Value {
         storage::Sequence<(Rc<String>, Value)>,
     ),
     Sequence(crate::syntax::SequenceType, storage::Sequence<Value>),
+    Optional(crate::syntax::OptionType, Option<Rc<Value>>),
     Record(crate::syntax::RecordType, Rc<Vec<Value>>),
     Token {
         target: usize,
@@ -60,6 +61,7 @@ impl Value {
             Self::Handle(element) => Type::Element(*element),
             Self::Int(_) => Type::I32,
             Self::Map(ty, _) | Self::Sequence(ty, _) => Type::Sequence(*ty),
+            Self::Optional(ty, _) => Type::Optional(*ty),
             Self::Record(ty, _) => Type::Record(*ty),
             Self::Token { effect, .. } => Type::Xt(*effect),
             Self::Cell(_) => Type::Cell,
@@ -84,6 +86,7 @@ impl Value {
                 .map(|(key, value)| key.len() + value.text_bytes())
                 .sum(),
             Self::Sequence(_, seq) => seq.items.iter().map(Value::text_bytes).sum(),
+            Self::Optional(_, v) => v.as_deref().map_or(0, Value::text_bytes),
             Self::Record(_, fields) => fields.iter().map(Value::text_bytes).sum(),
             _ => 0,
         }
@@ -98,6 +101,7 @@ pub(crate) fn leaves(stack: &[Value]) -> impl Iterator<Item = &Value> {
             match pending.pop()? {
                 Value::Map(_, map) => pending.extend(map.items.iter().rev().map(|(_, v)| v)),
                 Value::Sequence(_, seq) => pending.extend(seq.items.iter().rev()),
+                Value::Optional(_, v) => pending.extend(v.as_deref()),
                 Value::Record(_, fields) => pending.extend(fields.iter().rev()),
                 other => return Some(other),
             }
@@ -301,6 +305,12 @@ impl Machine<'_, '_, '_> {
             (SequenceOp::Has, Some(Owned(key))) => {
                 Int(-i32::from(map.find(self.storage, &key)?.is_some()))
             }
+            (SequenceOp::Find, Some(Owned(key))) => {
+                let Type::Optional(ty) = inst.outputs[0].ty else {
+                    unreachable!()
+                };
+                Optional(ty, map.lookup(self.storage, &key)?.cloned().map(Rc::new))
+            }
             (SequenceOp::Get, Some(Owned(key))) => map.get(self.storage, &key)?.clone(),
             (SequenceOp::Remove, Some(Owned(key))) => map.remove(self.storage, &key)?,
             (SequenceOp::Put, Some(Owned(key))) => {
@@ -421,6 +431,37 @@ impl Machine<'_, '_, '_> {
                     };
                     self.view.listen(event, target)?;
                     continue;
+                }
+                Op::Variant {
+                    owner: crate::checker::VariantOwner::Optional(ty),
+                    ..
+                } => Optional(
+                    ty,
+                    inst.inputs
+                        .first()
+                        .map(|v| Rc::new(slots[v.id].take().unwrap())),
+                ),
+                Op::VariantTag {
+                    owner: crate::checker::VariantOwner::Optional(_),
+                    tag,
+                } => {
+                    let Optional(_, v) = get(0) else {
+                        unreachable!()
+                    };
+                    Int(-i32::from(usize::from(v.is_some()) == tag))
+                }
+                Op::VariantPayload {
+                    owner: crate::checker::VariantOwner::Optional(_),
+                    tag,
+                } => {
+                    let Some(Optional(_, v)) = slots[id(0)].take() else {
+                        unreachable!()
+                    };
+                    debug_assert_eq!(usize::from(v.is_some()), tag);
+                    let Some(v) = v else {
+                        continue;
+                    };
+                    Rc::unwrap_or_clone(v)
                 }
                 Op::Variant { tag, .. } => {
                     let Type::Record(ty) = inst.outputs[0].ty else {

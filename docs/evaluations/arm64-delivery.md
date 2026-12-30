@@ -27,7 +27,7 @@ These controls assume the user trusts the kit, the local Apple tools and the wri
 
 ## Performance on the M5 Max
 
-The frozen run used kforth revision `7ebda70`, scorer revision `7d0f1fd`, SDK 27.3 and rustc 1.103.0-nightly (47a8f579a). Both targets received identical source bytes, disabled contracts and zero worker permits. A batch contained two million dependent xorshift steps, 100,000 one-byte buffer allocate/write/read/drop operations, or 64 complete games. For every game the workload checked status 200, reply length and all bytes of `{"score":167,"complete":true}`. A preflight batch of 512 games hit the command's 4 MiB buffer-work limit. Counts were frozen before collecting the reported timings.
+The frozen run used knotforth revision `7ebda70`, scorer revision `7d0f1fd`, SDK 27.3 and rustc 1.103.0-nightly (47a8f579a). Both targets received identical source bytes, disabled contracts and zero worker permits. A batch contained two million dependent xorshift steps, 100,000 one-byte buffer allocate/write/read/drop operations, or 64 complete games. For every game the workload checked status 200, reply length and all bytes of `{"score":167,"complete":true}`. A preflight batch of 512 games hit the command's 4 MiB buffer-work limit. Counts were frozen before collecting the reported timings.
 
 Medians are followed by the observed minimum and maximum in parentheses. One arithmetic or buffer operation means one full kernel iteration.
 
@@ -46,7 +46,7 @@ Cold and warm values measure a complete build command through the printed execut
 
 ## Reproduce locally
 
-Use Apple Silicon, Python 3.10+, the Apple Command Line Tools, a source-building Rust toolchain with the Wasm target and library notices, and the matching sibling scorer checkout. From the kforth root, use a new output directory for each repetition. The packaging steps need locally available dependencies or initial access to fetch them. The kit installation and application compilation gates run offline.
+Use Apple Silicon, Python 3.10+, the Apple Command Line Tools, a source-building Rust toolchain with the Wasm target and library notices, and the matching sibling scorer checkout. From the knotforth root, use a new output directory for each repetition. The packaging steps need locally available dependencies or initial access to fetch them. The kit installation and application compilation gates run offline.
 
 ```sh
 git rev-parse HEAD

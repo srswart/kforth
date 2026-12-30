@@ -1,4 +1,4 @@
-# Lessons 29–32 · Defining words, execution tokens and staging in kforth v0.6.0
+# Lessons 29–32 · Defining words, execution tokens and staging in knotforth v0.6.0
 
 Use a fresh `cargo run --locked -- repl` session or **Reset session** in the playground for each lesson. Enter one line at a time unless the exercise calls for the editor. The rightmost item is on top. Predict the result before opening the answer.
 

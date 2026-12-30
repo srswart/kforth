@@ -1,6 +1,6 @@
 # Browser controls and events
 
-[Phase 13](../roadmap.md#phase-13) · kforth v0.12.0 · [Lessons 55–58](../learning/phase-13.md)
+[Phase 13](../roadmap.md#phase-13) · knotforth v0.12.0 · [Lessons 55–58](../learning/phase-13.md)
 
 In the [playground](../development.md#browser-playground), choose **Examples → Moving marker** and press **Run**. Select a cell, press **Next cell**, then enter `count @`. The label and the new stack value should agree. Move again and the stack keeps the previous reading. A stack value is a snapshot.
 
@@ -47,7 +47,7 @@ Each submission or callback has the usual [session limits](repl-contract.md), pl
 
 ## Portability and checks
 
-Only the interactive browser supplies these controls. The terminal reports unavailable controls. Compiling a program with UI instructions for native, WASI or standalone Wasm reports the missing interactive host. The numeric module is ordinary portable kforth. To reproduce the check from the repository root, run the following with the [development prerequisites](../development.md).
+Only the interactive browser supplies these controls. The terminal reports unavailable controls. Compiling a program with UI instructions for native, WASI or standalone Wasm reports the missing interactive host. The numeric module is ordinary portable knotforth. To reproduce the check from the repository root, run the following with the [development prerequisites](../development.md).
 
 ```sh
 cargo test --test ui

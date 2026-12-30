@@ -20,6 +20,7 @@ const HELP: &str = "Usage:
   kforth dap [--stdio]
   kforth repl [--lib module.kf | --stdlib NAME]...
   kforth solve <file.kf> | --project DIR [--goal NAME] [--offline | --model [PROFILE]] [--replay FILE]
+  kforth model setup [--project DIR] [--port PORT] [--defaults | --list PROVIDER]
   kforth model inspect PROFILE [--check-access]   (from the configuration directory)
   kforth test <file.kf> [--seed U64] [--target native|wasm|wasi|wasm-direct|arm64-macos-direct|arm64-linux-direct|x86_64-linux-direct] [--lib module.kf | --stdlib NAME]...
   kforth check <file.kf> [--lib module.kf | --stdlib NAME]...
@@ -105,6 +106,11 @@ pub fn run(args: &[OsString]) -> Result<(), String> {
     }
     #[cfg(not(target_arch = "wasm32"))]
     if verb == "model" {
+        if let [action, rest @ ..] = args
+            && action == "setup"
+        {
+            return provider::setup::cli(rest);
+        }
         let [action, name, rest @ ..] = args else {
             return Err(HELP.into());
         };

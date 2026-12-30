@@ -7,6 +7,8 @@ pub(crate) mod goals;
 pub(crate) use assertions::Test;
 mod modules;
 pub(crate) use modules::{Namespaces, library_header};
+mod options;
+pub use options::OptionType;
 mod records;
 use crate::{Diagnostic, Span};
 use records::Records;
@@ -20,6 +22,7 @@ pub struct Spanned<T> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Resource {
+    Optional(OptionType),
     Sequence(SequenceType),
     Record(RecordType),
     String,
@@ -36,6 +39,7 @@ pub enum Element {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Type {
+    Optional(OptionType),
     Sequence(SequenceType),
     Element(Element),
     Parameter(u8),
@@ -101,6 +105,7 @@ impl Type {
 
     pub fn resource(self) -> Option<Resource> {
         match self {
+            Self::Optional(t) => Some(Resource::Optional(t)),
             Self::Sequence(s) => Some(Resource::Sequence(s)),
             Self::Record(r) => Some(Resource::Record(r)),
             Self::Image => Some(Resource::Image),
@@ -115,6 +120,9 @@ impl Type {
     }
 
     pub fn is_copy(self) -> bool {
+        if let Self::Optional(t) = self {
+            return t.base().is_copy();
+        }
         matches!(
             self,
             Self::I32
@@ -131,6 +139,16 @@ impl Type {
 impl std::fmt::Display for Type {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
+            Self::Optional(t) => {
+                for _ in 0..self.option_depth() {
+                    f.write_str("?")?;
+                }
+                return write!(f, "{}", t.base());
+            }
+            Self::Shared(Resource::Optional(t)) => return write!(f, "&{}", Self::Optional(*t)),
+            Self::Exclusive(Resource::Optional(t)) => {
+                return write!(f, "&mut {}", Self::Optional(*t));
+            }
             Self::Parameter(i) => return write!(f, "{}", char::from(b'T' + i)),
             Self::Sequence(s) => s.name(),
             Self::Shared(Resource::Sequence(s)) => return write!(f, "&{}", s.name()),
@@ -1047,38 +1065,35 @@ impl<'a> Spanned<&'a str> {
     }
 
     fn effect_type(self, records: &Records, generic: bool) -> Result<Spanned<Type>, Diagnostic> {
-        if generic
-            && let [letter] = self.value.as_bytes()
-            && let b'T'..=b'V' = letter.to_ascii_uppercase()
-        {
-            return Ok(Spanned {
-                value: Type::Parameter(letter.to_ascii_uppercase() - b'T'),
-                span: self.span,
-            });
-        }
-        self.ty(records)
-    }
-
-    fn ty(self, records: &Records) -> Result<Spanned<Type>, Diagnostic> {
-        let value = match self.value.to_ascii_lowercase().as_str() {
-            "i32" => Type::I32,
-            "string" => Type::String,
-            "image" => Type::Image,
-            "buffer" => Type::Buffer,
-            name => match records.types.get(&records.names.key(name, &self.span)?) {
-                Some(ty) => *ty,
-                _ => {
-                    return Err(Diagnostic::new(
-                        self.span,
-                        "expected type `i32`, `String`, `Image`, `Buffer` or an earlier record",
-                    ));
-                }
-            },
+        let name = self.value.trim_start_matches('?');
+        let depth = self.value.len() - name.len();
+        let base = if let Some(ty) = Type::builtin_type(name) {
+            ty
+        } else if generic && let Some(i) = Type::parameter_index(name) {
+            Type::Parameter(i)
+        } else {
+            let key = records.names.key(name, &self.span)?;
+            *records.types.get(&key).ok_or_else(|| {
+                Diagnostic::new(
+                    self.span.clone(),
+                    "expected type `i32`, `String`, `Image`, `Buffer` or an earlier record or enum",
+                )
+            })?
         };
+        let value = base.with_options(depth).ok_or_else(|| {
+            Diagnostic::new(
+                self.span.clone(),
+                "unsupported option payload or layout exceeds 64 values",
+            )
+        })?;
         Ok(Spanned {
             value,
             span: self.span,
         })
+    }
+
+    fn ty(self, records: &Records) -> Result<Spanned<Type>, Diagnostic> {
+        self.effect_type(records, false)
     }
 
     fn instruction(self) -> Result<Spanned<Token<'a>>, Diagnostic> {

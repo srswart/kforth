@@ -4,7 +4,7 @@
 
 ## Measured runs
 
-Wall-clock seconds are medians of three fresh process executions per artifact. Each trial rotated the order of direct level zero, direct level one and the Rust-backed kforth compiler. The ratio divides the level-one median by the reference median. Native commands use the unlimited policy. The Wasm reference uses the same Node executable and export driver. Times include process and engine startup. The machine was an Apple M5 Max running macOS 27.3. Linux ran in Docker on that laptop. Qualification jobs overlapped and the machine had no exclusive CPU reservation.
+Wall-clock seconds are medians of three fresh process executions per artifact. Each trial rotated the order of direct level zero, direct level one and the Rust-backed knotforth compiler. The ratio divides the level-one median by the reference median. Native commands use the unlimited policy. The Wasm reference uses the same Node executable and export driver. Times include process and engine startup. The machine was an Apple M5 Max running macOS 27.3. Linux ran in Docker on that laptop. Qualification jobs overlapped and the machine had no exclusive CPU reservation.
 
 | Route | Kernel | Level 0 (s) | Level 1 (s) | Reference (s) | Level 1 / reference |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -68,4 +68,4 @@ The browser inventory needs Playwright, Chromium and Wasmtime. Set `CHROMIUM` to
 
 ### x86 reference setup
 
-The emulated amd64 Bookworm container ran the x86-64 kforth compiler, GCC linker and test executable. Its x86 rustc terminated on signal 11 even on a version query. The ARM64 Bookworm compiler cross-built kforth and its runtime archive using Rust 1.100.1, the x86-64 GNU standard library and `x86_64-linux-gnu-gcc`. For the generated Rust reference, the amd64 container ran Cargo with that same ARM rustc and replaced Cargo's `--target host-tuple` with `--target x86_64-unknown-linux-gnu`. The reference executable was verified as x86-64 ELF. Both direct levels and the reference then executed in the same amd64 environment. Use `--emulated` to label these benchmark runs. A hardware x86-64 host can run the ordinary native commands above directly.
+The emulated amd64 Bookworm container ran the x86-64 knotforth compiler, GCC linker and test executable. Its x86 rustc terminated on signal 11 even on a version query. The ARM64 Bookworm compiler cross-built knotforth and its runtime archive using Rust 1.100.1, the x86-64 GNU standard library and `x86_64-linux-gnu-gcc`. For the generated Rust reference, the amd64 container ran Cargo with that same ARM rustc and replaced Cargo's `--target host-tuple` with `--target x86_64-unknown-linux-gnu`. The reference executable was verified as x86-64 ELF. Both direct levels and the reference then executed in the same amd64 environment. Use `--emulated` to label these benchmark runs. A hardware x86-64 host can run the ordinary native commands above directly.

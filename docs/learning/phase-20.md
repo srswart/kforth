@@ -248,7 +248,7 @@ cargo run --locked --example debug -- --step --file examples/guard.kf
 
 <details><summary>Compare entering and crossing a call</summary>
 
-`into` stops before `dup` inside `share` with 0 as the argument. The caller has passed its only value, so its visible prefix is empty. Each word has a private return stack. In kforth the debugger displays the chain of callers separately from the values saved with `>r`.
+`into` stops before `dup` inside `share` with 0 as the argument. The caller has passed its only value, so its visible prefix is empty. Each word has a private return stack. In knotforth the debugger displays the chain of callers separately from the values saved with `>r`.
 
 `out` now stops in `main` before 4, with the first result 0. Choosing `over` at the first call gets you to the same place. Both paths execute the selected arm. `continue` finishes the run. The three calls return 0, 25 and −20, giving 5.
 
@@ -326,7 +326,7 @@ Try deleting `stepOut` and its matching reads in a copy of the example. The seco
 
 In a temporary copy change `4 share` to `5 share` before launch. The calls now return 0, 20 and −20, for a total of 0. If you make that edit **while paused**, continuing fails. The file still has the same length and line breaks. The [source map](../../src/tooling/dap/source.rs) compares the saved bytes of the caller and all attachments to the launch revision. Start a new session to run the edit.
 
-A stop can show an uncommitted write. In `65 emit 100 0 /` the letter A is pending when division fails. Only the error is published. Examining a stack in a paused kforth run never executes a new Forth word in that run.
+A stop can show an uncommitted write. In `65 emit 100 0 /` the letter A is pending when division fails. Only the error is published. Examining a stack in a paused knotforth run never executes a new Forth word in that run.
 
 </details>
 

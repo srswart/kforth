@@ -1,10 +1,10 @@
 # Phase 14A · Do worked examples help?
 
-**Both Qwen3 models went from 1/32 to 3/32 correct with the lesson.** The larger model solved more coding tasks under each prompt, but the two models tied overall. The best coding result was 2/16. On this sample, adding the lesson helped a little. Neither model wrote kforth reliably.
+**Both Qwen3 models went from 1/32 to 3/32 correct with the lesson.** The larger model solved more coding tasks under each prompt, but the two models tied overall. The best coding result was 2/16. On this sample, adding the lesson helped a little. Neither model wrote knotforth reliably.
 
 ## Results
 
-Each model answered the same 32 new questions once per condition. The reference included a short kforth glossary and one definition. The lesson condition added eleven worked examples. No answer received a retry or checker feedback.
+Each model answered the same 32 new questions once per condition. The reference included a short knotforth glossary and one definition. The lesson condition added eleven worked examples. No answer received a retry or checker feedback.
 
 | Measure | 0.6B reference | 0.6B lesson | 1.7B reference | 1.7B lesson |
 | --- | ---: | ---: | ---: | ---: |

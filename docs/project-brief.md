@@ -1,12 +1,12 @@
-# kforth project brief
+# knotforth project brief
 
-**Working name** kforth · **Version** v0.12.0 prototype · **Status** Implemented and evaluated locally through Phase 15 · Phase 16 underway · Phases 17–20 planned
+**Name** knotforth (command `kforth`) · **Version** v0.12.0 prototype · **Status** Implemented and evaluated locally through Phase 15 · Phase 16 underway · Phases 17–20 planned
 
-Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? kforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
+Can a Forth programmer safely pass an owned resource through a sequence of words without naming variables or writing lifetimes? knotforth tests that idea with a small language implemented in Rust. The same source runs in a native process, a browser and a WASI runtime.
 
 ## Who would use it?
 
-A developer writing a calculation, text transformation or image filter for several hosts wants to define it once and call it from each host. Forth makes small operations easy to combine, but a stack-effect comment alone cannot prevent a word from duplicating a resource or dropping it during a borrow. kforth checks the stack effect at each call and reports mistakes at the source word.
+A developer writing a calculation, text transformation or image filter for several hosts wants to define it once and call it from each host. Forth makes small operations easy to combine, but a stack-effect comment alone cannot prevent a word from duplicating a resource or dropping it during a borrow. knotforth checks the stack effect at each call and reports mistakes at the source word.
 
 The first users are the people building and evaluating the language. The prototype should help them decide whether the ownership rules are easy enough to explain from a stack trace.
 
@@ -58,7 +58,7 @@ The [sum example](../examples/loops.kf) counts down on the data stack and saves 
 
 ## Phase 6E results
 
-The [formatting example](../examples/format.kf) prints two lines with different spacing and the number 7, then returns 7. All five execution paths agree on the bytes. The first [kforth library](../src/checker/standard.kf) defines `space` and `spaces` using typed definitions, a checked loop and the primitive `emit`. [Lessons 21–24](learning/phase-6e.md) show how to inspect the source and test program text independently of the stack.
+The [formatting example](../examples/format.kf) prints two lines with different spacing and the number 7, then returns 7. All five execution paths agree on the bytes. The first [knotforth library](../src/checker/standard.kf) defines `space` and `spaces` using typed definitions, a checked loop and the primitive `emit`. [Lessons 21–24](learning/phase-6e.md) show how to inspect the source and test program text independently of the stack.
 
 ## Phase 7 results
 

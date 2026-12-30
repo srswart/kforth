@@ -1,6 +1,6 @@
 # Which version of the command ran?
 
-A kforth source file, an installed compiler and a generated command can all have different lifetimes. Predict the stack after `b!`, `b@` and `nip` in the program below. If you edit the byte and a rebuild fails, what will running the old command tell you?
+A knotforth source file, an installed compiler and a generated command can all have different lifetimes. Predict the stack after `b!`, `b@` and `nip` in the program below. If you edit the byte and a rebuild fails, what will running the old command tell you?
 
 On Apple Silicon with the Apple Command Line Tools, start in the extracted ARM kit. Use a disposable directory so you can remove the compiler and still run the program.
 

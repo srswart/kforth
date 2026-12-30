@@ -1,4 +1,4 @@
-# Technical design · The kforth developer cockpit
+# Technical design · The knotforth developer cockpit
 
 **Status** — Proposed. The vertical slice is a local TUI that opens a project, inspects its vocabulary, and reviews one candidate word against the saved version. The [feature brief](../developer-cockpit-feature-brief.md) gives the developer-facing walkthrough and comprehension criteria.
 
@@ -32,7 +32,7 @@ A pending goal has a signature and no callable implementation. A failed edit to 
 
 **Try an example.** Let the reader edit a sequence of calls and its expected result. Run the saved and proposed bodies against identical fresh project state. For bowling, replay the setup that rolls seven before each second-roll trial. Display interpreter results separately from any previously recorded compiled-target run. A selected build target is not evidence that an example ran on that host.
 
-**Inspect a step.** Show the source token, the data stack with its top explicitly marked, and the next stop or final result. Expand return stack, storage writes and ownership information when relevant. Distinguish the checker’s explanation of a move or loan from values observed at runtime. A kforth trap discards tentative effects. A word returning −2 completes normally, so the example must separately assert that a rejected roll preserved state.
+**Inspect a step.** Show the source token, the data stack with its top explicitly marked, and the next stop or final result. Expand return stack, storage writes and ownership information when relevant. Distinguish the checker’s explanation of a move or loan from values observed at runtime. A knotforth trap discards tentative effects. A word returning −2 completes normally, so the example must separately assert that a rejected roll preserved state.
 
 **Review a proposal.** Before explicit generation, show the selected profile, intent, stack effect, permitted words, and examples that will be sent. Use the existing endpoint trust and credential handling. After generation show the exact source diff and the reason for each result. A candidate that passes structural checking can be run in the isolated example runner to expose a behavioral failure. Keep checker-rejected bodies diagnostic-only. A recorded proposal must exercise the same review path offline.
 
@@ -40,7 +40,7 @@ A pending goal has a signature and no callable implementation. A failed edit to 
 
 For generated bowling fixtures, retain the generator path, case identity, runner, input body, and the comparison actually performed. Group the two assertions for each body. Show status and reply-hash results separately. When a replay captures the returned bytes, offer an exact diff and UTF-8 text where decodable. An old result containing only a hash must remain labeled as such.
 
-In the walkthrough, ask the reader which 400 path ran and what guards the score limit. The view should distinguish malformed JSON in kforth from a failed stream read in the HTTP adapter, and a passing law from a demonstrated rejection of a faulty scorer. Display “no run recorded” for missing branch evidence. Future CFUNote integration can link an anchored observation with its basis and affirmation state. [Consumer observations and proposed checks](bowling-developer-feedback.md)
+In the walkthrough, ask the reader which 400 path ran and what guards the score limit. The view should distinguish malformed JSON in knotforth from a failed stream read in the HTTP adapter, and a passing law from a demonstrated rejection of a faulty scorer. Display “no run recorded” for missing branch evidence. Future CFUNote integration can link an anchored observation with its basis and affirmation state. [Consumer observations and proposed checks](bowling-developer-feedback.md)
 
 ## Activation, saving and recovery
 
@@ -61,3 +61,12 @@ Use the existing goal-resolution and solve-lock semantics for source-declared go
 4. **Developer walkthrough.** Run the task in the [feature brief](../developer-cockpit-feature-brief.md) with a developer unfamiliar with the fixture. Capture their predictions before revealing results. Treat independent identification of the wrong comparison and the active revision as evidence of comprehension; unit-test success alone cannot answer that question.
 
 Prototype the terminal layout against these cases before choosing a TUI library or committing to a GPUI frontend. The same pre-step state that makes an editable example understandable can later support an optional CFU prediction. The proposal leaves CFU scheduling, storage and assessment policy for that later design.
+
+
+## Guided implementation in the terminal
+
+The planner writes an ordinary root goal into the existing caller. Its five fields produce a declaration the developer can inspect before publishing. The checked project loader validates names, vocabulary and examples together. The atomic caller writer rechecks the source, package pins and solution lock before replacing the file. Multiple independent goals can remain pending while one proposal is under review. The existing verifier determines which words a model may call, including its restrictions on goal-to-goal calls.
+
+The live console owns one scratch REPL session cloned from the active revision. Moving between words preserves this session. Changing the active revision reconstructs it. The saved and proposed example runners each clone their own initial revision, so comparison order is immaterial. The scrollable Console pane shows the live stack and the last sixteen console submissions. Accepted AI bodies retain their origin and verification evidence in the per-word solution record. Historical records with a zero timestamp display “time unrecorded.” The console transcript and unsaved trials last for the current visit.
+
+The [terminal replay](../../tests/cockpit_terminal.py) drives the five fields, observes the public request, replies from a loopback fixture, and exercises review, trial and publication through keyboard events. It also exercises wide and compact terminal layouts.

@@ -159,15 +159,7 @@ fn uses_sequences(words: &[Word<'_>]) -> bool {
 }
 
 fn uses_buffers(words: &[Word<'_>]) -> bool {
-    words.iter().any(|w| {
-        if !w.emitted() {
-            return w.has_variant_payload(Type::Buffer);
-        }
-        w.inputs.iter().any(|v| v.ty == Type::Buffer)
-            || w.instructions
-                .iter()
-                .any(|i| matches!(i.op, Op::Buffer | Op::Utf8Bytes))
-    })
+    words.iter().any(|w| w.mentions_type(Type::Buffer))
 }
 
 fn storage_declarations(words: &[Word<'_>]) -> (Vec<i32>, Vec<i32>) {
@@ -510,6 +502,11 @@ fn rust_type(ty: Type) -> String {
         Type::Exclusive(Resource::Sequence(s)) => {
             return format!("&mut {}", record_ident(s.name()));
         }
+        Type::Optional(t) => return format!("Option<{}>", rust_type(t.payload())),
+        Type::Shared(Resource::Optional(t)) => return format!("&{}", rust_type(Type::Optional(t))),
+        Type::Exclusive(Resource::Optional(t)) => {
+            return format!("&mut {}", rust_type(Type::Optional(t)));
+        }
         Type::Record(r) => return record_ident(r.name()),
         Type::Shared(Resource::Record(r)) => return format!("&{}", record_ident(r.name())),
         Type::Exclusive(Resource::Record(r)) => return format!("&mut {}", record_ident(r.name())),
@@ -676,6 +673,13 @@ fn quoted_targets(word: &Word<'_>, effect: Type) -> impl Iterator<Item = usize> 
     })
 }
 
+fn variant_name(owner: crate::checker::VariantOwner, tag: usize, words: &[Word<'_>]) -> String {
+    match owner {
+        crate::checker::VariantOwner::Optional(_) => if tag == 0 { "None" } else { "Some" }.into(),
+        _ => format!("{}::V{tag}", rust_type(owner.ty(words))),
+    }
+}
+
 fn emit_word(
     out: &mut String,
     index: usize,
@@ -726,24 +730,21 @@ fn emit_word(
         let expr = match inst.op {
             Op::Ui(_) => unreachable!("interactive control"),
             Op::Variant { owner, tag } => {
-                let ty = rust_type(words[owner].output.unwrap().ty);
+                let variant = variant_name(owner, tag, words);
                 let payload = args
                     .first()
                     .map_or(String::new(), |v| format!("(v{})", v.id));
-                format!("{ty}::V{tag}{payload}")
+                format!("{variant}{payload}")
             }
             Op::VariantTag { owner, tag } | Op::VariantPayload { owner, tag } => {
-                let ty = rust_type(args[0].ty);
-                let has_payload = words[owner].variant(tag).payload.is_some();
+                let variant = variant_name(owner, tag, words);
+                let has_payload = owner.payload(words, tag).is_some();
                 if matches!(inst.op, Op::VariantTag { .. }) {
                     let fields = if has_payload { "(..)" } else { "" };
-                    format!(
-                        "-i32::from(matches!(&v{}, {ty}::V{tag}{fields}))",
-                        args[0].id
-                    )
+                    format!("-i32::from(matches!(&v{}, {variant}{fields}))", args[0].id)
                 } else if has_payload {
                     format!(
-                        "match v{} {{ {ty}::V{tag}(value) => value, _ => unreachable!() }}",
+                        "match v{} {{ {variant}(value) => value, _ => unreachable!() }}",
                         args[0].id
                     )
                 } else {
@@ -903,6 +904,7 @@ fn emit_word(
                         "-i32::from(v{seq}.find(state, &v{})?.is_some())",
                         args[1].id
                     ),
+                    SequenceOp::Find => format!("v{seq}.lookup(state, &v{})?.copied()", args[1].id),
                     SequenceOp::Get => format!("*v{seq}.get(state, &v{})?", args[1].id),
                     SequenceOp::Remove => format!("v{seq}.remove(state, &v{})?", args[1].id),
                     SequenceOp::KeyAt => {

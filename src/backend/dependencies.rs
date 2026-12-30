@@ -12,11 +12,10 @@ impl Dependencies {
     pub fn collect(words: &[Word<'_>]) -> Self {
         let mut used = Self::default();
         for word in words {
-            used.images |= word.has_variant_payload(Type::Image);
+            used.images |= word.mentions_type(Type::Image);
             if !word.emitted() {
                 continue;
             }
-            used.images |= word.inputs.iter().any(|v| v.ty == Type::Image);
             for inst in &word.instructions {
                 if let Op::Binding(binding) = inst.op {
                     used.images |= matches!(binding.op, Operation::Image(_));

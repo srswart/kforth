@@ -12,7 +12,7 @@ pub(super) struct Records {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RecordType {
     name: [u8; 50],
-    size: u8,
+    pub(super) size: u8,
     pub(crate) copy: bool,
     pub(crate) transfer: bool,
 }
@@ -87,9 +87,8 @@ impl<'a> Parser<'a> {
         let kind = if keyed { "map" } else { "sequence" };
         let (name, path) = self.type_name(records, kind)?;
         let item = self.next()?.ty(records)?;
-        let weight = match item.value {
-            Type::I32 | Type::String => 1,
-            Type::Record(r) => r.size,
+        let weight = match item.value.base_type() {
+            Type::I32 | Type::String | Type::Record(_) => item.value.layout_width(),
             _ => {
                 return Err(Diagnostic::new(
                     item.span,
@@ -160,7 +159,7 @@ impl<'a> Parser<'a> {
                 None
             } else {
                 let ty = first.ty(records)?;
-                if matches!(ty.value, Type::Sequence(_)) {
+                if matches!(ty.value.base_type(), Type::Sequence(_)) {
                     return Err(Diagnostic::new(
                         ty.span,
                         "collection payloads are not supported",
@@ -168,10 +167,7 @@ impl<'a> Parser<'a> {
                 }
                 self.next()?.expect(")")?;
                 layout.copy &= ty.value.is_copy();
-                let width = match ty.value {
-                    Type::Record(r) => r.size,
-                    _ => 1,
-                };
+                let width = ty.value.layout_width();
                 layout.size = layout.size.max(1 + width);
                 if layout.size > 64 {
                     return Err(Diagnostic::new(ty.span, "enum layout exceeds 64 values"));
@@ -233,16 +229,13 @@ impl<'a> Parser<'a> {
             let ty = self.next()?.ty(records)?;
             // Count nested values too. Limiting only the immediate field count
             // allows a chain of binary records to double at each declaration.
-            if matches!(ty.value, Type::Sequence(_)) {
+            if matches!(ty.value.base_type(), Type::Sequence(_)) {
                 return Err(Diagnostic::new(
                     ty.span,
                     "sequence and map fields are not supported",
                 ));
             }
-            record.size += match ty.value {
-                Type::Record(r) => r.size,
-                _ => 1,
-            };
+            record.size += ty.value.layout_width();
             if record.size > 64 {
                 return Err(Diagnostic::new(
                     field.span,

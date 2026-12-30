@@ -129,6 +129,13 @@ impl Solutions {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn review_record(&self, name: &str) -> Option<(u64, [usize; 3])> {
+        self.0
+            .get(name)
+            .map(|entry| (entry.origin.unix_seconds, entry.passed))
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn contains(&self, name: &str) -> bool {
         self.0.contains_key(name)
     }

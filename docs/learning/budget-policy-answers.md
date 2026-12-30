@@ -6,7 +6,7 @@ The scalar command builds successfully. Its runtime fault is division by zero. R
 
 ### A successful reference can hide a failed build
 
-Rust prints −10284706. The substitute kforth compiler exits 1 before producing an artifact. Exploration exits 0 after reporting both observations. Strict mode exits 1. Its JSON has a kforth build with `status: build_failed`, no kforth sample, and a Rust sample carrying the correct checksum. Counting the Rust answer as a kforth pass would allow a missing compiler to pass the gate.
+Rust prints −10284706. The substitute knotforth compiler exits 1 before producing an artifact. Exploration exits 0 after reporting both observations. Strict mode exits 1. Its JSON has a knotforth build with `status: build_failed`, no knotforth sample, and a Rust sample carrying the correct checksum. Counting the Rust answer as a knotforth pass would allow a missing compiler to pass the gate.
 
 ### A busy child and a failed sibling
 

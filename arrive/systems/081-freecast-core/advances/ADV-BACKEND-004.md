@@ -31,7 +31,7 @@ advance:
 
 ## Objective
 
-[Phase 6E](../../../../docs/roadmap.md#phase-6e) · [Output design](../../../../docs/tech-direction/phase-6.md#6e--console-output-and-a-standard-library-written-in-kforth) · Depends on [ADV-REPL-004](ADV-REPL-004.md)
+[Phase 6E](../../../../docs/roadmap.md#phase-6e) · [Output design](../../../../docs/tech-direction/phase-6.md#6e--console-output-and-a-standard-library-written-in-knotforth) · Depends on [ADV-REPL-004](ADV-REPL-004.md)
 
 Compile output words with a portable interface and preserve the existing result convention for programs without output.
 

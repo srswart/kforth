@@ -1,6 +1,6 @@
 # Source packages · manifest format 1
 
-A source package owns one or more kforth library files. Try the [inspector](../../examples/inspect_package.rs) from a checkout with stable Rust. Supply all three manifests explicitly, in any order.
+A source package owns one or more knotforth library files. Try the [inspector](../../examples/inspect_package.rs) from a checkout with stable Rust. Supply all three manifests explicitly, in any order.
 
 ```sh
 cargo run --locked --example inspect_package -- examples/library/base.kfp examples/library/double.kfp examples/library/triple.kfp
@@ -49,7 +49,7 @@ Omit `base.kfp` to see a located missing dependency at `double.kfp:6:10` when Do
 
 ## Dependency resolution and locking
 
-Run the [lock example](../../examples/lock_packages.rs) from a checkout. Cargo's `--locked` protects the Rust dependency list. The argument after the `--` separator selects the operation on a kforth lock. Supply a comma-separated list of direct package names, then all local candidate manifests.
+Run the [lock example](../../examples/lock_packages.rs) from a checkout. Cargo's `--locked` protects the Rust dependency list. The argument after the `--` separator selects the operation on a knotforth lock. Supply a comma-separated list of direct package names, then all local candidate manifests.
 
 ```sh
 cargo run --locked --example lock_packages -- locked examples/library/kforth.lock scale-double,scale-triple examples/library/base.kfp examples/library/double.kfp examples/library/triple.kfp
@@ -68,7 +68,7 @@ cargo run --locked --example lock_packages -- locked examples/library/kforth.loc
 
 1. Parse up to 128 supplied manifests and require 1–128 direct root names. Duplicate root names collapse. Reject duplicate package/version pairs even when they contain identical text. All supplied manifests must parse. Only selected source files are opened.
 2. Choose roots first, then unresolved dependencies. Break ties by ascending package name. For each name try versions from highest to lowest, subject to all current demands. Each package gets one version. Recompute demands when a choice changes. If a later constraint, package cycle or module ownership conflict blocks a branch, retry earlier choices. Stop at the first complete solution or after 4,096 choices. A version conflict reports the requesting paths and requirements.
-3. Read and validate the selected files and check their module import order. Source errors stop the operation. They never trigger a silent fallback to an older release. Assemble the caller from the captured text via `Resolution::assemble`, then run the normal kforth checker. This keeps word body checking separate from locking.
+3. Read and validate the selected files and check their module import order. Source errors stop the operation. They never trigger a silent fallback to an older release. Assemble the caller from the captured text via `Resolution::assemble`, then run the normal knotforth checker. This keeps word body checking separate from locking.
 
 Each package file can import its local modules and the modules listed on its own dependency lines. A caller, including its inline modules, can import public modules of direct roots. With Double and Triple as roots, both can import Base. The caller needs to list scale-base as a third root to import it directly. This changes the lock even when the versions stay the same.
 

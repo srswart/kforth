@@ -31,6 +31,6 @@ python3 tests/arm64_macos/parity.py --target arm64-macos-direct direct-records d
 target/debug/kforth test examples/contracts.kf --target arm64-macos-direct --seed 42
 ```
 
-The compile-time check constrains which functions may be called with a pair. At runtime a token selects among those functions. A kforth token is a checked ID. Traditional Forth systems can expose an execution token in a machine-dependent representation. Here the generated command resolves the ID to native code only at the checked call site.
+The compile-time check constrains which functions may be called with a pair. At runtime a token selects among those functions. A knotforth token is a checked ID. Traditional Forth systems can expose an execution token in a machine-dependent representation. Here the generated command resolves the ID to native code only at the checked call site.
 
 [Worked stack trace and answers](arm64-parity-answers.md) · [Fixture results](../evaluations/arm64-parity.md)

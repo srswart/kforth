@@ -1,6 +1,6 @@
 # Reviewed Rust bindings
 
-A binding is an entry in a closed Rust table. Use the same [registry](../../src/bindings/mod.rs) for source lookup, reserved names and dictionary help. There is no registration word or FFI in kforth. The operation identity determines its contract. Rust requires exhaustive matches in the interpreter and code generator. The [registry tests](../../src/bindings/tests.rs) also reject malformed descriptors, ambiguous names and absent wrappers.
+A binding is an entry in a closed Rust table. Use the same [registry](../../src/bindings/mod.rs) for source lookup, reserved names and dictionary help. There is no registration word or FFI in knotforth. The operation identity determines its contract. Rust requires exhaustive matches in the interpreter and code generator. The [registry tests](../../src/bindings/tests.rs) also reject malformed descriptors, ambiguous names and absent wrappers.
 
 ## Reading an effect
 
@@ -23,7 +23,7 @@ A binding is an entry in a closed Rust table. Use the same [registry](../../src/
 
 ## Direct Wasm helpers
 
-[ADV-BINDINGS-004](../../arrive/systems/081-freecast-core/advances/ADV-BINDINGS-004.md) covers all seven registry entries in v0.12.0. Rust and Cargo build the kforth compiler itself. Once installed, `kforth build file.kf --target wasm-direct` generates Wasm MVP instructions in process with `wasm-encoder` 0.240.0 and validates the module with `wasmparser` 0.240.0. It needs no registry access, helper downloads, generated Cargo workspace or host imports.
+[ADV-BINDINGS-004](../../arrive/systems/081-freecast-core/advances/ADV-BINDINGS-004.md) covers all seven registry entries in v0.12.0. Rust and Cargo build the knotforth compiler itself. Once installed, `kforth build file.kf --target wasm-direct` generates Wasm MVP instructions in process with `wasm-encoder` 0.240.0 and validates the module with `wasmparser` 0.240.0. It needs no registry access, helper downloads, generated Cargo workspace or host imports.
 
 The [dependency scan](../../src/backend/dependencies.rs) visits emitted bodies in order, including private, generated and specialized words. The [direct emitter](../../src/backend/direct/bindings.rs) declares one private function per distinct checked operation. It emits an image copy helper only for an image `clone`. A string mentioning `crc32`, an unused template and integer `invert` add no binding code. The registry supplies the signature. A missing implementation must fail the build. A new operation requires an explicit Rust match arm. The checker rejects unregistered words such as `crc32c`.
 

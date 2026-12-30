@@ -1,6 +1,6 @@
-# Phase 14 · Can a small model write kforth?
+# Phase 14 · Can a small model write knotforth?
 
-**Qwen3-0.6B solved 3 of 48 tasks on its first attempt.** All three were diagnoses of valid programs. None of the 24 initial code responses passed every behavioral check. With one checker message, one repair succeeded. This is weak evidence of error correction on a narrow example. The run gives no evidence of reliable independent programming in kforth.
+**Qwen3-0.6B solved 3 of 48 tasks on its first attempt.** All three were diagnoses of valid programs. None of the 24 initial code responses passed every behavioral check. With one checker message, one repair succeeded. This is weak evidence of error correction on a narrow example. The run gives no evidence of reliable independent programming in knotforth.
 
 ## Results by skill
 
@@ -17,7 +17,7 @@ There were 48 first answers, 48 independent reviews and 24 checker-assisted atte
 
 ### Checking versus behavior
 
-Here “accepted” means that the kforth frontend accepted a definition in the Wasm interpreter. No native compilation was required. Correctness also required the requested signature and every independent probe, including extra caller values and exact text where specified.
+Here “accepted” means that the knotforth frontend accepted a definition in the Wasm interpreter. No native compilation was required. Correctness also required the requested signature and every independent probe, including extra caller values and exact text where specified.
 
 | Code tasks | First | Review | Checker |
 | --- | ---: | ---: | ---: |
@@ -42,7 +42,7 @@ The other 23 code tasks failed in both retry conditions. No correct answer regre
 
 ## Scope and limitations
 
-The trial used kforth v0.12.0 at `f5e5979` and a quantized Qwen3-0.6B Q4_K_M on CPU. The model received a short reference in a fixed system message. It received no worked trial solutions, private tests or prior conversations. All 48 items were hand-authored. Three draft cases were revised for overlap with normalized public examples before freezing. The public scorer controls remained separate. Prior training exposure to related Forth code is unknown.
+The trial used knotforth v0.12.0 at `f5e5979` and a quantized Qwen3-0.6B Q4_K_M on CPU. The model received a short reference in a fixed system message. It received no worked trial solutions, private tests or prior conversations. All 48 items were hand-authored. Three draft cases were revised for overlap with normalized public examples before freezing. The public scorer controls remained separate. Prior training exposure to related Forth code is unknown.
 
 All 120 responses were retained. None were missing or excluded. Three writing responses in each condition reached the 128-token cap. Truncated responses were scored as returned. The test covers a small selection of arithmetic, branches, stacks, text and ownership. It does not establish performance for other models, prompt formats, quantizations, larger output budgets or the full language. One item changes a skill score by 8.3 percentage points. A fair follow-up would freeze a separate set before trying a stronger model or a longer prompt.
 

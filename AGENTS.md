@@ -1,11 +1,11 @@
-# Working on kforth
+# Working on knotforth
 
-Look up phase objectives and their order in the [kforth roadmap](docs/roadmap.md).
+Look up phase objectives and their order in the [knotforth roadmap](docs/roadmap.md).
 Use the [ARRIVE rules](arrive/agent-rules/core.md) and [implementation plan](arrive/implementation-plan.yaml) for advances.
 
 ## Teach as we implement
 
-kforth is also a course in language implementation. Follow the [learning guide](docs/learning/README.md) throughout each advance, feature or fix.
+knotforth is also a course in language implementation. Follow the [learning guide](docs/learning/README.md) throughout each advance, feature or fix.
 
 - At planning time, identify a concept to learn and a mistake a learner might make. During implementation, keep the smallest revealing example, a counterexample and the actual command or test that distinguishes them. Capture decisions, failed attempts and surprises while the evidence is fresh.
 - On substantive updates, refresh the advance's entire **Check for Understanding** section. Aim for 4–6 concrete questions per substantial advance. Ask for a stack prediction, a walk through the implementation, a diagnosis or repair, and a transfer to a new case. Tie questions to changed paths. Check existing CFUNote question links after reordering.

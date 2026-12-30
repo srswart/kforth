@@ -171,3 +171,90 @@ fn byte_verdict_keeps_the_first_difference_and_handles_non_text() {
             .contains("binary [255]")
     );
 }
+
+#[test]
+fn planned_words_can_be_generated_reviewed_and_reopened_independently() {
+    let lab = Lab::new("plan", GAME);
+    let mut review = lab.review();
+    let plan = kforth::repl::cockpit::GoalPlan {
+        name: "twice".into(),
+        effect: "i32 -- i32".into(),
+        intent: "Return twice the input.".into(),
+        using: "dup +".into(),
+        examples: "T{ 0 twice -> 0 }T T{ 3 twice -> 6 }T".into(),
+    };
+    review.plan(&plan).unwrap();
+    let source = fs::read_to_string(&review.path).unwrap();
+    assert!(source.starts_with(GAME));
+    assert!(review.plan(&plan).is_err());
+    assert!(review.request("double-pins").is_ok());
+    let reply = review
+        .request("twice")
+        .unwrap()
+        .send(&mut Recorded(None), || false)
+        .unwrap();
+    review.receive(reply).unwrap();
+    let draft = review.draft.as_ref().unwrap();
+    assert!(draft.origin.contains("recorded"));
+    assert!(draft.origin.contains("UTC"));
+    review.activate().unwrap();
+    let mut session = review.active().session.clone().unwrap();
+    session.submit("5").unwrap();
+    assert_eq!(session.submit("twice").unwrap(), "[ 10 ]");
+    assert!(session.submit("0 /").is_err());
+    assert_eq!(session.submit(".s").unwrap(), "[ 10 ]");
+    assert_eq!(run(review.active(), "3 twice").outcome, "[ 6 ]");
+    review.save().unwrap();
+    let reopened = lab.review();
+    assert!(reopened.request("double-pins").is_ok());
+    let word = reopened
+        .saved
+        .entries
+        .iter()
+        .find(|w| w.name == "twice")
+        .unwrap();
+    assert!(word.source.contains("UTC") && word.source.contains("dup +"));
+    assert_eq!(fs::read_to_string(&reopened.path).unwrap(), source);
+}
+
+#[test]
+fn a_bad_or_stale_plan_preserves_the_original_caller() {
+    use kforth::repl::cockpit::GoalPlan;
+    let lab = Lab::new("bad-plan", GAME);
+    let mut r = lab.review();
+    let mut plan = GoalPlan {
+        name: "twice".into(),
+        effect: "i32 -- i32".into(),
+        intent: "The \"double\" score".into(),
+        using: "dup +".into(),
+        examples: "T{ 3 twice -> 6 }T ; : extra ( -- ) ; T{ 0 -> 0 }T".into(),
+    };
+    assert!(r.plan(&plan).is_err());
+    plan.examples = "T{ 3 typo -> 6 }T".into();
+    assert!(r.plan(&plan).is_err());
+    assert_eq!(fs::read_to_string(&r.path).unwrap(), GAME);
+    plan.examples = "T{ 3 twice -> 6 }T".into();
+    let changed = format!("{GAME}\n\\ author edit\n");
+    fs::write(&r.path, &changed).unwrap();
+    assert!(r.plan(&plan).unwrap_err().contains("changed"));
+    assert_eq!(fs::read_to_string(&r.path).unwrap(), changed);
+}
+
+#[test]
+fn planning_stays_available_when_a_caller_depends_on_an_open_goal() {
+    let source = format!("{GAME}\n: ticket ( i32 -- i32 ) double-pins ;");
+    let lab = Lab::new("dependent", &source);
+    let mut review = lab.review();
+    assert!(review.saved.session.is_none());
+    review
+        .plan(&kforth::repl::cockpit::GoalPlan {
+            name: "bonus".into(),
+            effect: "i32 -- i32".into(),
+            intent: "One more pin".into(),
+            using: "1+".into(),
+            examples: "T{ 2 bonus -> 3 }T".into(),
+        })
+        .unwrap();
+    assert!(review.request("bonus").is_ok());
+    assert!(review.request("double-pins").is_ok());
+}

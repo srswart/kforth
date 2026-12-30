@@ -77,6 +77,18 @@ impl State {
         s.put(&mut self.store, key, item)?;
         Ok(0)
     }
+    fn map_find(&mut self, id: u32, key: u32) -> ResultOf<u32> {
+        let Owner::Text(key) = self.owners.take(key) else {
+            unreachable!()
+        };
+        let Owner::Map(map) = self.owners.get(id) else {
+            unreachable!()
+        };
+        let payload = map.lookup(&mut self.store, &key)?.map(Item::copy_value);
+        let mut fields = vec![Item::Scalar(u32::from(payload.is_some()))];
+        fields.extend(payload);
+        Ok(self.owners.insert(Owner::Record(fields)))
+    }
     fn map_read(&mut self, id: u32, key: u32, mode: u32) -> ResultOf<u32> {
         let Owner::Text(key) = self.owners.take(key) else {
             unreachable!()
@@ -113,5 +125,6 @@ helper!(kf_push_item_v1, push_item, id, value, owned);
 helper!(kf_pop_item_v1, pop_item, id);
 helper!(kf_at_v1, at, id, index);
 helper!(kf_put_item_v1, put_item, id, key, value, owned);
+helper!(kf_map_find_v1, map_find, id, key);
 helper!(kf_map_read_v1, map_read, id, key, mode);
 helper!(kf_key_at_v1, key_at, id, index);

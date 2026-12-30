@@ -1,0 +1,9 @@
+# Worked answers for typed options
+
+1. The map stays on the stack throughout. The shared loan and query key are consumed. The first lookup leaves `?i32.Some(0)` above the map, the second `?i32.None`. Neither query inserts a key.
+2. `drop` discards the actual score. Both arms still produce an integer, so the checker accepts the word. The first assertion, `main -> 0`, now gets 99. Removing the `Some` arm instead gives a missing-arm diagnostic during checking.
+3. `dup` would introduce a second owner. The rejected REPL submission leaves the previous stack intact. If you entered the entire failing expression as one submission, enter `"" string some` first. Then run `MATCH WHEN Some & len nip WHEN None -1 ENDMATCH`. The present empty string yields 0. Repeating the match on `?String.None` gives −1. Only the present arm receives a String to borrow and drop.
+4. `clone >r` saves one key for the later write. A shared `IntMap.find` produces either `Some(0)` or `None`. The first arm increments 0 and the second supplies 1. Then `IntMap.put` takes an exclusive loan and searches to replace or insert in first-seen order. In both cases there is one lookup search and one write search. A full map can still update an existing key.
+5. An absent key gives outer `None`. A key with an empty value gives `Some(None)`. A stored zero gives `Some(Some(0))`. In the regression fixture the two matches turn those outcomes into −2, −1 and 0 respectively.
+
+For the compiler path, start with the [type representation](../../src/syntax/options.rs), then follow [generic specialization](../../src/checker/generic.rs) and [arm checking](../../src/checker/records.rs). At runtime only the active payload can move. The interpreter stores it alongside its type. Direct Wasm reserves locals for the tag and payload, so an empty option also has reserved payload space.

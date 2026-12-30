@@ -30,7 +30,7 @@ advance:
 
 ## Objective
 
-[Phase 6E](../../../../docs/roadmap.md#phase-6e) · [Output design](../../../../docs/tech-direction/phase-6.md#6e--console-output-and-a-standard-library-written-in-kforth) · Depends on [ADV-BACKEND-004](ADV-BACKEND-004.md)
+[Phase 6E](../../../../docs/roadmap.md#phase-6e) · [Output design](../../../../docs/tech-direction/phase-6.md#6e--console-output-and-a-standard-library-written-in-knotforth) · Depends on [ADV-BACKEND-004](ADV-BACKEND-004.md)
 
 Build the first reusable formatting words from the new primitives and structured loops. Share one inspectable kforth source across the compiler and REPLs.
 

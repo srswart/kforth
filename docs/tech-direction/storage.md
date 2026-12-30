@@ -1,4 +1,4 @@
-# Typed storage in kforth
+# Typed storage in knotforth
 
 ## Constants and variables
 

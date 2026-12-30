@@ -11,22 +11,7 @@ const USAGE: &str =
     "usage: bundle pack <lock> <caller.kf> <new.kfb> <root,root,...> <manifest.kfp>...
        bundle inspect <trusted-lock> <bundle.kfb>";
 
-fn read(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
-    let error = |e: std::io::Error| format!("{}: {e}", path.display());
-    if !fs::symlink_metadata(path).map_err(error)?.is_file() {
-        return Err(format!("{}: expected a regular file", path.display()));
-    }
-    let mut bytes = Vec::new();
-    fs::File::open(path)
-        .map_err(error)?
-        .take(limit as u64 + 1)
-        .read_to_end(&mut bytes)
-        .map_err(error)?;
-    if bytes.len() > limit {
-        return Err(format!("{} exceeds byte limit", path.display()));
-    }
-    Ok(bytes)
-}
+a}
 
 fn run() -> Result<(), String> {
     let mut args = env::args_os().skip(1);

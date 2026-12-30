@@ -1,0 +1,11 @@
+[
+  {
+    "file": "tests/cockpit_terminal.py",
+    "quote": "        expect(\"n plan   g generate\")",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "In the first replay, waiting for the shorter text 'n plan' also matched the save message in the previous frame. The next Enter then displayed the profile error and the fixture timed out. Waiting for the browse shortcut row let the cancel-and-reopen sequence finish.",
+    "advance": "ADV-REPL-010",
+    "serves": {"advance": "ADV-REPL-010", "question": 4}
+  }
+]

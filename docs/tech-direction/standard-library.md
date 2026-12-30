@@ -2,7 +2,7 @@
 
 ## Selecting a module
 
-[`space` and `spaces`](../../src/checker/standard.kf) are checked before user definitions in every project. Other standard modules are ordinary kforth source. To use [Numeric](../../stdlib/numeric.kf), supply its source once per project and put `use: Numeric` at the start of each scope that calls it. Even `Numeric::clamp` requires the import.
+[`space` and `spaces`](../../src/checker/standard.kf) are checked before user definitions in every project. Other standard modules are ordinary knotforth source. To use [Numeric](../../stdlib/numeric.kf), supply its source once per project and put `use: Numeric` at the start of each scope that calls it. Even `Numeric::clamp` requires the import.
 
 | Host | Supply the module |
 | --- | --- |
@@ -13,7 +13,7 @@
 
 The executable and the offline HTML each embed the same source at build time. The kit also includes editable copies. Use `--lib stdlib/numeric.kf` from the checkout or `--lib numeric.kf` from the kit to try edits. Other `--lib` files can accompany `--stdlib`. The playground appends Numeric to existing files and disables each standard module button when its filename is already attached. **Replace files** replaces the entire list. The standard module counts towards interactive source limits.
 
-**Versioning.** Bundled modules follow the kforth release. There is no independent version selection or package lookup. Pin the compiler revision for reproducible development builds. To keep a particular source revision across upgrades, save the file with your project, select it explicitly and recheck with the new compiler. Changing an existing helper's effect or meaning is a compatibility change even if its name stays the same.
+**Versioning.** Bundled modules follow the knotforth release. There is no independent version selection or package lookup. Pin the compiler revision for reproducible development builds. To keep a particular source revision across upgrades, save the file with your project, select it explicitly and recheck with the new compiler. Changing an existing helper's effect or meaning is a compatibility change even if its name stays the same.
 
 **Names.** Selection and imports ignore ASCII case. The [ordinary module rules](prototype-contract.md#phase-12-modules-and-libraries) apply. Projects can still define their own `Numeric`. Supplying both copies fails with a duplicate module error, regardless of file name. A local `clamp` takes precedence from its declaration onward. Use `Numeric::clamp` to call the public library word there. The helper `ordered-clamp` is private. Only explicit root exports appear in the Wasm API.
 
@@ -122,7 +122,7 @@ map: Labels Label ;
 
 The result is 6. Removal transfers the whole label to the stack. A shared read of that label would create a second owner of its text and fails checking.
 
-For `map: M V ;`, choose `i32`, `String` or an earlier record for `V`. The same [type naming and ownership rules as sequences](#declaring-a-collection) apply. Each operation consumes its temporary loan. The map owner remains beneath it.
+For `map: M V ;`, choose `i32`, `String`, an earlier record or enum, or an option of one of these types for `V`. The same [type naming and ownership rules as sequences](#declaring-a-collection) apply. Each operation consumes its temporary loan. The map owner remains beneath it.
 
 | Word | Stack effect | Behavior |
 | --- | --- | --- |
@@ -131,11 +131,12 @@ For `map: M V ;`, choose `i32`, `String` or an earlier record for `V`. The same 
 | `M.capacity` | `&M -- i32` | Original entry limit. |
 | `M.put` | `&mut M String V --` | Append a new entry or replace and drop the old value in place. Replacement succeeds at capacity. A new key in a full map fails. |
 | `M.has?` | `&M String -- i32` | Return −1 if present and 0 if absent. |
-| `M.get` | `&M String -- V` | Copy an integer or fully copyable record. A missing key fails. |
+| `M.find` | `&M String -- ?V` | Copy a present value into `Some` or return `None`. Requires a copyable value with room for the tag within the 64-value layout limit. |
+| `M.get` | `&M String -- V` | Copy a copyable value. A missing key fails. |
 | `M.remove` | `&mut M String -- V` | Move out the value and discard the stored key. A missing key fails. |
 | `M.key-at` | `&M i32 -- String` | Return an independent key copy at an index from zero through `len - 1`. Out-of-range indices fail. |
 
-Keys compare by exact UTF-8 bytes, including case. Empty keys are valid. `"é"` and `"é"` (U+0065 followed by U+0301) are different keys. Keys may contain up to 1,024 bytes. These rules apply even though kforth word lookup ignores ASCII case.
+Keys compare by exact UTF-8 bytes, including case. Empty keys are valid. `"é"` and `"é"` (U+0065 followed by U+0301) are different keys. Keys may contain up to 1,024 bytes. These rules apply even though knotforth word lookup ignores ASCII case.
 
 Read `key-at` in ascending index order to visit entries in insertion order. Replacing A in [A, B] leaves [A, B]. Removing and reinserting A gives [B, A]. Removing during iteration changes subsequent indices. For a copyable value, `& 0 M.key-at >r & r> M.get` reads the first value of a nonempty map. A conflicting loan saved on either stack blocks mutation.
 
@@ -180,13 +181,13 @@ kforth build examples/word-frequency.kf --stdlib sequences --stdlib maps --targe
 | [Sequence sum](../../examples/sequence-sum.kf) | 8 | `total` → 8, `empty` → 0, `order` → 368 |
 | [Word frequency](../../examples/word-frequency.kf) | 2 | `coffee` → 2, `tea` → 1, `first-count` → 2 |
 
-`frequencies` in the example takes a sequence of **already separated tokens**. It compares exact UTF-8 bytes. It reverses the sequence before popping so that the first occurrence of each token determines the key order. `tally` saves the key for `put` and makes a query copy for `has?`, plus one for `get` on a hit. No step clones the whole collection.
+`frequencies` in the example takes a sequence of **already separated tokens**. It compares exact UTF-8 bytes. It reverses the sequence before popping so that the first occurrence of each token determines the key order. `tally` saves the key for `put` and uses one query copy for `find`. A present count (including zero) is incremented, and a missing key starts at one. No step clones the whole collection.
 
 ### How much work fits?
 
 For `n` integers, each traversal spends `n` [sequence units](storage.md#bounded-sequences) on indexed reads, plus any work in the callback. Reversal spends `1 + 3n` on reservation, pops and pushes. The [map search](storage.md#ordered-map-storage) is linear per query, so building a table can take quadratic work.
 
-Consider `n` distinct tokens of 1–64 bytes each. Build the input with capacity `n`, call `frequencies` and read `len` in one submission. Each new key passes over `i` previous entries twice, once for membership and once for insertion. Each comparison costs two units.
+Consider `n` distinct tokens of 1–64 bytes each. Build the input with capacity `n`, call `frequencies` and read `len` in one submission. Each new key passes over `i` previous entries twice, once for lookup and once for insertion. Each comparison costs two units.
 
 | Operation | Sequence units |
 | --- | ---: |

@@ -1,4 +1,4 @@
-# Practice answer key for kforth v0.3 through v0.12.0
+# Practice answer key for knotforth v0.3 through v0.12.0
 
 Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for portable tasks and a fresh browser playground for Phase 13. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
 
@@ -674,3 +674,7 @@ Trace the public and private calls in [the native exercise](native-optimization.
 ## T79 and D79 · Tagged outcomes
 
 Run the [enum exercise](tagged-enums.md), then compare the payload stacks and move-only repair with the [worked answers](tagged-enum-answers.md). The wrong overflow reply passes the first two notebook assertions. Removing its arm fails during checking. These distinguish behavioral testing from exhaustiveness.
+
+## T80 and D80 · Typed options
+
+Run the [scoreboard exercise](options.md). The stored zero and the absent key both become a count of one after a tally, so a tally result alone cannot establish which arm ran. The direct lookup assertions distinguish them. Compare the stack and owner traces with the [worked answers](option-answers.md).

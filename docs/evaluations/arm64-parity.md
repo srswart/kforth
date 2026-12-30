@@ -1,4 +1,4 @@
-# Portable kforth on Apple Silicon
+# Portable knotforth on Apple Silicon
 
 The public command corpus passed on all four routes at implementation revision `9cea743`. Both native routes ran 71 command entry points. The ARM test adapter and both Wasm routes also exercised 604 calls per configuration against the existing export oracles. The two ARM configurations used zero and two worker permits. A separate native command check at `e6f808f` compared success and failure on both native routes at both permit settings. Each Wasm route ran the trace on two fresh Chromium instances. An export trace keeps its store between calls, so a later read can detect an earlier failure that published a partial write.
 
@@ -22,7 +22,7 @@ The [word-by-word matrix](arm64-vocabulary.md) names a checked spelling, an exec
 
 ## Reproduce
 
-From this checkout on Apple Silicon, use the Apple Command Line Tools, Python with Playwright and its Chromium browser, Node, and the Rust `wasm32-unknown-unknown` target. The compiler build packages the runtime. Compiling a kforth application for ARM subsequently uses the local SDK and that archive.
+From this checkout on Apple Silicon, use the Apple Command Line Tools, Python with Playwright and its Chromium browser, Node, and the Rust `wasm32-unknown-unknown` target. The compiler build packages the runtime. Compiling a knotforth application for ARM subsequently uses the local SDK and that archive.
 
 ```sh
 cargo build --locked

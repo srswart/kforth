@@ -10,7 +10,7 @@ export : calculate ( i32 i32 -- i32 ) + dup * ;
 
 ### Try it
 
-Build and [serve the playground](../development.md#browser-playground). Open the browser's JavaScript console on the served page. This script creates a separate kforth session for the experiment. **Run** in the playground still uses the interpreter.
+Build and [serve the playground](../development.md#browser-playground). Open the browser's JavaScript console on the served page. This script creates a separate knotforth session for the experiment. **Run** in the playground still uses the interpreter.
 
 ```js
 const {connect} = await import("./engine.js")
@@ -38,7 +38,7 @@ In a traditional interactive Forth session, a word added to the dictionary is av
 | Return | The host receives 49 | `[ 9 ]` |
 | Compile `hidden` | Checking stops at `session-only`. The reply contains no bytes. The earlier instance still returns 49. | `[ 9 ]` |
 
-The first Wasm module is the Rust compiler adapter and kforth engine built ahead of time. The second is the direct Wasm program that it emits locally. No Rust toolchain runs in the browser. The host chooses an exported word, so a private `main` is optional. Compiling alone calls neither.
+The first Wasm module is the Rust compiler adapter and knotforth engine built ahead of time. The second is the direct Wasm program that it emits locally. No Rust toolchain runs in the browser. The host chooses an exported word, so a private `main` is optional. Compiling alone calls neither.
 
 </details>
 

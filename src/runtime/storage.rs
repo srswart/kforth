@@ -295,9 +295,15 @@ impl<K: std::borrow::Borrow<String>, T> Sequence<(K, T)> {
     }
 
     pub fn get(&self, state: &mut Store, key: &str) -> Result<&T, &'static str> {
-        let i = self.find(state, key)?.ok_or("missing map key")?;
+        self.lookup(state, key)?.ok_or("missing map key")
+    }
+
+    pub fn lookup(&self, state: &mut Store, key: &str) -> Result<Option<&T>, &'static str> {
+        let Some(i) = self.find(state, key)? else {
+            return Ok(None);
+        };
         state.sequence_charge(self.weight)?;
-        Ok(&self.items[i].1)
+        Ok(Some(&self.items[i].1))
     }
 
     pub fn remove(&mut self, state: &mut Store, key: &str) -> Result<T, &'static str> {

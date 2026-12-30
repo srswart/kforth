@@ -1,6 +1,6 @@
 # Follow a live value through native code
 
-A kforth word specifies what crosses its stack boundary. The checker assigns identities and types to the values used by each instruction. The native emitter can keep an i32 in a register while its identity is live. A Buffer owner keeps its addressable home. The language still observes the same stack, contracts, execution tokens and instruction budget. Traditional Forth often implements the data stack directly with a stack pointer. Here a native register can hold a value even while its logical position is below another word's inputs.
+A knotforth word specifies what crosses its stack boundary. The checker assigns identities and types to the values used by each instruction. The native emitter can keep an i32 in a register while its identity is live. A Buffer owner keeps its addressable home. The language still observes the same stack, contracts, execution tokens and instruction budget. Traditional Forth often implements the data stack directly with a stack pointer. Here a native register can hold a value even while its logical position is below another word's inputs.
 
 ## Trace a call
 

@@ -1,0 +1,28 @@
+
+mandelbrot
+  native: 0.187 s median, 0.183 s min (7 runs)
+  wasm: 0.450 s median, 0.442 s min (7 runs)
+  wasi: 0.215 s median, 0.213 s min (7 runs)
+  wasm-direct: 0.304 s median, 0.300 s min (7 runs)
+  rust: 0.170 s median, 0.166 s min (7 runs)
+
+gcdsum
+  native: 0.274 s median, 0.217 s min (7 runs)
+  wasm: 0.503 s median, 0.441 s min (7 runs)
+  wasi: 0.275 s median, 0.245 s min (7 runs)
+  wasm-direct: 0.289 s median, 0.273 s min (7 runs)
+  rust: 0.230 s median, 0.219 s min (7 runs)
+
+xorshift
+  native: 0.150 s median, 0.147 s min (7 runs)
+  wasm: 0.264 s median, 0.251 s min (7 runs)
+  wasi: 0.155 s median, 0.147 s min (7 runs)
+  wasm-direct: 0.444 s median, 0.417 s min (7 runs)
+  rust: 0.152 s median, 0.150 s min (7 runs)
+
+sieve
+  native: 0.153 s median, 0.146 s min (7 runs)
+  wasm: 0.321 s median, 0.316 s min (7 runs)
+  wasi: 0.388 s median, 0.384 s min (7 runs)
+  wasm-direct: 0.146 s median, 0.145 s min (7 runs)
+  rust: 0.037 s median, 0.036 s min (7 runs)

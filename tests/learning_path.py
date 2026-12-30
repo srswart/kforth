@@ -16,6 +16,7 @@ LESSONS = [
     ("decisions", ": charge ( i32 -- i32 ) dup 12 < IF 2 + THEN ;", 3),
     ("ownership", ': stamp ( String -- String ) &mut "!" push ;', 3),
     ("results", "use: Text\n: reply ( Buffer -- i32 ) parse-decimal-result MATCH WHEN DecimalResult.Ok drop 0 WHEN DecimalResult.Err MATCH WHEN DecimalError.InvalidSyntax 1 WHEN DecimalError.OutOfRange 2 ENDMATCH ENDMATCH ;", 3),
+    ("options", "MATCH WHEN Some nip WHEN None ENDMATCH", 3),
 ]
 
 
@@ -24,6 +25,7 @@ EXAMPLES = {
     "words": ("[ 12 ]", "[ 99  14 ]"),
     "decisions": ("[ 8  -1 ]", "2 passed, 0 failed"),
     "results": ("Ticket.Count(0)", "Text::DecimalResult.Err(Text::DecimalError.OutOfRange)"),
+    "options": ("?i32.Some(0)  ?i32.None", "[ 0  -1 ]"),
     "ownership": ("[ 7  7 ]", "cannot drop a borrowed String"),
 }
 
@@ -42,6 +44,13 @@ def walk(page, url):
             expect(lesson.locator("output").nth(n)).to_contain_text(observation)
         challenge = lesson.locator(".challenge")
         expect(challenge.locator("output")).to_have_attribute("data-state", "error")
+        if slug == "options":
+            expect(challenge.locator("output")).to_contain_text("1 passed, 2 failed")
+            lookup = lesson.locator(".cell").first
+            field = lookup.locator("textarea")
+            field.fill(field.input_value().replace("one-entry ;", 'one-entry "red" string tally ;'))
+            lookup.get_by_role("button").click()
+            expect(lookup.locator("output")).to_contain_text("?i32.Some(1)  ?i32.None")
         challenge.locator("textarea").fill(solution)
         expect(challenge.locator("output")).to_have_attribute("data-state", "stale")
         challenge.get_by_role("button").click()
@@ -88,7 +97,7 @@ def main():
             page.close()
         server.shutdown()
         browser.close()
-    print("PASS five notebooks, case repairs, navigation, capstone, HTTP and offline")
+    print("PASS six notebooks, case repairs, navigation, capstone, HTTP and offline")
 
 
 if __name__ == "__main__":

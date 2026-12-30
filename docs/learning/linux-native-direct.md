@@ -1,6 +1,6 @@
 # What crosses a native call?
 
-A native-direct word produces two observations. The machine return value carries status and an output slot carries the kforth result. Start with the working reference backend and predict both streams. On GNU/Linux, try the same words with the machine-specific target after running the reference.
+A native-direct word produces two observations. The machine return value carries status and an output slot carries the knotforth result. Start with the working reference backend and predict both streams. On GNU/Linux, try the same words with the machine-specific target after running the reference.
 
 From the checkout root, predict the final stack for `3 4 + dup *`. Then predict the command result, exit status and both output streams when a word emits a line before returning 7.
 

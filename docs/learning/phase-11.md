@@ -1,4 +1,4 @@
-# Lessons 41–44 · Records and generic words in kforth v0.9.0
+# Lessons 41–44 · Records and generic words in knotforth v0.9.0
 
 Use a fresh REPL for each lesson. The rightmost stack item is on top.
 

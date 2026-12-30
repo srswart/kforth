@@ -32,7 +32,7 @@ Now take the checked body `1 0 / 99 +` on paper. Allow exactly three steps and c
 
 ## Can a failed build pass the benchmark?
 
-Predict the exit status for each invocation. Which implementation actually produced a checksum? The compiler override applies only to kforth.
+Predict the exit status for each invocation. Which implementation actually produced a checksum? The compiler override applies only to knotforth.
 
 ```sh
 KFORTH=/usr/bin/false python3 bench/run.py --runs 1 --no-python xorshift

@@ -1,8 +1,11 @@
-# Learn how kforth works
+# Learn how knotforth works
 
-**Start with the [live Foundations learning path](foundations.md).** Five short notebooks take you from reading a stack to building a word, testing a decision, borrowing an owner and handling a [typed result](tagged-enums.md). The bowling lab brings those skills together in a project you can compile and download.
+The language is knotforth. Its command is `kforth`, so every command in these lessons starts with that word.
+
+**Start with the [live Foundations learning path](foundations.md).** Six short notebooks take you from reading a stack to building a word, testing a decision, borrowing an owner, handling a [typed result](tagged-enums.md) and distinguishing a [missing score from zero](options.md). The bowling lab brings those skills together in a project you can compile and download.
 
 - **Build something** with the [terminal project lesson](terminal-projects.md) or [review a proposal in the cockpit](cockpit.md).
+- **Handle missing data** with [typed options and a scoreboard lookup](options.md).
 - **Explore the internals** by following the checked word in the first exercise below, then [compare the two Wasm instances](phase-17.md).
 - **Follow the development history** using the [roadmap](../roadmap.md) and the lesson archive.
 

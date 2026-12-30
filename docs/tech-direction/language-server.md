@@ -1,6 +1,6 @@
 # Local language server
 
-Launch `kforth lsp` or `kforth lsp --stdio` as a subprocess for kforth documents. Use `kforth` as the language ID. The native executable speaks JSON-RPC 2.0 over standard input and output. It opens no socket, never reads a file named by a URI and never calls a program entry point. The normal checker still evaluates bounded compile-time expressions. Diagnostics and navigation share one checked snapshot.
+Launch `kforth lsp` or `kforth lsp --stdio` as a subprocess for knotforth documents. Use `kforth` as the language ID. The native executable speaks JSON-RPC 2.0 over standard input and output. It opens no socket, never reads a file named by a URI and never calls a program entry point. The normal checker still evaluates bounded compile-time expressions. Diagnostics and navigation share one checked snapshot.
 
 ## Try a session
 
@@ -25,7 +25,7 @@ The [navigation client](../../examples/navigation.py) opens two callers, follows
 
 ## Libraries and synchronization
 
-Standalone files require no configuration. To share sources, supply kforth-specific `initializationOptions` in the initialize parameters. This example gives two callers access to one module.
+Standalone files require no configuration. To share sources, supply knotforth-specific `initializationOptions` in the initialize parameters. This example gives two callers access to one module.
 
 ```json
 {

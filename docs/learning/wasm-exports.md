@@ -1,12 +1,12 @@
 # Which bytes survive a Wasm export?
 
-A kforth signature tracks a value and its owner. For a component export, WIT describes the value that the host receives. Both Wasm compilers generate the code joining those two interfaces. Ordinary Forth stack manipulation alone cannot establish when a component host has finished reading a result.
+A knotforth signature tracks a value and its owner. For a component export, WIT describes the value that the host receives. Both Wasm compilers generate the code joining those two interfaces. Ordinary Forth stack manipulation alone cannot establish when a component host has finished reading a result.
 
 ## Predict and run
 
 Take the UTF-8 encoding of `é`. Predict the byte values on entry to `reverse-bytes`, then their order on return. Could a `String` contain that result? What does the empty body of `echo-text ( String -- String )` return?
 
-From the kforth checkout, run the [fixtures](../../tests/components/owned.kf) with Node, wasm-tools, Wasmtime and the Rust target `wasm32-unknown-unknown` installed:
+From the knotforth checkout, run the [fixtures](../../tests/components/owned.kf) with Node, wasm-tools, Wasmtime and the Rust target `wasm32-unknown-unknown` installed:
 
 ```sh
 cargo build --locked

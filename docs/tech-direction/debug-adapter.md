@@ -1,4 +1,4 @@
-# kforth debug adapter
+# knotforth debug adapter
 
 Run `kforth dap` or `kforth dap --stdio` from a [Debug Adapter Protocol](https://microsoft.github.io/debug-adapter-protocol/) client. One process serves one explicitly launched, checked interpreter run. For a terminal demonstration from a source checkout, use Python 3 and the [example client](../../examples/dap.py).
 
@@ -8,7 +8,7 @@ python3 -B examples/dap.py target/debug/kforth
 cargo test --locked --test dap
 ```
 
-[Lesson 102](../learning/phase-20.md#102--why-did-this-reference-expire) explains the trace. For Zed tasks and the extension plan see [Using kforth in Zed](zed.md).
+[Lesson 102](../learning/phase-20.md#102--why-did-this-reference-expire) explains the trace. For Zed tasks and the extension plan see [Using knotforth in Zed](zed.md).
 
 ## Connection and launch
 
@@ -31,7 +31,7 @@ A standalone file needs only `program`. For libraries provide the complete set o
 }
 ```
 
-Relative paths resolve against `cwd`. The default is the adapter's working directory. Supply at most 64 explicit library paths. The linked UTF-8 input is limited to 64 KiB. The default `stopOnEntry` is false. The adapter uses saved files. [LSP](language-server.md) edits stay in the language server. Save before launching. Use a trusted executable and trusted project. The adapter reads the files the client requests and executes checked kforth on configuration.
+Relative paths resolve against `cwd`. The default is the adapter's working directory. Supply at most 64 explicit library paths. The linked UTF-8 input is limited to 64 KiB. The default `stopOnEntry` is false. The adapter uses saved files. [LSP](language-server.md) edits stay in the language server. Save before launching. Use a trusted executable and trusted project. The adapter reads the files the client requests and executes checked knotforth on configuration.
 
 ## Breakpoints and source identity
 

@@ -55,7 +55,7 @@ Each gate in this document reads from that output:
 | `mandelbrot-par` completes | Both `KFORTH_WORKERS` lines under "mandelbrot, two workers" show a time instead of `instruction budget exceeded` |
 | Metering overhead | The same `mandelbrot-par` command and zero permits with charging enabled and disabled under the proposed policy |
 | Two-worker scaling | The `KFORTH_WORKERS=2` time against the `KFORTH_WORKERS=0` time |
-| Direct against `native` | The two kforth lines for each of the four sequential benchmarks |
+| Direct against `native` | The two knotforth lines for each of the four sequential benchmarks |
 
 Limits of the suite as it stands:
 
@@ -164,7 +164,7 @@ Add `src/optimizer/` with `optimize(words) -> Optimized`. The result reuses `Wor
 Passes, in order:
 
 1. **Constant words.** A call to a word whose body is a single `Integer` becomes that `Integer`.
-2. **Word inlining.** kforth has no recursion, so the call graph is acyclic and bottom-up inlining terminates. Inline a callee below a size threshold by renumbering its value IDs into the caller's frame and remapping branch indices. A word that is also a quotation, `execute` or `spawn` target keeps its out-of-line body. Add the call site's `prefix_len` to inlined `Depth` queries. Each inlined instruction keeps its own span and gains the call site's span, so a failure still reports the callee position followed by the call, as `kf_record_call` does now.
+2. **Word inlining.** knotforth has no recursion, so the call graph is acyclic and bottom-up inlining terminates. Inline a callee below a size threshold by renumbering its value IDs into the caller's frame and remapping branch indices. A word that is also a quotation, `execute` or `spawn` target keeps its out-of-line body. Add the call site's `prefix_len` to inlined `Depth` queries. Each inlined instruction keeps its own span and gains the call site's span, so a failure still reports the callee position followed by the call, as `kf_record_call` does now.
 3. **Folding.** Evaluate integer operations on known inputs with the same code the runtime uses, including [division.rs](../../src/runtime/division.rs). Never fold an operation that would trap: a zero divisor or an out-of-range shift count stays in place and fails at run time at its own position.
 4. **Copy elision.** For `i32` values, `Dup`, `Swap`, `Stack`, `ToReturn`, `FromReturn` and `PeekReturn` only rename. Record the alias, rewrite later uses and drop the instruction. Owners are never touched.
 5. **Dead values.** Remove an integer operation that cannot trap and whose result is unused.

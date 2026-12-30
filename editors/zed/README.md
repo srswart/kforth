@@ -1,6 +1,6 @@
-# kforth for Zed
+# knotforth for Zed
 
-Follow the [installation and walkthrough](../../docs/tech-direction/zed.md). Select this directory with **Install Dev Extension**. Zed compiles the Rust client component and fetches the pinned [Tree-sitter grammar](../tree-sitter-kforth). Only kforth performs stack and ownership checks.
+Follow the [installation and walkthrough](../../docs/tech-direction/zed.md). Select this directory with **Install Dev Extension**. Zed compiles the Rust client component and fetches the pinned [Tree-sitter grammar](../tree-sitter-kforth). Only knotforth performs stack and ownership checks.
 
 ## Developer checks
 

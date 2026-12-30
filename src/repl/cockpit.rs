@@ -45,6 +45,77 @@ pub struct Draft {
     solution: Option<synth::Update>,
 }
 
+/// A caller-owned goal assembled from the planner's editable fields.
+#[derive(Default)]
+pub struct GoalPlan {
+    pub name: String,
+    pub effect: String,
+    pub intent: String,
+    pub using: String,
+    pub examples: String,
+}
+
+impl GoalPlan {
+    pub fn declaration(&self) -> Result<String, String> {
+        if !syntax::identifier(&self.name) {
+            return Err("enter one root word name".into());
+        }
+        if self.effect.contains(['(', ')', ';'])
+            || !self.effect.split_whitespace().any(|s| s == "--")
+        {
+            return Err("enter a stack effect such as i32 -- i32, without parentheses".into());
+        }
+        let intent = self.intent.trim();
+        if intent.is_empty() || intent.contains(['\n', '\r']) || intent.contains("\"#") {
+            return Err("enter one line of intent without a raw-string terminator".into());
+        }
+        let intent = if intent.contains('"') {
+            format!("r#\"{intent}\"#")
+        } else {
+            format!("\"{intent}\"")
+        };
+        let mut text = format!("goal: {} ( {} ) {intent}", self.name, self.effect.trim());
+        if !self.using.trim().is_empty() {
+            if !self.using.split_whitespace().all(|w| {
+                syntax::identifier(w)
+                    || w.split_once("::")
+                        .is_some_and(|(m, n)| syntax::identifier(m) && syntax::identifier(n))
+            }) {
+                return Err("enter a space-separated list of allowed words".into());
+            }
+            text.push_str(&format!("\n    using: {}", self.using.trim()));
+        }
+        let examples = self.examples.trim();
+        let tokens = syntax::goals::lexemes(examples).map_err(|e| e.message)?;
+        if tokens
+            .first()
+            .is_none_or(|t| !t.value.eq_ignore_ascii_case("T{"))
+            || tokens
+                .last()
+                .is_none_or(|t| !t.value.eq_ignore_ascii_case("}T"))
+            || tokens.iter().any(|t| t.value == ";")
+        {
+            return Err("enter example assertions such as T{ 3 twice -> 6 }T".into());
+        }
+        Ok(format!("{text}\n    {examples} ;"))
+    }
+}
+
+fn verification(record: Option<(u64, [usize; 3])>) -> String {
+    use std::time::{Duration, UNIX_EPOCH};
+    let Some((seconds, [public, laws, withheld])) = record else {
+        return "no verification record".into();
+    };
+    let time = match seconds {
+        n @ 1..=253402300799 => {
+            let stamp = humantime::format_rfc3339_seconds(UNIX_EPOCH + Duration::from_secs(n));
+            format!("{} UTC", stamp.to_string().trim_end_matches('Z'))
+        }
+        _ => "time unrecorded".into(),
+    };
+    format!("{time} · {public} public examples, {withheld} withheld, {laws} laws")
+}
+
 pub struct GoalRequest {
     source: String,
     name: String,
@@ -110,6 +181,42 @@ impl Review {
             draft: None,
             trial: false,
         })
+    }
+
+    pub fn active(&self) -> &Revision {
+        if self.trial {
+            self.draft
+                .as_ref()
+                .and_then(|d| d.checked.as_ref().ok())
+                .unwrap_or(&self.saved)
+        } else {
+            &self.saved
+        }
+    }
+
+    /// Add only the reviewed declaration. Existing solutions and source stay bound to their project.
+    pub fn plan(&mut self, plan: &GoalPlan) -> Result<(), String> {
+        if self.draft.is_some() {
+            return Err("discard or save the proposal before adding a goal".into());
+        }
+        let declaration = plan.declaration()?;
+        let caller = format!("{}\n{}\n", self.project.caller(), declaration);
+        let checked = revision(
+            &self.project,
+            &caller,
+            &self.path,
+            self.solution_lock.as_deref(),
+            false,
+        )?;
+        if (self.saved.session.is_some() && checked.session.is_none())
+            || !checked.entries.iter().any(|e| {
+                e.name.eq_ignore_ascii_case(&plan.name) && e.state == "pending goal" && !e.library
+            })
+        {
+            return Err(format!("could not add goal: {}", checked.evidence));
+        }
+        self.write_caller(&caller)?;
+        self.reopen()
     }
 
     pub fn original_body(&self, entry: &Entry) -> Option<&str> {
@@ -205,9 +312,13 @@ impl Review {
             Some(&proposal.lock),
             true,
         );
+        let solved = Solutions::open(&source, Some(&proposal.lock)).map_err(|e| e.message)?;
         self.draft = Some(Draft {
             name,
-            origin: format!("model {model}"),
+            origin: format!(
+                "model {model} · {}",
+                verification(solved.review_record(&key))
+            ),
             body,
             caller: self.project.caller().into(),
             checked,
@@ -259,21 +370,30 @@ impl Review {
                 || self.unchanged(),
             )?;
         } else {
-            let file = fs::File::open(&self.path).map_err(|e| e.to_string())?;
-            file.try_lock().map_err(|e| format!("caller busy: {e}"))?;
-            let meta = fs::symlink_metadata(&self.path).map_err(|e| e.to_string())?;
-            if !meta.is_file() {
-                return Err("saving requires an ordinary caller file".into());
-            }
-            lockfile::commit_with_permissions(
-                &self.path,
-                LockMode::Update,
-                draft.caller.as_bytes(),
-                Some(meta.permissions()),
-                || self.unchanged().map_err(io::Error::other),
-            )
-            .map_err(|e| e.to_string())?;
+            self.write_caller(&draft.caller)?;
         }
+        self.reopen()
+    }
+
+    fn write_caller(&self, caller: &str) -> Result<(), String> {
+        let file = fs::File::open(&self.path).map_err(|e| e.to_string())?;
+        file.try_lock().map_err(|e| format!("caller busy: {e}"))?;
+        let meta = fs::symlink_metadata(&self.path).map_err(|e| e.to_string())?;
+        if !meta.is_file() {
+            return Err("saving requires an ordinary caller file".into());
+        }
+        lockfile::commit_with_permissions(
+            &self.path,
+            LockMode::Update,
+            caller.as_bytes(),
+            Some(meta.permissions()),
+            || self.unchanged().map_err(io::Error::other),
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    fn reopen(&mut self) -> Result<(), String> {
         *self =
             Self::open(&self.dir).map_err(|e| format!("published source; reopen failed: {e}"))?;
         Ok(())
@@ -448,9 +568,10 @@ fn revision(
                 .iter_mut()
                 .find(|e| e.name.eq_ignore_ascii_case(name))
             {
-                entry
-                    .source
-                    .push_str(&format!("\nVerified solution · {origin}"));
+                entry.source.push_str(&format!(
+                    "\nVerified solution · {}\n{origin}",
+                    verification(solutions.review_record(name))
+                ));
             }
         }
         let pending = entries.iter().filter(|e| e.state == "pending goal").count();

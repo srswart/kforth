@@ -1,6 +1,6 @@
 # Phase 14 evaluation protocol
 
-The trial measures a single small model using the kforth v0.12.0 checker and interpreter. The frozen language revision is `f5e5979`. Teaching materials at `83d0c26` include 112 public exercises and the public scorer controls. The [exact model and instructions](../../tests/evaluation/protocol.json) and [scoring code](../../tests/evaluation/score.py) are fixed before evaluating private items. Keep the entire private directory outside the repository and the served playground.
+The trial measures a single small model using the knotforth v0.12.0 checker and interpreter. The frozen language revision is `f5e5979`. Teaching materials at `83d0c26` include 112 public exercises and the public scorer controls. The [exact model and instructions](../../tests/evaluation/protocol.json) and [scoring code](../../tests/evaluation/score.py) are fixed before evaluating private items. Keep the entire private directory outside the repository and the served playground.
 
 ## Design
 

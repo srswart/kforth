@@ -1,0 +1,12 @@
+[
+  {
+    "file": "crates/kforth-arm64-runtime/src/aggregates.rs",
+    "quote": "helper!(kf_map_find_v1, map_find, id, key);",
+    "kind": "rejected",
+    "basis": "reasoned",
+    "body": "I considered allocating another mode in the existing read helper. An older runtime archive treats every mode above one as removal, so a mixed compiler and archive could silently delete a key on a shared lookup. A separate symbol makes that mismatch fail at link time.",
+    "topic": "change-safety",
+    "advance": "ADV-CHECKER-022",
+    "serves": {"advance": "ADV-CHECKER-022", "question": 4}
+  }
+]

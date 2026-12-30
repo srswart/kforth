@@ -1,0 +1,11 @@
+[
+  {
+    "file": "src/driver/provider/setup/catalog.rs",
+    "quote": "    let native = listing(agent.get(format!(\"{base}/api/v1/models\"))).and_then(|doc| {",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "On the developer laptop the compatible listing returned HTTP 200 and an empty data array. During the same session the native inventory reported two downloaded language models and one embedding, all with zero loaded instances. A successful empty compatible listing alone would have hidden both usable setup candidates.",
+    "advance": "ADV-REPL-011",
+    "serves": {"advance": "ADV-REPL-011", "question": 1}
+  }
+]

@@ -37,6 +37,7 @@ pub enum Origin<'a> {
 
 #[derive(Default)]
 pub(super) struct Budget<'a> {
+    pub(super) bindings: [Option<crate::syntax::Type>; 3],
     pub(super) instances: Vec<Word<'a>>,
     pub(super) base: usize,
     pub(super) tokens: Vec<(usize, usize)>,

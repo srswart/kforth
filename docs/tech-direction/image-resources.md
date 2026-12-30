@@ -1,6 +1,6 @@
 # Phase 5 · Live image editing with Rust bindings
 
-**kforth v0.3** · [Project brief](../project-brief.md) · [Session rules](repl-contract.md) · [ARRIVE plan](../../arrive/implementation-plan.yaml)
+**knotforth v0.3** · [Project brief](../project-brief.md) · [Session rules](repl-contract.md) · [ARRIVE plan](../../arrive/implementation-plan.yaml)
 
 Can someone on a phone apply a Rust filter to an image, define another filter at the prompt and recover from a mistake without losing the picture? Phase 5 tests this with one owned resource, six words and a canvas. The [playground](../development.md#try-an-image) works as a static site or a single offline HTML file.
 
@@ -56,7 +56,7 @@ The image words use existing postfix syntax. `Image` is a new private signature 
 | Checking | Extend [types](../../src/syntax/mod.rs) and [loan tracking](../../src/checker/loans.rs) beyond String. Preserve value IDs across shuffles and use fresh IDs for move results. Generate dictionary help from the same binding descriptions used for checking. |
 | Execution | The [interpreter](../../src/runtime/mod.rs) calls the local crate. The [Rust emitter](../../src/backend/mod.rs) embeds the same trusted, dependency-free library source as a private module only for image programs. Generated packages remain self-contained and build offline. |
 | Session | A successful host import pushes a new owner. During evaluation, use copy-on-write for the rollback snapshot. Explicit `clone` always produces independent pixels. Rejecting a candidate discards its new definitions and pixels. Releasing the last owner frees its backing storage once snapshots are gone. |
-| Wasm bridge | Extend [the session adapter](../../src/web/mod.rs) and [engine](../../web/engine.js) with bounded binary `pushImage(width, height, rgba)` and `preview()`. Return a copied pixel buffer or no image. Reacquire memory views after calls that can grow Wasm memory. Keep summaries in JSON and all raw pointers outside kforth. |
+| Wasm bridge | Extend [the session adapter](../../src/web/mod.rs) and [engine](../../web/engine.js) with bounded binary `pushImage(width, height, rgba)` and `preview()`. Return a copied pixel buffer or no image. Reacquire memory views after calls that can grow Wasm memory. Keep summaries in JSON and all raw pointers outside knotforth. |
 | Browser | Draw the highest committed image on the stack. A higher scalar leaves the image visible. Drop reveals the previous image. Clear, reset and successful runs without images blank the canvas. Never draw tentative pixels. |
 
 An automatic preview makes the canvas a view of session state. A direct draw during execution would need a way to undo that side effect. The only file access comes from an explicit browser selection. The host decodes locally, normalizes orientation and supplies RGBA bytes. A program cannot open a path or URL. The host adapter is trusted. This experiment does not establish a general capability sandbox.

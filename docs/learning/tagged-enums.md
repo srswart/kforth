@@ -7,7 +7,7 @@ cargo run --locked -- test examples/decimal-result.kf --stdlib text
 cargo run --locked -- test docs/learning/tagged-reply.kf
 ```
 
-A Forth parser can return a number and a flag. A caller then has to remember when the number is meaningful. In kforth a named enum lets a word leave one stack item whose variant determines the type of its payload.
+A Forth parser can return a number and a flag. A caller then has to remember when the number is meaningful. In knotforth a named enum lets a word leave one stack item whose variant determines the type of its payload.
 
 ```forth
 enum: Reply Count ( i32 ) Empty ( ) ;

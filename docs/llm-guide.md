@@ -1,4 +1,4 @@
-# Building applications with kforth 0.12.0
+# Building applications with knotforth 0.12.0
 
 Give a coding agent this guide, the caller named in `kforth.project`, the relevant module interfaces, and a concrete acceptance test. State the target and whether a technique matters. For example, “choose an execution token and execute it twice” rules out two direct calls that happen to give the same result.
 
@@ -37,9 +37,10 @@ Write quoted JSON as `r#"{"score":42}"#`. The closing delimiter is `"#`; backsla
 
 ## Reach for these features when the task calls for them
 
-| Need | kforth pattern |
+| Need | knotforth pattern |
 | --- | --- |
 | Structured data | `record: Point ( x i32 y i32 ) ;` defines a constructor and accessors. `3 7 Point Point.x` yields 3. Field access and unpacking (`Point.*`) have stack effects. Account for owned fields when consuming a record. |
+| Optional values | Use `?i32`, `?String` or `?T` in signatures. Wrap a value with `some` and construct absence with a typed word such as `?String.None`. Consume both cases with `MATCH WHEN Some … WHEN None … ENDMATCH`. An option inherits the copy or move rule of its payload. `M.find` takes a shared map loan and a String key and returns an option for a copyable value. |
 | Alternatives | `enum: Reply Value ( i32 ) Empty ( ) ;` declares two constructors. Consume a reply with `MATCH WHEN Reply.Value WHEN Reply.Empty 0 ENDMATCH`. Each variant must appear once. An owned payload makes the entire enum move-only. Direct Wasm currently accepts enums with copyable payloads. |
 | Reuse across types | `generic: keep ( T -- T ) ;` preserves a value, including an owner. For namespaces, use `module:` … `;module`, declare public members with `pub`, and import with `use:`. Qualify a dependency word such as `Double::scale` when names overlap. |
 | Collections and storage | The standard modules include Numeric, Text, Bytes, Sequences and Maps. For a standalone experiment, start `kforth repl --stdlib numeric`, enter `use: Numeric`, then `11 0 10 clamp` for `[ 10 ]`. Cells, variables and buffers provide explicit storage; use the actual word signatures for borrowing, indexed reads and writes. |
@@ -63,12 +64,12 @@ Enter `solve bump` for offline enumeration, or `.ai bump local` to use a configu
 
 | Target | Artifact and entry point | Build and run requirements |
 | --- | --- | --- |
-| `native` (default) | Host executable; private `: main ( -- i32 )` supplies its printed result. | kforth generates Rust and builds with Cargo and a native linker. Run the executable. |
+| `native` (default) | Host executable; private `: main ( -- i32 )` supplies its printed result. | knotforth generates Rust and builds with Cargo and a native linker. Run the executable. |
 | `wasm` | WebAssembly module for a browser or JavaScript host. Provide at least one `export :` word and call it by name. | Rust/Cargo with `wasm32-unknown-unknown`. Instantiate the module in JavaScript. |
 | `arm64-linux-direct`, `x86_64-linux-direct` | Standalone ELF commands with the portable vocabulary and the native command/probe ABI. | Use the matching AArch64 or x86-64 GNU/Linux compiler kit, glibc development files and system C toolchain. Select the same target for `build` and `test`. Check architecture-specific qualification before distributing the executable. |
 | `arm64-macos-direct` | Standalone Apple Silicon Mach-O from a private integer `main`. Supports the portable vocabulary, including specialized records and collections, execution tokens, image and checksum words, and native tasks and channels. | Build offline using the Apple Silicon kit and Apple Command Line Tools. Run the printed executable directly. The kit and emitted commands have been tested on macOS 27.3. Run assertions and seeded laws over supported words with `kforth test --project . --target arm64-macos-direct`. Add `--contracts=trap` to instrument builds. UI controls require a browser session. |
 | `wasi` | WASI Preview 1 command; same private `main` convention as native. | Rust/Cargo with `wasm32-wasip1`. Run the artifact with `wasmtime run`. |
-| `wasm-direct` | WebAssembly module emitted directly by kforth; uses the browser export convention. | The installed CLI emits this artifact without Cargo. This experimental backend supports a subset of the language. Build and test the features your application uses. |
+| `wasm-direct` | WebAssembly module emitted directly by knotforth; uses the browser export convention. | The installed CLI emits this artifact without Cargo. This experimental backend supports a subset of the language. Build and test the features your application uses. |
 
 For the scratch program above, native and WASI print 9; calling the browser export `square(4)` returns 16. These shell examples use the actual path from each build:
 
@@ -103,13 +104,13 @@ core=$(kforth build --project . --target wasm-direct) &&
   wasmtime run --invoke 'echo-text("é")' component.wasm
 ```
 
-Expect `"é"`. Use WIT `list<u8>` for a kforth `Buffer`; reversing the UTF-8 bytes of `é` produces `[169, 195]`, which is valid binary data. The component host handles allocation and post-return. For a raw core host, finish reading the result and call its `cabi_post_<word>` before the next export. Each exchanged value is bounded to 1 MiB. Owned signatures support up to 16 flat Wasm input parameters, counting two per owner and one per integer.
+Expect `"é"`. Use WIT `list<u8>` for a knotforth `Buffer`; reversing the UTF-8 bytes of `é` produces `[169, 195]`, which is valid binary data. The component host handles allocation and post-return. For a raw core host, finish reading the result and call its `cabi_post_<word>` before the next export. Each exchanged value is bounded to 1 MiB. Owned signatures support up to 16 flat Wasm input parameters, counting two per owner and one per integer.
 
 For a request handler, send the whole body to `handle ( Buffer -- Buffer )` in one call. On `wasm-direct`, an integer reader such as `status ( -- i32 ) code @` costs the same number of instructions as retained buffers grow. A possible writer still repacks all occupied named buffers on success, so sending one byte per writing call repeats that work.
 
 Standalone `native`, native-direct and `wasi` commands default to unlimited instruction steps and cumulative task starts. Use `kforth build FILE --steps=100000` for an exact small command budget. The eight-live-job limit and resource limits still apply. Limits above 100,000 use worker-local credits and can report exhaustion with credits held by other running threads. REPL submissions, tests, laws and browser exports use their existing hosted policies. [Command budgets and exact boundaries](evaluations/command-budgets.md)
 
-A compiled module with owned exports also meters execution. Each public call starts with 100,000 checked kforth instructions shared by the word and its helpers. A 1 MiB Buffer can fit the ABI even when walking its contents byte by byte would exceed that allowance. For a run of bytes, use `bspan ( &Buffer &Buffer i32 -- i32 )`. Supply the data loan, a loan on a 256-byte class table, and the starting offset. A nonzero table entry selects that byte. The result is the first unselected offset or the length at EOF. Each byte inspected uses one unit of the existing 4 MiB buffer-work allowance. For JSON whitespace select exactly bytes 9, 10, 13 and 32. Test a padded valid input and a nearby nonmember such as byte 12.
+A compiled module with owned exports also meters execution. Each public call starts with 100,000 checked knotforth instructions shared by the word and its helpers. A 1 MiB Buffer can fit the ABI even when walking its contents byte by byte would exceed that allowance. For a run of bytes, use `bspan ( &Buffer &Buffer i32 -- i32 )`. Supply the data loan, a loan on a 256-byte class table, and the starting offset. A nonzero table entry selects that byte. The result is the first unselected offset or the length at EOF. Each byte inspected uses one unit of the existing 4 MiB buffer-work allowance. For JSON whitespace select exactly bytes 9, 10, 13 and 32. Test a padded valid input and a nearby nonmember such as byte 12.
 
 ## Keep project inputs reproducible
 
@@ -119,4 +120,4 @@ For each feature, give the agent one worked example, one plausible wrong impleme
 
 ## Look up exact vocabulary
 
-For tasks using an unfamiliar feature, give the agent the relevant section from the same kforth revision as your CLI. A new project includes local copies of the [language contract](tech-direction/prototype-contract.md), [standard library reference](tech-direction/standard-library.md), and [guide to contracts, laws and goals](tech-direction/specifications-and-synthesis.md).
+For tasks using an unfamiliar feature, give the agent the relevant section from the same knotforth revision as your CLI. A new project includes local copies of the [language contract](tech-direction/prototype-contract.md), [standard library reference](tech-direction/standard-library.md), and [guide to contracts, laws and goals](tech-direction/specifications-and-synthesis.md).

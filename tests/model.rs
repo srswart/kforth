@@ -312,8 +312,14 @@ fn inspect_checks_declared_capabilities_without_a_completion() {
         .status
         .success()
     );
+    let mixed = format!(
+        "openai {base}/models other TEST_KEY\nopenai {base}/chat/completions qwen3:8b TEST_KEY"
+    );
+    let refusal = run(&["--check-access"], &mixed);
+    assert!(String::from_utf8_lossy(&refusal.stderr).contains("model trust mismatch"));
     thread::scope(|s| {
-        let child = s.spawn(|| run(&["--check-access"], &pin));
+        let pins = format!("openai {base}/chat/completions qwen3:8b TEST_KEY\r\n{pin}\r\n");
+        let child = s.spawn(move || run(&["--check-access"], &pins));
         listener.set_nonblocking(true).unwrap();
         let mut stream = (0..200)
             .find_map(|_| {

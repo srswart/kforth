@@ -1,0 +1,11 @@
+[
+  {
+    "file": "tests/cockpit_terminal.py",
+    "quote": "        expect(\"Generating twice\")",
+    "kind": "tried",
+    "basis": "observed",
+    "body": "I first waited for the HTTP request immediately after writing the profile name. The fixture timed out with the terminal still drawing the pending request. Draining the terminal through the generating status before servicing HTTP let the same replay complete.",
+    "advance": "ADV-REPL-008",
+    "serves": {"advance": "ADV-REPL-008", "question": 4}
+  }
+]
