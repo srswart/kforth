@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>kforth · Wasm comparison</title>
+<title>knotforth · Wasm comparison</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#132c33;font:16px/1.5 system-ui,sans-serif}
 main{width:min(900px,92%);margin:4vh auto}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -27,7 +27,7 @@ details pre{font-size:14px;color:inherit;margin:12px 0}footer{margin-top:20px}
 @media(max-width:690px){.grid{grid-template-columns:1fr}section{padding:16px}.row{gap:8px}.output{font-size:17px}header{font-size:14px}input{font-size:14px}}
 </style>
 <main>
-<header>kforth <span>PHASE 15 &nbsp; / &nbsp; WASM</span></header>
+<header>knotforth <span>PHASE 15 &nbsp; / &nbsp; WASM</span></header>
 <h1>Two compilers, one calculation</h1>
 <p>Change either input to run both WebAssembly modules. The bars compare the size of each complete module.</p>
 <nav aria-label="Example">
@@ -57,7 +57,7 @@ details pre{font-size:14px;color:inherit;margin:12px 0}footer{margin-top:20px}
 <div id="status" role="status"></div>
 </section>
 </div>
-<details><summary>Read the kforth source</summary><pre id="source"></pre></details>
+<details><summary>Read the knotforth source</summary><pre id="source"></pre></details>
 <details><summary>Build both versions</summary><pre id="commands"></pre>
 <p>The Rust route needs Cargo and the wasm32-unknown-unknown target. The direct route needs only the new kforth command. Both check the source before generating code.</p></details>
 <footer><small>Runs offline. Both modules were compiled when this kit was built. An independent calculation checks each answer using exact integers and signed 32-bit wrapping.</small></footer>

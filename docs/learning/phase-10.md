@@ -1,4 +1,4 @@
-# Lessons 37–40 · Compile-time programming in kforth v0.8.0
+# Lessons 37–40 · Compile-time programming in knotforth v0.8.0
 
 Use a fresh REPL for each lesson. Enter one line at a time. The rightmost item is the top of the stack.
 

@@ -1,12 +1,14 @@
-# kforth
+# knotforth
 
-kforth is a Forth-inspired language with checked stack effects, ownership and borrowing. Try a definition in the REPL, check a file, or compile it for your computer, browser WebAssembly or WASI.
+knotforth is a Forth-inspired language with checked stack effects, ownership and borrowing. Try a definition in the REPL, check a file, or compile it for your computer, browser WebAssembly or WASI.
+
+The command, file names and environment variables keep the short form: you run `kforth`, lock a project in `kforth.lock` and set `KFORTH_*` variables.
 
 New to stack programming? Work through the [live Foundations notebooks](docs/learning/foundations.md), then build and download a bowling word as WebAssembly.
 
 ## Install
 
-**Binary kit.** Open [kforth builds](https://github.com/srswart/freecast/actions/workflows/kforth.yml), choose a successful `master` push with installer artifacts, then download the ZIP for your operating system and CPU. Extract the entire archive. Open **`phase-15.html`** for the interactive Wasm comparison or `kforth.html` for the offline REPL. For the terminal, open a shell in the extracted folder. The installer needs Python 3.10 or newer. The bundled command can run `repl`, `check` and `build --target wasm-direct` without Rust.
+**Binary kit.** Open [knotforth builds](https://github.com/srswart/freecast/actions/workflows/kforth.yml), choose a successful `master` push with installer artifacts, then download the ZIP for your operating system and CPU. Extract the entire archive. Open **`phase-15.html`** for the interactive Wasm comparison or `kforth.html` for the offline REPL. For the terminal, open a shell in the extracted folder. The installer needs Python 3.10 or newer. The bundled command can run `repl`, `check` and `build --target wasm-direct` without Rust.
 
 **Source install.** Download the [master ZIP](https://github.com/srswart/freecast/archive/refs/heads/master.zip) or clone the repository. Extract it and open the folder containing `install.py` and `Cargo.toml`. Install Python 3.10 or newer, [stable Rust and Cargo](https://rustup.rs/) and a native linker. On macOS, install the Xcode Command Line Tools. On Windows, use the Visual Studio C++ build tools suggested by rustup. The first build fetches the locked dependencies.
 
@@ -127,7 +129,7 @@ Run `kforth test examples/assertions.kf` from a source checkout. Expect `15 pass
 test: squares T{ 7 square -> 49 }T T{ 1 0 / -> trap }T ;
 ```
 
-Each side starts with empty stacks. Tests discard changes to the running session. See the [five runners](docs/development.md#run-kforth-tests) and [Lessons 104–110](docs/learning/phase-20a.md).
+Each side starts with empty stacks. Tests discard changes to the running session. See the [five runners](docs/development.md#run-knotforth-tests) and [Lessons 104–110](docs/learning/phase-20a.md).
 
 ## Check a contract
 
@@ -151,7 +153,7 @@ In the binary kit, try `kforth check math.kf`. In a source checkout use `kforth 
 kforth build math.kf
 ```
 
-Run the executable at the printed path to get `49`. Run builds from a writable project folder. The native, `wasm` and `wasi` targets require stable Rust, Cargo and the appropriate linker. For programs using the CRC binding, first run `cargo fetch --locked` from a matching kforth source checkout to populate Cargo's offline cache.
+Run the executable at the printed path to get `49`. Run builds from a writable project folder. The native, `wasm` and `wasi` targets require stable Rust, Cargo and the appropriate linker. For programs using the CRC binding, first run `cargo fetch --locked` from a matching knotforth source checkout to populate Cargo's offline cache.
 
 For Rust-backed WebAssembly builds install the requested targets once.
 
@@ -191,7 +193,7 @@ From a source checkout, inspect the three [library manifests](docs/tech-directio
 cargo run --locked --example inspect_package -- examples/library/base.kfp examples/library/double.kfp examples/library/triple.kfp
 ```
 
-Look for `scale-double 1.0.0` and `public Double from double.kf`. The package name identifies the dependency. In kforth, write `use: Double` and `4 Double::scale` to get 8. The inspector checks the files you supply. [Lesson 93](docs/learning/phase-19.md) shows how to run them with the existing `--lib` option.
+Look for `scale-double 1.0.0` and `public Double from double.kf`. The package name identifies the dependency. In knotforth, write `use: Double` and `4 Double::scale` to get 8. The inspector checks the files you supply. [Lesson 93](docs/learning/phase-19.md) shows how to run them with the existing `--lib` option.
 
 ### Verify a package lock
 
@@ -246,7 +248,7 @@ The command prints 49. From a checkout, use `examples/math.kf`. Both targets als
 
 ## Try direct WebAssembly generation
 
-A Wasm backend turns checked kforth code into a `.wasm` file. The `wasm` route generates Rust and runs Cargo. The `wasm-direct` route writes the module inside kforth with no external compiler. Both can run locally in a browser or Node. Neither requires a cloud service.
+A Wasm backend turns checked knotforth code into a `.wasm` file. The `wasm` route generates Rust and runs Cargo. The `wasm-direct` route writes the module inside knotforth with no external compiler. Both can run locally in a browser or Node. Neither requires a cloud service.
 
 Open `phase-15.html` in a recent [binary kit](https://github.com/srswart/freecast/actions/workflows/kforth.yml). Change the inputs or select **Signed division** and **Zero divisor**. Both modules run locally in the browser.
 

@@ -47,7 +47,7 @@ The range fixture passed 20 assertions on each runner. The terminal test opened 
 
 ## Compare with the application
 
-Consumer checkout `../083-wasm-test` at `3f84c43`. Run from the kforth checkout. This builds a temporary caller containing the application's original examples and laws plus one handwritten assertion. It calls the real scorer once for the impossible second roll and observes both its reply and status.
+Consumer checkout `../083-wasm-test` at `3f84c43`. Run from the knotforth checkout. This builds a temporary caller containing the application's original examples and laws plus one handwritten assertion. It calls the real scorer once for the impossible second roll and observes both its reply and status.
 
 ```sh
 work=$(mktemp -d)
@@ -66,7 +66,7 @@ for target in native wasm wasi wasm-direct; do
 done
 ```
 
-All five runners reported **130 passed, 0 failed**, including the original generated checks and the exact reply comparison. This exercises kforth’s handler. The HTTP adapter’s oversized-body and read-error branches, universal trap freedom, and instance reuse under `wash dev` remain separate questions.
+All five runners reported **130 passed, 0 failed**, including the original generated checks and the exact reply comparison. This exercises knotforth’s handler. The HTTP adapter’s oversized-body and read-error branches, universal trap freedom, and instance reuse under `wash dev` remain separate questions.
 
 In a scratch project with `stdlib/bytes.kf` inlined before the consumer, the cockpit ran `r#"{"rolls":[7,4]}"# string from-text handle => utf8 {"error":"too_many_pins","roll":0}`. The deliberately wrong expectation produced **FAIL at byte 32**, expected 48 (the digit 0), actual 49 (the digit 1). A separate raw literal containing an actual zero byte also preserved that byte through conversion on all five runners.
 

@@ -32,7 +32,7 @@ The checker can distinguish an i32 from a borrowed string. All three arguments h
 
 ### Exercise
 
-Write two words. `percent` clamps a signed input to 0 through 100. `valid?` returns the kforth flag for an input already in that range. Each has effect `( i32 -- i32 )`. Try −2, 0, 50, 100 and 101. Now insert `rot` just before each library call. Which tests still pass?
+Write two words. `percent` clamps a signed input to 0 through 100. `valid?` returns the knotforth flag for an input already in that range. Each has effect `( i32 -- i32 )`. Try −2, 0, 50, 100 and 101. Now insert `rot` just before each library call. Which tests still pass?
 
 <details>
 <summary>Run the solution and test the mistake</summary>
@@ -144,7 +144,7 @@ The rightmost item is on top. Braces show the live contents here. The terminal s
 | `swap & len` | `99 7 {3} 1` | A shared loan reads the new length and ends. |
 | `nip` | `99 7 1` | The sequence and the remaining 3 are discarded. |
 
-The Rust analogy is calling `pop` through `&mut Vec<T>`. Rust returns `Option<T>`. Here an empty pop fails the submission. In a Forth that stores cells by address you might retain a pointer into the old last slot. In kforth a later push can reuse that space, so the checker lets you take a value out or copy an eligible one. It never hands out that address.
+The Rust analogy is calling `pop` through `&mut Vec<T>`. Rust returns `Option<T>`. Here an empty pop fails the submission. In a Forth that stores cells by address you might retain a pointer into the old last slot. In knotforth a later push can reuse that space, so the checker lets you take a value out or copy an eligible one. It never hands out that address.
 
 </details>
 

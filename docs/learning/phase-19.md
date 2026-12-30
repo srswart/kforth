@@ -122,7 +122,7 @@ cargo run --quiet --locked --example lock_packages -- update lock-lab/kforth.loc
 cargo run --quiet --locked --example lock_packages -- locked lock-lab/kforth.lock scale-double,scale-triple lock-lab/base.kfp lock-lab/double.kfp lock-lab/triple.kfp
 ```
 
-Cargo's `--locked` protects Rust dependencies. The operation after `--` controls the kforth lock.
+Cargo's `--locked` protects Rust dependencies. The operation after `--` controls the knotforth lock.
 
 </details>
 
@@ -163,7 +163,7 @@ cp examples/library/kforth.lock "$lab/"
 
 The inspector prints three lines, `scale-base 1.0.0`, `scale-double 1.0.0` and `scale-triple 1.0.0`. It needs no checkout or cache. Supply your own trusted lock, here copied from the checkout before packing.
 
-The reader verifies exact bytes, package ownership and visible imports. It never executes a word. A host can hand the assembled source to kforth for stack, type and ownership checks before execution. Unlike a Forth session that loads a file into the current dictionary as it reads, this reader builds a separate project first.
+The reader verifies exact bytes, package ownership and visible imports. It never executes a word. A host can hand the assembled source to knotforth for stack, type and ownership checks before execution. Unlike a Forth session that loads a file into the current dictionary as it reads, this reader builds a separate project first.
 
 ### Trace the caller
 
@@ -222,7 +222,7 @@ Read the [format](../tech-direction/packages.md#portable-offline-bundles) and [r
 
 ### Build two projects
 
-Use a POSIX shell from the checkout root. Start with `cargo build --locked` and use the executable below. If you have installed this version of kforth, start from the extracted kit and replace the first line below with `kf=kforth`.
+Use a POSIX shell from the checkout root. Start with `cargo build --locked` and use the executable below. If you have installed this version of knotforth, start from the extracted kit and replace the first line below with `kf=kforth`.
 
 ```sh
 kf="$PWD/target/debug/kforth"
@@ -296,7 +296,7 @@ cp shared/base.kf saved.kf
 printf '\n' >> shared/base.kf
 ```
 
-In the open kforth terminal, try the following lines.
+In the open knotforth terminal, try the following lines.
 
 ```forth
 .reload
@@ -311,7 +311,7 @@ use: Base
 
 The reload sees a stale dependency lock and keeps the previous project. The first `.s` still shows `[ 7 ]`. The earlier definition of `difference` gives `[ 7, 4 ]`. Importing Base directly fails because `--dependency` supplied it only to the two roots. The final stack stays `[ 7, 4 ]`.
 
-Run `cp saved.kf shared/base.kf` in the second shell and enter `.reload` in kforth. Success replaces the dictionary and clears the stack. Only use `project update` if you intend to accept new dependency bytes. For a scripted reproduction, run `cargo test --locked --test projects a_stale_lock`.
+Run `cp saved.kf shared/base.kf` in the second shell and enter `.reload` in knotforth. Success replaces the dictionary and clears the stack. Only use `project update` if you intend to accept new dependency bytes. For a scripted reproduction, run `cargo test --locked --test projects a_stale_lock`.
 
 </details>
 

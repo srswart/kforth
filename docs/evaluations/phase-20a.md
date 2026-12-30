@@ -25,7 +25,7 @@ The terminal and browser each kept 42 and the original cell value 7 after a succ
 
 ## Reproduce
 
-Use the [tool and runner setup](../development.md#run-kforth-tests). Run from the repository root.
+Use the [tool and runner setup](../development.md#run-knotforth-tests). Run from the repository root.
 
 ```sh
 cargo fmt --all --check

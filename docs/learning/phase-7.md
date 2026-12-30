@@ -1,4 +1,4 @@
-# Lessons 25–28 · Typed storage in kforth v0.5.0
+# Lessons 25–28 · Typed storage in knotforth v0.5.0
 
 Start a fresh `cargo run --locked -- repl` session or press **Reset session** in the playground before each lesson. Enter one line per submission. Predict what happens before opening the answers. The rightmost item is on top.
 
@@ -24,7 +24,7 @@ Predict the last two integers. Try `3 bonus !`. Can you see the difference betwe
 | `!` | empty | 10 |
 | `total @ bonus` | 10, 7 | 10 |
 
-The [parser](../../src/syntax/mod.rs) recognizes a literal, a declaration keyword and a name at the start of an entry. The [checker](../../src/checker/mod.rs) gives `total` the output type `Cell<i32>`. Both copies identify one location. The runtime stores the new number exactly once. The constant pushes a plain `i32`. At `!` that number cannot serve as a location, even if it happens to match a slot index. Traditional Forth address arithmetic cannot construct a kforth cell.
+The [parser](../../src/syntax/mod.rs) recognizes a literal, a declaration keyword and a name at the start of an entry. The [checker](../../src/checker/mod.rs) gives `total` the output type `Cell<i32>`. Both copies identify one location. The runtime stores the new number exactly once. The constant pushes a plain `i32`. At `!` that number cannot serve as a location, even if it happens to match a slot index. Traditional Forth address arithmetic cannot construct a knotforth cell.
 
 `see total` shows the original `3 variable total` even after the write. Use `total @` to get 10. Try `cargo test --test storage integer_cells`.
 

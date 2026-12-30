@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>kforth · Playground</title>
+  <title>knotforth · Playground</title>
   <link rel="icon" href="./mark.svg">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
   <header>
-    <div class="brand"><img src="./mark.svg" width="34" height="34" alt="">kforth</div>
+    <div class="brand"><img src="./mark.svg" width="34" height="34" alt="">knotforth</div>
     <span class="slash">/</span><span class="place">Playground</span>
     <span id="status" role="status">Loading Wasm</span>
     <button id="guide"><i data-icon="book"></i>Guide</button>
@@ -37,7 +37,7 @@
       <div class="code">
         <div id="highlight" aria-hidden="true"></div>
         <div id="numbers" aria-hidden="true"></div>
-        <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="kforth editor" wrap="off"></textarea>
+        <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="knotforth editor" wrap="off"></textarea>
       </div>
       <div id="build" role="status" aria-atomic="true" hidden></div>
       <template id="export-template">
@@ -65,7 +65,7 @@
       </div>
       <div id="log" role="log" aria-label="Console output">
         <div class="welcome">
-          <b>kforth <span id="version"></span></b> <span>·</span> Interactive session
+          <b>knotforth <span id="version"></span></b> <span>·</span> Interactive session
           <p>Type <code>help</code> for commands or try a snippet</p>
           <div class="snippets">
             <button disabled>3 4 +</button>
@@ -76,7 +76,7 @@
       </div>
       <form id="prompt">
         <label for="command" id="prefix">❯</label>
-        <input id="command" placeholder="Enter kforth code…" spellcheck="false" autocomplete="off" aria-label="Console input" autocapitalize="off" disabled>
+        <input id="command" placeholder="Enter knotforth code…" spellcheck="false" autocomplete="off" aria-label="Console input" autocapitalize="off" disabled>
         <button type="submit" class="icon" title="Submit (Enter)" aria-label="Submit" disabled><i data-icon="enter"></i></button>
       </form>
     </section>

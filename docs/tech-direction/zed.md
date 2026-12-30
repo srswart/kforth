@@ -1,6 +1,6 @@
-# Using kforth in Zed
+# Using knotforth in Zed
 
-Zed is the first supported kforth editor. Install the [development extension](../../editors/zed) from a source checkout. It is not published in the extension catalog. The Rust extension runs as a Wasm component inside Zed. It starts the native `kforth` command for diagnostics and, on explicit request, interpreter debugging.
+Zed is the first supported knotforth editor. Install the [development extension](../../editors/zed) from a source checkout. It is not published in the extension catalog. The Rust extension runs as a Wasm component inside Zed. It starts the native `kforth` command for diagnostics and, on explicit request, interpreter debugging.
 
 ## Install on your laptop
 
@@ -45,7 +45,7 @@ The local grammar recognizes law signatures. The development extension keeps its
 
 ## Inspect a goal
 
-With the local Phase 20C build, [solve the sample](../development.md#solve-a-goal-offline). Open both `goal.kf` and its sibling `kforth.solve.lock` in Zed. Make sure both use the kforth language server. Reopen the lock after an external solve if the editor still has old text. The server works from the documents the editor sends it. A project lock stored away from the source URI will not attach automatically.
+With the local Phase 20C build, [solve the sample](../development.md#solve-a-goal-offline). Open both `goal.kf` and its sibling `kforth.solve.lock` in Zed. Make sure both use the knotforth language server. Reopen the lock after an external solve if the editor still has old text. The server works from the documents the editor sends it. A project lock stored away from the source URI will not attach automatically.
 
 Hover over `limit` in `clamp` to inspect provenance. Go to Definition can offer the specification and saved body. Changing an example or corrupting the lock removes the body location. Restoring both documents restores it. Passive analysis checks the specification, vocabulary and body statically. Choose **Run kforth tests and laws** to verify behavior. No edit triggers a search.
 
@@ -83,7 +83,7 @@ For debugging, add a matching entry to `.zed/debug.json`. Use the same library s
 - **Grammar fetch denied.** Ensure Git can read `https://github.com/srswart/freecast.git` over HTTPS. For local development you can copy the extension directory elsewhere and set only `[grammars.kforth].repository` in the copy to a `file:///` URL for your local Git checkout containing the pinned commit. Keep `rev` and `path` unchanged. This was the local checkout used for the Linux walkthrough.
 - **Highlighting without diagnostics.** Check worktree trust, the server log and the installed executable. From the checkout run `python3 -B examples/lsp.py`, `python3 -B examples/navigation.py` and `python3 -B examples/dap.py`. Each starts a real client and exits. The server commands alone wait for protocol messages.
 - **A fast stop appears to be running.** Update the CLI as well as the extension. Zed 1.33 can handle a resume reply after processing the next stop. For clients identifying as `zed` the adapter allows 25 ms between that reply and an immediate new stop. This timing workaround does not synchronize the two processes under arbitrary load.
-- **Update or uninstall.** Rebuild the development extension after pulling changes and rerun `python3 install.py --zed` to update the CLI. To remove editor support, uninstall the kforth dev extension in Zed. Remove any optional settings and tasks you copied. The CLI remains usable. Remove it separately with `python3 install.py --uninstall` using the original `--prefix` if applicable.
+- **Update or uninstall.** Rebuild the development extension after pulling changes and rerun `python3 install.py --zed` to update the CLI. To remove editor support, uninstall the knotforth dev extension in Zed. Remove any optional settings and tasks you copied. The CLI remains usable. Remove it separately with `python3 install.py --uninstall` using the original `--prefix` if applicable.
 
 ## Optional terminal tasks
 

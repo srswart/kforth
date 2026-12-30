@@ -1,4 +1,4 @@
-# Evaluate a kforth answer
+# Evaluate a knotforth answer
 
 Use Python 3.12 from the repository root. The evaluator runs the import-free v0.12.0 browser interpreter from `f5e5979` directly in Wasmtime. The [development guide](../../docs/development.md#browser-playground) covers Rust setup.
 
@@ -32,7 +32,7 @@ No candidate is executed as Python, sent to a shell or built by Cargo. Wasm cann
 | Source | 4,096 UTF-8 bytes |
 | Linear memory | 32 MiB per instance |
 | Execution | 12 million Wasmtime fuel units and a two-second epoch deadline |
-| Program text output | 8,192 bytes under the kforth session rules |
+| Program text output | 8,192 bytes under the knotforth session rules |
 | Entire JSON response | 256 KiB |
 
 A budget timeout fails the attempt. Unexpected traps, broken controls, invalid records, incomplete logs and mismatched hashes invalidate replay. A missing completion returned as an empty string counts as a failed attempt. An inference exception stops collection. Never compute a headline score from a partial log.

@@ -11,7 +11,7 @@ Use the [comparison runner](../../tests/evaluation/compare.py) at `d6f5292`. Sco
 | Qwen3-0.6B | Phase 14 system message | Same message plus 11 worked examples |
 | Qwen3-1.7B | Phase 14 system message | Same message plus the same 11 examples |
 
-The reference already contains a short glossary and one definition. The [extra material](../../tests/evaluation/primer.json) shows stack traces, all six diagnosis labels, one repair and code examples. kforth checks each example before a run. Only the system message grows. This measures the combined effect of those examples, their presentation and the extra context. It cannot isolate which example matters or how much extra text alone helps.
+The reference already contains a short glossary and one definition. The [extra material](../../tests/evaluation/primer.json) shows stack traces, all six diagnosis labels, one repair and code examples. knotforth checks each example before a run. Only the system message grows. This measures the combined effect of those examples, their presentation and the extra context. It cannot isolate which example matters or how much extra text alone helps.
 
 Both are Unsloth Q4_K_M GGUF checkpoints using non-thinking ChatML, greedy decoding, repeat penalty 1, seed 14, CPU with four threads and llama-cpp-python 0.3.16. Context is 2,048 tokens with at most 128 generated. The [settings](../../tests/evaluation/comparison.json) pin the larger checkpoint and the original protocol pins the smaller one. A public setup check asked both loaded models about `1 3 +`. No private task was used to choose examples or settings.
 

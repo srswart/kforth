@@ -21,7 +21,7 @@ How many bytes does `len` count? Does the failed calculation leave its operands 
 
 ## Experiment B
 
-**What is a precondition worth?** A Forth effect traditionally describes stack use. kforth checks the types, yet this signature cannot express which bound is smaller.
+**What is a precondition worth?** A Forth effect traditionally describes stack use. knotforth checks the types, yet this signature cannot express which bound is smaller.
 
 ```forth
 : limit ( i32 i32 i32 -- i32 ) >r max r> min ;

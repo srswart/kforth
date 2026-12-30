@@ -1,4 +1,4 @@
-# Feature brief · The kforth developer cockpit
+# Feature brief · The knotforth developer cockpit
 
 **Available locally.** In the terminal cockpit a developer can plan a word, generate a proposal with a selected profile, compare the body against examples, and try it at a persistent project prompt. The [guided walkthrough](learning/cockpit.md#plan-and-implement-your-first-word) goes from an empty plan to a saved implementation. [Technical design](tech-direction/developer-cockpit-tech-design.md)
 
@@ -6,7 +6,7 @@
 
 “I asked an AI to change how scoring works. Which word did it change? Why does the new version accept this roll? What will my teammate get when they open the project?”
 
-A kforth application grows by giving small operations names, then using those words to define larger ones. Its vocabulary is a natural way into an unfamiliar project. The cockpit should let a developer start at a domain word such as `roll`, see its purpose and stack effect, follow its callers or ingredients, and run an example without losing their place. This serves the person learning a codebase as much as the author reviewing a model’s work.
+A knotforth application grows by giving small operations names, then using those words to define larger ones. Its vocabulary is a natural way into an unfamiliar project. The cockpit should let a developer start at a domain word such as `roll`, see its purpose and stack effect, follow its callers or ingredients, and run an example without losing their place. This serves the person learning a codebase as much as the author reviewing a model’s work.
 
 ## What it feels like to use
 

@@ -191,7 +191,7 @@ export function setupLearningPath(
     );
     for (const [n, cell] of lesson.cells.entries())
       panel.append(activity(lesson, cell, n, pass));
-    panel.append(disclosure("Inside kforth", lesson.inside));
+    panel.append(disclosure("Inside knotforth", lesson.inside));
     const next = lessons[i + 1];
     panel.append(
       link(
@@ -227,7 +227,7 @@ export function setupLearningPath(
     const title = (isBowling ? bowling : isIndex ? index : panel).querySelector(
       "h1",
     );
-    document.title = title.textContent.trim() + " · kforth";
+    document.title = title.textContent.trim() + " · knotforth";
     if (active || hash) {
       // Existing capstone cell fragments remain valid direct links.
       const fragment =

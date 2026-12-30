@@ -20,7 +20,7 @@ OpenAI Chat Completions and Anthropic Messages have stub coverage. OpenAI also h
 
 **Local pilot.** On 48 synthetic goals split evenly across arithmetic, ownership and structured programs, enumeration solved 24. Qwen3-0.6B and Qwen3-1.7B each solved 0/48 alone and 24/48 when called after enumeration. Five of the 29 accepted bodies failed separate oracle tests (17.2%). Fallback stops at acceptance, so neither model saw those five. All 336 observed runs replayed exactly. The hosted trials below used different goals. [Local pilot results](phase-20d.md)
 
-**Public OpenAI controls.** Each goal ran once in single-attempt mode and separately with repair enabled. A behavioral solve required acceptance by kforth and correct outputs on the separate scoring cases. GPT-4.1 used `gpt-4.1-2025-04-14` at temperature zero. GPT-5.5 used `gpt-5.5-2026-04-23` with low reasoning effort and omitted temperature.
+**Public OpenAI controls.** Each goal ran once in single-attempt mode and separately with repair enabled. A behavioral solve required acceptance by knotforth and correct outputs on the separate scoring cases. GPT-4.1 used `gpt-4.1-2025-04-14` at temperature zero. GPT-5.5 used `gpt-5.5-2026-04-23` with low reasoning effort and omitted temperature.
 
 | Public goals | Snapshot | Output cap | Single attempt | Repair enabled |
 | --- | --- | ---: | --- | --- |

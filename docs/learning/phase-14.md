@@ -1,6 +1,6 @@
-# Lessons 59–62 · Measuring kforth understanding
+# Lessons 59–62 · Measuring knotforth understanding
 
-The following are public examples. Try them in a fresh kforth v0.12.0 session. The private tasks are reserved for the model trial.
+The following are public examples. Try them in a fresh knotforth v0.12.0 session. The private tasks are reserved for the model trial.
 
 ## 59 · A passing checker and a wrong word
 
@@ -46,13 +46,13 @@ The failing submission emits zero bytes and leaves `[77]`. The read gives `[77,4
 sample & >r drop r> width
 ```
 
-The image is an owner. `&` adds a shared reference. After `>r` the data stack shows only the owner, but the return stack holds its reference. In a traditional Forth the programmer must track what remains live. kforth checks the loan across both stacks.
+The image is an owner. `&` adds a shared reference. After `>r` the data stack shows only the owner, but the return stack holds its reference. In a traditional Forth the programmer must track what remains live. knotforth checks the loan across both stacks.
 
 **Exercise.** Predict the first rejected word and category. Replace `drop` with `dup`, then test `sample dup` in isolation. Finally try `sample & >r r> width nip`. Which change actually fixes the program?
 
 <details><summary>Answer and evidence</summary>
 
-The first `drop` tries to destroy a borrowed owner. That is a loan conflict. With `dup`, kforth reports “cannot duplicate a borrowed Image”. The saved reference is still live, so this also scores as a loan conflict. In `sample dup` the loan is absent. The checker now rejects a copy of an owner. Restoring the reference lets `width` consume it. The stack becomes `[Image,256]`. Now `nip` can remove the owner and leave 256. Compare public exercise D9 with the diagnostic controls in [controls.json](../../tests/evaluation/controls.json).
+The first `drop` tries to destroy a borrowed owner. That is a loan conflict. With `dup`, knotforth reports “cannot duplicate a borrowed Image”. The saved reference is still live, so this also scores as a loan conflict. In `sample dup` the loan is absent. The checker now rejects a copy of an owner. Restoring the reference lets `width` consume it. The stack becomes `[Image,256]`. Now `nip` can remove the owner and leave 256. Compare public exercise D9 with the diagnostic controls in [controls.json](../../tests/evaluation/controls.json).
 
 </details>
 

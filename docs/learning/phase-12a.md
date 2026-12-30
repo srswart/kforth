@@ -4,7 +4,7 @@ Use the terminal or browser prompt for each example. Start with an empty session
 
 ## 49 · Which word could run?
 
-A traditional Forth execution token tells an interpreter where to jump. kforth also checks its stack effect. A worker needs another guarantee. Following its calls must never reach the parent’s mutable state.
+A traditional Forth execution token tells an interpreter where to jump. knotforth also checks its stack effect. A worker needs another guarantee. Following its calls must never reach the parent’s mutable state.
 
 ```forth
 3 variable x

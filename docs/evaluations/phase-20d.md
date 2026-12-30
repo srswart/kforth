@@ -1,6 +1,6 @@
 # Phase 20D · Do model proposals improve on local search?
 
-**Hold Phase 20E.** On 48 synthetic problems, enumeration solved 24. Neither local model solved an additional problem. More importantly, five of the 29 bodies that kforth accepted failed separate tests. A successful check tells us what the supplied evidence covers. It cannot replace an independent test of intent.
+**Hold Phase 20E.** On 48 synthetic problems, enumeration solved 24. Neither local model solved an additional problem. More importantly, five of the 29 bodies that knotforth accepted failed separate tests. A successful check tells us what the supplied evidence covers. It cannot replace an independent test of intent.
 
 The formal decision is **indeterminate**. The primary hosted condition has no observations and the pilot tests were assistant-authored. This pilot tests the machinery and identifies failure modes. It provides no measurement of OpenAI performance.
 

@@ -1,6 +1,6 @@
 # Foundations · Worked traces
 
-Try the [live exercises](foundations.md) first. Each challenge uses the real kforth checker and executable assertions.
+Try the [live exercises](foundations.md) first. Each challenge uses the real knotforth checker and executable assertions.
 
 1. **Read the stack.** With price 3 and payment 10 the till supplies [3, 10]. Subtraction alone gives −7. Insert `swap` first to obtain [10, 3], then subtract to get 7. Exact payment gives zero with either body. Predict which mistake a test with equal operands would miss.
 2. **Factor a word.** Three tickets at four coins cost 12. Apply the fee afterward, giving 14. The repair is `: checkout ( i32 -- i32 ) ticket-price 2 + ;`. With a receipt number of 99 below two tickets, the complete result is [99, 10]. Predict the result of moving `2 +` ahead of the call.

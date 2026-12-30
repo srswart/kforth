@@ -87,7 +87,7 @@ def build():
     standalone(module)
     # The standalone playground travels on its own. The static edition has the course beside it.
     index.write_text(index.read_text(encoding="utf-8").replace(
-        "<!--learning-path-->", '<p>New to kforth? <a href="./learn.html">Open the live learning path</a>.</p>'),
+        "<!--learning-path-->", '<p>New to knotforth? <a href="./learn.html">Open the live learning path</a>.</p>'),
         encoding="utf-8")
     standalone(module, "notebook", "notebook", "notebook", "kforth-notebook")
     standalone(module, "learn", "notebook", "notebook", "kforth-learn")

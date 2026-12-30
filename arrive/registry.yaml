@@ -2,7 +2,7 @@
 registry:
   repo_id: 081-freecast
   name: "081 Freecast"
-  description: "kforth prototype for compiling typed, ownership-aware Forth programs to native, WebAssembly and WASI"
+  description: "knotforth prototype for compiling typed, ownership-aware Forth programs to native, WebAssembly and WASI"
 
 # Optional org placement for fleet/portfolio rollups (ARRIVE Adoption Intelligence,
 # TD-INSIGHT-009). Aggregate / team-level only — never per-developer. All fields

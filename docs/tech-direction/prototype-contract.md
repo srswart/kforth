@@ -1,4 +1,4 @@
-# kforth v0.12.0 prototype contract
+# knotforth v0.12.0 prototype contract
 
 The [math](../../examples/math.kf) and [text](../../examples/text.kf) programs below are acceptance fixtures for the [solution intent](../solution-intent.md). The [host suite](../../tests/hosts.py) runs both on all three targets.
 
@@ -30,7 +30,7 @@ A named `test:` block contains one or more `T{ actual -> expected }T` assertions
 
 Each expression starts with empty data and return stacks. Finish with the same number of integers on each side, including zero. End every loan, restore saved values and consume all owners. Compare from the bottom of the stack to the top. A single `trap` in place of the expectation requires a runtime failure on the left, including exhaustion of the guest instruction budget. It cannot hide a checking error. A trap while computing an ordinary expectation always fails.
 
-`kforth check` validates test declarations. `kforth build` leaves them and test-only helpers out of the result. `kforth test` runs them and discards changes after each side. See the [example suite](../../examples/assertions.kf), [command guide](../development.md#run-kforth-tests) and [prompt rules](repl-contract.md#testing-a-session).
+`kforth check` validates test declarations. `kforth build` leaves them and test-only helpers out of the result. `kforth test` runs them and discards changes after each side. See the [example suite](../../examples/assertions.kf), [command guide](../development.md#run-knotforth-tests) and [prompt rules](repl-contract.md#testing-a-session).
 
 ## Contracts and laws
 
@@ -97,7 +97,7 @@ The UTF-8 root file and any [explicit library files](#phase-12-modules-and-libra
 
 ### Phase 6A names and comments
 
-- Word lookup, type names, commands and `export` ignore ASCII case. The dictionary, source diagnostics, text literals and Wasm export names retain their spelling. For example, call `2-Times?` as `2-times?` in kforth and as `exports["2-Times?"](7)` in JavaScript.
+- Word lookup, type names, commands and `export` ignore ASCII case. The dictionary, source diagnostics, text literals and Wasm export names retain their spelling. For example, call `2-Times?` as `2-times?` in knotforth and as `exports["2-Times?"](7)` in JavaScript.
 - Names consist of printable ASCII characters excluding whitespace, `:`, `;`, `(`, `)`, `"` and `\`. The delimiter `--` and signed decimal tokens are unavailable as names. A sign followed only by digits or a sequence of digits must fit i32. Thus `-2` is a number and `-rot`, `2dup`, `2*` and `positive?` are words. Double quotes enclose single-line UTF-8 strings without escapes. The opt-in raw form `r#"{"key":1}"#` allows interior quotes and ends at the first `"#`.
 - At a token boundary, `\` skips the rest of the line. A parenthesized comment ends at the first `)`, may span lines and does not nest. Inside a string both markers are literal. The first `(` after a definition name opens its mandatory checked signature. Put explanatory comments before the definition or after the signature.
 - **Upgrade from v0.3** — Rename words that differ only by case or collide with new built-ins. Mixed tokens like `2abc` are now names. An unknown one fails lookup. An overflowing decimal still fails parsing.
@@ -403,7 +403,7 @@ kforth build examples/text.kf --target wasi
 | Target | Build output | Execution oracle |
 | --- | --- | --- |
 | Native host | Binary for the default Rust target | Run it. Require exit 0 and stdout `49` followed by a newline. |
-| Browser (`wasm-direct`) | Import-free `program.wasm` emitted inside kforth | Use the same exports and check the [work limits](../evaluations/phase-16.md#where-the-answers-differ). |
+| Browser (`wasm-direct`) | Import-free `program.wasm` emitted inside knotforth | Use the same exports and check the [work limits](../evaluations/phase-16.md#where-the-answers-differ). |
 | Browser (`wasm`) | `wasm32-unknown-unknown` cdylib | Instantiate bytes in a browser with no imports. Require `exports.square(12) === 144` and `exports.calculate(3, 4) === 49`. |
 | WASI Preview 1 | `wasm32-wasip1` command | Run with Wasmtime. Require exit 0 and the same stdout as native. |
 

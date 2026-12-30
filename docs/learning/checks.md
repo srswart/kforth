@@ -1,4 +1,4 @@
-# Practice answer key for kforth v0.3 through v0.12.0
+# Practice answer key for knotforth v0.3 through v0.12.0
 
 Try the [prompts](practice.jsonl) first. Each line is one JSON object with a stable ID, language version, skill and prompt. Use a fresh `kforth repl` for portable tasks and a fresh browser playground for Phase 13. Run a proposed definition before its probes. Each probe below starts from an empty stack. Use `clear` between probes to keep the definition.
 

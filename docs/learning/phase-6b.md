@@ -1,4 +1,4 @@
-# Lessons 9–12 · Numbers and flags in kforth v0.4.1
+# Lessons 9–12 · Numbers and flags in knotforth v0.4.1
 
 [Earlier lessons](phase-6a.md) · [Word table](../tech-direction/prototype-contract.md#phase-6b-integers-and-flags) · [Practice](practice.jsonl)
 

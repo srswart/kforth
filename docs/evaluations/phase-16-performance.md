@@ -6,7 +6,7 @@
 
 ## What the choice means
 
-A backend translates the checked kforth program into its executable form. `--target wasm` generates Rust and uses Cargo to make a Wasm module. `--target wasm-direct` emits a validated Wasm module inside kforth. Both produce import-free browser modules. A browser or Node can run the bytes locally. A hosting platform such as wasmCloud is a separate deployment choice.
+A backend translates the checked knotforth program into its executable form. `--target wasm` generates Rust and uses Cargo to make a Wasm module. `--target wasm-direct` emits a validated Wasm module inside knotforth. Both produce import-free browser modules. A browser or Node can run the bytes locally. A hosting platform such as wasmCloud is a separate deployment choice.
 
 | Need | Choice today |
 | --- | --- |

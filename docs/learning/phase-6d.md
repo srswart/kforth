@@ -1,4 +1,4 @@
-# Lessons 17–20 · Loops and the return stack in kforth v0.4.3
+# Lessons 17–20 · Loops and the return stack in knotforth v0.4.3
 
 Use a fresh [terminal or playground](../development.md#try-a-loop) for each lesson. Read each stack from left to right, with the top on the right. The playground inspector puts the top first. See the [loop rules](../tech-direction/prototype-contract.md#phase-6d-loops) and [four advances](../roadmap.md#phase-6d).
 
@@ -21,7 +21,7 @@ Predict both stacks after each word. Does `depth` include the saved 9? In a fres
 | `R>` | 9, 1, 9 | empty |
 | `+` | 9, 10 | empty |
 
-`>R` moves a value aside. `R@` copies an integer or static text. `R>` moves the saved value back. In kforth the return stack is private to the current word or prompt expression. It starts and ends empty. You cannot fetch a caller’s saved value or a machine return address.
+`>R` moves a value aside. `R@` copies an integer or static text. `R>` moves the saved value back. In knotforth the return stack is private to the current word or prompt expression. It starts and ends empty. You cannot fetch a caller’s saved value or a machine return address.
 
 The [checker](../../src/checker/mod.rs) tracks one set of loans across two stacks. In `sample & >R drop` the reference is saved and the loan is still active. The diagnostic at `drop` points back to `&`. Try saving the owner instead.
 

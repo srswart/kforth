@@ -1,4 +1,4 @@
-# Phase 20A · Writing tests in kforth
+# Phase 20A · Writing tests in knotforth
 
 Start a fresh `kforth repl` for each exercise or use **Reset session** in the browser console. Enter each line separately. The rightmost value is on top. The [sample suite](../../examples/assertions.kf) also runs as a file. Predict each result before opening its answer.
 
@@ -122,7 +122,7 @@ Both programs have one ordinary word. Both sides leave one integer. Checking suc
 
 [ADV-HOSTS-014](../../arrive/systems/081-freecast-core/advances/ADV-HOSTS-014.md)
 
-From the repository root, run the same [15 assertions](../../examples/assertions.kf) on each path. See [runner requirements](../development.md#run-kforth-tests).
+From the repository root, run the same [15 assertions](../../examples/assertions.kf) on each path. See [runner requirements](../development.md#run-knotforth-tests).
 
 ```sh
 kforth test examples/assertions.kf

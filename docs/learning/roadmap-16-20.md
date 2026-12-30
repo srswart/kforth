@@ -1,6 +1,6 @@
 # Five experiments before Phases 16–20
 
-These experiments use **kforth v0.12.0 with Phase 15 complete**. They establish what works today. Each final question asks how a planned feature should behave. The proposed features have no new syntax to learn yet.
+These experiments use **knotforth v0.12.0 with Phase 15 complete**. They establish what works today. Each final question asks how a planned feature should behave. The proposed features have no new syntax to learn yet.
 
 Run shell commands from the repository root with the [CLI installed](../development.md). For each Forth block, start a fresh `kforth repl` and submit one line at a time. The rightmost value is on top. The [roadmap](../roadmap.md#phase-16) links all 33 advances.
 
@@ -62,7 +62,7 @@ For comparison, `kforth build examples/math.kf --target wasm-direct` produces a 
 
 **Phase 18 · [ADV-STDLIB-003](../../arrive/systems/081-freecast-core/advances/ADV-STDLIB-003.md)**
 
-A Forth programmer might expect `dup` to copy any stack item. In kforth the item can represent the sole right to use a resource. Predict the byte count and the stack after the rejected line.
+A Forth programmer might expect `dup` to copy any stack item. In knotforth the item can represent the sole right to use a resource. Predict the byte count and the stack after the rejected line.
 
 ```forth
 "é" string & len

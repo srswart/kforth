@@ -1,10 +1,10 @@
-# Extending compile-time programming in kforth
+# Extending compile-time programming in knotforth
 
-**Implemented in kforth v0.8.0.** Phase 10 delivers the four steps originally proposed here. All examples below run in a fresh REPL. Open **Examples → Compile-time code** to try the combined program. See [lessons 37–40](../learning/phase-10.md) for exercises and the [language contract](prototype-contract.md#phase-10-compile-time-programming) for limits.
+**Implemented in knotforth v0.8.0.** Phase 10 delivers the four steps originally proposed here. All examples below run in a fresh REPL. Open **Examples → Compile-time code** to try the combined program. See [lessons 37–40](../learning/phase-10.md) for exercises and the [language contract](prototype-contract.md#phase-10-compile-time-programming) for limits.
 
 ## What a Rust macro and a defining word have in common
 
-Both let the author write one recipe that produces code. Rust's `macro_rules!` matches token patterns and emits syntax. A kforth defining word specializes a checked sequence of instructions. The expression in brackets plays the role of a Rust constant expression. It computes a value for that recipe.
+Both let the author write one recipe that produces code. Rust's `macro_rules!` matches token patterns and emits syntax. A knotforth defining word specializes a checked sequence of instructions. The expression in brackets plays the role of a Rust constant expression. It computes a value for that recipe.
 
 Try these three submissions in either REPL.
 
@@ -66,7 +66,7 @@ The first group computes 3, the braces supply a doubling operation and the last 
 
 ### 4. Emit instructions with compiler words
 
-A common Forth pattern uses `IMMEDIATE` and `POSTPONE` to extend compilation. In kforth, `compiler:` marks a word as compiler-only when it is defined. The use case is inserting a short operation sequence in an existing definition without adding another runtime call frame. You can share that sequence between definitions and quotations.
+A common Forth pattern uses `IMMEDIATE` and `POSTPONE` to extend compilation. In knotforth, `compiler:` marks a word as compiler-only when it is defined. The use case is inserting a short operation sequence in an existing definition without adding another runtime call frame. You can share that sequence between definitions and quotations.
 
 ```forth
 : inc ( i32 -- i32 ) 1+ ;

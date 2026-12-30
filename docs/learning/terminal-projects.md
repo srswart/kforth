@@ -23,7 +23,7 @@ solve bump
 
 The starter defines `main` and tests its result. Opening the project loads that definition; entering `main` pushes 42. Declaring a goal records the signature, intent, permitted vocabulary and example. At this point `goals` shows an open goal and `bump` has no executable dictionary entry. Offline search finds `1+`. After checking succeeds, the session installs the word. At runtime `4 bump` consumes 4 and leaves 5 above the earlier 42. The final stack is `[ 42, 5 ]`.
 
-Try the counterexample in a fresh session: declare the goal, then enter `4 bump` before solving. The REPL reports an unknown word, and the failed submission leaves the previous stack intact. An ordinary Forth colon definition supplies a body immediately; a kforth goal lets you specify a word before choosing its body.
+Try the counterexample in a fresh session: declare the goal, then enter `4 bump` before solving. The REPL reports an unknown word, and the failed submission leaves the previous stack intact. An ordinary Forth colon definition supplies a body immediately; a knotforth goal lets you specify a word before choosing its body.
 
 </details>
 
@@ -47,7 +47,7 @@ From the project directory, run `kforth model setup`, or press **F2** in the coc
 | OpenAI | Official Chat Completions endpoint, GPT-5.5 preset, and `OPENAI_API_KEY` status | Set the key privately in the shell. Enter `list openai` for the model IDs visible to that key, or enter `openai` and supply another chat model ID. [OpenAI API keys](https://platform.openai.com/api-keys) |
 | Anthropic | Official Messages endpoint, Claude Sonnet 4.6 preset, and `ANTHROPIC_API_KEY` status | Set the key privately in the shell. Enter `list anthropic` for the returned catalog page, or enter `anthropic` and supply a Messages model ID. [Claude Console](https://platform.claude.com/) |
 
-Pick a row or type its number. Accept or edit the model ID, then choose a project profile name such as `local-qwen`. The profile name is what you select in the cockpit. The provider receives the model ID. Setup prints one shell export with a line for each reviewed model. Verify the provider, URL, model ID and key variable on each line. Include the entries you want to keep, then launch kforth from that shell. For an unauthenticated LM Studio server, the kforth client accepts `export LM_STUDIO_KEY=local-demo`. An authenticated server needs its actual token in that variable.
+Pick a row or type its number. Accept or edit the model ID, then choose a project profile name such as `local-qwen`. The profile name is what you select in the cockpit. The provider receives the model ID. Setup prints one shell export with a line for each reviewed model. Verify the provider, URL, model ID and key variable on each line. Include the entries you want to keep, then launch knotforth from that shell. For an unauthenticated LM Studio server, the knotforth client accepts `export LM_STUDIO_KEY=local-demo`. An authenticated server needs its actual token in that variable.
 
 To populate an existing project in one command, run `kforth model setup --project . --defaults`. This adds detected local language models and hosted presets whose key variables are present. Existing named entries and their comments survive. A legacy flat file stays intact. To migrate it deliberately, place `[models.original]` above its fields and select `original` in callers that previously relied on implicit flat configuration.
 

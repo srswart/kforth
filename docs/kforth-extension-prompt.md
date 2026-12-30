@@ -1,20 +1,20 @@
-# kforth extension request: Wasm boundary support for HTTP components
+# knotforth extension request: Wasm boundary support for HTTP components
 
 | | |
 | --- | --- |
 | Date | 2026-12-21 |
 | From | The bowling score service project (`083-wasm-test`) |
-| For | A session working in the kforth repository |
+| For | A session working in the knotforth repository |
 | Related | [Project brief](brief.md), [Solution intent](solution-intent.md) |
 
 Everything below the line is the prompt. Paste it as it stands.
 
 ---
 
-I'd like to extend kforth so that a kforth program can be a wasmCloud HTTP
+I'd like to extend knotforth so that a knotforth program can be a wasmCloud HTTP
 component on its own, without a hand-written host-language wrapper. This comes
-from a downstream project that is the first real kforth application, and it hit
-the edge of what kforth 0.12.0 can express at the Wasm boundary.
+from a downstream project that is the first real knotforth application, and it hit
+the edge of what knotforth 0.12.0 can express at the Wasm boundary.
 
 ## The downstream project
 
@@ -24,8 +24,8 @@ A bowling score service, run locally with wasmCloud's `wash dev`. A caller sends
 each request to a component that exports `wasi:http/incoming-handler`.
 
 Today the plan needs a Rust component to be that handler. It parses the JSON and
-calls kforth words `reset ( -- i32 )`, `roll ( i32 -- i32 )`, `score ( -- i32 )`
-one roll at a time, because integers are all that can cross. The kforth core
+calls knotforth words `reset ( -- i32 )`, `roll ( i32 -- i32 )`, `score ( -- i32 )`
+one roll at a time, because integers are all that can cross. The knotforth core
 module is then wrapped with `wasm-tools component embed` / `component new` and
 joined to the Rust handler with `wac plug`. The goal of this work is to make the
 Rust piece unnecessary, in stages.
@@ -57,14 +57,14 @@ Each stage is useful by itself, and each one shrinks the wrapper.
    model's canonical ABI for `list<u8>` and `string` (pointer and length, an
    exported `cabi_realloc`, a post-return hook for returned values), then
    `wasm-tools component new` can wrap the module directly against a WIT world.
-   With this stage alone, the whole application moves into kforth as one word,
+   With this stage alone, the whole application moves into knotforth as one word,
    for example `handle ( Buffer -- Buffer )` taking the request body and
    returning the reply body. The wrapper becomes a generic byte pump.
    Ownership matters here: say who owns an incoming buffer and when a returned
    one is freed, and make the checker enforce it as it does elsewhere.
 
 2. **Host imports.** A way to declare a function the host provides, with a
-   module name, a function name and a checked stack effect, so that a kforth
+   module name, a function name and a checked stack effect, so that a knotforth
    word can call it. `i32`-only signatures first, then the same byte types as
    stage 1.
 
@@ -72,7 +72,7 @@ Each stage is useful by itself, and each one shrinks the wrapper.
    component, or at least a core module with the export and import names the
    canonical ABI expects (for example
    `wasi:http/incoming-handler@0.2.x#handle`), so no manual `embed` step is
-   needed. Decide whether kforth emits the component itself or documents the
+   needed. Decide whether knotforth emits the component itself or documents the
    `wasm-tools` step.
 
 4. **What `wasi:http` needs beyond bytes.** The handler receives resource
@@ -102,7 +102,7 @@ stage applies to.
   shows.
 - Stage 2: a program that imports `add ( i32 i32 -- i32 )` from the host and
   calls it, run under Node with the import supplied.
-- Stages 3 and 4: a kforth-only component that answers `GET /` with a fixed
+- Stages 3 and 4: a knotforth-only component that answers `GET /` with a fixed
   body under `wasmtime serve` or `wash dev`, then one that echoes a POST body.
 - End state: the bowling service above with no Rust in it.
 
@@ -114,7 +114,7 @@ today.
 
 - `wasm-direct` supports a subset of the language. Say for each stage whether it
   covers `wasm`, `wasm-direct` or both, and why.
-- Type checking and ownership are the point of kforth. A boundary that lets an
+- Type checking and ownership are the point of knotforth. A boundary that lets an
   unchecked pointer through would be a step back, so prefer a narrower feature
   that the checker fully covers.
 - Update `llm-guide.md` (the copy `kforth init` installs) for each stage that

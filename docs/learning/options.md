@@ -1,6 +1,6 @@
 # Can a key hold zero and still be present?
 
-A scoreboard uses zero for a player who has joined but has yet to score. A lookup should distinguish that player from someone who has never joined. In kforth, `IntMap.find` returns one stack value of type `?i32`. The caller chooses what absence means.
+A scoreboard uses zero for a player who has joined but has yet to score. A lookup should distinguish that player from someone who has never joined. In knotforth, `IntMap.find` returns one stack value of type `?i32`. The caller chooses what absence means.
 
 ```forth
 generic: value-or ( T ?T -- T )

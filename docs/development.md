@@ -1,4 +1,4 @@
-# Working on kforth
+# Working on knotforth
 
 To use the terminal without running Cargo each time, follow the [installer instructions](../README.md#install).
 
@@ -244,7 +244,7 @@ For Anthropic Messages use `provider = "anthropic"`, endpoint `https://api.anthr
 
 ### Inspect a provider before generating
 
-In the directory containing the named tables, `kforth model inspect local` validates the configuration and prints the declared protocol, generation settings and model ID offline. For Ollama, LM Studio, vLLM or a future kforth-trained model, select the Chat Completions interface exposed by that server. For a gateway or Azure OpenAI v1, pin the exact HTTPS route and model or deployment ID. The OpenAI adapter sends bearer authentication. For Azure, use a deployment supporting bearer authentication and keep the credential in the named environment variable. The Anthropic adapter uses Messages and its version header.
+In the directory containing the named tables, `kforth model inspect local` validates the configuration and prints the declared protocol, generation settings and model ID offline. For Ollama, LM Studio, vLLM or a future knotforth-trained model, select the Chat Completions interface exposed by that server. For a gateway or Azure OpenAI v1, pin the exact HTTPS route and model or deployment ID. The OpenAI adapter sends bearer authentication. For Azure, use a deployment supporting bearer authentication and keep the credential in the named environment variable. The Anthropic adapter uses Messages and its version header.
 
 Set `legacy_max_tokens = true` in an OpenAI-compatible profile when its server requires `max_tokens`. Both protocols accept `max_tokens = 48` in the profile to lower the native output cap from 128. Use `omit_temperature = true` when the selected model requires its default. Compatibility also requires one complete text body in the selected response format.
 
@@ -256,7 +256,7 @@ Only the selected model request is sent. This includes a short public primer, go
 
 The native invocation allows at most eight dispatched calls across goals, 128 generated tokens per request, 16 KiB per request, 64 KiB of requests total and 64 KiB per reply. Each call has at most 12 seconds within the 30-second solve budget. Redirects, provider errors and incomplete or malformed envelopes stop the operation. There are no automatic HTTP retries. Model proposals stop at the first acceptance. Saved origins record the provider, model ID and accepted prompt digest. Failed publication preserves the old lock. See the [trial design](tech-direction/synthesis-evaluation.md) for the separate pilot limits.
 
-## Run kforth tests
+## Run knotforth tests
 
 In a checkout use `cargo run --locked -- test examples/assertions.kf` or install the current command. The interpreter is the default and requires no external runner. The same file works without a `main` or any exported words.
 
@@ -466,7 +466,7 @@ The [Rust backend](../src/backend/mod.rs) gives each word an internal numeric na
 
 ## Direct Wasm
 
-After building or installing kforth, try `kforth build examples/math.kf --target wasm-direct`. This route writes a validated `program.wasm` directly. The installed CLI needs no external toolchain for this command. Use the same JavaScript calls shown above. Try `examples/numbers.kf` next. Its `signed-pair` export takes two integers and returns the remainder minus the quotient.
+After building or installing knotforth, try `kforth build examples/math.kf --target wasm-direct`. This route writes a validated `program.wasm` directly. The installed CLI needs no external toolchain for this command. Use the same JavaScript calls shown above. Try `examples/numbers.kf` next. Its `signed-pair` export takes two integers and returns the remainder minus the quotient.
 
 Build `examples/guard.kf` with `--target wasm-direct` and call `share(0)`, `share(4)` and `share(-5)`. Expect 0, 25 and −20. [Lesson 71](learning/phase-16.md) compares a skipped division with a trap. Try `kforth build examples/loops.kf --target wasm-direct` next. Calling `exports["sum-to"](4)` returns 10. [Lesson 72](learning/phase-16.md#72--what-survives-one-more-iteration) covers stack transfers and `depth`. Use `--target wasm` for programs outside the [direct subset](tech-direction/prototype-contract.md#direct-wasm-experiment). Read the [measurements and reproduction steps](evaluations/phase-15.md) and [lessons 67–70](learning/phase-15.md).
 
@@ -514,7 +514,7 @@ The [interactive suite](../tests/browser.py) builds the actual site, opens a tem
 
 ## Check a model answer
 
-The [Phase 14 scorer](../tests/evaluation/README.md) runs generated kforth in the existing import-free Wasm interpreter. After the Python setup in that guide, run `python tests/evaluation/score.py` to replay 17 public positive and negative controls. Run `python tests/evaluation/test_score.py` to check ordering, isolation, resource limits and replay integrity. Neither command needs weights or a network connection after setup.
+The [Phase 14 scorer](../tests/evaluation/README.md) runs generated knotforth in the existing import-free Wasm interpreter. After the Python setup in that guide, run `python tests/evaluation/score.py` to replay 17 public positive and negative controls. Run `python tests/evaluation/test_score.py` to check ordering, isolation, resource limits and replay integrity. Neither command needs weights or a network connection after setup.
 
 See the [fixed protocol](tech-direction/model-evaluation.md), [trial report](evaluations/phase-14.md) and [lessons 59–62](learning/phase-14.md). The public examples are separate from the private evaluation.
 

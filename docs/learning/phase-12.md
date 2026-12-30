@@ -1,4 +1,4 @@
-# Lessons 45–48 · Modules and reusable libraries in kforth v0.10.0
+# Lessons 45–48 · Modules and reusable libraries in knotforth v0.10.0
 
 Start a fresh session for each lesson. The rightmost stack entry is on top.
 

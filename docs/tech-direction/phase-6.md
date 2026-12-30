@@ -1,6 +1,6 @@
-# Phase 6 · A Forth vocabulary for kforth
+# Phase 6 · A Forth vocabulary for knotforth
 
-The [kforth roadmap](../roadmap.md) sets the sequence through Phase 9. Phase 6 brings a familiar JForth-style working vocabulary to the typed stack. Each change needs a stack effect, a failure case, an example on all five execution paths, and a short lesson. The [implementation plan](../../arrive/implementation-plan.yaml) tracks the advances.
+The [knotforth roadmap](../roadmap.md) sets the sequence through Phase 9. Phase 6 brings a familiar JForth-style working vocabulary to the typed stack. Each change needs a stack effect, a failure case, an example on all five execution paths, and a short lesson. The [implementation plan](../../arrive/implementation-plan.yaml) tracks the advances.
 
 ## Completed work
 
@@ -20,8 +20,8 @@ The [five advances](../roadmap.md#phase-6c) use one checked instruction stream. 
 
 The [four advances](../roadmap.md#phase-6d) add `>R`, `R>` and `R@`, with a return stack private to each word. Both stacks must recover their entry types when a loop repeats. An existing loan can survive unchanged. A new loan must end within the iteration. The [loop fixture](../../tests/fixtures/loops.kf) exercises both test orders, nesting, image swaps, string edits and the distinction between a test's exit state and the next iteration.
 
-### 6E · Console output and a standard library written in kforth
+### 6E · Console output and a standard library written in knotforth
 
-The [three advances](../roadmap.md#phase-6e) provide `EMIT`, `CR` and `.` through shared Rust formatting code. The [library](../../src/checker/standard.kf) implements `space` and `spaces` in kforth. Both consoles discard tentative text on failure. The compiled browser module publishes output separately from each call's scalar result.
+The [three advances](../roadmap.md#phase-6e) provide `EMIT`, `CR` and `.` through shared Rust formatting code. The [library](../../src/checker/standard.kf) implements `space` and `spaces` in knotforth. Both consoles discard tentative text on failure. The compiled browser module publishes output separately from each call's scalar result.
 
 All five parts of Phase 6 are complete. [Phase 7](../roadmap.md#phase-7) begins with typed storage.

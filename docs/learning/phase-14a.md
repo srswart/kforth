@@ -1,6 +1,6 @@
 # Lessons 63–66 · What can a worked example teach?
 
-The [public lesson](../../tests/evaluation/primer.json) adds eleven worked examples to a short kforth reference. The [experiment](../tech-direction/model-comparison.md) measures the effect on fresh problems. Use a clean v0.12.0 session for each example below. Write your prediction first.
+The [public lesson](../../tests/evaluation/primer.json) adds eleven worked examples to a short knotforth reference. The [experiment](../tech-direction/model-comparison.md) measures the effect on fresh problems. Use a clean v0.12.0 session for each example below. Write your prediction first.
 
 ## 63 · Follow one change at a time
 

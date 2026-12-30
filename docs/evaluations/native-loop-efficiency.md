@@ -1,10 +1,10 @@
 # Native loop efficiency
 
-Three of the four frozen kernels now run within 2.50× the same-host Rust-backed command at optimization level one on both ARM64 targets. Mandelbrot crossed the threshold. Xorshift reached the Rust time to within 1%. Sieve still misses the threshold, so level one stays opt-in. These measurements compare production compilers building the same kforth source. [Technical direction](../tech-direction/native-loop-efficiency.md)
+Three of the four frozen kernels now run within 2.50× the same-host Rust-backed command at optimization level one on both ARM64 targets. Mandelbrot crossed the threshold. Xorshift reached the Rust time to within 1%. Sieve still misses the threshold, so level one stays opt-in. These measurements compare production compilers building the same knotforth source. [Technical direction](../tech-direction/native-loop-efficiency.md)
 
 ## What changed the timings
 
-Median elapsed milliseconds for a fresh process, rounded to the nearest millisecond. Each column adds one compiler change. “Rust” is kforth's Rust-backed native target. The last column divides the final and Rust medians before rounding.
+Median elapsed milliseconds for a fresh process, rounded to the nearest millisecond. Each column adds one compiler change. “Rust” is knotforth's Rust-backed native target. The last column divides the final and Rust medians before rounding.
 
 | Host | Kernel | Baseline | Signed division | Register copies | Loop placement (final) | Rust | Final / Rust |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |

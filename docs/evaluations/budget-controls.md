@@ -13,9 +13,9 @@ The original runner, four workloads, two-task Mandelbrot variant, reference sour
 | xorshift | −10284706 | 6/6 | 6/6 |
 | byte sieve | 2354940 | 6/6 | 6/6 |
 
-A further single trial per workload included the Python reference. Both kforth targets, Rust and Python produced the expected checksums (16/16). [All references](../../arrive/evidence/budget-controls/all-references.json)
+A further single trial per workload included the Python reference. Both knotforth targets, Rust and Python produced the expected checksums (16/16). [All references](../../arrive/evidence/budget-controls/all-references.json)
 
-In the broken-compiler exercise, kforth failed to build and Rust returned the expected integer. Exploration exited 0 and strict mode exited 1. [Failed-build record](../../arrive/evidence/budget-controls/failed-build.json)
+In the broken-compiler exercise, knotforth failed to build and Rust returned the expected integer. Exploration exited 0 and strict mode exited 1. [Failed-build record](../../arrive/evidence/budget-controls/failed-build.json)
 
 Wasmtime/WASI, Node/V8 Wasm, Node/V8 Wasm-direct and the Rust reference passed all four workloads (16/16). The original engine smoke check also returned −10284706 on all four xorshift invocations. The existing Wasm timing command now has a CI check that compiles and measures the math example through its normal entry point. [Full engine run](../../arrive/evidence/budget-controls/all-engines.json) · [Initial smoke check](../../arrive/evidence/budget-controls/engines.json)
 

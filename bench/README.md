@@ -1,6 +1,6 @@
-# kforth benchmarks
+# knotforth benchmarks
 
-Four workloads, each written three times (kforth, Rust, Python) so that every version performs the same operations and prints the same checksum.
+Four workloads, each written three times (knotforth, Rust, Python) so that every version performs the same operations and prints the same checksum.
 
 ```sh
 python3 bench/run.py              # sequential suite
@@ -39,9 +39,9 @@ Recorded runs: [Apple Silicon](results-mac.txt), [Linux x86-64](results-linux-x8
 
 ## First results
 
-Measured on a two-core x86-64 Linux VM with kforth 0.12.0 at `4948666` and rustc 1.97. Median of five runs. Run the suite on your own machine before quoting numbers.
+Measured on a two-core x86-64 Linux VM with knotforth 0.12.0 at `4948666` and rustc 1.97. Median of five runs. Run the suite on your own machine before quoting numbers.
 
-| Benchmark | kforth | Rust | Python |
+| Benchmark | knotforth | Rust | Python |
 | --- | ---: | ---: | ---: |
 | `mandelbrot` | 0.284 s | 0.289 s | 38.0 s |
 | `gcdsum` | 0.436 s | 0.452 s | 2.9 s |
@@ -58,9 +58,9 @@ With `STEP_LIMIT` raised in a private copy of the compiler (not in this reposito
 
 | Run | Time |
 | --- | ---: |
-| kforth sequential, unmetered | 0.28 s |
-| kforth tasks, `KFORTH_WORKERS=0` (inline) | 48.9 s |
-| kforth tasks, `KFORTH_WORKERS=2` | 266.7 s |
+| knotforth sequential, unmetered | 0.28 s |
+| knotforth tasks, `KFORTH_WORKERS=0` (inline) | 48.9 s |
+| knotforth tasks, `KFORTH_WORKERS=2` | 266.7 s |
 | Rust, two threads | 0.15 s |
 | Python, two processes | 16.8 s |
 

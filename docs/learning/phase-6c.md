@@ -1,4 +1,4 @@
-# Lessons 13–16 · Decisions and ownership in kforth v0.4.2
+# Lessons 13–16 · Decisions and ownership in knotforth v0.4.2
 
 Use a fresh [terminal or playground](../development.md#try-a-conditional) for each lesson. Predict the stack from left to right, with the top on the right. The playground inspector displays the top first. See the [conditional rules](../tech-direction/prototype-contract.md#phase-6c-conditionals) and [five advances](../roadmap.md#phase-6c).
 
@@ -75,7 +75,7 @@ sample 1 IF grayscale THEN & 0 0 red nip
 <details>
 <summary>Track owners and outstanding loans</summary>
 
-The first two submissions fail before creating an image. A skipped arm must still be valid kforth. `dup` cannot copy an image. For the second case, label the initial image A. The two checker states end as `[ A, &A₁ ]` and `[ A, &A₂ ]`. Each reference came from a separate borrow site. [Loans::check_join](../../src/checker/loans.rs) refuses to merge them. A reference created before `IF` can stay live if both it and its owner keep the same IDs and positions on both paths.
+The first two submissions fail before creating an image. A skipped arm must still be valid knotforth. `dup` cannot copy an image. For the second case, label the initial image A. The two checker states end as `[ A, &A₁ ]` and `[ A, &A₂ ]`. Each reference came from a separate borrow site. [Loans::check_join](../../src/checker/loans.rs) refuses to merge them. A reference created before `IF` can stay live if both it and its owner keep the same IDs and positions on both paths.
 
 A repair is `sample 1 IF ELSE THEN & width nip`, which leaves 256. Both arms are empty, so the whole conditional can also be removed. Another repair is `sample 1 IF & width ELSE & height THEN nip`. Both loans end before the join.
 

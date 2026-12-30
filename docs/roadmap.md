@@ -1,4 +1,4 @@
-# kforth roadmap
+# knotforth roadmap
 
 **[Phase 20D](#phase-20d) has native model proposals and a completed local pilot.** [Read the results](evaluations/phase-20d.md) or try [Lessons 135–139](learning/phase-20d.md). The formal comparison awaits independent human review and hosted runs. [Phase 20E](#phase-20e) is on hold.
 
@@ -18,7 +18,7 @@
 | 6B | Integer arithmetic, comparisons, flags and bitwise logic | Complete |
 | 6C | Conditional execution with ownership checking | Complete |
 | 6D | Structured loops and checked return-stack operations | Complete |
-| 6E | Console output and a standard library written in kforth | Complete |
+| 6E | Console output and a standard library written in knotforth | Complete |
 | 7 | Typed variables, constants, buffers and managed memory | Complete |
 | 8 | Dictionary extension, execution tokens and compile-time programming | Complete |
 | 9 | Expanded Rust crate integration | Complete |
@@ -27,8 +27,8 @@
 | 12 | Modules, namespaces and reusable libraries | Complete |
 | 12A | Safe concurrency | Complete |
 | 13 | Browser interaction through DOM, events and graphics | Complete |
-| 14 | Small language model evaluation using kforth | Complete |
-| 14A | Model size and structured kforth teaching | Complete |
+| 14 | Small language model evaluation using knotforth | Complete |
+| 14A | Model size and structured knotforth teaching | Complete |
 | 15 | Performance and direct Wasm generation experiments | Complete |
 | 16 | Full direct Wasm backend | Complete |
 | 17 | Interactive browser-based compiler | Complete |
@@ -81,11 +81,11 @@ Three observations from v0.4.1 supply regression cases. Each CFUNote links to a 
 
 ## Phase 6E
 
-**Console output and a standard library written in kforth.** Completed in v0.4.4. Run [the formatting example](../examples/format.kf) on all five paths and inspect [the library source](../src/checker/standard.kf) with `see spaces`. [Lessons 21–24](learning/phase-6e.md) cover exact text, failed output, the library and browser Wasm.
+**Console output and a standard library written in knotforth.** Completed in v0.4.4. Run [the formatting example](../examples/format.kf) on all five paths and inspect [the library source](../src/checker/standard.kf) with `see spaces`. [Lessons 21–24](learning/phase-6e.md) cover exact text, failed output, the library and browser Wasm.
 
 1. [ADV-REPL-004](../arrive/systems/081-freecast-core/advances/ADV-REPL-004.md) · Separate committed program output from REPL feedback
 2. [ADV-BACKEND-004](../arrive/systems/081-freecast-core/advances/ADV-BACKEND-004.md) · Carry program text across native, WASI and browser boundaries
-3. [ADV-CORE-006](../arrive/systems/081-freecast-core/advances/ADV-CORE-006.md) · Load and teach a portable standard library written in kforth
+3. [ADV-CORE-006](../arrive/systems/081-freecast-core/advances/ADV-CORE-006.md) · Load and teach a portable standard library written in knotforth
 
 ## Phase 7
 
@@ -102,7 +102,7 @@ Three observations from v0.4.1 supply regression cases. Each CFUNote links to a 
 
 1. [ADV-SYNTAX-005](../arrive/systems/081-freecast-core/advances/ADV-SYNTAX-005.md) · Extend the dictionary with typed defining words
 2. [ADV-CHECKER-011](../arrive/systems/081-freecast-core/advances/ADV-CHECKER-011.md) · Check execution tokens against the stack effect of their targets
-3. [ADV-CORE-007](../arrive/systems/081-freecast-core/advances/ADV-CORE-007.md) · Evaluate bounded kforth expressions during compilation
+3. [ADV-CORE-007](../arrive/systems/081-freecast-core/advances/ADV-CORE-007.md) · Evaluate bounded knotforth expressions during compilation
 4. [ADV-WEB-010](../arrive/systems/081-freecast-core/advances/ADV-WEB-010.md) · Explain generated words and verify token dispatch on every host
 
 The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this model to named values, checked code and compiler words.
@@ -160,17 +160,17 @@ The [Phase 10 guide](tech-direction/compile-time-programming.md) extends this mo
 
 ## Phase 14
 
-**Small language model evaluation using kforth.** Completed using v0.12.0. The [report](evaluations/phase-14.md) compares first answers, unaided reviews and checker feedback. Try the [public scoring controls](../tests/evaluation/README.md) and [lessons 59–62](learning/phase-14.md).
+**Small language model evaluation using knotforth.** Completed using v0.12.0. The [report](evaluations/phase-14.md) compares first answers, unaided reviews and checker feedback. Try the [public scoring controls](../tests/evaluation/README.md) and [lessons 59–62](learning/phase-14.md).
 
-1. [ADV-HOSTS-005](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-005.md) · Verify a scoring harness against known kforth answers
-2. [ADV-HOSTS-006](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-006.md) · Evaluate a small model on held-out kforth tasks
+1. [ADV-HOSTS-005](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-005.md) · Verify a scoring harness against known knotforth answers
+2. [ADV-HOSTS-006](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-006.md) · Evaluate a small model on held-out knotforth tasks
 
 ## Phase 14A
 
 Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) shows gains and losses for two sizes of Qwen3 with and without the [worked examples](../tests/evaluation/primer.json). Try [lessons 63–66](learning/phase-14a.md).
 
 1. [ADV-HOSTS-009](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-009.md) · Verify matched comparisons of model size and teaching material
-2. [ADV-HOSTS-010](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-010.md) · Compare Qwen3 sizes with and without worked kforth lessons
+2. [ADV-HOSTS-010](../arrive/systems/081-freecast-core/advances/ADV-HOSTS-010.md) · Compare Qwen3 sizes with and without worked knotforth lessons
 
 ## Phase 15
 
@@ -208,7 +208,7 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 ## Phase 18
 
-**Expanded standard library and data structures.** Ship reusable kforth words and ownership-aware collections. Test values, bounds, moves and recovery through the interpreter and both compilers. [Learning exercise](learning/roadmap-16-20.md#standard-library).
+**Expanded standard library and data structures.** Ship reusable knotforth words and ownership-aware collections. Test values, bounds, moves and recovery through the interpreter and both compilers. [Learning exercise](learning/roadmap-16-20.md#standard-library).
 
 1. [ADV-STDLIB-001](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-001.md) · Establish opt-in standard modules and numeric helpers **(complete)** · [Lesson 88](learning/phase-18.md#88--can-a-stack-mistake-give-the-right-answer)
 2. [ADV-STDLIB-002](../arrive/systems/081-freecast-core/advances/ADV-STDLIB-002.md) · Add UTF-8 text and checked byte-buffer helpers **(complete)** · [Lesson 89](learning/phase-18.md#89--when-is-one-byte-too-few)
@@ -218,7 +218,7 @@ Completed on 32 new tasks. The [matched comparison](evaluations/phase-14a.md) sh
 
 ## Phase 19
 
-**Package management and reusable libraries.** Declare and resolve versioned kforth source packages. Lock repeatable builds, share a library between projects and reopen the same dependency set offline in the playground. [Learning exercise](learning/roadmap-16-20.md#packages).
+**Package management and reusable libraries.** Declare and resolve versioned knotforth source packages. Lock repeatable builds, share a library between projects and reopen the same dependency set offline in the playground. [Learning exercise](learning/roadmap-16-20.md#packages).
 
 1. [ADV-PACKAGES-001](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-001.md) · Define source package manifests and module ownership **(complete)** · [Lesson 93](learning/phase-19.md)
 2. [ADV-PACKAGES-002](../arrive/systems/081-freecast-core/advances/ADV-PACKAGES-002.md) · Resolve shared dependencies and lock exact sources **(complete)** · [Lesson 94](learning/phase-19.md#94--can-the-right-answer-hide-a-stale-lock)
@@ -318,7 +318,7 @@ The three extension advances are implemented. The [model review](evaluations/pha
 
 ## Proposed Apple Silicon command target
 
-The [direct ARM64 technical direction](tech-direction/arm64-macos-direct.md) describes how to reuse checked kforth words to produce a macOS Mach-O executable. It includes a runnable ABI example. The [ARM64 component](../arrive/systems/081-freecast-core/components/arm64.yaml) owns the target-specific emitter, runtime ABI and acceptance fixtures. The independent `pass-arm64-macos-direct` in the [implementation plan](../arrive/implementation-plan.yaml) schedules four phases. The integer phase is implemented and verified on Apple Silicon. Run the [integer command exercise](learning/arm64-integer.md). The resource phase is implemented. The [scorer qualification](evaluations/arm64-resources.md) records the native body tests and exact-byte comparisons with both Wasm routes. The portable vocabulary phase is implemented. The [four-target qualification](evaluations/arm64-parity.md) includes worker overlap, rollback and a per-word execution matrix. The delivery phase qualified the offline kit and standalone commands on macOS 27.3. The direct target is opt-in. The [release decision and benchmarks](evaluations/arm64-delivery.md) record the open macOS 13 check.
+The [direct ARM64 technical direction](tech-direction/arm64-macos-direct.md) describes how to reuse checked knotforth words to produce a macOS Mach-O executable. It includes a runnable ABI example. The [ARM64 component](../arrive/systems/081-freecast-core/components/arm64.yaml) owns the target-specific emitter, runtime ABI and acceptance fixtures. The independent `pass-arm64-macos-direct` in the [implementation plan](../arrive/implementation-plan.yaml) schedules four phases. The integer phase is implemented and verified on Apple Silicon. Run the [integer command exercise](learning/arm64-integer.md). The resource phase is implemented. The [scorer qualification](evaluations/arm64-resources.md) records the native body tests and exact-byte comparisons with both Wasm routes. The portable vocabulary phase is implemented. The [four-target qualification](evaluations/arm64-parity.md) includes worker overlap, rollback and a per-word execution matrix. The delivery phase qualified the offline kit and standalone commands on macOS 27.3. The direct target is opt-in. The [release decision and benchmarks](evaluations/arm64-delivery.md) record the open macOS 13 check.
 
 | Phase | Advances in delivery order |
 | --- | --- |

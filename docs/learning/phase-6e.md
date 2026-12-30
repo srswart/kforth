@@ -1,4 +1,4 @@
-# Lessons 21–24 · Console output and the kforth library in v0.4.4
+# Lessons 21–24 · Console output and the knotforth library in v0.4.4
 
 Use a fresh [terminal or playground](../development.md#try-console-output) for each lesson. Write down the stack and the exact program text separately. In the traces, `\n` represents one line feed and the quotation marks delimit the text. See the [output rules](../tech-direction/repl-contract.md#program-output) and [three advances](../roadmap.md#phase-6e).
 
@@ -57,7 +57,7 @@ The budget is shared by all words in one submission. The second line loses all t
 
 </details>
 
-## 23. Which parts of the language can kforth teach itself?
+## 23. Which parts of the language can knotforth teach itself?
 
 Enter `see emit` and `see spaces`. Then predict the two lines below. The [bundled source](../../src/checker/standard.kf) contains the exact definitions that the dictionary shows.
 

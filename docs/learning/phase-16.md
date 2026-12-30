@@ -1,4 +1,4 @@
-# Phase 16 · Compiling checked kforth to Wasm
+# Phase 16 · Compiling checked knotforth to Wasm
 
 [ADV-BACKEND-007](../../arrive/systems/081-freecast-core/advances/ADV-BACKEND-007.md) · [Checker rules](../tech-direction/prototype-contract.md#phase-6c-conditionals) · [Wasm subset](../tech-direction/prototype-contract.md#direct-wasm-experiment)
 
@@ -89,7 +89,7 @@ clear
 
 The [checker](../../src/checker/mod.rs) verifies that both stacks have the right types and heights to repeat. It records which values replace the old ones. An ordinary `swap` can just reorder value IDs. At a loop boundary the next iteration reads the original slots again, so their contents must change.
 
-For a swap, writing the first slot too soon turns `[ 3, 7 ]` into `[ 7, 7 ]`. The [direct emitter](../../src/backend/direct.rs) reads all changing values onto the Wasm operand stack before writing the destinations in reverse order. That temporary stack is separate from both kforth stacks.
+For a swap, writing the first slot too soon turns `[ 3, 7 ]` into `[ 7, 7 ]`. The [direct emitter](../../src/backend/direct.rs) reads all changing values onto the Wasm operand stack before writing the destinations in reverse order. That temporary stack is separate from both knotforth stacks.
 
 </details>
 
@@ -431,7 +431,7 @@ Try `"é" string & swap &mut "!" push` in a fresh session. The checker still see
 
 ### Follow one handle
 
-In a Forth with raw addresses you might keep an address and count on the stack. In kforth the checker assigns each value an ID local to its word. The [direct emitter](../../src/backend/direct.rs) uses that ID as the Wasm local index. Several locals can hold the same descriptor address. Only the checked owner can release it.
+In a Forth with raw addresses you might keep an address and count on the stack. In knotforth the checker assigns each value an ID local to its word. The [direct emitter](../../src/backend/direct.rs) uses that ID as the Wasm local index. Several locals can hold the same descriptor address. Only the checked owner can release it.
 
 Here are the actual IDs from [text.kf](../../examples/text.kf). Let H stand for the runtime handle and write the stack with its top on the right.
 
@@ -595,7 +595,7 @@ The last line gives **`[ 178, 255 ]`**. The top of the stack is on the right.
 | `& 0 0 red nip` | original, 178 | The shared read finishes. The copy is dropped. |
 | `swap & 0 0 red nip` | 178, 255 | The original is still red. Both owners are now gone. |
 
-Try changing `clone` to `dup`. kforth rejects the implicit copy of an owner. Removing `&mut` also fails. The same spelling `invert` on a number instead flips every bit, so `0 invert` gives −1.
+Try changing `clone` to `dup`. knotforth rejects the implicit copy of an owner. Removing `&mut` also fails. The same spelling `invert` on a number instead flips every bit, so `0 invert` gives −1.
 
 </details>
 
@@ -683,7 +683,7 @@ The other calculation parks H10 on the return stack. After `r> join` the data st
 
 ### What protects the parent?
 
-A traditional Forth stack shuffle can copy a cell. In kforth the checker knows which stack positions carry obligations. `dup` on a task would create two claims on one result. `drop` would abandon it. Both fail during checking. You can move the handle to the return stack and recover it exactly once.
+A traditional Forth stack shuffle can copy a cell. In knotforth the checker knows which stack positions carry obligations. `dup` on a task would create two claims on one result. `drop` would abandon it. Both fail during checking. You can move the handle to the return stack and recover it exactly once.
 
 The [direct scheduler](../../src/backend/direct/tasks.rs) runs a worker inside `spawn` on the same thread. Its private stack starts with one input. The calculation can finish while the parent still owes a `join`. For a record answer, every field stays in the handle's locals until the parent takes it. Two jobs may return different records of the same type without overwriting each other.
 
@@ -832,7 +832,7 @@ The checker knows that `!` receives an integer and its cell and that `/` consume
 
 ### Run the experiment
 
-Save the program as `lesson.kf`. From the repository root with Node and kforth installed, run the following in a POSIX shell.
+Save the program as `lesson.kf`. From the repository root with Node and knotforth installed, run the following in a POSIX shell.
 
 ```sh
 for target in wasm wasm-direct
@@ -872,7 +872,7 @@ For input 2, `dup` leaves `[ 2, 2 ]`. The store consumes one copy and the locati
 | 0 | trap | `[]` | 2 | 4 | 5 |
 | 4 | 2 | `[65]` | 4 | 2 | 5 |
 
-On zero, the first program attempts to save zero and emit A before dividing. kforth commits both changes only when the export succeeds. The failure leaves the previous cell intact and publishes no output. This rollback is a kforth guarantee. A Wasm trap alone does not undo memory writes.
+On zero, the first program attempts to save zero and emit A before dividing. knotforth commits both changes only when the export succeeds. The failure leaves the previous cell intact and publishes no output. This rollback is a knotforth guarantee. A Wasm trap alone does not undo memory writes.
 
 Both compilers also agree on the changed program. The result and output columns are identical across programs. Only a separate expectation for the saved cell exposes the mistake. Calling `current()` starts another export and clears the previous output. Read and copy the bytes first.
 
@@ -886,7 +886,7 @@ Try T39, D39, R39 and W39 in the [practice set](practice.jsonl) before opening t
 
 You press **Build** after editing a word. A friend calls the same word from a saved module. Would a faster compiler help both of you?
 
-A backend takes the checked program and produces runnable code. With `--target wasm`, kforth writes Rust and Cargo runs the Rust compiler. With `--target wasm-direct`, kforth writes Wasm itself. Both routes start from the same checked words. A browser or Node then compiles and instantiates the Wasm bytes. Hosting the module on a server is optional.
+A backend takes the checked program and produces runnable code. With `--target wasm`, knotforth writes Rust and Cargo runs the Rust compiler. With `--target wasm-direct`, knotforth writes Wasm itself. Both routes start from the same checked words. A browser or Node then compiles and instantiates the Wasm bytes. Hosting the module on a server is optional.
 
 ### Predict the stack and the state
 

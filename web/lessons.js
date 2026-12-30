@@ -121,7 +121,7 @@ export const lessons = [
     title: "Borrow an owner",
     outcome: "Read and edit an owned value while accounting for each loan.",
     intro:
-      "A printed ticket has a label. A kforth String owns its text. You can move the owner, borrow it to read or write, or explicitly clone an independent copy.",
+      "A printed ticket has a label. A knotforth String owns its text. You can move the owner, borrow it to read or write, or explicitly clone an independent copy.",
     inside:
       "The checker tracks the identity of each loan and owner across stack shuffles, including transfers to the return stack. A conflicting use points to the active borrow. In this lesson each loan ends inside the word that created it.",
     cells: [
@@ -158,7 +158,7 @@ export const lessons = [
     title: "Handle a typed result",
     outcome: "Tell a valid zero, malformed text, and a number outside the integer range apart.",
     intro: "A ticket booth reads a quantity from text. Zero is a valid entry. A mistyped quantity and a number too large to store need different replies.",
-    inside: "Each constructor consumes its own payload. MATCH consumes one enum and places the active payload on the stack. kforth checks every WHEN and checks that all arms rejoin with compatible stacks and loans.",
+    inside: "Each constructor consumes its own payload. MATCH consumes one enum and places the active payload on the stack. knotforth checks every WHEN and checks that all arms rejoin with compatible stacks and loans.",
     cells: [
       {
         title: "Put a number in a variant",

@@ -1,4 +1,4 @@
-# kforth solution intent
+# knotforth solution intent
 
 **v0.12.0 prototype design** · [Project brief](project-brief.md) · [Roadmap](roadmap.md) · [Interactive sessions](tech-direction/repl-contract.md) · [Language and host contract](tech-direction/prototype-contract.md)
 
@@ -35,7 +35,7 @@ Three additional components organize planned work. Their responsibilities descri
 
 | Component | Planned responsibility |
 | --- | --- |
-| [stdlib](../arrive/systems/081-freecast-core/components/stdlib.yaml) | Package opt-in kforth words, typed sequences and maps with documented costs and ownership effects. |
+| [stdlib](../arrive/systems/081-freecast-core/components/stdlib.yaml) | Package opt-in knotforth words, typed sequences and maps with documented costs and ownership effects. |
 | [packages](../arrive/systems/081-freecast-core/components/packages.yaml) | Extend the existing library loader with manifests, locked dependencies and offline bundles. |
 | [tooling](../arrive/systems/081-freecast-core/components/tooling.yaml) | Present checked source locations, stack effects and interpreter stops through editor protocols. |
 
@@ -242,11 +242,11 @@ The [offline checks](evaluations/phase-17.md) exercise both distributions with f
 
 ### Phase 18 · Standard library
 
-Keep `space` and `spaces` in the default vocabulary. Distribute [optional modules](tech-direction/standard-library.md) as inspectable kforth source with the compiler and offline playground. The host supplies a source and `use:` controls visibility in each scope. The existing loader and checker enforce dependency order, privacy and stack effects for both bundled and local libraries.
+Keep `space` and `spaces` in the default vocabulary. Distribute [optional modules](tech-direction/standard-library.md) as inspectable knotforth source with the compiler and offline playground. The host supplies a source and `use:` controls visibility in each scope. The existing loader and checker enforce dependency order, privacy and stack effects for both bundled and local libraries.
 
 [Numeric](../stdlib/numeric.kf) uses signed comparisons, a private helper and the checked return stack. Both Wasm routes compile the same definitions. The [example](../examples/clamp.kf) makes the host interface explicit with two root exports. Existing programs can keep a local `clamp`.
 
-[Text and Bytes](tech-direction/standard-library.md#text-and-bytes) use a record to return the original and the result together. kforth handles stack rearrangement, allocation of a slice and packaging of owners. The two primitives check UTF-8 boundaries and validate a bulk copy before changing the destination. This keeps binary operations independent of Unicode and leaves conflict detection with the loan checker.
+[Text and Bytes](tech-direction/standard-library.md#text-and-bytes) use a record to return the original and the result together. knotforth handles stack rearrangement, allocation of a slice and packaging of owners. The two primitives check UTF-8 boundaries and validate a bulk copy before changing the destination. This keeps binary operations independent of Unicode and leaves conflict detection with the loan checker.
 
 [Sequences](tech-direction/standard-library.md#sequences) combine a declaration for a single element type with ordinary library words. An exclusive loan leaves the collection on the caller's stack so a single-result `pop` can move the element out. Fixed capacity bounds the reservation. A separate work limit bounds repeated construction and removal. No element reference escapes a slot.
 

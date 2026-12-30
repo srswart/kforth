@@ -1,4 +1,4 @@
-# Lessons 55–58 · Browser interaction in kforth v0.12.0
+# Lessons 55–58 · Browser interaction in knotforth v0.12.0
 
 Start each lesson in a fresh browser editor. Use **Run** for a whole program and the console to inspect a live session. The rightmost value is on top.
 

@@ -1,6 +1,6 @@
 # Native-direct commands for GNU/Linux
 
-Build a checked kforth command on a 64-bit Linux machine and copy the resulting ELF executable to another compatible machine. Package a host-specific compiler with the matching runtime archive. Application authors need the system C toolchain and libc development files to link. The deployed command needs the loader and system libraries identified in its release record. The Rust-backed `native` target remains the default and supplies the behavioral reference.
+Build a checked knotforth command on a 64-bit Linux machine and copy the resulting ELF executable to another compatible machine. Package a host-specific compiler with the matching runtime archive. Application authors need the system C toolchain and libc development files to link. The deployed command needs the loader and system libraries identified in its release record. The Rust-backed `native` target remains the default and supplies the behavioral reference.
 
 | CLI target | Compiler and executable target | Instruction lowering |
 | --- | --- | --- |

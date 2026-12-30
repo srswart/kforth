@@ -31,7 +31,7 @@ advance:
 
 ## Objective
 
-[Phase 6E](../../../../docs/roadmap.md#phase-6e) · [Output design](../../../../docs/tech-direction/phase-6.md#6e--console-output-and-a-standard-library-written-in-kforth) · Depends on [ADV-WEB-008](ADV-WEB-008.md)
+[Phase 6E](../../../../docs/roadmap.md#phase-6e) · [Output design](../../../../docs/tech-direction/phase-6.md#6e--console-output-and-a-standard-library-written-in-knotforth) · Depends on [ADV-WEB-008](ADV-WEB-008.md)
 
 Give the terminal and browser a shared model for output, stack inspection and diagnostics. Start with proposed `EMIT`, `CR` and `.` primitives.
 

@@ -1,4 +1,4 @@
-# kforth v0.12.0 interactive sessions
+# knotforth v0.12.0 interactive sessions
 
 [Run the playground or terminal](../development.md#start-a-repl) · [Language rules](prototype-contract.md#source-and-stack-rules)
 
@@ -91,7 +91,7 @@ The interpreter charges one instruction for entry, one per test and one per take
 
 ### Program output
 
-Try `65 emit 3 spaces 66 emit cr` for a line with three spaces between A and B. The [standard library](prototype-contract.md#phase-6e-standard-library) is always available, including after `reset`. Use `see space` or `see spaces` for the actual kforth definition. Dictionary entries from the library have `library: true` and `user: false` in browser replies.
+Try `65 emit 3 spaces 66 emit cr` for a line with three spaces between A and B. The [standard library](prototype-contract.md#phase-6e-standard-library) is always available, including after `reset`. Use `see space` or `see spaces` for the actual knotforth definition. Dictionary entries from the library have `library: true` and `user: false` in browser replies.
 
 | Word | Stack effect | Text |
 | --- | --- | --- |
@@ -186,7 +186,7 @@ Prototype limits per session include 64 KiB of stored definition source with sep
 
 ## Interpreter debugging
 
-Use `Session::debug` for one complete kforth submission against the existing stack and dictionary. Use `Session::debug_run` for a new source file, including its implicit `main` when present. A successful file run replaces the old session. These entry points accept kforth code. REPL commands, editor protocols and debugging compiled binaries are outside this interface.
+Use `Session::debug` for one complete knotforth submission against the existing stack and dictionary. Use `Session::debug_run` for a new source file, including its implicit `main` when present. A successful file run replaces the old session. These entry points accept knotforth code. REPL commands, editor protocols and debugging compiled binaries are outside this interface.
 
 ```rust
 use kforth::{debug::{Action, Snapshot}, repl::Session};
@@ -256,7 +256,7 @@ At the Wasm boundary, `prepare_compile` invalidates any previous reply even if t
 
 ### Isolated compilation and calls
 
-The [playground](../../web/compiler.js) uses `await engine.isolated.compile(source, libraries = [])`. It sends an encoded snapshot and the precompiled kforth engine module to a new Web Worker. The worker instantiates the engine and uses the same compiler adapter and reply format as `engine.compile`. The synchronous API remains available to existing clients. The page never retries a failed worker job synchronously.
+The [playground](../../web/compiler.js) uses `await engine.isolated.compile(source, libraries = [])`. It sends an encoded snapshot and the precompiled knotforth engine module to a new Web Worker. The worker instantiates the engine and uses the same compiler adapter and reply format as `engine.compile`. The synchronous API remains available to existing clients. The page never retries a failed worker job synchronously.
 
 `await engine.isolated.invoke(program, name, args = [])` takes a successful compiler result and a public export with matching signed i32 inputs. It transfers a **copy** of the program bytes to another new worker. Each call starts with fresh globals and memory. Success returns `{value, output}`, where `value` is an integer or `null` for void. The worker reads at most 8,192 bytes of UTF-8 from the post-call memory buffer. A trap publishes neither text nor a return value.
 

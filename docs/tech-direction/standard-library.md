@@ -2,7 +2,7 @@
 
 ## Selecting a module
 
-[`space` and `spaces`](../../src/checker/standard.kf) are checked before user definitions in every project. Other standard modules are ordinary kforth source. To use [Numeric](../../stdlib/numeric.kf), supply its source once per project and put `use: Numeric` at the start of each scope that calls it. Even `Numeric::clamp` requires the import.
+[`space` and `spaces`](../../src/checker/standard.kf) are checked before user definitions in every project. Other standard modules are ordinary knotforth source. To use [Numeric](../../stdlib/numeric.kf), supply its source once per project and put `use: Numeric` at the start of each scope that calls it. Even `Numeric::clamp` requires the import.
 
 | Host | Supply the module |
 | --- | --- |
@@ -13,7 +13,7 @@
 
 The executable and the offline HTML each embed the same source at build time. The kit also includes editable copies. Use `--lib stdlib/numeric.kf` from the checkout or `--lib numeric.kf` from the kit to try edits. Other `--lib` files can accompany `--stdlib`. The playground appends Numeric to existing files and disables each standard module button when its filename is already attached. **Replace files** replaces the entire list. The standard module counts towards interactive source limits.
 
-**Versioning.** Bundled modules follow the kforth release. There is no independent version selection or package lookup. Pin the compiler revision for reproducible development builds. To keep a particular source revision across upgrades, save the file with your project, select it explicitly and recheck with the new compiler. Changing an existing helper's effect or meaning is a compatibility change even if its name stays the same.
+**Versioning.** Bundled modules follow the knotforth release. There is no independent version selection or package lookup. Pin the compiler revision for reproducible development builds. To keep a particular source revision across upgrades, save the file with your project, select it explicitly and recheck with the new compiler. Changing an existing helper's effect or meaning is a compatibility change even if its name stays the same.
 
 **Names.** Selection and imports ignore ASCII case. The [ordinary module rules](prototype-contract.md#phase-12-modules-and-libraries) apply. Projects can still define their own `Numeric`. Supplying both copies fails with a duplicate module error, regardless of file name. A local `clamp` takes precedence from its declaration onward. Use `Numeric::clamp` to call the public library word there. The helper `ordered-clamp` is private. Only explicit root exports appear in the Wasm API.
 
@@ -136,7 +136,7 @@ For `map: M V ;`, choose `i32`, `String`, an earlier record or enum, or an optio
 | `M.remove` | `&mut M String -- V` | Move out the value and discard the stored key. A missing key fails. |
 | `M.key-at` | `&M i32 -- String` | Return an independent key copy at an index from zero through `len - 1`. Out-of-range indices fail. |
 
-Keys compare by exact UTF-8 bytes, including case. Empty keys are valid. `"é"` and `"é"` (U+0065 followed by U+0301) are different keys. Keys may contain up to 1,024 bytes. These rules apply even though kforth word lookup ignores ASCII case.
+Keys compare by exact UTF-8 bytes, including case. Empty keys are valid. `"é"` and `"é"` (U+0065 followed by U+0301) are different keys. Keys may contain up to 1,024 bytes. These rules apply even though knotforth word lookup ignores ASCII case.
 
 Read `key-at` in ascending index order to visit entries in insertion order. Replacing A in [A, B] leaves [A, B]. Removing and reinserting A gives [B, A]. Removing during iteration changes subsequent indices. For a copyable value, `& 0 M.key-at >r & r> M.get` reads the first value of a nonempty map. A conflicting loan saved on either stack blocks mutation.
 

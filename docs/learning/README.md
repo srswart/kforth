@@ -1,4 +1,6 @@
-# Learn how kforth works
+# Learn how knotforth works
+
+The language is knotforth. Its command is `kforth`, so every command in these lessons starts with that word.
 
 **Start with the [live Foundations learning path](foundations.md).** Six short notebooks take you from reading a stack to building a word, testing a decision, borrowing an owner, handling a [typed result](tagged-enums.md) and distinguishing a [missing score from zero](options.md). The bowling lab brings those skills together in a project you can compile and download.
 

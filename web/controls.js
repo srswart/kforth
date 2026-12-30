@@ -1,4 +1,4 @@
-// The only elements exposed to kforth. A successful Run owns a new set of
+// The only elements exposed to knotforth. A successful Run owns a new set of
 // listeners. Retiring their signal also discards that session's event queue.
 export function setupControls(deliver, report) {
   const panel = document.querySelector("#controls");

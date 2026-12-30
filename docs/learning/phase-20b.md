@@ -1,6 +1,6 @@
 # Phase 20B · Contracts and laws
 
-Use a fresh `kforth repl` for each block or reset the playground console. Enter one line at a time. The rightmost value is on top. For file exercises use the [complete example](../../examples/contracts.kf) with the [five runners](../development.md#run-kforth-tests). Predict the next stack or the first failing token before opening each answer.
+Use a fresh `kforth repl` for each block or reset the playground console. Enter one line at a time. The rightmost value is on top. For file exercises use the [complete example](../../examples/contracts.kf) with the [five runners](../development.md#run-knotforth-tests). Predict the next stack or the first failing token before opening each answer.
 
 ## 111 · When does a name become a slot?
 
