@@ -8,9 +8,9 @@ New to stack programming? Work through the [live Foundations notebooks](docs/lea
 
 ## Install
 
-**Binary kit.** Open [knotforth builds](https://github.com/srswart/freecast/actions/workflows/kforth.yml), choose a successful `master` push with installer artifacts, then download the ZIP for your operating system and CPU. Extract the entire archive. Open **`phase-15.html`** for the interactive Wasm comparison or `kforth.html` for the offline REPL. For the terminal, open a shell in the extracted folder. The installer needs Python 3.10 or newer. The bundled command can run `repl`, `check` and `build --target wasm-direct` without Rust.
+**Binary kit.** Open [knotforth builds](https://github.com/srswart/knotforth/actions/workflows/kforth.yml), choose a successful `master` push with installer artifacts, then download the ZIP for your operating system and CPU. Extract the entire archive. Open **`phase-15.html`** for the interactive Wasm comparison or `kforth.html` for the offline REPL. For the terminal, open a shell in the extracted folder. The installer needs Python 3.10 or newer. The bundled command can run `repl`, `check` and `build --target wasm-direct` without Rust.
 
-**Source install.** Download the [master ZIP](https://github.com/srswart/freecast/archive/refs/heads/master.zip) or clone the repository. Extract it and open the folder containing `install.py` and `Cargo.toml`. Install Python 3.10 or newer, [stable Rust and Cargo](https://rustup.rs/) and a native linker. On macOS, install the Xcode Command Line Tools. On Windows, use the Visual Studio C++ build tools suggested by rustup. The first build fetches the locked dependencies.
+**Source install.** Download the [master ZIP](https://github.com/srswart/knotforth/archive/refs/heads/master.zip) or clone the repository. Extract it and open the folder containing `install.py` and `Cargo.toml`. Install Python 3.10 or newer, [stable Rust and Cargo](https://rustup.rs/) and a native linker. On macOS, install the Xcode Command Line Tools. On Windows, use the Visual Studio C++ build tools suggested by rustup. The first build fetches the locked dependencies.
 
 From either folder, run the command for your platform.
 
@@ -250,7 +250,7 @@ The command prints 49. From a checkout, use `examples/math.kf`. Both targets als
 
 A Wasm backend turns checked knotforth code into a `.wasm` file. The `wasm` route generates Rust and runs Cargo. The `wasm-direct` route writes the module inside knotforth with no external compiler. Both can run locally in a browser or Node. Neither requires a cloud service.
 
-Open `phase-15.html` in a recent [binary kit](https://github.com/srswart/freecast/actions/workflows/kforth.yml). Change the inputs or select **Signed division** and **Zero divisor**. Both modules run locally in the browser.
+Open `phase-15.html` in a recent [binary kit](https://github.com/srswart/knotforth/actions/workflows/kforth.yml). Change the inputs or select **Signed division** and **Zero divisor**. Both modules run locally in the browser.
 
 To build your own module, run these commands in the kit folder. Use `examples/math.kf` in a source checkout.
 
@@ -291,7 +291,7 @@ To try an editor connection, run `cargo build --locked` and `python3 -B examples
 
 ## Learn more
 
-Explore the [learning guide](https://github.com/srswart/freecast/blob/master/docs/learning/README.md), [development instructions](https://github.com/srswart/freecast/blob/master/docs/development.md) and [roadmap](https://github.com/srswart/freecast/blob/master/docs/roadmap.md).
+Explore the [learning guide](https://github.com/srswart/knotforth/blob/master/docs/learning/README.md), [development instructions](https://github.com/srswart/knotforth/blob/master/docs/development.md) and [roadmap](https://github.com/srswart/knotforth/blob/master/docs/roadmap.md).
 
 ## Review a project in the terminal
 

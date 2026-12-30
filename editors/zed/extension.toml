@@ -4,11 +4,11 @@ version = "0.1.0"
 schema_version = 1
 authors = ["kforth contributors"]
 description = "kforth highlighting, diagnostics, navigation and interpreter debugging"
-repository = "https://github.com/srswart/freecast"
+repository = "https://github.com/srswart/knotforth"
 
 [grammars.kforth]
-repository = "https://github.com/srswart/freecast.git"
-rev = "b00063654e08723d244f8fc7e85226aacf2d49e6"
+repository = "https://github.com/srswart/knotforth.git"
+rev = "fd71fa68e5e3493e1b55032b6ff9908c63c9a496"
 path = "editors/tree-sitter-kforth"
 
 [language_servers.kforth]
